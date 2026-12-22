@@ -1,0 +1,44 @@
+# SmartHog — Island Adventure (Mia & Zoe Edition)
+
+A bright, hand-drawn colored-pencil paper-cutout educational gate-runner built with **Vite + TypeScript + Phaser 4 (`Phaser.CANVAS`)**. Kids choose between **SmartHog (Zoe)** and **Eggyman (Mia)** to race across a sunny 2.5D sketchbook island sky-bridge, answer age-tuned learning gates and fast Action Math Boost Gates (`+ / − / × / ÷` + Anzan mental math chains), grow a squad of Pebble Buddies, upgrade their Magic Spark Wand through 5 tiers, clear 3-tier fog-monster waves, and battle high-stakes escalating tactical mini-bosses.
+
+## Playable Islands & Content (1,093 Questions + 1,093 Offline Neural MP3s)
+
+- **993 Marble Skill Taxonomy topics** (100% covered across Islands 6, 7, 8, and 9) + **100 handcrafted Mia & Zoe Age 7–8 bonus questions** (30 **Aussie Nature**, 30 **Physics & Science**, and 40 **Abacus & Mental Math** with visual Soroban bead diagrams) — all with **1,093 offline neural TTS MP3 voice clips** in `public/audio/tts/{6,7,8,9}/`:
+  - **Island 6** (Age 6): 170 topics, 17 mixed adventure stages + Review Cove.
+  - **Island 7** (Age 7): 356 questions (306 taxonomy + 50 bonus), 36 mixed adventure stages + Review Cove.
+  - **Island 8** (Age 8): 252 questions (202 taxonomy + 50 bonus), 26 mixed adventure stages + Review Cove.
+  - **Island 9** (Age 9): 315 topics, 32 mixed adventure stages + Review Cove.
+- **Two Selectable Heroes**: Pick **⚔️ SmartHog (Zoe)** or **🥚 Eggyman (Mia)** right on the World Map — your choice updates the header, in-run HUD, and animated paper-cutout runner on the 2.5D bridge!
+- **Adventure Mix + Subject Filter Tabs**: Stages default to interleaved multi-subject adventures (strictly respecting prerequisite dependencies) with optional `🧮 Abacus & Mental`, `🔢 Math`, `🦘 Aussie Nature`, `⚡ Physics & Science`, `📖 English`, and `🌍 More` practice tabs.
+- **Multi-Speed Selector (`1×`, `1.5×`, `2×`, `3×`)**: Switch live mid-stage or from the World Map / Pause menu — from comfy reading-zone `1×` to turbo `3×`.
+- **High-Stakes Boss Battles & Click-to-Explain**: Answer gates accurately to maximize Weapon, Squad, Giant size, Power %, and HP, then dodge telegraphed red danger lanes and tap/hold to defeat the Cloud-Dragon or Storm King! Tap any missed question on Victory, "So Close!" Retry, or Review Cove to open a warm explanation dialog (with inline SVG Soroban Abacus diagrams and `🔊 Listen to Explanation`).
+- **Accessibility & Zero Runtime Network Calls**: Touch-first (`>=64px` targets), drag/swipe/tap or `←`/`→`/`A`/`D` + `Space`, color-blind-safe icon+color cues, Calm Motion (`reduced-motion`) toggle, hidden Teacher Menu (long-press the hero logo for ~1.2s, PIN `1234`), and 25-minute break reminder.
+
+## Local Development
+
+```bash
+npm install
+npm run dev
+```
+
+## Coverage & Quality Checks
+
+```bash
+# Islands 6, 7, 8, 9 taxonomy coverage check (993/993 topics)
+node scripts/check-coverage.mjs --islands 6,7,8,9
+```
+
+## Production Static Build (Cloudflare Pages)
+
+```bash
+npm run build
+```
+
+Outputs a static site to `dist/` (`tsc --noEmit && vite build`), ready to deploy directly to Cloudflare Pages or any static host.
+
+## Credits & Licenses
+
+- **Learning topics** from the Marble Skill Taxonomy ([withmarbleapp/os-taxonomy](https://github.com/withmarbleapp/os-taxonomy)): Data **ODbL**, content **CC BY-SA 4.0**.
+- **Question files** derived from the taxonomy are released under **CC BY-SA 4.0**.
+- Original heroes SmartHog & Eggyman, island illustrations, bonus Aussie Nature / Physics / Abacus packs, and Web Audio sound effects created for SmartHog — Island Adventure.

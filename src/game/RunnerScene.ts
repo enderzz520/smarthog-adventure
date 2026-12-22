@@ -1,0 +1,2963 @@
+import Phaser from 'phaser';
+import { BIOMES, type BiomeTheme } from '../biomes';
+import {
+  isVoiceSpeaking,
+  playSfx,
+  speakPrompt,
+  speakQuestion,
+  stopSpeech,
+} from '../audio';
+import { t } from '../i18n';
+import { ITEM_ART, ITEM_BY_ID, type Loadout } from '../rewards';
+import type {
+  BiomeId,
+  HeroId,
+  MissedAnswerRecord,
+  QuestionItem,
+  SpeedMultiplier,
+  StageData,
+  StageResult,
+} from '../types';
+import {
+  drawBiomeProp,
+  drawBoss,
+  drawBossOrb,
+  drawBridgePylon,
+  drawBuddy,
+  drawBuddyShadow,
+  drawGroundRingAndShadow,
+  drawLaneTelegraph,
+  drawMarble,
+  drawMonsterHpBar,
+  drawMonsterShadow,
+  drawPerspectiveRoad,
+  drawRoadMonster,
+  drawSkyAndHorizon,
+  drawSparkBolt,
+  drawSplashRing,
+  drawUpgradeFx,
+  type MarbleMood,
+} from './drawArt';
+import {
+  createMathBoostGate,
+  resetMathBoostHistory,
+  type MathBoostGate,
+  type MathBoostSide,
+} from './mathBoost';
+import type {
+  GameCallbacks,
+  GateFeedback,
+  HudState,
+  RewardKind,
+  StartStageOptions,
+  UpgradeNotice,
+} from './GameController';
+
+interface PropEntity {
+  side: -1 | 1;
+  z: number;
+}
+
+interface PylonEntity {
+  z: number;
+}
+
+interface RoadMonster {
+  lane: number;
+  z: number;
+  tier: 1 | 2 | 3;
+  hp: number;
+  maxHp: number;
+  hitFlash: number;
+  alive: boolean;
+}
+
+interface SparkEntity {
+  x: number;
+  z: number;
+  vx: number;
+  color: number;
+  damage: number;
+  tier: number;
+  sizeMult: number;
+  pierceLeft: number;
+  splash: boolean;
+  isBuddy: boolean;
+}
+
+interface SplashRing {
+  x: number;
+  y: number;
+  r: number;
+  maxR: number;
+  color: number;
+  life: number;
+  maxLife: number;
+}
+
+interface LaneTelegraph {
+  laneCenter: number; // -0.58 | 0 | 0.58
+  timer: number;
+  maxTimer: number;
+}
+
+interface BossOrb {
+  lane: number;
+  z: number;
+  dodged: boolean;
+}
+
+interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  color: number;
+  life: number;
+  maxLife: number;
+}
+
+interface FloatCallout {
+  txt: Phaser.GameObjects.Text;
+  x: number;
+  y: number;
+  timer: number;
+  maxTimer: number;
+}
+
+interface ActiveGate {
+  isMathBonus: boolean;
+  index: number;
+  question?: QuestionItem;
+  mathGate?: MathBoostGate;
+  z: number;
+  resolved: boolean;
+  chosenSide?: 'left' | 'right';
+  outcome?: 'correct' | 'wrong' | 'gentle';
+  rewardKind: RewardKind;
+  rewardAmount: number;
+  fadeTimer: number;
+  postVoiceRemaining: number;
+  cruiseElapsed: number;
+}
+
+interface SpeedProfile {
+  gateSec: number;
+  postVoice: number;
+  maxCruise: number;
+  mathGateSec: number;
+  worldSpeed: number;
+  audioRate: number;
+}
+
+const SPEED_PROFILES: Record<SpeedMultiplier, SpeedProfile> = {
+  1: { gateSec: 12.5, postVoice: 1.6, maxCruise: 6.5, mathGateSec: 5.5, worldSpeed: 1.0, audioRate: 1.0 },
+  1.5: { gateSec: 8.5, postVoice: 0.8, maxCruise: 3.8, mathGateSec: 4.5, worldSpeed: 1.3, audioRate: 1.08 },
+  2: { gateSec: 6.2, postVoice: 0.35, maxCruise: 2.2, mathGateSec: 3.7, worldSpeed: 1.65, audioRate: 1.2 },
+  3: { gateSec: 4.3, postVoice: 0.1, maxCruise: 1.1, mathGateSec: 2.8, worldSpeed: 2.1, audioRate: 1.32 },
+};
+
+const INK = 0x2b2d42;
+const MAX_SQUAD = 17; // Marble + 16 running Pebble Buddies
+const MAX_WAND_LEVEL = 5;
+const MAX_SIZE_LEVEL = 4;
+const MAX_POWER_PERCENT = 300;
+const SIZE_SCALES = [1.0, 1.22, 1.44, 1.66];
+const WEAPON_NAMES = [
+  '',
+  'Star Spark',
+  'Twin Bolts',
+  'Rainbow Prism',
+  'Comet Cannon',
+  'Super Nova',
+];
+const REWARD_CYCLE: RewardKind[] = ['squad', 'weapon', 'power', 'giant', 'hp'];
+const REWARD_COLORS: Record<RewardKind, number> = {
+  squad: 0x38bdf8,
+  weapon: 0xfacc15,
+  power: 0xf97316,
+  giant: 0xc084fc,
+  hp: 0x2dd4bf,
+};
+const BOSS_LANES = [-0.58, 0, 0.58];
+const SPARK_COLORS = [0xfde047, 0x38bdf8, 0xf472b6, 0x4ade80, 0xc084fc];
+/** Where a hat sits on each hero, as fractions of sprite width (from centre) / height (from top). */
+const HERO_HEAD: Record<HeroId, { x: number; y: number }> = {
+  smarthog: { x: 0.08, y: 0.08 },
+  marble: { x: -0.06, y: 0.2 },
+  rosebud: { x: -0.18, y: 0.06 },
+};
+const TICKLE_WORDS = ['Tee-hee!', 'Hehe!', 'Giggle!', 'Yay!'];
+
+export class RunnerScene extends Phaser.Scene {
+  private callbacks: GameCallbacks;
+
+  // Layered Canvas graphics (3 lightweight passes for crisp 2.5D sprite occlusion)
+  private worldGfx!: Phaser.GameObjects.Graphics;
+  private gateGfx!: Phaser.GameObjects.Graphics;
+  private fxGfx!: Phaser.GameObjects.Graphics;
+
+  // Studio art sprites & pools (graceful fallback to drawArt if missing)
+  private bgImg?: Phaser.GameObjects.Image;
+  private heroSprite?: Phaser.GameObjects.Image;
+  private loadout?: Loadout;
+  /** Equipped hat / wand / shield / pet: item art if available, else an emoji text */
+  private gearHat?: Phaser.GameObjects.Image | Phaser.GameObjects.Text;
+  private gearWand?: Phaser.GameObjects.Image | Phaser.GameObjects.Text;
+  private gearShield?: Phaser.GameObjects.Image | Phaser.GameObjects.Text;
+  private gearPet?: Phaser.GameObjects.Image | Phaser.GameObjects.Text;
+  private bossSprite?: Phaser.GameObjects.Image;
+  private buddySprites: Phaser.GameObjects.Image[] = [];
+  private monsterSprites: Phaser.GameObjects.Image[] = [];
+
+  // Reusable pre-rasterized text objects (zero per-frame allocations)
+  private leftEmojiTxt!: Phaser.GameObjects.Text;
+  private leftLabelTxt!: Phaser.GameObjects.Text;
+  private rightEmojiTxt!: Phaser.GameObjects.Text;
+  private rightLabelTxt!: Phaser.GameObjects.Text;
+  private gateRewardTxt!: Phaser.GameObjects.Text;
+  private bossBubbleTxt!: Phaser.GameObjects.Text;
+  private warnIcons: Phaser.GameObjects.Text[] = [];
+  private callouts: FloatCallout[] = [];
+  private calloutCursor = 0;
+
+  private ready = false;
+  private pendingStart: StartStageOptions | null = null;
+  private viewW = 960;
+  private viewH = 640;
+
+  // Game session state
+  private phase: HudState['phase'] = 'idle';
+  private paused = false;
+  private muted = false;
+  private reducedMotion = false;
+  private speedMultiplier: SpeedMultiplier = 1;
+  private heroId: HeroId = 'smarthog';
+  private age = 4;
+  private isReview = false;
+  private stage: StageData | null = null;
+  private biome: BiomeTheme = BIOMES.meadow;
+
+  private gateResults: HudState['gateResults'] = [];
+  private gateIndex = 0;
+  private activeGate: ActiveGate | null = null;
+  private gateCooldown = 0;
+  private pendingMathBonus = false;
+  private mathBonusCount = 0;
+  private correctCount = 0;
+  private wrongCount = 0;
+  private missedTopicIds: string[] = [];
+  private clearedTopicIds: string[] = [];
+  private missedDetails: MissedAnswerRecord[] = [];
+
+  // Hero, 5-Stat Progression, Upgrade VFX & Combo
+  private marbleX = -0.52;
+  private targetX = -0.52;
+  private rowTrailX = [-0.52, -0.52, -0.52, -0.52];
+  private marbleMood: MarbleMood = 'run';
+  private moodTimer = 0;
+  private squadCount = 1;
+  private wandLevel = 1;
+  private sizeLevel = 1;
+  private visualSizeScale = 1;
+  private hp = 100;
+  private maxHp = 100;
+  private powerPercent = 100;
+  private combo = 0;
+  private maxCombo = 0;
+  private comboDecayTimer = 0;
+  private shieldFlash = 0;
+  private damageFlash = 0;
+  private monstersCleared = 0;
+
+  private upgradeSeq = 0;
+  private lastUpgrade?: UpgradeNotice;
+  private upgradeFx: { timer: number; maxTimer: number; color: number } | null = null;
+  private upgradePopTimer = 0;
+
+  private pointerActive = false;
+  private pointerStartX = 0;
+  private pointerDragged = false;
+  private keys = { left: false, right: false, fire: false };
+  private keyDownHandler?: (e: KeyboardEvent) => void;
+  private keyUpHandler?: (e: KeyboardEvent) => void;
+
+  // Tactical Boss state
+  private bossHp = 0;
+  private bossMaxHp = 430;
+  private bossLevel = 1;
+  private bossName = 'Cloud-Dragon';
+  private bossZ = 0.28;
+  private bossLaneX = 0;
+  private bossEnraged = false;
+  private bossWarning = false;
+  private bossWarningTimer = 0;
+  private bossAttackTimer = 2.0;
+  private bossHitFlash = 0;
+  private bossFriend = false;
+  private bossLost = false;
+  private bossCelebrateTimer = 0;
+  private bossBubbleTimer = 0;
+  private telegraphs: LaneTelegraph[] = [];
+  private bossOrbs: BossOrb[] = [];
+
+  // Timers & lightweight pools
+  private elapsed = 0;
+  private roadScroll = 0;
+  private autoFireTimer = 0;
+  private buddyFireTimer = 0;
+  private turretFireTimer = 0;
+  private manualFireTimer = 0;
+  private waveSpawnTimer = 0;
+  private feedbackClearTimer = 0;
+  private lastSparkSfxTime = 0;
+  private idleDrawAccum = 0;
+
+  private props: PropEntity[] = [];
+  private pylons: PylonEntity[] = [];
+  private monsters: RoadMonster[] = [];
+  private sparks: SparkEntity[] = [];
+  private splashRings: SplashRing[] = [];
+  private particles: Particle[] = [];
+
+  constructor(callbacks: GameCallbacks) {
+    super('RunnerScene');
+    this.callbacks = callbacks;
+  }
+
+  preload(): void {
+    this.load.image('bg-archipelago', './assets/art/bg-archipelago.webp');
+    this.load.image('bg-volcano', './assets/art/bg-volcano.webp');
+    this.load.image('bg-crystal', './assets/art/bg-crystal.webp');
+    this.load.image('hero-smarthog', './assets/art/hero-smarthog.png');
+    this.load.image('hero-rosebud', './assets/art/hero-rosebud.png');
+    this.load.image('hero-marble', './assets/art/hero-marble.png');
+    this.load.image('buddy-pebble', './assets/art/buddy-pebble.png');
+    this.load.image('monster-t1', './assets/art/monster-t1.png');
+    this.load.image('monster-t2', './assets/art/monster-t2.png');
+    this.load.image('monster-t3', './assets/art/monster-t3.png');
+    this.load.image('boss-storm-king', './assets/art/boss-storm-king.png');
+    for (const id of ITEM_ART) this.load.image(`item-${id}`, `./assets/items/${id}.png`);
+  }
+
+  private makeGear(id: string | undefined, depth: number, originY: number) {
+    if (!id) return undefined;
+    const obj = this.hasTex(`item-${id}`)
+      ? this.add.image(0, 0, `item-${id}`)
+      : this.add.text(0, 0, ITEM_BY_ID.get(id)?.emoji ?? '', { fontSize: '64px', padding: { top: 6, bottom: 6 } });
+    return obj.setOrigin(0.5, originY).setDepth(depth).setVisible(false);
+  }
+
+  private syncGear(): void {
+    this.gearHat?.destroy();
+    this.gearWand?.destroy();
+    this.gearShield?.destroy();
+    this.gearPet?.destroy();
+    this.gearHat = this.makeGear(this.loadout?.hatId, 5.1, 0.85);
+    const wandId = this.loadout?.wandId && this.loadout.wandId !== 'wand_star' ? this.loadout.wandId : undefined;
+    this.gearWand = this.makeGear(wandId, 5.05, 0.9);
+    this.gearShield = this.makeGear(this.loadout?.shieldId, 5.02, 0.55);
+    this.gearPet = this.makeGear(this.loadout?.petId, 4.9, 1);
+  }
+
+  /** Scale a gear object so its height is h px. */
+  private placeGear(
+    obj: Phaser.GameObjects.Image | Phaser.GameObjects.Text | undefined,
+    x: number,
+    y: number,
+    h: number,
+    rot: number
+  ): void {
+    if (!obj) return;
+    obj.setPosition(x, y).setScale(h / Math.max(1, obj.height)).setRotation(rot).setVisible(true);
+  }
+
+  private getSpeedProfile(): SpeedProfile {
+    return SPEED_PROFILES[this.speedMultiplier] ?? SPEED_PROFILES[1];
+  }
+
+  private getHeroTextureKey(): string {
+    if (this.heroId === 'rosebud' && this.hasTex('hero-rosebud')) {
+      return 'hero-rosebud';
+    }
+    if (this.heroId === 'smarthog' && this.hasTex('hero-smarthog')) {
+      return 'hero-smarthog';
+    }
+    if (this.hasTex('hero-marble')) return 'hero-marble';
+    if (this.hasTex('hero-smarthog')) return 'hero-smarthog';
+    return '';
+  }
+
+  private applyHeroTexture(): void {
+    const key = this.getHeroTextureKey();
+    if (!key) return;
+    if (!this.heroSprite) {
+      this.heroSprite = this.add
+        .image(0, 0, key)
+        .setOrigin(0.5, 0.92)
+        .setDepth(5)
+        .setVisible(false);
+    } else if (this.heroSprite.texture.key !== key) {
+      this.heroSprite.setTexture(key);
+    }
+  }
+
+  private hasTex(key: string): boolean {
+    return this.textures.exists(key) && this.textures.get(key).key !== '__MISSING';
+  }
+
+  private backdropKeyForBiome(biomeId: BiomeId): string {
+    if (biomeId === 'volcano' || biomeId === 'market') {
+      return this.hasTex('bg-volcano') ? 'bg-volcano' : 'bg-archipelago';
+    }
+    if (biomeId === 'crystal' || biomeId === 'ruins' || biomeId === 'circuit') {
+      return this.hasTex('bg-crystal') ? 'bg-crystal' : 'bg-archipelago';
+    }
+    return 'bg-archipelago';
+  }
+
+  private applyBackdropTexture(): void {
+    const key = this.backdropKeyForBiome(this.biome.id);
+    if (!this.hasTex(key)) return;
+    if (!this.bgImg) {
+      this.bgImg = this.add.image(0, 0, key).setOrigin(0.5, 0.5).setDepth(0);
+    } else if (this.bgImg.texture.key !== key) {
+      this.bgImg.setTexture(key);
+    }
+    this.layoutBackground();
+  }
+
+  create(): void {
+    this.viewW = this.scale.width || 960;
+    this.viewH = this.scale.height || 640;
+
+    this.applyBackdropTexture();
+
+    this.worldGfx = this.add.graphics().setDepth(1);
+    this.gateGfx = this.add.graphics().setDepth(3);
+    this.fxGfx = this.add.graphics().setDepth(6);
+
+    this.applyHeroTexture();
+    const defaultBossKey = this.hasTex('monster-t3')
+      ? 'monster-t3'
+      : this.hasTex('boss-storm-king')
+        ? 'boss-storm-king'
+        : '';
+    if (defaultBossKey) {
+      this.bossSprite = this.add
+        .image(0, 0, defaultBossKey)
+        .setOrigin(0.5, 0.58)
+        .setDepth(4.2)
+        .setVisible(false);
+    }
+    if (this.hasTex('buddy-pebble')) {
+      for (let i = 0; i < MAX_SQUAD - 1; i++) {
+        this.buddySprites.push(
+          this.add
+            .image(0, 0, 'buddy-pebble')
+            .setOrigin(0.5, 0.88)
+            .setDepth(5.2 + Math.floor(i / 4) * 0.1)
+            .setVisible(false)
+        );
+      }
+    }
+    const defaultMonsterKey = this.hasTex('monster-t1')
+      ? 'monster-t1'
+      : this.hasTex('monster-t2')
+        ? 'monster-t2'
+        : this.hasTex('monster-t3')
+          ? 'monster-t3'
+          : '';
+    if (defaultMonsterKey) {
+      for (let i = 0; i < 12; i++) {
+        this.monsterSprites.push(
+          this.add
+            .image(0, 0, defaultMonsterKey)
+            .setOrigin(0.5, 0.68)
+            .setDepth(2)
+            .setVisible(false)
+        );
+      }
+    }
+
+    const dpr = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+    const emojiStyle: Phaser.Types.GameObjects.Text.TextStyle = {
+      fontFamily: 'Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif',
+      fontSize: '84px',
+      align: 'center',
+      padding: { top: 8, bottom: 8, left: 8, right: 8 },
+    };
+    const labelStyle: Phaser.Types.GameObjects.Text.TextStyle = {
+      fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+      fontSize: '26px',
+      fontStyle: 'bold',
+      color: '#0f172a',
+      stroke: '#ffffff', // keeps the answer readable when drawn over a monster
+      strokeThickness: 6,
+      align: 'center',
+      wordWrap: { width: 236, useAdvancedWrap: true },
+    };
+
+    this.leftEmojiTxt = this.add.text(0, 0, '', emojiStyle).setResolution(dpr).setOrigin(0.5).setDepth(4.6).setVisible(false);
+    this.leftLabelTxt = this.add.text(0, 0, '', labelStyle).setResolution(dpr).setOrigin(0.5).setDepth(4.6).setVisible(false);
+    this.rightEmojiTxt = this.add.text(0, 0, '', emojiStyle).setResolution(dpr).setOrigin(0.5).setDepth(4.6).setVisible(false);
+    this.rightLabelTxt = this.add.text(0, 0, '', labelStyle).setResolution(dpr).setOrigin(0.5).setDepth(4.6).setVisible(false);
+
+    this.gateRewardTxt = this.add
+      .text(0, 0, '', {
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        fontSize: '18px',
+        fontStyle: 'bold',
+        color: '#ffffff',
+        stroke: '#0f172a',
+        strokeThickness: 5,
+        align: 'center',
+      })
+      .setResolution(dpr)
+      .setOrigin(0.5)
+      .setDepth(3.6)
+      .setVisible(false);
+
+    this.bossBubbleTxt = this.add
+      .text(0, 0, '', {
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        fontSize: '26px',
+        fontStyle: 'bold',
+        color: '#9333ea',
+        stroke: '#ffffff',
+        strokeThickness: 6,
+      })
+      .setResolution(dpr)
+      .setOrigin(0.5)
+      .setDepth(6.5)
+      .setVisible(false);
+
+    this.warnIcons = [];
+    for (let i = 0; i < 3; i++) {
+      this.warnIcons.push(
+        this.add
+          .text(0, 0, '⚠️', {
+            fontFamily: 'Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif',
+            fontSize: '40px',
+            padding: { top: 4, bottom: 4, left: 4, right: 4 },
+          })
+          .setResolution(dpr)
+          .setOrigin(0.5)
+          .setDepth(6.4)
+          .setVisible(false)
+      );
+    }
+
+    this.callouts = [];
+    for (let i = 0; i < 6; i++) {
+      const txt = this.add
+        .text(0, 0, '', {
+          fontFamily: 'system-ui, -apple-system, sans-serif',
+          fontSize: '26px',
+          fontStyle: 'bold',
+          color: '#ffffff',
+          stroke: '#1e293b',
+          strokeThickness: 6,
+          align: 'center',
+        })
+        .setResolution(dpr)
+        .setOrigin(0.5)
+        .setDepth(6.6)
+        .setVisible(false);
+      this.callouts.push({ txt, x: 0, y: 0, timer: 0, maxTimer: 0.85 });
+    }
+
+    this.layoutBackground();
+    this.seedScenery();
+    this.bindInputs();
+
+    this.scale.on('resize', (size: Phaser.Structs.Size) => {
+      this.viewW = Math.max(320, size.width);
+      this.viewH = Math.max(320, size.height);
+      this.layoutBackground();
+      if (this.phase === 'idle') this.renderFrame();
+    });
+
+    this.ready = true;
+    if (this.pendingStart) {
+      const opts = this.pendingStart;
+      this.pendingStart = null;
+      this.startStage(opts);
+    } else {
+      this.renderFrame();
+    }
+  }
+
+  private layoutBackground(): void {
+    if (!this.bgImg) return;
+    const scale = Math.max(
+      this.viewW / Math.max(1, this.bgImg.width),
+      this.viewH / Math.max(1, this.bgImg.height)
+    );
+    this.bgImg.setPosition(this.viewW * 0.5, this.viewH * 0.5).setScale(scale);
+  }
+
+  private seedScenery(): void {
+    this.props = [];
+    for (let i = 0; i < 8; i++) {
+      this.props.push({ side: -1, z: i / 8 });
+      this.props.push({ side: 1, z: (i + 0.5) / 8 });
+    }
+    this.pylons = [{ z: 0.15 }, { z: 0.55 }, { z: 0.95 }];
+  }
+
+  private bindInputs(): void {
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      if (this.paused) return;
+      if (this.phase !== 'running' && this.phase !== 'boss') return;
+      this.pointerActive = true;
+      this.pointerStartX = pointer.x;
+      this.pointerDragged = false;
+
+      if (this.phase === 'boss' && !this.bossFriend && !this.bossLost) {
+        if (!this.bossWarning && this.manualFireTimer <= 0) {
+          this.fireHeroVolley(true);
+          this.manualFireTimer = 0.22;
+        }
+        // Tapping left/center/right during boss also steers Marble cleanly to dodge lanes!
+        const roadBottomHalfW = this.getRoadBottomHalfW();
+        const norm = (pointer.x - this.viewW * 0.5) / Math.max(100, roadBottomHalfW * 0.85);
+        this.targetX = Phaser.Math.Clamp(norm, -0.78, 0.78);
+      }
+      if (this.phase === 'running') {
+        this.targetX = pointer.x < this.viewW * 0.5 ? -0.56 : 0.56;
+      }
+    });
+
+    this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
+      if (!this.pointerActive || this.paused) return;
+      if (this.phase !== 'running' && this.phase !== 'boss') return;
+      if (Math.abs(pointer.x - this.pointerStartX) > 10) {
+        this.pointerDragged = true;
+      }
+      if (this.pointerDragged) {
+        const roadBottomHalfW = this.getRoadBottomHalfW();
+        const norm = (pointer.x - this.viewW * 0.5) / Math.max(100, roadBottomHalfW * 0.85);
+        this.targetX = Phaser.Math.Clamp(norm, -0.82, 0.82);
+      }
+    });
+
+    const release = () => {
+      this.pointerActive = false;
+      this.pointerDragged = false;
+      if (this.phase === 'running' && Math.abs(this.targetX) < 0.1) {
+        this.targetX = this.targetX < 0 ? -0.45 : 0.45;
+      }
+    };
+    this.input.on('pointerup', release);
+    this.input.on('pointerupoutside', release);
+
+    this.keyDownHandler = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (this.paused || (this.phase !== 'running' && this.phase !== 'boss')) return;
+
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+        e.preventDefault();
+        this.keys.left = true;
+        if (this.phase === 'running') this.targetX = -0.58;
+      } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+        e.preventDefault();
+        this.keys.right = true;
+        if (this.phase === 'running') this.targetX = 0.58;
+      } else if (e.code === 'Space' || e.code === 'Enter') {
+        if (this.phase === 'boss' && !this.bossFriend && !this.bossLost && !this.bossWarning) {
+          e.preventDefault();
+          if (!this.keys.fire && this.manualFireTimer <= 0) {
+            this.fireHeroVolley(true);
+            this.manualFireTimer = 0.22;
+          }
+          this.keys.fire = true;
+        }
+      }
+    };
+
+    this.keyUpHandler = (e: KeyboardEvent) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') this.keys.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') this.keys.right = false;
+      if (e.code === 'Space' || e.code === 'Enter') this.keys.fire = false;
+    };
+
+    window.addEventListener('keydown', this.keyDownHandler);
+    window.addEventListener('keyup', this.keyUpHandler);
+  }
+
+  public startStage(opts: StartStageOptions): void {
+    if (!this.ready) {
+      this.pendingStart = opts;
+      return;
+    }
+
+    stopSpeech();
+    resetMathBoostHistory();
+
+    // Sync canvas dimensions once #game-root.is-active becomes visible
+    const parent = this.scale.parent as HTMLElement | null;
+    const rw = parent?.clientWidth || window.innerWidth;
+    const rh = parent?.clientHeight || window.innerHeight;
+    // A window resize while #game-root was hidden (display:none) shrinks the canvas to 0x0,
+    // and resize() alone doesn't undo it in RESIZE mode: re-read the parent first.
+    if (rw > 0 && rh > 0 && (rw !== this.viewW || rh !== this.viewH || this.game.canvas.width === 0)) {
+      this.scale.getParentBounds();
+      this.scale.refresh();
+      this.scale.resize(rw, rh);
+      this.viewW = rw;
+      this.viewH = rh;
+      this.layoutBackground();
+    }
+
+    this.age = opts.age;
+    this.stage = opts.stage;
+    this.isReview = opts.isReview;
+    this.muted = opts.muted;
+    this.reducedMotion = opts.reducedMotion;
+    this.speedMultiplier =
+      opts.speedMultiplier ?? (opts.slowPace === false ? 1.5 : 1);
+    this.heroId = opts.heroId ?? this.heroId;
+    this.loadout = opts.loadout;
+    this.biome = BIOMES[opts.stage.biome] ?? BIOMES.meadow;
+    this.applyBackdropTexture();
+    this.applyHeroTexture();
+
+    this.paused = false;
+    this.pointerActive = false;
+    this.pointerDragged = false;
+    this.keys = { left: false, right: false, fire: false };
+
+    const total = opts.stage.questions.length;
+    this.gateResults = new Array(total).fill('pending');
+    this.gateIndex = 0;
+    this.pendingMathBonus = false;
+    this.mathBonusCount = 0;
+    this.correctCount = 0;
+    this.wrongCount = 0;
+    this.missedTopicIds = [];
+    this.clearedTopicIds = [];
+    this.missedDetails = [];
+
+    const lo = this.loadout;
+    this.squadCount = 1 + (lo?.bonusBuddies ?? 0);
+    this.wandLevel = lo?.startWand ?? 1;
+    this.sizeLevel = 1;
+    this.visualSizeScale = 1;
+    this.maxHp = 100 + (lo?.bonusHp ?? 0);
+    this.hp = this.maxHp;
+    this.powerPercent = 100 + (lo?.bonusPower ?? 0);
+    this.heroSprite?.setTint(lo?.tint ?? 0xffffff);
+    this.syncGear();
+    this.combo = 0;
+    this.maxCombo = 0;
+    this.comboDecayTimer = 0;
+    this.shieldFlash = 0;
+    this.damageFlash = 0;
+    this.monstersCleared = 0;
+    this.lastUpgrade = undefined;
+    this.upgradeFx = null;
+    this.upgradePopTimer = 0;
+
+    this.marbleX = -0.52;
+    this.targetX = -0.52;
+    this.rowTrailX = [-0.52, -0.52, -0.52, -0.52];
+    this.marbleMood = 'run';
+    this.moodTimer = 0;
+
+    this.sparks = [];
+    this.splashRings = [];
+    this.particles = [];
+    this.monsters = [];
+    this.telegraphs = [];
+    this.bossOrbs = [];
+    this.activeGate = null;
+    this.gateCooldown = 0.3;
+    this.waveSpawnTimer = 0.4;
+    this.bossLevel = (opts.stage.index ?? 0) + 1;
+    this.bossName = this.age === 4 ? 'Cuddly Puff' : this.bossLevel <= 2 ? 'Cloud-Dragon' : 'Storm King';
+    this.bossEnraged = false;
+    this.bossWarning = false;
+    this.bossWarningTimer = 0;
+    this.bossFriend = false;
+    this.bossLost = false;
+    this.bossHitFlash = 0;
+    this.bossCelebrateTimer = 0;
+    this.bossBubbleTimer = 0;
+    this.feedbackClearTimer = 0;
+    for (const w of this.warnIcons) w.setVisible(false);
+    for (const c of this.callouts) {
+      c.timer = 0;
+      c.txt.setVisible(false);
+    }
+
+    this.callbacks.onGateFeedback(null);
+
+    if (total === 0) {
+      this.enterBossPhase();
+    } else {
+      this.phase = 'running';
+      this.spawnKnowledgeGate(0);
+    }
+
+    this.emitHud();
+  }
+
+  public setPaused(paused: boolean): void {
+    this.paused = paused;
+    if (paused) {
+      this.pointerActive = false;
+      this.pointerDragged = false;
+      this.keys = { left: false, right: false, fire: false };
+      stopSpeech();
+    }
+  }
+
+  public setSettings(opts: {
+    muted?: boolean;
+    reducedMotion?: boolean;
+    slowPace?: boolean;
+    speedMultiplier?: SpeedMultiplier;
+    heroId?: HeroId;
+  }): void {
+    let changedHud = false;
+    if (typeof opts.muted === 'boolean') {
+      this.muted = opts.muted;
+      if (this.muted) stopSpeech();
+    }
+    if (typeof opts.reducedMotion === 'boolean') {
+      this.reducedMotion = opts.reducedMotion;
+    }
+    if (opts.speedMultiplier !== undefined) {
+      this.speedMultiplier = opts.speedMultiplier;
+      if (this.activeGate && !this.activeGate.resolved) {
+        const sp = this.getSpeedProfile();
+        this.activeGate.postVoiceRemaining = Math.min(
+          this.activeGate.postVoiceRemaining,
+          sp.postVoice
+        );
+      }
+      changedHud = true;
+    } else if (typeof opts.slowPace === 'boolean') {
+      this.speedMultiplier = opts.slowPace ? 1 : 1.5;
+      changedHud = true;
+    }
+    if (opts.heroId && opts.heroId !== this.heroId) {
+      this.heroId = opts.heroId;
+      this.applyHeroTexture();
+      changedHud = true;
+    }
+    if (changedHud && this.ready) {
+      this.emitHud();
+    }
+  }
+
+  public stopRun(): void {
+    stopSpeech();
+    this.phase = 'idle';
+    this.paused = false;
+    this.pointerActive = false;
+    this.pointerDragged = false;
+    this.keys = { left: false, right: false, fire: false };
+    this.activeGate = null;
+    this.sparks = [];
+    this.splashRings = [];
+    this.monsters = [];
+    this.telegraphs = [];
+    this.bossOrbs = [];
+    this.particles = [];
+    this.bossFriend = false;
+    this.bossLost = false;
+    this.bossWarning = false;
+    this.bossEnraged = false;
+    this.upgradeFx = null;
+    this.hideGateText();
+    this.bossSprite?.setVisible(false);
+    this.bossBubbleTxt?.setVisible(false);
+    for (const w of this.warnIcons) w.setVisible(false);
+    for (const s of this.monsterSprites) s.setVisible(false);
+    for (const b of this.buddySprites) b.setVisible(false);
+    for (const c of this.callouts) {
+      c.timer = 0;
+      c.txt.setVisible(false);
+    }
+    this.callbacks.onGateFeedback(null);
+    this.emitHud();
+    if (this.ready) this.renderFrame();
+  }
+
+  public cleanup(): void {
+    stopSpeech();
+    if (this.keyDownHandler) window.removeEventListener('keydown', this.keyDownHandler);
+    if (this.keyUpHandler) window.removeEventListener('keyup', this.keyUpHandler);
+  }
+
+  private emitHud(): void {
+    const isMathBonus = Boolean(this.activeGate?.isMathBonus && this.phase === 'running');
+    const q = this.activeGate?.question ?? this.stage?.questions[this.gateIndex];
+    const prompt =
+      this.phase === 'boss'
+        ? this.age === 4
+          ? t('island4BossTap')
+          : t('bossTap')
+        : isMathBonus
+          ? 'Math Power-Up! Pick the bigger boost!'
+          : q?.prompt ?? '';
+
+    this.callbacks.onHudUpdate({
+      phase: this.phase,
+      age: this.age,
+      stageTitle: this.stage?.title ?? '',
+      gateIndex: this.gateIndex,
+      totalGates: this.stage?.questions.length ?? 0,
+      gateResults: [...this.gateResults],
+      prompt,
+      questionSubject: this.phase === 'running' && !isMathBonus ? q?.subject : undefined,
+      leftOption: this.phase === 'running' && !isMathBonus ? q?.left : undefined,
+      rightOption: this.phase === 'running' && !isMathBonus ? q?.right : undefined,
+      topicId: this.phase === 'running' && !isMathBonus ? q?.topicId : undefined,
+      sparkPower: this.wandLevel,
+      squadCount: this.squadCount,
+      wandLevel: this.wandLevel,
+      hp: Math.max(0, Math.round(this.hp)),
+      maxHp: this.maxHp,
+      sizeLevel: this.sizeLevel,
+      powerPercent: this.powerPercent,
+      combo: this.combo,
+      monstersCleared: this.monstersCleared,
+      nextRewardKind: this.phase === 'running' ? this.activeGate?.rewardKind : undefined,
+      nextRewardAmount: this.phase === 'running' ? this.activeGate?.rewardAmount : undefined,
+      isMathBonus,
+      bossHp: Math.max(0, Math.ceil(this.bossHp)),
+      bossMaxHp: this.bossMaxHp,
+      bossLevel: this.bossLevel,
+      bossName: this.bossName,
+      bossEnraged: this.bossEnraged,
+      bossWarning: this.bossWarning,
+      lastUpgrade: this.lastUpgrade,
+      speedMultiplier: this.speedMultiplier,
+      heroId: this.heroId,
+      isIsland4: this.age === 4,
+    });
+  }
+
+  private pushFeedback(fb: GateFeedback | null, durationSec = 0): void {
+    this.callbacks.onGateFeedback(fb);
+    this.feedbackClearTimer = fb && durationSec > 0 ? durationSec : 0;
+  }
+
+  private pickKnowledgeReward(index: number): { kind: RewardKind; amount: number } {
+    const raw = REWARD_CYCLE[index % REWARD_CYCLE.length];
+    if (raw === 'squad' && this.squadCount < MAX_SQUAD) {
+      return { kind: 'squad', amount: Math.min(2, MAX_SQUAD - this.squadCount) };
+    }
+    if (raw === 'weapon' && this.wandLevel < MAX_WAND_LEVEL) {
+      return { kind: 'weapon', amount: this.wandLevel + 1 };
+    }
+    if (raw === 'giant' && this.sizeLevel < MAX_SIZE_LEVEL) {
+      return { kind: 'giant', amount: this.sizeLevel + 1 };
+    }
+    if (raw === 'hp') {
+      return { kind: 'hp', amount: 30 };
+    }
+    if (raw === 'power' && this.powerPercent < MAX_POWER_PERCENT) {
+      return { kind: 'power', amount: 25 };
+    }
+    if (this.squadCount < MAX_SQUAD) {
+      return { kind: 'squad', amount: Math.min(2, MAX_SQUAD - this.squadCount) };
+    }
+    return { kind: 'power', amount: 25 };
+  }
+
+  private formatRewardChip(kind: RewardKind, amount: number): string {
+    switch (kind) {
+      case 'squad':
+        return `👥 +${amount} Buddies!`;
+      case 'weapon':
+        return `🪄 Weapon Lv.${amount}!`;
+      case 'giant':
+        return `⬆️ Giant Lv.${amount}!`;
+      case 'hp':
+        return `❤️ +${amount} Max HP!`;
+      case 'power':
+        return `💥 +${amount}% Power!`;
+    }
+  }
+
+  private spawnMonsterWave(startZ = 0.24, countOverride?: number, maxTierOverride?: 1 | 2 | 3): void {
+    const stageProgress = this.gateIndex;
+    const count = countOverride ?? Math.min(5, 3 + Math.floor(stageProgress / 3));
+    const lanes = [-0.56, -0.2, 0.2, 0.56, 0];
+
+    for (let i = 0; i < count; i++) {
+      if (this.monsters.length >= 10) break;
+      let tier: 1 | 2 | 3 = 1;
+      if (maxTierOverride) {
+        tier = i === count - 1 ? maxTierOverride : (Math.max(1, maxTierOverride - 1) as 1 | 2 | 3);
+      } else if (stageProgress >= 6) {
+        tier = i === count - 1 ? 3 : 2;
+      } else if (stageProgress >= 3) {
+        tier = i >= count - 2 ? 2 : 1;
+      }
+      const baseHp =
+        tier === 1
+          ? 20 + Math.floor(Math.random() * 9)
+          : tier === 2
+            ? 55 + Math.floor(Math.random() * 21)
+            : 120 + Math.floor(Math.random() * 41);
+      const hp = this.age === 4 ? Math.round(baseHp * 0.65) : baseHp;
+      const lane = lanes[i % lanes.length] + (Math.random() - 0.5) * 0.1;
+      const z = startZ + Math.floor(i / 2) * 0.08 + Math.random() * 0.03;
+
+      this.monsters.push({
+        lane: Phaser.Math.Clamp(lane, -0.72, 0.72),
+        z,
+        tier,
+        hp,
+        maxHp: hp,
+        hitFlash: 0,
+        alive: true,
+      });
+    }
+  }
+
+  private spawnKnowledgeGate(index: number): void {
+    if (!this.stage) return;
+    const q = this.stage.questions[index];
+    if (!q) {
+      this.enterBossPhase();
+      return;
+    }
+    this.gateIndex = index;
+    const reward = this.pickKnowledgeReward(index);
+
+    const sp = this.getSpeedProfile();
+    this.activeGate = {
+      isMathBonus: false,
+      index,
+      question: q,
+      z: 0.04,
+      resolved: false,
+      rewardKind: reward.kind,
+      rewardAmount: reward.amount,
+      fadeTimer: 0,
+      postVoiceRemaining: sp.postVoice,
+      cruiseElapsed: 0,
+    };
+
+    const leftFont = q.left.length > 18 ? 21 : q.left.length > 10 ? 24 : 28;
+    const rightFont = q.right.length > 18 ? 21 : q.right.length > 10 ? 24 : 28;
+    this.leftEmojiTxt.setText(q.emojiLeft || '⭐');
+    this.leftLabelTxt.setFontSize(`${leftFont}px`).setText(q.left);
+    this.rightEmojiTxt.setText(q.emojiRight || '⭐');
+    this.rightLabelTxt.setFontSize(`${rightFont}px`).setText(q.right);
+    this.gateRewardTxt.setText(this.formatRewardChip(reward.kind, reward.amount));
+
+    this.spawnMonsterWave(0.28);
+    this.waveSpawnTimer = 4.6;
+
+    this.emitHud();
+    if (this.age <= 9) {
+      const gateRef = this.activeGate;
+      speakQuestion({
+        age: this.age,
+        topicId: q.topicId,
+        prompt: q.prompt,
+        left: q.left,
+        right: q.right,
+        muted: this.muted,
+        rateMultiplier: sp.audioRate,
+        onDone: () => {
+          if (this.activeGate === gateRef) {
+            gateRef.postVoiceRemaining = this.getSpeedProfile().postVoice;
+          }
+        },
+      });
+    }
+  }
+
+  private spawnMathBonusGate(): void {
+    stopSpeech();
+    const mathGate = createMathBoostGate(this.age, this.mathBonusCount);
+    this.mathBonusCount++;
+    const better = mathGate.betterSide === 'left' ? mathGate.left : mathGate.right;
+
+    this.activeGate = {
+      isMathBonus: true,
+      index: this.gateIndex,
+      mathGate,
+      z: 0.06,
+      resolved: false,
+      rewardKind: better.kind,
+      rewardAmount: better.value,
+      fadeTimer: 0,
+      postVoiceRemaining: 0,
+      cruiseElapsed: 0,
+    };
+
+    this.leftEmojiTxt.setText(mathGate.left.emoji);
+    this.leftLabelTxt.setFontSize('34px').setText(mathGate.left.label);
+    this.rightEmojiTxt.setText(mathGate.right.emoji);
+    this.rightLabelTxt.setFontSize('34px').setText(mathGate.right.label);
+    this.gateRewardTxt.setText('⚡ MATH BOOST! ⚡');
+
+    this.spawnMonsterWave(0.26);
+    this.emitHud();
+  }
+
+  private enterBossPhase(): void {
+    this.phase = 'boss';
+    this.activeGate = null;
+    this.monsters = [];
+    this.telegraphs = [];
+    this.bossOrbs = [];
+    this.hideGateText();
+    this.bossFriend = false;
+    this.bossLost = false;
+    this.bossEnraged = false;
+    this.bossHitFlash = 0;
+    this.bossCelebrateTimer = 0;
+    this.bossZ = 0.28;
+    this.bossLaneX = 0;
+
+    const stageIdx = this.stage?.index ?? 0;
+    this.bossLevel = stageIdx + 1;
+
+    if (this.age === 4) {
+      // Gentle cuddly tickle boss on Island 4!
+      this.bossName = 'Cuddly Puff';
+      this.bossWarning = false;
+      this.bossWarningTimer = 0;
+      const powerMult = this.powerPercent / 100;
+      const estDps = (this.wandLevel * 12 + this.squadCount * 5) * powerMult;
+      this.bossMaxHp = Math.round(90 + estDps * 1.6);
+      this.bossHp = this.bossMaxHp;
+      if (this.bossSprite && this.hasTex('monster-t3')) {
+        this.bossSprite.setTexture('monster-t3');
+      }
+      const intro = {
+        kind: 'bossIntro' as const,
+        badge: t('island4BossIntro'),
+        message: t('island4BossTap'),
+      };
+      this.pushFeedback(intro, 2.2);
+      speakPrompt(intro.badge, this.age, this.muted);
+    } else {
+      // Real Escalating Tactical Boss Battle on Islands 6, 7, 8!
+      this.bossName = this.bossLevel <= 2 ? 'Cloud-Dragon' : 'Storm King';
+      const bossTex =
+        this.bossLevel >= 3 && this.hasTex('boss-storm-king')
+          ? 'boss-storm-king'
+          : 'monster-t3';
+      if (this.bossSprite && this.hasTex(bossTex)) {
+        this.bossSprite.setTexture(bossTex);
+      }
+
+      const qCount = this.stage?.questions.length ?? 10;
+      const stageLenFactor = Math.max(0.4, qCount / 10);
+      const ageBase =
+        this.age === 6 ? 3100 : this.age === 7 ? 3500 : this.age === 8 ? 3800 : 4100;
+      // Cap growth so late stages stay ~30 s with 2 wrong (stage 31 was 75 s uncapped).
+      const stageScale = Math.min(1 + stageIdx * 0.12, 1.8);
+      const wrongMult = 1 + this.wrongCount * 0.25; // +25% Boss HP per wrong answer
+      this.bossMaxHp = Math.round(
+        ageBase * stageLenFactor * stageScale * wrongMult
+      );
+      this.bossHp = this.bossMaxHp;
+
+      this.bossWarning = true;
+      this.bossWarningTimer = 1.5;
+      this.bossAttackTimer = 0.85;
+      playSfx('bossWarn', this.muted);
+
+      const intro = {
+        kind: 'bossIntro' as const,
+        badge: `${this.bossName} Lv.${this.bossLevel}!`,
+        message: t('bossTap'),
+      };
+      this.pushFeedback(intro, 2.2);
+      if (this.age <= 9) {
+        speakPrompt(`${this.bossName} ahead! Dodge and blast!`, this.age, this.muted);
+      }
+    }
+
+    this.emitHud();
+  }
+
+  update(_time: number, deltaMs: number): void {
+    if (!this.ready || this.paused) return;
+    const dt = Math.min(0.05, deltaMs / 1000);
+
+    if (this.phase === 'idle') {
+      this.idleDrawAccum += dt;
+      if (this.idleDrawAccum < 0.066) return;
+      const step = this.idleDrawAccum;
+      this.idleDrawAccum = 0;
+      this.elapsed += step;
+      if (!this.reducedMotion) {
+        this.roadScroll = (this.roadScroll + step * 0.35) % 1;
+        this.advanceScenery(step * 0.2);
+      }
+      this.renderFrame();
+      return;
+    }
+
+    this.elapsed += dt;
+
+    if (this.feedbackClearTimer > 0) {
+      this.feedbackClearTimer -= dt;
+      if (this.feedbackClearTimer <= 0) {
+        this.callbacks.onGateFeedback(null);
+      }
+    }
+
+    if (this.shieldFlash > 0) {
+      this.shieldFlash = Math.max(0, this.shieldFlash - dt * 2.2);
+    }
+    if (this.damageFlash > 0) {
+      this.damageFlash = Math.max(0, this.damageFlash - dt * 2.8);
+    }
+    if (this.upgradePopTimer > 0) {
+      this.upgradePopTimer = Math.max(0, this.upgradePopTimer - dt);
+    }
+    if (this.upgradeFx) {
+      this.upgradeFx.timer -= dt;
+      if (this.upgradeFx.timer <= 0) this.upgradeFx = null;
+    }
+
+    // Smooth spring-scaled Marble size growth (1.0x -> 1.22x -> 1.44x -> 1.66x)
+    const targetSize = SIZE_SCALES[Math.min(this.sizeLevel - 1, SIZE_SCALES.length - 1)] ?? 1;
+    this.visualSizeScale += (targetSize - this.visualSizeScale) * (1 - Math.exp(-8 * dt));
+
+    if (this.combo > 0) {
+      this.comboDecayTimer -= dt;
+      if (this.comboDecayTimer <= 0) {
+        this.combo = 0;
+        this.emitHud();
+      }
+    }
+
+    // Hero steering + spring-lagged squad row trailing
+    const keySteerSpeed = this.phase === 'boss' ? 1.85 : 1.45;
+    if (this.keys.left && !this.keys.right) {
+      this.targetX = Math.max(-0.78, this.targetX - dt * keySteerSpeed);
+    } else if (this.keys.right && !this.keys.left) {
+      this.targetX = Math.min(0.78, this.targetX + dt * keySteerSpeed);
+    }
+    const steerLerp = 1 - Math.exp(-14 * dt);
+    this.marbleX += (this.targetX - this.marbleX) * steerLerp;
+
+    const r0 = 1 - Math.exp(-9 * dt);
+    const r1 = 1 - Math.exp(-6.5 * dt);
+    const r2 = 1 - Math.exp(-5 * dt);
+    const r3 = 1 - Math.exp(-3.8 * dt);
+    this.rowTrailX[0] += (this.marbleX - this.rowTrailX[0]) * r0;
+    this.rowTrailX[1] += (this.rowTrailX[0] - this.rowTrailX[1]) * r1;
+    this.rowTrailX[2] += (this.rowTrailX[1] - this.rowTrailX[2]) * r2;
+    this.rowTrailX[3] += (this.rowTrailX[2] - this.rowTrailX[3]) * r3;
+
+    if (this.moodTimer > 0) {
+      this.moodTimer -= dt;
+      if (this.moodTimer <= 0 && this.phase !== 'complete') {
+        this.marbleMood = 'run';
+      }
+    }
+
+    for (const c of this.callouts) {
+      if (c.timer > 0) {
+        c.timer -= dt;
+        c.y -= 42 * dt;
+        c.txt.setPosition(c.x, c.y).setAlpha(Phaser.Math.Clamp(c.timer / 0.35, 0, 1));
+        if (c.timer <= 0) c.txt.setVisible(false);
+      }
+    }
+
+    if (this.bossBubbleTimer > 0) {
+      this.bossBubbleTimer -= dt;
+      if (this.bossBubbleTimer <= 0) this.bossBubbleTxt.setVisible(false);
+    }
+
+    const sp = this.getSpeedProfile();
+    const speedMult = (this.phase === 'boss' && (this.bossFriend || this.bossLost) ? 0.3 : 1) * sp.worldSpeed;
+    this.roadScroll = (this.roadScroll + dt * 1.6 * speedMult) % 1;
+    this.advanceScenery(dt * 0.58 * speedMult);
+
+    if (this.phase === 'running') {
+      this.updateRunning(dt);
+    } else if (this.phase === 'boss') {
+      this.updateBoss(dt);
+    }
+
+    this.updateSparks(dt);
+    this.updateSplashRings(dt);
+    this.updateParticles(dt);
+    this.renderFrame();
+  }
+
+  private advanceScenery(dz: number): void {
+    for (const p of this.props) {
+      p.z += dz;
+      if (p.z > 1.15) p.z -= 1.15;
+    }
+    for (const py of this.pylons) {
+      py.z += dz * 1.15;
+      if (py.z > 1.18) py.z -= 1.18;
+    }
+  }
+
+  private updateRunning(dt: number): void {
+    const sp = this.getSpeedProfile();
+    const fireSpeedScale = Math.pow(sp.worldSpeed, 0.72);
+    const rateBoost = (1 + (this.powerPercent - 100) * 0.0022) * fireSpeedScale;
+    this.autoFireTimer -= dt * rateBoost;
+    if (this.autoFireTimer <= 0) {
+      this.fireHeroVolley(false);
+      this.autoFireTimer = Math.max(0.2, 0.36 - (this.wandLevel - 1) * 0.024);
+    }
+
+    if (this.squadCount > 1) {
+      this.buddyFireTimer -= dt * rateBoost;
+      if (this.buddyFireTimer <= 0) {
+        this.fireBuddyVolley();
+        this.buddyFireTimer = 0.42;
+      }
+    }
+
+    if (this.wandLevel >= 5) {
+      this.turretFireTimer -= dt * rateBoost;
+      if (this.turretFireTimer <= 0) {
+        this.fireTurretVolley();
+        this.turretFireTimer = 0.38;
+      }
+    }
+
+    this.waveSpawnTimer -= dt * sp.worldSpeed;
+    if (
+      this.waveSpawnTimer <= 0 &&
+      this.activeGate &&
+      !this.activeGate.resolved &&
+      this.activeGate.z < 0.72 &&
+      this.monsters.filter((m) => m.alive).length <= 1
+    ) {
+      this.spawnMonsterWave(0.22);
+      this.waveSpawnTimer = 4.2;
+    }
+
+    this.advanceRoadMonsters(dt * sp.worldSpeed, false);
+
+    if (this.activeGate) {
+      if (!this.activeGate.resolved) {
+        if (this.activeGate.isMathBonus) {
+          const mathSec = this.age === 4 ? sp.mathGateSec * 1.12 : sp.mathGateSec;
+          this.activeGate.z += dt / mathSec;
+        } else {
+          const baseSpeed = 1 / sp.gateSec;
+          let speedMult = 1;
+          const inReadingZone = this.activeGate.z >= 0.48 && this.activeGate.z <= 0.62;
+
+          if (inReadingZone && this.activeGate.cruiseElapsed < sp.maxCruise) {
+            if (isVoiceSpeaking()) {
+              speedMult = 0.18;
+              this.activeGate.postVoiceRemaining = sp.postVoice;
+              this.activeGate.cruiseElapsed += dt;
+            } else if (this.activeGate.postVoiceRemaining > 0) {
+              speedMult = 0.18;
+              this.activeGate.postVoiceRemaining -= dt;
+              this.activeGate.cruiseElapsed += dt;
+            }
+          }
+          this.activeGate.z += dt * baseSpeed * speedMult;
+        }
+
+        if (this.activeGate.z >= 0.96) {
+          if (this.activeGate.isMathBonus) {
+            this.resolveMathBonusGate(this.activeGate);
+          } else {
+            this.resolveKnowledgeGate(this.activeGate);
+          }
+        }
+      } else {
+        this.activeGate.fadeTimer -= dt * Math.min(1.6, sp.worldSpeed);
+        this.activeGate.z += dt * 0.35 * sp.worldSpeed;
+        if (this.activeGate.fadeTimer <= 0) {
+          const wasMath = this.activeGate.isMathBonus;
+          const finishedIdx = this.activeGate.index;
+          this.activeGate = null;
+          this.hideGateText();
+
+          if (wasMath) {
+            this.gateCooldown = 0.25;
+          } else {
+            const nextIdx = finishedIdx + 1;
+            const hasMore = Boolean(this.stage && nextIdx < this.stage.questions.length);
+            if (!hasMore) {
+              this.enterBossPhase();
+            } else {
+              this.pendingMathBonus = (finishedIdx + 1) % 2 === 0;
+              this.gateCooldown = 0.25;
+            }
+          }
+        }
+      }
+    } else if (this.gateCooldown > 0) {
+      this.gateCooldown -= dt;
+      if (this.gateCooldown <= 0) {
+        if (this.pendingMathBonus) {
+          this.pendingMathBonus = false;
+          this.spawnMathBonusGate();
+        } else {
+          this.spawnKnowledgeGate(this.gateIndex + 1);
+        }
+      }
+    }
+  }
+
+  private advanceRoadMonsters(dt: number, inBossPhase: boolean): void {
+    for (let i = this.monsters.length - 1; i >= 0; i--) {
+      const m = this.monsters[i];
+      if (!m.alive) {
+        this.monsters.splice(i, 1);
+        continue;
+      }
+      if (m.hitFlash > 0) m.hitFlash = Math.max(0, m.hitFlash - dt * 6);
+      const speed = m.tier === 3 ? 0.12 : m.tier === 2 ? 0.15 : 0.18;
+      m.z += dt * speed;
+
+      if (m.z >= 0.83 && m.z <= 0.93 && Math.abs(m.lane - this.marbleX) < 0.24) {
+        this.handleMonsterBump(m, inBossPhase);
+        this.monsters.splice(i, 1);
+        continue;
+      }
+
+      if (m.z > 1.02) {
+        m.alive = false;
+        this.monsters.splice(i, 1);
+      }
+    }
+  }
+
+  private triggerSparkShield(): void {
+    const mPos = this.getMarbleScreenPos();
+    this.hp = Math.min(this.maxHp, this.hp + 40);
+    this.combo = 0;
+    this.shieldFlash = 1.4;
+    playSfx('shield', this.muted);
+    this.spawnBurst(mPos.x, mPos.y - 20, 22, [0x38bdf8, 0xfde047, 0xffffff]);
+    this.showCallout('🛡️ Spark Shield! +40 ❤️', mPos.x, mPos.y - 82, '#7dd3fc');
+    // Safely clear nearby boss orbs & bounce close minions away
+    this.bossOrbs = this.bossOrbs.filter((o) => o.z < 0.55);
+    for (const other of this.monsters) {
+      if (other.alive && other.z > 0.6) {
+        other.z = 0.44;
+        other.hitFlash = 1;
+      }
+    }
+  }
+
+  private handleMonsterBump(m: RoadMonster, _inBossPhase: boolean): void {
+    m.alive = false;
+    const mPos = this.getMarbleScreenPos();
+
+    if (this.age === 4) {
+      this.spawnBurst(mPos.x, mPos.y - 20, 10, SPARK_COLORS);
+      playSfx('spark', this.muted);
+      return;
+    }
+
+    const dmg = m.tier === 3 ? 18 : m.tier === 2 ? 15 : 12;
+    this.hp = Math.max(0, this.hp - dmg);
+    this.combo = 0;
+    this.damageFlash = 0.9;
+    this.marbleMood = 'oops';
+    this.moodTimer = 0.55;
+    playSfx('wrong', this.muted);
+    this.spawnBurst(mPos.x, mPos.y - 16, 10, [0x38bdf8, 0xfb923c]);
+    this.showCallout(`-${dmg} ❤️`, mPos.x, mPos.y - 54, '#fb7185');
+
+    if (this.hp <= 15) {
+      this.triggerSparkShield();
+    }
+    this.emitHud();
+  }
+
+  private triggerUpgradeVfx(
+    kind: RewardKind,
+    before: string,
+    after: string,
+    title: string
+  ): void {
+    const color = REWARD_COLORS[kind];
+    this.upgradeFx = { timer: 0.75, maxTimer: 0.75, color };
+    this.upgradePopTimer = 0.45;
+    this.upgradeSeq++;
+    this.lastUpgrade = {
+      seq: this.upgradeSeq,
+      kind,
+      before,
+      after,
+      title,
+    };
+
+    const mPos = this.getMarbleScreenPos();
+    this.spawnBurst(mPos.x, mPos.y - 24, 24, [color, 0xfde047, 0xffffff]);
+    this.showCallout(title, mPos.x, mPos.y - 74, '#fde047');
+  }
+
+  private applyReward(kind: RewardKind, op: 'add' | 'mul' | 'sub', value: number): string {
+    switch (kind) {
+      case 'squad': {
+        const before = this.squadCount;
+        if (op === 'mul') {
+          this.squadCount = Math.min(MAX_SQUAD, Math.max(2, this.squadCount * value));
+          const diff = this.squadCount - before;
+          if (diff > 0) {
+            const title = `👥 SQUAD ${before} → ${this.squadCount}!`;
+            this.triggerUpgradeVfx('squad', `×${before}`, `×${this.squadCount}`, title);
+            return title;
+          }
+          const pb = this.powerPercent;
+          this.powerPercent = Math.min(MAX_POWER_PERCENT, this.powerPercent + 20);
+          const title = `💥 POWER ${pb}% → ${this.powerPercent}%!`;
+          this.triggerUpgradeVfx('power', `${pb}%`, `${this.powerPercent}%`, title);
+          return title;
+        }
+        if (op === 'sub') {
+          this.squadCount = Math.max(1, this.squadCount - value);
+          return `−${value} Buddy`;
+        }
+        this.squadCount = Math.min(MAX_SQUAD, this.squadCount + value);
+        if (this.squadCount > before) {
+          const title = `👥 SQUAD ${before} → ${this.squadCount}!`;
+          this.triggerUpgradeVfx('squad', `×${before}`, `×${this.squadCount}`, title);
+          return title;
+        }
+        const pb = this.powerPercent;
+        this.powerPercent = Math.min(MAX_POWER_PERCENT, this.powerPercent + 15);
+        const title = `💥 POWER ${pb}% → ${this.powerPercent}%!`;
+        this.triggerUpgradeVfx('power', `${pb}%`, `${this.powerPercent}%`, title);
+        return title;
+      }
+      case 'giant': {
+        const before = this.sizeLevel;
+        if (this.sizeLevel < MAX_SIZE_LEVEL) {
+          this.sizeLevel = Math.min(MAX_SIZE_LEVEL, this.sizeLevel + 1);
+          const title = `⬆️ GIANT LV.${before} → LV.${this.sizeLevel}!`;
+          this.triggerUpgradeVfx('giant', `Lv.${before}`, `Lv.${this.sizeLevel}`, title);
+          return title;
+        }
+        const pb = this.powerPercent;
+        this.powerPercent = Math.min(MAX_POWER_PERCENT, this.powerPercent + 20);
+        const title = `💥 POWER ${pb}% → ${this.powerPercent}%!`;
+        this.triggerUpgradeVfx('power', `${pb}%`, `${this.powerPercent}%`, title);
+        return title;
+      }
+      case 'hp': {
+        const beforeMax = this.maxHp;
+        this.maxHp += value;
+        this.hp = Math.min(this.maxHp, this.hp + value + 5);
+        const title = `❤️ HP ${beforeMax} → ${this.maxHp}!`;
+        this.triggerUpgradeVfx('hp', `${beforeMax}`, `${this.maxHp}`, title);
+        return title;
+      }
+      case 'power': {
+        const before = this.powerPercent;
+        if (op === 'sub') {
+          this.powerPercent = Math.max(85, this.powerPercent - value);
+          return `−${value}% Power`;
+        }
+        this.powerPercent = Math.min(MAX_POWER_PERCENT, this.powerPercent + value);
+        const title = `💥 POWER ${before}% → ${this.powerPercent}%!`;
+        this.triggerUpgradeVfx('power', `${before}%`, `${this.powerPercent}%`, title);
+        return title;
+      }
+      case 'weapon': {
+        const before = this.wandLevel;
+        if (this.wandLevel < MAX_WAND_LEVEL) {
+          this.wandLevel = Math.min(MAX_WAND_LEVEL, this.wandLevel + 1);
+          const wName = (WEAPON_NAMES[this.wandLevel] || 'Sparks').toUpperCase();
+          const title = `🪄 LV.${before} → LV.${this.wandLevel} ${wName}!`;
+          this.triggerUpgradeVfx('weapon', `Lv.${before}`, `Lv.${this.wandLevel}`, title);
+          return title;
+        }
+        const pb = this.powerPercent;
+        this.powerPercent = Math.min(MAX_POWER_PERCENT, this.powerPercent + 25);
+        const title = `💥 POWER ${pb}% → ${this.powerPercent}%!`;
+        this.triggerUpgradeVfx('power', `${pb}%`, `${this.powerPercent}%`, title);
+        return title;
+      }
+    }
+  }
+
+  private resolveMathBonusGate(gate: ActiveGate): void {
+    gate.resolved = true;
+    const chosenSide: 'left' | 'right' = this.marbleX < 0 ? 'left' : 'right';
+    gate.chosenSide = chosenSide;
+    const mg = gate.mathGate!;
+    const picked: MathBoostSide = chosenSide === 'left' ? mg.left : mg.right;
+    const isBetter = chosenSide === mg.betterSide;
+    const mPos = this.getMarbleScreenPos();
+
+    const rewardText = this.applyReward(picked.kind, picked.op, picked.value);
+    gate.fadeTimer = 0.9;
+
+    if (picked.positive) {
+      gate.outcome = 'correct';
+      this.bumpCombo();
+      this.marbleMood = 'happy';
+      this.moodTimer = 0.95;
+      playSfx(isBetter ? 'levelUp' : 'correct', this.muted);
+      this.pushFeedback(
+        {
+          kind: 'correct',
+          badge: isBetter ? '⚡ Super Boost!' : '⚡ Boost!',
+          message: rewardText,
+          rewardText,
+          targetSide: mg.betterSide,
+        },
+        1.25
+      );
+    } else {
+      gate.outcome = 'wrong';
+      this.marbleMood = 'oops';
+      this.moodTimer = 0.7;
+      playSfx('wrong', this.muted);
+      this.spawnBurst(mPos.x, mPos.y - 16, 8, [0xfb923c, 0xfde047]);
+      this.showCallout(rewardText, mPos.x, mPos.y - 54, '#fb923c');
+      this.pushFeedback(
+        {
+          kind: 'gentle',
+          badge: 'Math Gate',
+          message: rewardText,
+          targetSide: mg.betterSide,
+        },
+        1.0
+      );
+    }
+    this.emitHud();
+  }
+
+  private recordMissedDetail(q: QuestionItem, chosenSide: 'left' | 'right'): void {
+    this.missedDetails.push({
+      topicId: q.topicId,
+      prompt: q.prompt,
+      pickedText: chosenSide === 'left' ? q.left : q.right,
+      pickedEmoji: chosenSide === 'left' ? q.emojiLeft : q.emojiRight,
+      correctText: q.correct === 'left' ? q.left : q.right,
+      correctEmoji: q.correct === 'left' ? q.emojiLeft : q.emojiRight,
+      why: q.why,
+      explain: q.explain,
+      subject: q.subject,
+      abacus: q.abacus ? [...q.abacus] : undefined,
+    });
+  }
+
+  private resolveKnowledgeGate(gate: ActiveGate): void {
+    gate.resolved = true;
+    const q = gate.question!;
+    const chosenSide: 'left' | 'right' = this.marbleX < 0 ? 'left' : 'right';
+    gate.chosenSide = chosenSide;
+    const isCorrect = chosenSide === q.correct;
+    const mPos = this.getMarbleScreenPos();
+
+    if (this.age === 4) {
+      if (isCorrect) {
+        gate.outcome = 'correct';
+        gate.fadeTimer = 1.05;
+        this.gateResults[gate.index] = 'correct';
+        this.correctCount++;
+        this.clearedTopicIds.push(q.topicId);
+        this.bumpCombo();
+        const rewardText = this.applyReward(gate.rewardKind, 'add', gate.rewardAmount);
+        this.marbleMood = 'happy';
+        this.moodTimer = 1.05;
+        playSfx('levelUp', this.muted);
+        const factText = q.fact?.trim();
+        this.pushFeedback(
+          {
+            kind: 'correct',
+            badge: t('correctBadge'),
+            message: factText ? `💡 ${factText}` : t('island4Great'),
+            rewardText,
+            targetSide: q.correct,
+          },
+          factText ? 2.2 : 1.4
+        );
+      } else {
+        gate.outcome = 'gentle';
+        gate.fadeTimer = 1.75;
+        this.gateResults[gate.index] = 'gentle';
+        this.recordMissedDetail(q, chosenSide);
+        this.marbleMood = q.correct === 'left' ? 'pointLeft' : 'pointRight';
+        this.moodTimer = 1.7;
+        playSfx('gentle', this.muted);
+        this.spawnBurst(mPos.x, mPos.y - 24, 10, [0xfde047, 0xf9a8d4, 0x7dd3fc]);
+        this.showCallout(
+          q.correct === 'left' ? '👈 Look!' : 'Look! 👉',
+          mPos.x,
+          mPos.y - 56,
+          '#fef08a'
+        );
+        this.pushFeedback(
+          {
+            kind: 'gentle',
+            badge: t('wrongBadge'),
+            message: t('island4NiceTry'),
+            targetSide: q.correct,
+          },
+          1.8
+        );
+      }
+    } else if (isCorrect) {
+      gate.outcome = 'correct';
+      gate.fadeTimer = 1.0;
+      this.gateResults[gate.index] = 'correct';
+      this.correctCount++;
+      this.clearedTopicIds.push(q.topicId);
+      this.bumpCombo();
+      const rewardText = this.applyReward(gate.rewardKind, 'add', gate.rewardAmount);
+      this.marbleMood = 'happy';
+      this.moodTimer = 1.0;
+      playSfx('levelUp', this.muted);
+      const factText = q.fact?.trim();
+      this.pushFeedback(
+        {
+          kind: 'correct',
+          badge: t('correctBadge'),
+          message: factText ? `💡 ${factText}` : rewardText,
+          rewardText,
+          targetSide: q.correct,
+        },
+        factText ? 2.2 : 1.45
+      );
+    } else {
+      gate.outcome = 'wrong';
+      gate.fadeTimer = 2.15;
+      this.gateResults[gate.index] = 'wrong';
+      this.wrongCount++;
+      this.missedTopicIds.push(q.topicId);
+      this.recordMissedDetail(q, chosenSide);
+      this.combo = 0;
+      const minSquad = 1 + (this.loadout?.bonusBuddies ?? 0);
+      const minWand = this.loadout?.startWand ?? 1;
+      if (this.squadCount > minSquad) {
+        this.squadCount = Math.max(minSquad, this.squadCount - 1);
+      } else {
+        this.wandLevel = Math.max(minWand, this.wandLevel - 1);
+      }
+      this.marbleMood = 'oops';
+      this.moodTimer = 1.1;
+      playSfx('wrong', this.muted);
+      this.spawnBurst(mPos.x, mPos.y - 16, 10, [0xfb923c, 0xfde047]);
+      this.showCallout('✕', mPos.x, mPos.y - 56, '#fb923c');
+      this.pushFeedback(
+        {
+          kind: 'wrong',
+          badge: t('wrongBadge'),
+          message: q.why,
+          targetSide: q.correct,
+        },
+        2.2
+      );
+    }
+
+    this.emitHud();
+  }
+
+  private bumpCombo(): void {
+    this.combo++;
+    if (this.combo > this.maxCombo) this.maxCombo = this.combo;
+    this.comboDecayTimer = 5.5;
+  }
+
+  private updateBoss(dt: number): void {
+    if (this.bossHitFlash > 0) {
+      this.bossHitFlash = Math.max(0, this.bossHitFlash - dt * 4.5);
+    }
+
+    if (this.bossFriend || this.bossLost) {
+      this.bossCelebrateTimer -= dt;
+      if (this.bossCelebrateTimer <= 0) {
+        this.finishStage(this.bossFriend);
+      }
+      return;
+    }
+
+    // 1.5s Boss Warning Splash before combat begins
+    if (this.bossWarning) {
+      this.bossWarningTimer -= dt;
+      if (this.bossWarningTimer <= 0) {
+        this.bossWarning = false;
+        this.emitHud();
+      }
+      return;
+    }
+
+    const sp = this.getSpeedProfile();
+    const fireSpeedScale = Math.pow(sp.worldSpeed, 0.72);
+    const rateBoost = (1 + (this.powerPercent - 100) * 0.0022) * fireSpeedScale;
+    const manualActive = this.pointerActive || this.keys.fire;
+
+    // Eliminate double-fire melt exploit: holding/tapping fires boosted manualFireTimer ONLY (no simultaneous autoFireTimer!)
+    if (manualActive) {
+      this.manualFireTimer -= dt * rateBoost;
+      if (this.manualFireTimer <= 0) {
+        this.fireHeroVolley(true);
+        this.manualFireTimer = 0.22;
+      }
+    } else {
+      this.manualFireTimer = Math.max(0, this.manualFireTimer - dt * fireSpeedScale);
+      this.autoFireTimer -= dt * rateBoost;
+      if (this.autoFireTimer <= 0) {
+        this.fireHeroVolley(false);
+        this.autoFireTimer = this.age === 4 ? 0.31 : 0.48;
+      }
+    }
+
+    if (this.squadCount > 1) {
+      this.buddyFireTimer -= dt * rateBoost;
+      if (this.buddyFireTimer <= 0) {
+        this.fireBuddyVolley();
+        this.buddyFireTimer = this.age === 4 ? 0.34 : 0.55;
+      }
+    }
+
+    if (this.wandLevel >= 5) {
+      this.turretFireTimer -= dt * rateBoost;
+      if (this.turretFireTimer <= 0) {
+        this.fireTurretVolley();
+        this.turretFireTimer = 0.42;
+      }
+    }
+
+    // Island 4 stays cozy & gentle (no attacks, no advance loss)
+    if (this.age === 4) {
+      this.bossLaneX = this.reducedMotion ? 0 : Math.sin(this.elapsed * 1.4) * 0.25;
+      return;
+    }
+
+    // Tactical Boss movement (Islands 6–9) hovers dramatically up close without timer-fail Game Over
+    const bossDt = dt * fireSpeedScale;
+    this.bossLaneX = this.reducedMotion
+      ? 0
+      : Math.sin(this.elapsed * (this.bossEnraged ? 1.55 : 1.05)) * 0.55;
+    this.bossZ = Math.min(0.58, this.bossZ + bossDt * (0.5 / 26));
+
+    // Advance any Enrage-summoned road minions
+    this.advanceRoadMonsters(bossDt, true);
+
+    // Boss lane telegraph & Thunder Fog Orb cycle (smooth, dodgeable: 1 lane early, 2 when Lv.3+ or Enraged)
+    this.bossAttackTimer -= bossDt;
+    if (this.bossAttackTimer <= 0 && this.telegraphs.length === 0) {
+      const lanesToHit = this.bossLevel >= 3 || this.bossEnraged ? 2 : 1;
+      const nearestLane = BOSS_LANES.reduce((best, lane) =>
+        Math.abs(lane - this.marbleX) < Math.abs(best - this.marbleX) ? lane : best
+      );
+      const otherLanes = BOSS_LANES.filter((l) => l !== nearestLane).sort(
+        () => Math.random() - 0.5
+      );
+      const chosenLanes = [nearestLane, ...otherLanes].slice(0, Math.min(2, lanesToHit));
+      for (const laneCenter of chosenLanes) {
+        this.telegraphs.push({
+          laneCenter,
+          timer: 1.05,
+          maxTimer: 1.05,
+        });
+      }
+      this.bossAttackTimer = this.bossEnraged ? 1.55 : 2.15;
+    }
+
+    for (let i = this.telegraphs.length - 1; i >= 0; i--) {
+      const tg = this.telegraphs[i];
+      tg.timer -= bossDt;
+      if (tg.timer <= 0) {
+        this.bossOrbs.push({
+          lane: tg.laneCenter,
+          z: this.bossZ + 0.05,
+          dodged: false,
+        });
+        this.telegraphs.splice(i, 1);
+      }
+    }
+
+    // Advance Thunder Fog Orbs & check hits / dodges (never blocks progress — Spark Shield rescues at <=15 HP!)
+    for (let i = this.bossOrbs.length - 1; i >= 0; i--) {
+      const orb = this.bossOrbs[i];
+      orb.z += bossDt * (this.bossEnraged ? 0.78 : 0.68);
+
+      if (orb.z >= 0.8 && orb.z <= 0.92 && Math.abs(orb.lane - this.marbleX) < 0.25) {
+        const dmg = Math.min(36, 22 + this.bossLevel * 2);
+        this.hp = Math.max(0, this.hp - dmg);
+        this.combo = 0;
+        this.damageFlash = 1;
+        this.marbleMood = 'oops';
+        this.moodTimer = 0.6;
+        playSfx('wrong', this.muted);
+        const mPos = this.getMarbleScreenPos();
+        this.spawnBurst(mPos.x, mPos.y - 16, 12, [0xf43f5e, 0xfacc15]);
+        this.showCallout(`-${dmg} ❤️`, mPos.x, mPos.y - 60, '#fb7185');
+        this.bossOrbs.splice(i, 1);
+
+        if (this.hp <= 15) {
+          // Shield replaces this.bossOrbs; stop iterating the stale indices (rest handled next frame).
+          this.triggerSparkShield();
+          this.emitHud();
+          break;
+        }
+        this.emitHud();
+        continue;
+      }
+
+      if (!orb.dodged && orb.z > 0.94) {
+        orb.dodged = true;
+        this.bumpCombo();
+        const mPos = this.getMarbleScreenPos();
+        this.showCallout('✨ DODGE!', mPos.x, mPos.y - 54, '#38bdf8');
+        this.emitHud();
+      }
+
+      if (orb.z > 1.06) {
+        this.bossOrbs.splice(i, 1);
+      }
+    }
+  }
+
+  private fireHeroVolley(boosted: boolean): void {
+    const tier = this.wandLevel;
+    const powerMult = (this.powerPercent / 100) * (boosted ? 1.2 : 1);
+    const sizeMult = (1 + (this.sizeLevel - 1) * 0.24) * (1 + (this.powerPercent - 100) * 0.0012);
+    const pierce = this.sizeLevel >= 3 ? 2 : this.sizeLevel >= 2 ? 1 : 0;
+
+    const patterns: Record<number, Array<{ dx: number; vx: number; color: number; dmg: number }>> = {
+      1: [{ dx: 0, vx: 0, color: 0xfde047, dmg: 9 }],
+      2: [
+        { dx: -0.09, vx: -0.04, color: 0x38bdf8, dmg: 11 },
+        { dx: 0.09, vx: 0.04, color: 0xfde047, dmg: 11 },
+      ],
+      3: [
+        { dx: -0.11, vx: -0.22, color: 0xf472b6, dmg: 13 },
+        { dx: 0, vx: 0, color: 0xfde047, dmg: 14 },
+        { dx: 0.11, vx: 0.22, color: 0x38bdf8, dmg: 13 },
+      ],
+      4: [
+        { dx: -0.12, vx: -0.2, color: 0xc084fc, dmg: 17 },
+        { dx: 0, vx: 0, color: 0xfacc15, dmg: 20 },
+        { dx: 0.12, vx: 0.2, color: 0x38bdf8, dmg: 17 },
+      ],
+      5: [
+        { dx: -0.15, vx: -0.34, color: 0xf43f5e, dmg: 19 },
+        { dx: -0.07, vx: -0.14, color: 0xfacc15, dmg: 21 },
+        { dx: 0, vx: 0, color: 0x4ade80, dmg: 24 },
+        { dx: 0.07, vx: 0.14, color: 0x38bdf8, dmg: 21 },
+        { dx: 0.15, vx: 0.34, color: 0xc084fc, dmg: 19 },
+      ],
+    };
+
+    const shots = patterns[tier] ?? patterns[1];
+    const wandColors = this.loadout?.sparkColors;
+    for (const [i, shot] of shots.entries()) {
+      const startX = Phaser.Math.Clamp(this.marbleX + shot.dx, -0.88, 0.88);
+      const aimX = this.phase === 'boss' ? this.bossLaneX : 0;
+      const vx = this.phase === 'boss' ? (aimX - startX) * 1.15 + shot.vx * 0.3 : shot.vx;
+      this.sparks.push({
+        x: startX,
+        z: 0.88,
+        vx,
+        color: wandColors ? wandColors[i % wandColors.length] : shot.color,
+        damage: Math.round(shot.dmg * powerMult * (1 + (this.sizeLevel - 1) * 0.15)),
+        tier,
+        sizeMult,
+        pierceLeft: pierce,
+        splash: tier >= 4,
+        isBuddy: false,
+      });
+    }
+
+    if (this.sparks.length > 62) {
+      this.sparks.splice(0, this.sparks.length - 62);
+    }
+  }
+
+  private fireTurretVolley(): void {
+    // Lv.5 winged mini star-turrets flanking Marble fire synchronized prism streams!
+    const powerMult = this.powerPercent / 100;
+    const aimX = this.phase === 'boss' ? this.bossLaneX : 0;
+    for (const side of [-1, 1]) {
+      const sx = Phaser.Math.Clamp(this.marbleX + side * 0.22, -0.9, 0.9);
+      const vx = this.phase === 'boss' ? (aimX - sx) * 1.15 : 0;
+      this.sparks.push({
+        x: sx,
+        z: 0.86,
+        vx,
+        color: side < 0 ? 0x38bdf8 : 0xf472b6,
+        damage: Math.round(14 * powerMult),
+        tier: 2,
+        sizeMult: 1.05,
+        pierceLeft: 0,
+        splash: false,
+        isBuddy: false,
+      });
+    }
+  }
+
+  private fireBuddyVolley(): void {
+    const buddies = Math.min(this.squadCount - 1, MAX_SQUAD - 1);
+    if (buddies <= 0) return;
+    const shotsThisTick = Math.min(buddies, 6);
+    const step = buddies / shotsThisTick;
+    const powerMult = this.powerPercent / 100;
+    const aimX = this.phase === 'boss' ? this.bossLaneX : 0;
+
+    for (let i = 0; i < shotsThisTick; i++) {
+      const idx = Math.floor((i * step + Math.floor(this.elapsed * 3)) % buddies);
+      const pos = this.getBuddyNormPos(idx, buddies);
+      const vx = this.phase === 'boss' ? (aimX - pos.x) * 1.1 : 0;
+      this.sparks.push({
+        x: pos.x,
+        z: pos.z,
+        vx,
+        color: SPARK_COLORS[idx % SPARK_COLORS.length],
+        damage: Math.round((5 + this.wandLevel * 1.5) * powerMult),
+        tier: 1,
+        sizeMult: 1,
+        pierceLeft: 0,
+        splash: false,
+        isBuddy: true,
+      });
+    }
+
+    if (this.sparks.length > 62) {
+      this.sparks.splice(0, this.sparks.length - 62);
+    }
+  }
+
+  private getBuddyNormPos(
+    index: number,
+    totalBuddies: number
+  ): { x: number; z: number; row: number } {
+    const perRow = 4;
+    const row = Math.floor(index / perRow);
+    const col = index % perRow;
+    const rowSize = Math.min(perRow, totalBuddies - row * perRow);
+    const centerOffset = (col - (rowSize - 1) * 0.5) * 0.24;
+    const baseTrail = this.rowTrailX[Math.min(row, 3)] ?? this.marbleX;
+    return {
+      x: Phaser.Math.Clamp(baseTrail + centerOffset, -0.88, 0.88),
+      z: 0.88 + row * 0.032,
+      row,
+    };
+  }
+
+  private updateSparks(dt: number): void {
+    for (let i = this.sparks.length - 1; i >= 0; i--) {
+      const s = this.sparks[i];
+      s.z -= dt * (s.isBuddy ? 1.28 : 1.52);
+      s.x += s.vx * dt;
+
+      if (this.phase === 'running' || this.phase === 'boss') {
+        let remove = false;
+        for (const m of this.monsters) {
+          if (!m.alive) continue;
+          const hitRadius = m.tier === 3 ? 0.24 : m.tier === 2 ? 0.2 : 0.17;
+          if (Math.abs(s.z - m.z) < 0.075 && Math.abs(s.x - m.lane) < hitRadius) {
+            this.damageMonster(m, s.damage, s.splash);
+            if (s.pierceLeft > 0) {
+              s.pierceLeft--;
+              s.z -= 0.06;
+            } else {
+              remove = true;
+              break;
+            }
+          }
+        }
+        if (remove) {
+          this.sparks.splice(i, 1);
+          continue;
+        }
+      }
+
+      if (this.phase === 'boss') {
+        if (!this.bossFriend && !this.bossLost && !this.bossWarning && s.z <= this.bossZ + 0.12) {
+          if (Math.abs(s.x - this.bossLaneX) < 0.55) {
+            this.sparks.splice(i, 1);
+            this.hitBoss(s.damage, s.splash);
+            continue;
+          }
+        }
+        if (s.z < 0.08) {
+          this.sparks.splice(i, 1);
+        }
+      } else if (s.z < 0.08) {
+        this.sparks.splice(i, 1);
+      }
+    }
+  }
+
+  private spawnSplashRing(x: number, y: number, color: number, maxR = 68): void {
+    this.splashRings.push({ x, y, r: 10, maxR, color, life: 0.34, maxLife: 0.34 });
+    if (this.splashRings.length > 10) this.splashRings.shift();
+  }
+
+  private updateSplashRings(dt: number): void {
+    for (let i = this.splashRings.length - 1; i >= 0; i--) {
+      const sr = this.splashRings[i];
+      sr.life -= dt;
+      if (sr.life <= 0) {
+        this.splashRings.splice(i, 1);
+        continue;
+      }
+      const prog = 1 - sr.life / sr.maxLife;
+      sr.r = 10 + prog * (sr.maxR - 10);
+    }
+  }
+
+  private damageMonster(m: RoadMonster, dmg: number, splash: boolean): void {
+    const isCrit = this.combo >= 6 && Math.random() < 0.25;
+    const actualDmg = isCrit ? Math.round(dmg * 1.5) : dmg;
+    m.hp -= actualDmg;
+    m.hitFlash = 1;
+    m.z = Math.max(0.14, m.z - 0.022);
+
+    const pos = this.project(m.lane, m.z);
+    if (splash) {
+      this.spawnSplashRing(pos.x, pos.y - 16 * pos.scale, 0xc084fc, 74 * pos.scale);
+      for (const other of this.monsters) {
+        if (
+          other !== m &&
+          other.alive &&
+          Math.abs(other.z - m.z) < 0.14 &&
+          Math.abs(other.lane - m.lane) < 0.34
+        ) {
+          other.hp -= Math.ceil(actualDmg * 0.5);
+          other.hitFlash = 0.85;
+          if (other.hp <= 0) this.popMonster(other);
+        }
+      }
+    }
+
+    if (m.hp <= 0) {
+      this.popMonster(m);
+    } else {
+      this.spawnBurst(pos.x, pos.y - 12 * pos.scale, 3, [0xfde047, 0xffffff]);
+      if (isCrit || Math.random() < 0.35) {
+        this.showCallout(
+          isCrit ? `CRIT ${actualDmg}!` : `-${actualDmg}`,
+          pos.x + (Math.random() - 0.5) * 20,
+          pos.y - 30 * pos.scale,
+          isCrit ? '#f472b6' : '#fef08a'
+        );
+      }
+      if (this.elapsed - this.lastSparkSfxTime > 0.24) {
+        this.lastSparkSfxTime = this.elapsed;
+        playSfx('spark', this.muted);
+      }
+    }
+  }
+
+  private popMonster(m: RoadMonster): void {
+    if (!m.alive) return;
+    m.alive = false;
+    this.monstersCleared++;
+    this.bumpCombo();
+    const pos = this.project(m.lane, m.z);
+    this.spawnBurst(pos.x, pos.y - 16 * pos.scale, m.tier === 3 ? 18 : m.tier === 2 ? 12 : 9, SPARK_COLORS);
+    this.showCallout(
+      m.tier === 3 ? '🌟 EPIC POP!' : m.tier === 2 ? '✨ POP!' : '⭐',
+      pos.x,
+      pos.y - 36 * pos.scale,
+      '#fde047'
+    );
+    if (this.elapsed - this.lastSparkSfxTime > 0.18) {
+      this.lastSparkSfxTime = this.elapsed;
+      playSfx('spark', this.muted);
+    }
+    this.emitHud();
+  }
+
+  private hitBoss(dmg: number, splash: boolean): void {
+    if (this.bossFriend || this.bossLost) return;
+    const isCrit = this.combo >= 5 && Math.random() < 0.25;
+    const actual = Math.max(1, Math.round(dmg * (isCrit ? 1.4 : 1)));
+    this.bossHp = Math.max(0, this.bossHp - actual);
+    this.bossHitFlash = 1;
+
+    // Tightened micro-recoil on heavy bursts only so weak DPS can never stall Boss march
+    if (this.age !== 4 && actual >= 28) {
+      this.bossZ = Math.max(0.24, this.bossZ - 0.0004);
+    }
+
+    const bossPos = this.getBossScreenPos();
+    this.spawnBurst(bossPos.x, bossPos.y, 5, SPARK_COLORS);
+    if (splash) {
+      this.spawnSplashRing(bossPos.x, bossPos.y, 0xfacc15, 92);
+    }
+
+    // 50% HP Enrage Trigger on Islands 6, 7, 8!
+    if (this.age !== 4 && !this.bossEnraged && this.bossHp > 0 && this.bossHp <= this.bossMaxHp * 0.5) {
+      this.bossEnraged = true;
+      this.bossHitFlash = 1.4;
+      playSfx('enrage', this.muted);
+      this.spawnBurst(bossPos.x, bossPos.y, 26, [0xf43f5e, 0xfacc15, 0xc084fc]);
+      this.showCallout('💢 ENRAGED!', bossPos.x, bossPos.y - 74, '#f43f5e');
+      // Summon 2-3 mini road monsters!
+      this.spawnMonsterWave(Math.min(0.52, this.bossZ + 0.1), this.bossLevel >= 3 ? 3 : 2, 2);
+    }
+
+    if (this.age === 4) {
+      if (this.elapsed - this.lastSparkSfxTime > 0.2) {
+        this.lastSparkSfxTime = this.elapsed;
+        playSfx('tickle', this.muted);
+        const word = TICKLE_WORDS[Math.floor(Math.random() * TICKLE_WORDS.length)];
+        this.bossBubbleTxt
+          .setText(word)
+          .setPosition(bossPos.x + (Math.random() - 0.5) * 80, bossPos.y - 76)
+          .setVisible(true);
+        this.bossBubbleTimer = 0.65;
+      }
+    } else if (this.elapsed - this.lastSparkSfxTime > 0.16) {
+      this.lastSparkSfxTime = this.elapsed;
+      playSfx('bossHit', this.muted);
+      this.showCallout(
+        isCrit ? `CRIT ${actual}!` : `-${actual}`,
+        bossPos.x + (Math.random() - 0.5) * 76,
+        bossPos.y - 40,
+        isCrit ? '#f472b6' : '#fde047'
+      );
+    }
+
+    if (this.bossHp <= 0) {
+      this.bossFriend = true;
+      this.bossEnraged = false;
+      this.telegraphs = [];
+      this.bossOrbs = [];
+      this.monsters = [];
+      this.bossCelebrateTimer = 1.65;
+      this.marbleMood = 'cheer';
+      this.moodTimer = 2.0;
+      playSfx('victory', this.muted);
+      this.spawnBurst(bossPos.x, bossPos.y, 34, SPARK_COLORS);
+
+      if (this.age === 4) {
+        this.bossBubbleTxt
+          .setText('💖 Friends!')
+          .setPosition(bossPos.x, bossPos.y - 76)
+          .setVisible(true);
+        this.bossBubbleTimer = 1.6;
+        this.pushFeedback(
+          {
+            kind: 'bossFriend',
+            badge: t('island4BossFriend'),
+            message: t('island4StageDone'),
+          },
+          1.7
+        );
+      } else {
+        const total = this.stage?.questions.length ?? 0;
+        this.pushFeedback(
+          {
+            kind: 'bossFriend',
+            badge: t('bossDefeated'),
+            message: t('stageCompleteScore', {
+              correct: this.correctCount,
+              total,
+            }),
+          },
+          1.7
+        );
+      }
+    }
+
+    this.emitHud();
+  }
+
+  private finishStage(won: boolean): void {
+    this.phase = 'complete';
+    this.bossWarning = false;
+    this.emitHud();
+    const total = this.stage?.questions.length ?? 0;
+    const pct = total > 0 ? this.correctCount / total : 1;
+    const stars = !won
+      ? 0
+      : this.age === 4
+        ? 1
+        : pct >= 0.9
+          ? 3
+          : pct >= 0.7
+            ? 2
+            : 1;
+    const bossHpLeftPct = won
+      ? 0
+      : Math.max(1, Math.round((this.bossHp / Math.max(1, this.bossMaxHp)) * 100));
+
+    const result: StageResult = {
+      age: this.age,
+      stageIndex: this.stage?.index ?? 0,
+      isReview: this.isReview,
+      won,
+      correctCount: this.correctCount,
+      totalCount: total,
+      stars,
+      missedTopicIds: [...this.missedTopicIds],
+      clearedTopicIds: [...this.clearedTopicIds],
+      missedDetails: [...this.missedDetails],
+      bossHpLeftPct,
+      maxCombo: this.maxCombo,
+      monstersCleared: this.monstersCleared,
+    };
+    this.callbacks.onStageComplete(result);
+  }
+
+  private spawnBurst(x: number, y: number, count: number, colors: number[]): void {
+    const actual = this.reducedMotion ? Math.max(3, Math.floor(count * 0.45)) : count;
+    for (let i = 0; i < actual; i++) {
+      const ang = (Math.PI * 2 * i) / actual + Math.random() * 0.4;
+      const spd = 75 + Math.random() * 145;
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 55,
+        r: 4 + Math.random() * 5,
+        color: colors[i % colors.length],
+        life: 0.5 + Math.random() * 0.28,
+        maxLife: 0.78,
+      });
+    }
+    if (this.particles.length > 75) {
+      this.particles.splice(0, this.particles.length - 75);
+    }
+  }
+
+  private updateParticles(dt: number): void {
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        this.particles.splice(i, 1);
+        continue;
+      }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 260 * dt;
+    }
+  }
+
+  private showCallout(text: string, x: number, y: number, color: string): void {
+    const slot = this.callouts[this.calloutCursor % this.callouts.length];
+    this.calloutCursor++;
+    slot.x = x;
+    slot.y = y;
+    slot.timer = 0.9;
+    slot.maxTimer = 0.9;
+    slot.txt.setText(text).setColor(color).setPosition(x, y).setAlpha(1).setVisible(true);
+  }
+
+  private hideGateText(): void {
+    this.leftEmojiTxt?.setVisible(false);
+    this.leftLabelTxt?.setVisible(false);
+    this.rightEmojiTxt?.setVisible(false);
+    this.rightLabelTxt?.setVisible(false);
+    this.gateRewardTxt?.setVisible(false);
+  }
+
+  private getHorizonY(): number {
+    return Math.round(Phaser.Math.Clamp(this.viewH * 0.34, 145, 285));
+  }
+
+  private getRoadBottomHalfW(): number {
+    return Math.min(this.viewW * 0.42, 330);
+  }
+
+  private project(
+    normX: number,
+    z: number
+  ): { x: number; y: number; scale: number; roadHalfW: number } {
+    const horizonY = this.getHorizonY();
+    const bottomHalfW = this.getRoadBottomHalfW();
+    const topHalfW = bottomHalfW * 0.22;
+    const clampedZ = Phaser.Math.Clamp(z, 0, 1.25);
+    const p = Math.pow(clampedZ, 1.75);
+    const y = horizonY + p * (this.viewH - horizonY);
+    const roadHalfW = topHalfW + (bottomHalfW - topHalfW) * p;
+    const x = this.viewW * 0.5 + normX * roadHalfW;
+    const scale = 0.22 + 0.98 * p;
+    return { x, y, scale, roadHalfW };
+  }
+
+  private getMarbleScreenPos(): { x: number; y: number; scale: number } {
+    const pos = this.project(this.marbleX, 0.84);
+    const baseScale = Math.min(1.1, Math.max(0.82, this.viewW / 790));
+    const popBoost =
+      this.upgradePopTimer > 0 && !this.reducedMotion
+        ? 1 + Math.sin((this.upgradePopTimer / 0.45) * Math.PI) * 0.22
+        : 1;
+    return {
+      x: pos.x,
+      y: Math.min(this.viewH - 135, pos.y),
+      scale: baseScale * this.visualSizeScale * popBoost,
+    };
+  }
+
+  private getBossScreenPos(): { x: number; y: number; scale: number } {
+    const bob = this.reducedMotion ? 0 : Math.sin(this.elapsed * 4.2) * 8;
+    const p = this.project(this.bossLaneX, this.bossZ);
+    const baseScale = Math.min(1.25, Math.max(0.85, this.viewW / 680));
+    return {
+      x: p.x,
+      y: Math.max(this.getHorizonY() + 32, p.y - 38 * p.scale) + bob,
+      scale: baseScale * (0.85 + p.scale * 0.52),
+    };
+  }
+
+  private renderFrame(): void {
+    const wg = this.worldGfx;
+    const gg = this.gateGfx;
+    const fg = this.fxGfx;
+    wg.clear();
+    gg.clear();
+    fg.clear();
+
+    const w = this.viewW;
+    const h = this.viewH;
+    const horizonY = this.getHorizonY();
+    const bottomHalfW = this.getRoadBottomHalfW();
+    const topHalfW = bottomHalfW * 0.22;
+
+    if (!this.bgImg) {
+      drawSkyAndHorizon(wg, w, h, horizonY, this.biome, this.elapsed, this.reducedMotion);
+    }
+
+    drawPerspectiveRoad(
+      wg,
+      w,
+      h,
+      horizonY,
+      topHalfW,
+      bottomHalfW,
+      this.biome,
+      this.roadScroll
+    );
+
+    if (!this.bgImg) {
+      const sortedProps = [...this.props].sort((a, b) => a.z - b.z);
+      for (const prop of sortedProps) {
+        const p = this.project(prop.side * 1.62, prop.z);
+        drawBiomeProp(wg, p.x, p.y, p.scale, this.biome);
+      }
+    }
+
+    const sortedPylons = [...this.pylons].sort((a, b) => a.z - b.z);
+    for (const py of sortedPylons) {
+      const pl = this.project(-1.18, py.z);
+      const pr = this.project(1.18, py.z);
+      drawBridgePylon(wg, pl.x, pl.y, -1, pl.scale, this.biome);
+      drawBridgePylon(wg, pr.x, pr.y, 1, pr.scale, this.biome);
+    }
+
+    // Telegraphed red-amber danger warning lanes during Boss battles!
+    for (const wi of this.warnIcons) wi.setVisible(false);
+    if (this.phase === 'boss' && this.telegraphs.length > 0) {
+      const pulse = 0.5 + 0.5 * Math.sin(this.elapsed * 18);
+      for (let i = 0; i < this.telegraphs.length; i++) {
+        const tg = this.telegraphs[i];
+        const halfLane = 0.27;
+        const topL = this.project(tg.laneCenter - halfLane, Math.max(0.24, this.bossZ));
+        const topR = this.project(tg.laneCenter + halfLane, Math.max(0.24, this.bossZ));
+        const botL = this.project(tg.laneCenter - halfLane, 0.96);
+        const botR = this.project(tg.laneCenter + halfLane, 0.96);
+        drawLaneTelegraph(wg, topL.x, topR.x, topL.y, botL.x, botR.x, botL.y, pulse);
+        if (i < this.warnIcons.length) {
+          const mid = this.project(tg.laneCenter, 0.72);
+          this.warnIcons[i]
+            .setPosition(mid.x, mid.y)
+            .setScale(0.85 + pulse * 0.22)
+            .setVisible(true);
+        }
+      }
+    }
+
+    // 3-tier road monsters (and boss-summoned minions)
+    const gateZ = this.activeGate ? this.activeGate.z : 99;
+    const sortedMonsters = [...this.monsters].sort((a, b) => a.z - b.z);
+    for (const sp of this.monsterSprites) sp.setVisible(false);
+
+    let spriteIdx = 0;
+    for (const m of sortedMonsters) {
+      if (!m.alive) continue;
+      const p = this.project(m.lane, m.z);
+      const bounce = this.reducedMotion ? 0 : Math.abs(Math.sin(this.elapsed * 7 + p.x * 0.04)) * 6 * p.scale;
+      const texKey = m.tier === 3 ? 'monster-t3' : m.tier === 2 ? 'monster-t2' : 'monster-t1';
+      const targetHeight = (m.tier === 3 ? 136 : m.tier === 2 ? 104 : 78) * p.scale;
+
+      if (this.hasTex(texKey) && spriteIdx < this.monsterSprites.length) {
+        const sp = this.monsterSprites[spriteIdx++];
+        if (sp.texture.key !== texKey) sp.setTexture(texKey);
+        const natH = Math.max(1, sp.height);
+        const baseS = targetHeight / natH;
+        const squashX = m.hitFlash > 0 ? 1 + m.hitFlash * 0.2 : 1;
+        const squashY = m.hitFlash > 0 ? 1 - m.hitFlash * 0.14 : 1;
+        const paperWobble = this.reducedMotion
+          ? 0
+          : Math.sin(this.elapsed * 7.5 + p.x * 0.03) * 0.085;
+        sp.setPosition(p.x, p.y - bounce)
+          .setScale(baseS * squashX, baseS * squashY)
+          .setRotation(paperWobble)
+          .setDepth(m.z < gateZ ? 2.0 + m.z * 0.5 : 4.0 + m.z * 0.4)
+          .setVisible(true);
+        drawMonsterShadow(wg, p.x, p.y, p.scale, m.tier);
+        drawMonsterHpBar(fg, p.x, p.y - bounce, p.scale, m.tier, m.hp, m.maxHp, m.hitFlash);
+      } else {
+        drawRoadMonster(
+          m.z < gateZ ? wg : fg,
+          p.x,
+          p.y - 16 * p.scale,
+          p.scale * (m.tier === 3 ? 1.25 : 0.96),
+          this.elapsed,
+          m.tier >= 2 ? 'storm' : 'slime',
+          m.hp,
+          m.maxHp,
+          m.hitFlash,
+          this.age === 4
+        );
+      }
+    }
+
+    if (this.activeGate) {
+      this.drawGatePair(gg, this.activeGate);
+    } else {
+      this.hideGateText();
+    }
+
+    // Boss (or Island 4 parade friend!)
+    if (this.phase === 'boss' || (this.phase === 'complete' && this.bossFriend)) {
+      const mPos = this.getMarbleScreenPos();
+      const isParade = this.age === 4 && this.bossFriend;
+      const bPos = isParade
+        ? { x: mPos.x + 82 * mPos.scale, y: mPos.y - 12 * mPos.scale, scale: 0.58 * mPos.scale }
+        : this.getBossScreenPos();
+
+      const bossTexKey = this.bossSprite?.texture.key ?? '';
+      if (this.bossSprite && bossTexKey && this.hasTex(bossTexKey)) {
+        const targetH = (isParade ? 92 : 190) * bPos.scale;
+        const baseS = targetH / Math.max(1, this.bossSprite.height);
+        const squashX = this.bossHitFlash > 0 ? 1 + this.bossHitFlash * 0.16 : 1;
+        const squashY = this.bossHitFlash > 0 ? 1 - this.bossHitFlash * 0.12 : 1;
+        const bossWobble = this.reducedMotion
+          ? 0
+          : Math.sin(this.elapsed * (this.bossEnraged ? 8.5 : 4.6)) * 0.075;
+        this.bossSprite
+          .setPosition(bPos.x, bPos.y)
+          .setScale(baseS * squashX, baseS * squashY)
+          .setRotation(bossWobble)
+          .setVisible(true);
+
+        wg.fillStyle(INK, 0.28);
+        wg.fillEllipse(bPos.x, bPos.y + 62 * bPos.scale, 122 * bPos.scale, 26 * bPos.scale);
+        const auraCol = this.bossFriend
+          ? 0xfde047
+          : this.bossEnraged
+            ? 0xf43f5e
+            : 0xa855f7;
+        fg.fillStyle(auraCol, this.bossEnraged ? 0.28 : 0.2);
+        fg.fillCircle(bPos.x, bPos.y, (this.bossEnraged ? 90 : 78) * bPos.scale);
+        if (this.bossEnraged) {
+          fg.lineStyle(4, 0xfacc15, 0.8);
+          fg.strokeCircle(bPos.x, bPos.y, 92 * bPos.scale);
+        }
+        if (this.bossHitFlash > 0.25) {
+          fg.fillStyle(0xffffff, this.bossHitFlash * 0.55);
+          fg.fillCircle(bPos.x, bPos.y, 66 * bPos.scale);
+        }
+      } else {
+        drawBoss(
+          fg,
+          bPos.x,
+          bPos.y,
+          bPos.scale,
+          this.elapsed,
+          this.age === 4,
+          this.bossHitFlash,
+          this.bossFriend
+        );
+      }
+    } else {
+      this.bossSprite?.setVisible(false);
+    }
+
+    // Boss Thunder Fog Orbs rolling down telegraphed lanes
+    for (const orb of this.bossOrbs) {
+      const p = this.project(orb.lane, orb.z);
+      drawBossOrb(fg, p.x, p.y - 22 * p.scale, Math.max(11, 20 * p.scale), this.elapsed);
+    }
+
+    // Expanding Lv.4 / Lv.5 Comet AoE shockwave splash rings
+    for (const sr of this.splashRings) {
+      const alpha = Phaser.Math.Clamp(sr.life / sr.maxLife, 0, 1);
+      drawSplashRing(fg, sr.x, sr.y, sr.r, sr.color, alpha);
+    }
+
+    // Flying spark bolts (5 unmistakable weapon tiers!)
+    for (const s of this.sparks) {
+      const p = this.project(s.x, s.z);
+      const r = s.isBuddy
+        ? Math.max(3.5, 5.5 * p.scale)
+        : Math.max(5.5, (7.0 + s.tier * 1.0) * p.scale * s.sizeMult);
+      drawSparkBolt(fg, p.x, p.y - 24 * p.scale, r, s.color, s.tier, s.isBuddy);
+    }
+
+    // Hero Marble + Dramatic Upgrade VFX + Giant/Power/HP/Lv.3/Lv.5 visual indicators
+    const mPos = this.getMarbleScreenPos();
+    const tilt = Phaser.Math.Clamp((this.targetX - this.marbleX) * 2.5, -1, 1);
+    const runHop =
+      this.marbleMood === 'happy' || this.marbleMood === 'cheer'
+        ? -18 * mPos.scale
+        : this.marbleMood === 'pointLeft' || this.marbleMood === 'pointRight'
+          ? -12 * mPos.scale
+          : this.reducedMotion
+            ? 0
+            : -Math.abs(Math.sin(this.elapsed * 13.5)) * 8 * mPos.scale;
+    const wobbleX =
+      this.marbleMood === 'oops' && !this.reducedMotion ? Math.sin(this.elapsed * 34) * 7 : 0;
+
+    if (this.heroSprite && this.getHeroTextureKey()) {
+      drawGroundRingAndShadow(
+        wg,
+        mPos.x,
+        mPos.y - 24 * mPos.scale,
+        mPos.scale,
+        this.elapsed,
+        this.sizeLevel,
+        this.shieldFlash,
+        this.reducedMotion,
+        this.powerPercent,
+        this.hp,
+        this.wandLevel
+      );
+      const targetH = 104 * mPos.scale;
+      const baseS = targetH / Math.max(1, this.heroSprite.height);
+      const heroWobble = this.reducedMotion
+        ? 0
+        : Math.sin(this.elapsed * 13.5) * 0.085 + tilt * 0.11;
+      this.heroSprite
+        .setPosition(mPos.x + wobbleX, mPos.y + runHop)
+        .setScale(baseS)
+        .setRotation(heroWobble)
+        .setVisible(true);
+
+      // Equipped hat sits on the head; pet trots beside the hero.
+      const hx = mPos.x + wobbleX;
+      const footY = mPos.y + runHop;
+      const dispH = this.heroSprite.displayHeight;
+      const dispW = this.heroSprite.displayWidth;
+      const head = HERO_HEAD[this.heroId];
+      this.placeGear(
+        this.gearHat,
+        hx + head.x * dispW,
+        footY - dispH * 0.92 + head.y * dispH,
+        dispH * 0.32,
+        heroWobble
+      );
+      this.placeGear(
+        this.gearWand,
+        hx + dispW * 0.46,
+        footY - dispH * 0.22,
+        dispH * 0.46,
+        heroWobble - 0.45
+      );
+      this.placeGear(
+        this.gearShield,
+        hx - dispW * 0.4,
+        footY - dispH * 0.28,
+        dispH * 0.3,
+        heroWobble
+      );
+      const petHop = this.reducedMotion ? 0 : -Math.abs(Math.sin(this.elapsed * 11 + 1)) * 6 * mPos.scale;
+      this.placeGear(this.gearPet, hx - dispW * 0.85, footY + petHop, dispH * 0.5, 0);
+
+      if (this.marbleMood === 'pointLeft' || this.marbleMood === 'pointRight') {
+        const dir = this.marbleMood === 'pointLeft' ? -1 : 1;
+        const ax = mPos.x + dir * 52 * mPos.scale;
+        const ay = mPos.y - 16 * mPos.scale;
+        fg.fillStyle(0xfacc15, 1);
+        fg.fillTriangle(
+          ax + dir * 18 * mPos.scale,
+          ay,
+          ax - dir * 6 * mPos.scale,
+          ay - 14 * mPos.scale,
+          ax - dir * 6 * mPos.scale,
+          ay + 14 * mPos.scale
+        );
+        fg.lineStyle(2.5, INK, 1);
+        fg.strokeTriangle(
+          ax + dir * 18 * mPos.scale,
+          ay,
+          ax - dir * 6 * mPos.scale,
+          ay - 14 * mPos.scale,
+          ax - dir * 6 * mPos.scale,
+          ay + 14 * mPos.scale
+        );
+      }
+    } else {
+      drawMarble(
+        fg,
+        mPos.x,
+        mPos.y,
+        mPos.scale,
+        this.elapsed,
+        tilt,
+        this.marbleMood,
+        this.wandLevel,
+        this.reducedMotion
+      );
+    }
+
+    // Transformation Light Pillar + Shockwave Rings on Upgrade!
+    if (this.upgradeFx) {
+      const prog = 1 - this.upgradeFx.timer / this.upgradeFx.maxTimer;
+      drawUpgradeFx(
+        fg,
+        mPos.x,
+        mPos.y,
+        mPos.scale,
+        prog,
+        this.upgradeFx.color,
+        this.reducedMotion
+      );
+    }
+
+    // Running Pebble Buddy Squad (up to 16 buddies)
+    const totalBuddies = Math.min(this.squadCount - 1, MAX_SQUAD - 1);
+    const buddyBaseScale = Math.min(1.08, Math.max(0.82, this.viewW / 780));
+    for (const sp of this.buddySprites) sp.setVisible(false);
+
+    for (let i = 0; i < totalBuddies; i++) {
+      const bp = this.getBuddyNormPos(i, totalBuddies);
+      const bpPos = this.project(bp.x, bp.z);
+      const screenX = this.viewW * 0.5 + bp.x * this.getRoadBottomHalfW();
+      const screenY = Math.min(
+        this.viewH - 36,
+        Math.min(bpPos.y, mPos.y + (26 + bp.row * 20) * buddyBaseScale)
+      );
+      const bHop = this.reducedMotion ? 0 : -Math.abs(Math.sin(this.elapsed * 14 + i * 1.1)) * 6;
+
+      if (i < this.buddySprites.length && this.hasTex('buddy-pebble')) {
+        const sp = this.buddySprites[i];
+        const targetH = 44 * buddyBaseScale;
+        const baseS = targetH / Math.max(1, sp.height);
+        const buddyWobble = this.reducedMotion
+          ? 0
+          : Math.sin(this.elapsed * 14 + i * 1.1) * 0.085;
+        sp.setPosition(screenX, screenY + bHop)
+          .setScale(baseS)
+          .setRotation(buddyWobble)
+          .setVisible(true);
+        drawBuddyShadow(wg, screenX, screenY - 12 * buddyBaseScale, buddyBaseScale);
+      } else {
+        drawBuddy(fg, screenX, screenY, buddyBaseScale, this.elapsed, i, this.reducedMotion);
+      }
+    }
+
+    // Celebratory particles
+    for (const p of this.particles) {
+      const alpha = Phaser.Math.Clamp(p.life / p.maxLife, 0, 1);
+      fg.fillStyle(p.color, alpha);
+      fg.fillCircle(p.x, p.y, p.r * alpha);
+    }
+
+    // Gentle screen-edge red flash on boss/monster HP hit
+    if (this.damageFlash > 0 && !this.reducedMotion) {
+      fg.lineStyle(18, 0xf43f5e, this.damageFlash * 0.45);
+      fg.strokeRect(0, 0, w, h);
+    }
+  }
+
+  private drawGatePair(g: Phaser.GameObjects.Graphics, gate: ActiveGate): void {
+    const p = this.project(0, gate.z);
+    const alpha = gate.resolved
+      ? Phaser.Math.Clamp(gate.fadeTimer / 0.6, 0.25, 1)
+      : Phaser.Math.Clamp(gate.z * 5.5, 0.25, 1);
+
+    const maxCardW = Math.min((this.viewW - 36) * 0.45, 286);
+    const earlyRamp = Phaser.Math.Clamp((gate.z - 0.04) / 0.34, 0.42, 1);
+    const roadRatio = p.roadHalfW / Math.max(1, this.getRoadBottomHalfW());
+    const sizeFactor = Math.max(earlyRamp * 0.86, roadRatio);
+    const cardW = Math.max(132, Phaser.Math.Linear(maxCardW * 0.56, maxCardW, sizeFactor));
+    const cardH = Math.max(128, Math.min(cardW * 0.84, 228));
+    const minCy = this.getHorizonY() + cardH * 0.52 + 12;
+    const baseY = Math.max(minCy, p.y - cardH * 0.46);
+    const cx = this.viewW * 0.5;
+    const gap = Math.max(10, Math.min(22, this.viewW * 0.02));
+
+    const leftX = cx - gap * 0.5 - cardW * 0.5;
+    const rightX = cx + gap * 0.5 + cardW * 0.5;
+    const steeredSide: 'left' | 'right' = this.marbleX < 0 ? 'left' : 'right';
+
+    const ribbonY = baseY - cardH * 0.5 - 18;
+    const ribbonCol = gate.isMathBonus
+      ? 0x0ea5e9
+      : gate.rewardKind === 'squad'
+        ? 0x0284c7
+        : gate.rewardKind === 'giant'
+          ? 0x9333ea
+          : gate.rewardKind === 'hp'
+            ? 0xe11d48
+            : gate.rewardKind === 'power'
+              ? 0xea580c
+              : 0xd97706;
+    const ribbonW = Math.min(224, cardW * 1.18);
+    g.fillStyle(ribbonCol, 0.96 * alpha);
+    g.fillRoundedRect(cx - ribbonW * 0.5, ribbonY - 14, ribbonW, 28, 14);
+    g.lineStyle(2.5, INK, 0.88 * alpha);
+    g.strokeRoundedRect(cx - ribbonW * 0.5, ribbonY - 14, ribbonW, 28, 14);
+    this.gateRewardTxt
+      .setPosition(cx, ribbonY)
+      .setScale(Phaser.Math.Clamp(cardW / 240, 0.72, 1.0))
+      .setAlpha(alpha)
+      .setVisible(true);
+
+    const leftFrame = gate.isMathBonus
+      ? gate.mathGate?.left.positive
+        ? 0x06b6d4
+        : 0xe11d48
+      : 0x0ea5e9;
+    const leftFill = gate.isMathBonus
+      ? gate.mathGate?.left.positive
+        ? 0xcffafe
+        : 0xffe4e6
+      : 0xe0f2fe;
+    const rightFrame = gate.isMathBonus
+      ? gate.mathGate?.right.positive
+        ? 0x10b981
+        : 0xe11d48
+      : 0xf97316;
+    const rightFill = gate.isMathBonus
+      ? gate.mathGate?.right.positive
+        ? 0xd1fae5
+        : 0xffe4e6
+      : 0xffedd5;
+
+    const correctSide = gate.isMathBonus ? gate.mathGate?.betterSide : gate.question?.correct;
+
+    this.drawSingleGate(
+      g,
+      leftX,
+      baseY,
+      cardW,
+      cardH,
+      leftFrame,
+      leftFill,
+      steeredSide === 'left' && !gate.resolved,
+      gate.resolved && gate.chosenSide === 'left' ? gate.outcome : undefined,
+      gate.resolved && gate.outcome === 'gentle' && correctSide === 'left',
+      alpha,
+      this.leftEmojiTxt,
+      this.leftLabelTxt
+    );
+
+    this.drawSingleGate(
+      g,
+      rightX,
+      baseY,
+      cardW,
+      cardH,
+      rightFrame,
+      rightFill,
+      steeredSide === 'right' && !gate.resolved,
+      gate.resolved && gate.chosenSide === 'right' ? gate.outcome : undefined,
+      gate.resolved && gate.outcome === 'gentle' && correctSide === 'right',
+      alpha,
+      this.rightEmojiTxt,
+      this.rightLabelTxt
+    );
+  }
+
+  private drawSingleGate(
+    g: Phaser.GameObjects.Graphics,
+    cx: number,
+    cy: number,
+    w: number,
+    h: number,
+    frameColor: number,
+    fillColor: number,
+    selected: boolean,
+    outcome: 'correct' | 'wrong' | 'gentle' | undefined,
+    highlightTarget: boolean,
+    alpha: number,
+    emojiTxt: Phaser.GameObjects.Text,
+    labelTxt: Phaser.GameObjects.Text
+  ): void {
+    const boost = selected || highlightTarget ? 1.04 : 1;
+    const gw = w * boost;
+    const gh = h * boost;
+    const x = cx - gw * 0.5;
+    const y = cy - gh * 0.5;
+
+    let borderCol = frameColor;
+    let bodyCol = fillColor;
+    if (outcome === 'correct' || highlightTarget) {
+      borderCol = 0x16a34a;
+      bodyCol = 0xdcfce7;
+    } else if (outcome === 'wrong') {
+      borderCol = 0xd97706;
+      bodyCol = 0xfef3c7;
+    } else if (outcome === 'gentle') {
+      borderCol = 0xa855f7;
+      bodyCol = 0xf3e8ff;
+    }
+
+    g.fillStyle(borderCol, (selected ? 0.5 : 0.3) * alpha);
+    g.fillRoundedRect(x + 2, y + gh - 2, gw - 4, 24, 8);
+
+    if (selected || highlightTarget) {
+      g.fillStyle(0xfde047, 0.48 * alpha);
+      g.fillRoundedRect(x - 6, y - 6, gw + 12, gh + 12, 20);
+    }
+
+    // Sturdy graphite-inked gate support pillars
+    g.fillStyle(0x3a3f54, alpha);
+    g.fillRoundedRect(x + 2, y + gh - 8, 14, 24, 4);
+    g.fillRoundedRect(x + gw - 16, y + gh - 8, 14, 24, 4);
+
+    // Subtle paper-sticker offset shadow behind the craft card
+    g.fillStyle(INK, 0.24 * alpha);
+    g.fillRoundedRect(x + 3, y + 5, gw, gh, 16);
+
+    // Outer craft-crayon portal frame with thick dark-graphite ink border
+    g.fillStyle(borderCol, alpha);
+    g.fillRoundedRect(x, y, gw, gh, 16);
+    g.lineStyle(4, INK, 0.94 * alpha);
+    g.strokeRoundedRect(x, y, gw, gh, 16);
+
+    // Warm craft-paper cream interior panel + soft crayon highlight
+    g.fillStyle(bodyCol, 0.96 * alpha);
+    g.fillRoundedRect(x + 7, y + 7, gw - 14, gh - 14, 11);
+    g.fillStyle(0xfffdf6, 0.5 * alpha);
+    g.fillRoundedRect(x + 12, y + 11, gw - 24, gh * 0.16, 7);
+
+    // Craft-paper cream (#fffdf6) text plaque with crisp graphite-pencil outline
+    const plaqueH = gh * 0.42;
+    const plaqueY = y + gh - plaqueH - 8;
+    g.fillStyle(0xfffdf6, 0.98 * alpha);
+    g.fillRoundedRect(x + 10, plaqueY, gw - 20, plaqueH, 11);
+    g.lineStyle(2.5, INK, 0.42 * alpha);
+    g.strokeRoundedRect(x + 10, plaqueY, gw - 20, plaqueH, 11);
+
+    const emojiScale = Phaser.Math.Clamp((gh * 0.46) / 84, 0.58, 1.25);
+    const maxLabelScaleW = (gw - 26) / 248;
+    const maxLabelScaleH = (plaqueH - 10) / Math.max(24, labelTxt.height);
+    const labelScale = Phaser.Math.Clamp(Math.min(maxLabelScaleW, maxLabelScaleH), 0.58, 1.12);
+
+    emojiTxt
+      .setScale(emojiScale)
+      .setPosition(cx, y + (gh - plaqueH) * 0.5)
+      .setAlpha(alpha)
+      .setVisible(true);
+
+    labelTxt
+      .setScale(labelScale)
+      .setPosition(cx, plaqueY + plaqueH * 0.5)
+      .setAlpha(alpha)
+      .setVisible(true);
+  }
+}
