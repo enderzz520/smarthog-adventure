@@ -1,11 +1,15 @@
 import { playSfx, speakExplanation, stopSpeech } from '../audio';
 import { t } from '../i18n';
+import type { CouponDef } from '../rewards';
 import type {
+  CustomCouponDef,
+  Equipped,
   HeroId,
   IslandData,
   MissedAnswerRecord,
   QuestionItem,
   SaveState,
+  SessionLog,
   SpeedMultiplier,
 } from '../types';
 import {
@@ -338,6 +342,13 @@ export function openTeacherDialog(opts: {
   onResetProgress: () => void;
   onResetPin: () => void;
   onSetPin: () => void;
+  sessionGoalMin?: number;
+  onSetSessionGoal?: (min: number) => void;
+  allBuiltInCoupons?: CouponDef[];
+  customCoupons?: CustomCouponDef[];
+  disabledCouponIds?: string[];
+  onToggleCoupon?: (couponId: string) => void;
+  onAddCustomCoupon?: (coupon: CustomCouponDef) => void;
 }): DialogHandle {
   const statusEl = el('p', { className: 'teacher-notice', attrs: { 'aria-live': 'polite' } });
 
@@ -365,6 +376,161 @@ export function openTeacherDialog(opts: {
       }),
     ],
   });
+
+  let goalMin = opts.sessionGoalMin ?? 25;
+  const goalBlock = opts.onSetSessionGoal
+    ? (() => {
+        const goalValues = [15, 20, 25, 30];
+        const btns = goalValues.map((m) =>
+          el('button', {
+            className: `btn-speed teacher-goal-btn${goalMin === m ? ' is-selected' : ''}`,
+            text: t('teacherSessionMin', { min: m }),
+            attrs: { type: 'button', 'aria-pressed': String(goalMin === m) },
+            onClick: () => {
+              goalMin = m;
+              opts.onSetSessionGoal?.(m);
+              btns.forEach((b, idx) => {
+                const active = goalValues[idx] === goalMin;
+                b.classList.toggle('is-selected', active);
+                b.setAttribute('aria-pressed', String(active));
+              });
+            },
+          })
+        );
+        return el('div', {
+          className: 'teacher-section',
+          children: [
+            el('div', { className: 'teacher-section-title', text: `⏱ ${t('teacherSessionGoal')}` }),
+            el('div', { className: 'teacher-goal-row', children: btns }),
+          ],
+        });
+      })()
+    : null;
+
+  const couponBlock =
+    opts.onToggleCoupon || opts.onAddCustomCoupon
+      ? (() => {
+          const disabledSet = new Set(opts.disabledCouponIds ?? []);
+          const customList: CustomCouponDef[] = [...(opts.customCoupons ?? [])];
+          const listWrap = el('div', { className: 'teacher-coupon-list' });
+
+          const appendCouponRow = (c: { id: string; emoji: string; title: string; price: number }) => {
+            const cb = el('input', {
+              attrs: {
+                type: 'checkbox',
+                ...(disabledSet.has(c.id) ? {} : { checked: 'true' }),
+              },
+            }) as HTMLInputElement;
+            cb.addEventListener('change', () => {
+              if (disabledSet.has(c.id)) disabledSet.delete(c.id);
+              else disabledSet.add(c.id);
+              opts.onToggleCoupon?.(c.id);
+            });
+            listWrap.append(
+              el('label', {
+                className: 'teacher-coupon-row',
+                children: [
+                  cb,
+                  el('span', { text: `${c.emoji} ${c.title}` }),
+                  el('span', { className: 'teacher-coupon-price', text: `🪙 ${c.price}` }),
+                ],
+              })
+            );
+          };
+
+          for (const c of opts.allBuiltInCoupons ?? []) appendCouponRow(c);
+          for (const c of customList) appendCouponRow(c);
+
+          const emojiInput = el('input', {
+            className: 'teacher-coupon-input is-emoji',
+            attrs: {
+              type: 'text',
+              maxlength: '4',
+              placeholder: '🎁',
+              'aria-label': t('teacherCouponEmoji'),
+            },
+          }) as HTMLInputElement;
+          const titleInput = el('input', {
+            className: 'teacher-coupon-input',
+            attrs: {
+              type: 'text',
+              maxlength: '40',
+              placeholder: t('teacherCouponTitle'),
+              'aria-label': t('teacherCouponTitle'),
+            },
+          }) as HTMLInputElement;
+          const detailInput = el('input', {
+            className: 'teacher-coupon-input',
+            attrs: {
+              type: 'text',
+              maxlength: '80',
+              placeholder: t('teacherCouponDetail'),
+              'aria-label': t('teacherCouponDetail'),
+            },
+          }) as HTMLInputElement;
+          const priceInput = el('input', {
+            className: 'teacher-coupon-input is-price',
+            attrs: {
+              type: 'number',
+              min: '1',
+              max: '5000',
+              inputmode: 'numeric',
+              placeholder: t('teacherCouponPrice'),
+              'aria-label': t('teacherCouponPrice'),
+            },
+          }) as HTMLInputElement;
+
+          const addForm = opts.onAddCustomCoupon
+            ? el('form', {
+                className: 'teacher-coupon-form',
+                children: [
+                  el('div', { className: 'teacher-coupon-row-inputs', children: [emojiInput, titleInput] }),
+                  el('div', { className: 'teacher-coupon-row-inputs', children: [detailInput, priceInput] }),
+                  el('button', {
+                    className: 'btn btn-accent btn-block',
+                    text: `+ ${t('teacherAddCoupon')}`,
+                    attrs: { type: 'submit' },
+                  }),
+                ],
+              })
+            : null;
+
+          addForm?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const title = titleInput.value.trim();
+            const price = Math.floor(Number(priceInput.value));
+            if (!title || !Number.isFinite(price) || price < 1 || price > 5000) {
+              statusEl.textContent = t('teacherCouponBadInput');
+              statusEl.className = 'teacher-notice is-warn';
+              return;
+            }
+            const coupon: CustomCouponDef = {
+              id: `cp_custom_${Date.now()}`,
+              emoji: emojiInput.value.trim() || '🎁',
+              title,
+              detail: detailInput.value.trim() || title,
+              price,
+            };
+            opts.onAddCustomCoupon?.(coupon);
+            appendCouponRow(coupon);
+            emojiInput.value = '';
+            titleInput.value = '';
+            detailInput.value = '';
+            priceInput.value = '';
+            statusEl.textContent = t('teacherCouponAdded');
+            statusEl.className = 'teacher-notice is-ok';
+          });
+
+          return el('div', {
+            className: 'teacher-section',
+            children: [
+              el('div', { className: 'teacher-section-title', text: `🎟️ ${t('teacherCouponsHeading')}` }),
+              listWrap,
+              addForm,
+            ],
+          });
+        })()
+      : null;
 
   const actionsSection = el('div', {
     className: 'dialog-stack is-hidden',
@@ -405,6 +571,8 @@ export function openTeacherDialog(opts: {
           statusEl.className = 'teacher-notice is-ok';
         },
       }),
+      goalBlock,
+      couponBlock,
     ],
   });
 
@@ -595,12 +763,107 @@ export function openReviewCoveDialog(opts: {
   return handle;
 }
 
+function createTodaySummaryBlock(summary: SessionLog): HTMLElement {
+  const hasActivity =
+    summary.stagesCleared > 0 ||
+    summary.miniGamesPlayed > 0 ||
+    summary.coopPlayed > 0 ||
+    summary.factsLearned.length > 0;
+  if (!hasActivity) {
+    return el('div', {
+      className: 'today-summary-card',
+      children: [el('p', { className: 'dialog-copy', text: t('todaySummaryEmpty') })],
+    });
+  }
+  const facts = summary.factsLearned.slice(-3);
+  return el('div', {
+    className: 'today-summary-card',
+    children: [
+      el('div', {
+        className: 'today-summary-grid',
+        children: [
+          el('div', {
+            className: 'today-stat-tile',
+            children: [
+              el('span', { className: 'today-stat-val', text: `🏝️ ${summary.stagesCleared}` }),
+              el('span', { className: 'today-stat-lbl', text: t('todayStatStages') }),
+            ],
+          }),
+          el('div', {
+            className: 'today-stat-tile',
+            children: [
+              el('span', { className: 'today-stat-val', text: `🧩 ${summary.miniGamesPlayed}` }),
+              el('span', { className: 'today-stat-lbl', text: t('todayStatWorkshop') }),
+            ],
+          }),
+          el('div', {
+            className: 'today-stat-tile',
+            children: [
+              el('span', { className: 'today-stat-val', text: `👯 ${summary.coopPlayed}` }),
+              el('span', { className: 'today-stat-lbl', text: t('todayStatCoop') }),
+            ],
+          }),
+        ],
+      }),
+      facts.length
+        ? el('div', {
+            className: 'today-facts-wrap',
+            children: [
+              el('div', { className: 'today-facts-title', text: `💡 ${t('todayFactsTitle')}` }),
+              el('ul', {
+                className: 'today-facts-list',
+                children: facts.map((f) => el('li', { text: f })),
+              }),
+            ],
+          })
+        : null,
+      el('p', { className: 'today-parent-tip', text: `💬 ${t('todayParentPrompt')}` }),
+    ],
+  });
+}
+
+export function openTodaySummaryDialog(opts: {
+  heroId: HeroId;
+  equipped?: Equipped;
+  summary: SessionLog;
+}): DialogHandle {
+  const handle = openNativeDialog({
+    titleId: 'dialog-today-title',
+    titleText: `🌞 ${t('todaySummaryTitle')}`,
+    className: 'dialog-today',
+    body: [
+      el('div', {
+        className: 'credits-hero',
+        children: [createHeroAvatar(opts.heroId, 90, 'marble-art-img', opts.equipped)],
+      }),
+      createTodaySummaryBlock(opts.summary),
+    ],
+    actions: [
+      el('button', {
+        className: 'btn btn-primary',
+        text: t('close'),
+        attrs: { type: 'button' },
+        onClick: () => handle.close(),
+      }),
+    ],
+  });
+  return handle;
+}
+
 export function openBreakReminderDialog(opts: {
   heroId?: HeroId;
+  sessionGoalMin?: number;
+  todaySummary?: SessionLog;
   onContinue: () => void;
   onRest: () => void;
 }): DialogHandle {
   let decided = false;
+  const hasSummary =
+    opts.todaySummary &&
+    (opts.todaySummary.stagesCleared > 0 ||
+      opts.todaySummary.miniGamesPlayed > 0 ||
+      opts.todaySummary.coopPlayed > 0 ||
+      opts.todaySummary.factsLearned.length > 0);
   const handle = openNativeDialog({
     titleId: 'dialog-break-title',
     titleText: `🥱 ${t('breakTitle')}`,
@@ -611,8 +874,9 @@ export function openBreakReminderDialog(opts: {
         className: 'credits-hero',
         children: [createHeroAvatar(opts.heroId ?? 'smarthog', 90)],
       }),
-      el('p', { className: 'dialog-copy', text: t('breakBody') }),
-    ],
+      el('p', { className: 'dialog-copy', text: t('breakBodyGoal', { min: opts.sessionGoalMin ?? 25 }) }),
+      hasSummary && opts.todaySummary ? createTodaySummaryBlock(opts.todaySummary) : null,
+    ].filter((n): n is HTMLElement => n !== null),
     actions: [
       el('button', {
         className: 'btn btn-primary',

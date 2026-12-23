@@ -1,11 +1,13 @@
-import { checkedInToday, liveStreak, levelFromXp, type StageAward } from '../rewards';
+import { ITEM_BY_ID, SKIN_BY_ID, checkedInToday, liveStreak, levelFromXp, localDateKey, type StageAward } from '../rewards';
 import { chestName } from './rewards';
 import { playSfx } from '../audio';
 import { t } from '../i18n';
 import { isStageUnlocked } from '../storage';
 import type {
+  Equipped,
   HeroId,
   IslandData,
+  MiniGameId,
   MissedAnswerRecord,
   SaveState,
   SpeedMultiplier,
@@ -43,6 +45,7 @@ export interface UtilityHandlers {
   onSelectHero?: (heroId: HeroId) => void;
   onToggleReducedMotion: () => void;
   onOpenCredits: () => void;
+  onOpenTodaySummary?: () => void;
 }
 
 function createSpeedGroup(
@@ -135,6 +138,14 @@ function createUtilityBar(handlers: UtilityHandlers, showHeroSwitch = false): HT
         },
         onClick: () => handlers.onToggleReducedMotion(),
       }),
+      handlers.onOpenTodaySummary
+        ? el('button', {
+            className: 'btn-utility',
+            text: `🌞 ${t('todaySummaryBtn')}`,
+            attrs: { type: 'button' },
+            onClick: () => handlers.onOpenTodaySummary?.(),
+          })
+        : null,
       el('button', {
         className: 'btn-utility',
         text: `ℹ️ ${t('creditsBtn')}`,
@@ -163,13 +174,19 @@ function getIslandTag(age: number): string {
   return t('comingSoon');
 }
 
+const MINI_GAME_IDS: readonly MiniGameId[] = ['tangram', 'coder', 'balance', 'rhythm'];
+
 export function renderWorldScreen(opts: {
   save: SaveState;
   summaries: Record<number, IslandSummary>;
   onSelectIsland: (age: number) => void;
   onOpenTeacherMenu: () => void;
   onOpenRewards: () => void;
+  onOpenMiniGames: (initialGame?: MiniGameId) => void;
+  onOpenCoop: () => void;
+  onDismissCheers: () => void;
   heroXp: Record<HeroId, number>;
+  heroEquipped: Record<HeroId, Equipped>;
   utilities: UtilityHandlers;
 }): { element: HTMLElement; cleanup: () => void } {
   const logoBtn = el('div', {
@@ -209,19 +226,7 @@ export function renderWorldScreen(opts: {
             ],
           }),
           createUtilityBar(opts.utilities, true),
-          el('button', {
-            className: 'btn btn-accent btn-rewards-entry',
-            attrs: { type: 'button' },
-            onClick: () => opts.onOpenRewards(),
-            children: [
-              el('span', { text: `🎁 ${t('rewardsBtn')}` }),
-              el('span', { className: 'coin-pill', text: `🪙 ${opts.save.coins}` }),
-              opts.save.chests.length
-                ? el('span', { className: 'chest-badge', text: `${opts.save.chests.length}` })
-                : null,
-            ],
-          }),
-          createLevelBoard(opts.heroXp, opts.save.heroId),
+          createLevelBoard(opts.heroXp, opts.heroEquipped, opts.save.heroId),
           createStreakCard(opts.save),
         ],
       }),
@@ -233,6 +238,141 @@ export function renderWorldScreen(opts: {
           opts.save.teacherUnlockAll
             ? el('span', { className: 'teacher-pill', text: `🔓 ${t('teacherUnlocked')}` })
             : null,
+        ],
+      }),
+    ],
+  });
+
+  const unseenCheers = opts.save.coop.cheers.filter((c) => c.to === opts.save.heroId && !c.seen);
+  const cheerBanner = unseenCheers.length
+    ? (() => {
+        const latest = unseenCheers[unseenCheers.length - 1];
+        const fromName = BOARD_HEROES.find((h) => h.id === latest.from)?.name ?? 'Sister';
+        return el('section', {
+          className: 'sister-cheer-banner',
+          attrs: { role: 'status' },
+          children: [
+            el('span', { className: 'sister-cheer-sticker', text: latest.sticker }),
+            el('div', {
+              className: 'sister-cheer-copy',
+              children: [
+                el('strong', { text: t('cheerBannerFrom', { from: fromName }) }),
+                el('span', { text: latest.message }),
+              ],
+            }),
+            el('button', {
+              className: 'btn btn-accent',
+              text: t('cheerBannerDismiss'),
+              attrs: { type: 'button' },
+              onClick: () => {
+                playSfx('click', opts.save.muted);
+                opts.onDismissCheers();
+              },
+            }),
+          ],
+        });
+      })()
+    : null;
+
+  const wishId = opts.save.wishlistId;
+  const wishPrice = wishId ? (ITEM_BY_ID.get(wishId)?.price ?? SKIN_BY_ID.get(wishId)?.price) : undefined;
+  const wishReady = Boolean(
+    wishId && wishPrice !== undefined && !opts.save.owned.includes(wishId) && opts.save.coins >= wishPrice
+  );
+
+  const workshopStars = Object.values(opts.save.miniGames.starsByGame).reduce(
+    (sum, n) => sum + (Number.isFinite(Number(n)) ? Number(n) : 0),
+    0
+  );
+  const today = localDateKey();
+  const workshopDailyReady = MINI_GAME_IDS.some(
+    (id) => opts.save.miniGames.lastDailyCoins[id] !== today
+  );
+  const sisterHave = opts.save.coop.sisterStars % 5;
+
+  const activityDock = el('section', {
+    className: 'activity-dock',
+    children: [
+      el('button', {
+        className: 'dock-card dock-shop',
+        attrs: { type: 'button' },
+        onClick: () => {
+          playSfx('click', opts.save.muted);
+          opts.onOpenRewards();
+        },
+        children: [
+          el('span', { className: 'dock-icon', text: '🎨' }),
+          el('div', {
+            className: 'dock-copy',
+            children: [
+              el('strong', { className: 'dock-title', text: t('dockShopTitle') }),
+              el('span', { className: 'dock-sub', text: t('dockShopSub') }),
+            ],
+          }),
+          el('div', {
+            className: 'dock-badges',
+            children: [
+              el('span', { className: 'coin-pill', text: `🪙 ${opts.save.coins}` }),
+              opts.save.chests.length
+                ? el('span', { className: 'chest-badge', text: `🎁 ${opts.save.chests.length}` })
+                : null,
+              wishReady ? el('span', { className: 'dock-pill is-ready', text: t('dockWishlistReady') }) : null,
+            ],
+          }),
+        ],
+      }),
+      el('button', {
+        className: 'dock-card dock-workshop',
+        attrs: { type: 'button' },
+        onClick: () => {
+          playSfx('click', opts.save.muted);
+          opts.onOpenMiniGames();
+        },
+        children: [
+          el('span', { className: 'dock-icon', text: '🧩' }),
+          el('div', {
+            className: 'dock-copy',
+            children: [
+              el('strong', { className: 'dock-title', text: t('dockWorkshopTitle') }),
+              el('span', { className: 'dock-sub', text: t('dockWorkshopSub') }),
+            ],
+          }),
+          el('div', {
+            className: 'dock-badges',
+            children: [
+              el('span', { className: 'dock-pill', text: t('dockWorkshopStars', { stars: workshopStars }) }),
+              workshopDailyReady
+                ? el('span', { className: 'dock-pill is-ready', text: `● ${t('dockDailyDot')}` })
+                : null,
+            ],
+          }),
+        ],
+      }),
+      el('button', {
+        className: 'dock-card dock-coop',
+        attrs: { type: 'button' },
+        onClick: () => {
+          playSfx('click', opts.save.muted);
+          opts.onOpenCoop();
+        },
+        children: [
+          el('span', { className: 'dock-icon', text: '👯' }),
+          el('div', {
+            className: 'dock-copy',
+            children: [
+              el('strong', { className: 'dock-title', text: t('dockCoopTitle') }),
+              el('span', { className: 'dock-sub', text: t('dockCoopSub') }),
+            ],
+          }),
+          el('div', {
+            className: 'dock-badges',
+            children: [
+              el('span', { className: 'dock-pill', text: t('dockSisterStars', { have: sisterHave }) }),
+              opts.save.coop.teamChestCount > 0
+                ? el('span', { className: 'dock-pill is-ready', text: t('dockTeamChestReady') })
+                : null,
+            ],
+          }),
         ],
       }),
     ],
@@ -340,6 +480,8 @@ export function renderWorldScreen(opts: {
     className: 'screen screen-world',
     children: [
       hero,
+      cheerBanner,
+      activityDock,
       el('section', {
         className: 'world-section',
         children: [
@@ -668,7 +810,11 @@ function createStreakCard(save: SaveState): HTMLElement {
 }
 
 /** Home-screen level board so Mia and Zoe can compare. */
-function createLevelBoard(heroXp: Record<HeroId, number>, active: HeroId): HTMLElement {
+function createLevelBoard(
+  heroXp: Record<HeroId, number>,
+  heroEquipped: Record<HeroId, Equipped>,
+  active: HeroId
+): HTMLElement {
   const levels = BOARD_HEROES.map((h) => ({ ...h, ...levelFromXp(heroXp[h.id] ?? 0), xp: heroXp[h.id] ?? 0 })).filter(
     (l) => l.id !== 'rosebud' || l.xp > 0
   );
@@ -685,7 +831,7 @@ function createLevelBoard(heroXp: Record<HeroId, number>, active: HeroId): HTMLE
         return el('div', {
           className: `level-row${l.id === active ? ' is-active' : ''}`,
           children: [
-            createHeroAvatar(l.id, 44),
+            createHeroAvatar(l.id, 48, 'marble-art-img', heroEquipped[l.id]),
             el('span', { className: 'level-name', text: `${leaders.some((x) => x.id === l.id) ? '👑 ' : ''}${l.name}` }),
             el('span', { className: 'level-badge', text: t('levelShort', { level: l.level }) }),
             el('span', {
@@ -693,7 +839,6 @@ function createLevelBoard(heroXp: Record<HeroId, number>, active: HeroId): HTMLE
               attrs: { title: t('levelXpOf', { into: l.into, need: l.need }) },
               children: [bar],
             }),
-            el('span', { className: 'level-xp', text: t('levelXpOf', { into: l.into, need: l.need }) }),
           ],
         });
       }),
@@ -752,6 +897,9 @@ export function renderPostStageScreen(opts: {
   onReplay: () => void;
   onBackToIsland: () => void;
   onOpenReviewCove: () => void;
+  onOpenMiniGameBreak?: () => void;
+  onOpenRewards?: () => void;
+  wishlistReadyName?: string;
 }): { element: HTMLElement; cleanup: () => void } {
   let cleanupFn = () => {};
   const heroId = opts.save.heroId ?? 'smarthog';
@@ -1043,6 +1191,17 @@ export function renderPostStageScreen(opts: {
             },
           })
         : null,
+      opts.onOpenMiniGameBreak
+        ? el('button', {
+            className: 'btn btn-accent',
+            text: `🧩 ${t('postMiniGameBreak')}`,
+            attrs: { type: 'button' },
+            onClick: () => {
+              playSfx('click', opts.save.muted);
+              opts.onOpenMiniGameBreak?.();
+            },
+          })
+        : null,
       el('button', {
         className: 'btn btn-secondary',
         text: `🗺️ ${t('backToIsland')}`,
@@ -1055,6 +1214,19 @@ export function renderPostStageScreen(opts: {
     ],
   });
 
+  const wishlistBtn =
+    opts.wishlistReadyName && opts.onOpenRewards
+      ? el('button', {
+          className: 'btn btn-accent post-wishlist-btn',
+          text: t('postWishlistReady', { name: opts.wishlistReadyName }),
+          attrs: { type: 'button' },
+          onClick: () => {
+            playSfx('click', opts.save.muted);
+            opts.onOpenRewards?.();
+          },
+        })
+      : null;
+
   const card = el('div', {
     className: 'post-card',
     children: [
@@ -1065,6 +1237,7 @@ export function renderPostStageScreen(opts: {
       }),
       opts.result.isReview ? null : starRow,
       createRewardStrip(opts.award, opts.save.chests.length, opts.onOpenChest),
+      wishlistBtn,
       el('p', {
         className: 'post-score',
         text: t('stageCompleteScore', {

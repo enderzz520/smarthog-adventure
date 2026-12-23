@@ -2514,7 +2514,7 @@ dialog.app-dialog[open] {
 .level-board-title { margin: 0; font-size: 1.15rem; }
 .level-row {
   display: grid;
-  grid-template-columns: 44px minmax(80px, auto) auto 1fr auto;
+  grid-template-columns: 48px minmax(80px, auto) auto 1fr;
   align-items: center;
   gap: 10px;
   padding: 4px 8px;
@@ -2565,6 +2565,325 @@ dialog.app-dialog[open] {
   font-weight: 900;
 }
 @media (max-width: 560px) {
-  .level-row { grid-template-columns: 44px 1fr auto; }
-  .level-bar, .level-xp { grid-column: 2 / -1; }
+  .level-row { grid-template-columns: 48px 1fr auto; }
+  .level-bar { grid-column: 2 / -1; }
+}
+
+/* --- Activity Launch Dock (Style Studio / Workshop / Co-op) --- */
+.activity-dock {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0 0 22px;
+}
+
+.dock-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 112px;
+  padding: 16px 18px;
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  box-shadow: 0 6px 0 var(--ink), 0 10px 18px rgba(43, 45, 66, 0.14);
+  color: var(--ink);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.dock-card:hover {
+  transform: translateY(-2px);
+}
+
+.dock-card:active {
+  transform: translateY(3px);
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.reduced-motion .dock-card,
+.reduced-motion .dock-card:hover,
+.reduced-motion .dock-card:active {
+  transition: none;
+  transform: none;
+}
+
+.dock-shop {
+  background: linear-gradient(160deg, #fef9c3 0%, #fde68a 55%, #fed7aa 100%);
+}
+
+.dock-workshop {
+  background: linear-gradient(160deg, #dcfce7 0%, #a7f3d0 55%, #bae6fd 100%);
+}
+
+.dock-coop {
+  background: linear-gradient(160deg, #fce7f3 0%, #fbcfe8 55%, #e0e7ff 100%);
+}
+
+.dock-icon {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.dock-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.dock-title {
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.dock-sub {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.dock-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.dock-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.dock-pill.is-ready {
+  background: linear-gradient(180deg, #fef08a 0%, #facc15 100%);
+}
+
+@media (max-width: 820px) {
+  .activity-dock {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --- Sister Cheer Banner --- */
+.sister-cheer-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 18px;
+  padding: 12px 18px;
+  background: linear-gradient(90deg, #fce7f3 0%, #fffdf6 55%, #dbeafe 100%);
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  box-shadow: 0 5px 0 var(--ink);
+}
+
+.sister-cheer-sticker {
+  font-size: 2.2rem;
+  line-height: 1;
+}
+
+.sister-cheer-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.sister-cheer-copy strong {
+  font-size: 1.05rem;
+  font-weight: 900;
+}
+
+.sister-cheer-copy span {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.post-wishlist-btn {
+  margin-top: 8px;
+  align-self: center;
+}
+
+/* --- Today's Adventure Summary (Break & Today Dialogs) --- */
+.today-summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  background: linear-gradient(180deg, #fffdf6 0%, #f0f9ff 100%);
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  text-align: left;
+}
+
+.today-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.today-stat-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 8px;
+  background: #ffffff;
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+}
+
+.today-stat-val {
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+
+.today-stat-lbl {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+
+.today-facts-title {
+  font-size: 0.98rem;
+  font-weight: 900;
+  margin-bottom: 4px;
+}
+
+.today-facts-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.today-parent-tip {
+  margin: 0;
+  padding: 8px 12px;
+  background: #fef9c3;
+  border: 2px dashed var(--amber);
+  border-radius: 14px;
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+/* --- Parent/Teacher Menu Controls --- */
+.teacher-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #f8fafc;
+  border: 2.5px solid var(--ink);
+  border-radius: 18px;
+  text-align: left;
+}
+
+.teacher-section-title {
+  font-size: 1rem;
+  font-weight: 900;
+}
+
+.teacher-goal-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.teacher-goal-btn {
+  min-height: 48px;
+  padding: 6px 8px;
+  font-size: 0.92rem;
+}
+
+.teacher-coupon-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.teacher-coupon-row {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 8px;
+  background: #ffffff;
+  border: 2px solid #cbd5e1;
+  border-radius: 12px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.teacher-coupon-row input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--teal-crayon);
+}
+
+.teacher-coupon-price {
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.teacher-coupon-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 2px dashed #cbd5e1;
+}
+
+.teacher-coupon-row-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.teacher-coupon-row-inputs:first-child {
+  grid-template-columns: 64px 1fr;
+}
+
+.teacher-coupon-row-inputs:nth-child(2) {
+  grid-template-columns: 1fr 100px;
+}
+
+.teacher-coupon-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 2.5px solid var(--ink);
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  background: #ffffff;
+  color: var(--ink);
+}
+
+.teacher-coupon-input.is-emoji {
+  text-align: center;
+  font-size: 1.25rem;
 }

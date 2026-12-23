@@ -3,15 +3,45 @@ import './style.css';
 import { playSfx, speakQuestion, stopSpeech } from './audio';
 import { createGameController, type GameController, type HudState } from './game/GameController';
 import { t } from './i18n';
-import { addSticker, allHeroXp, loadSave, recordStageResult, resetProgress, saveState, switchHero } from './storage';
-import { awardStage, computeLoadout, equip, openChest, ITEM_BY_ID, type StageAward } from './rewards';
+import {
+  addSticker,
+  allHeroXp,
+  loadHeroProfile,
+  loadSave,
+  recordStageResult,
+  resetProgress,
+  saveState,
+  switchHero,
+  updateHeroProfile,
+} from './storage';
+import {
+  COUPONS,
+  ITEM_BY_ID,
+  SKIN_BY_ID,
+  addCustomCoupon,
+  applyCheckIn,
+  awardStage,
+  computeLoadout,
+  equip,
+  levelFromXp,
+  localDateKey,
+  openChest,
+  toggleCouponEnabled,
+  type StageAward,
+} from './rewards';
+import { renderCoopHub, type CoopCompletePayload } from './coop';
+import { renderMiniGameHub, type MiniGameAward } from './minigames';
 import { openChestDialog, openParentPinDialog, renderRewardsScreen } from './ui/rewards';
 import type {
+  CustomCouponDef,
+  Equipped,
   HeroId,
   IslandData,
+  MiniGameId,
   MissedAnswerRecord,
   QuestionItem,
   SaveState,
+  SessionLog,
   SpeedMultiplier,
   StageData,
   StageResult,
@@ -24,6 +54,7 @@ import {
   openReviewCoveDialog,
   openStickerBookDialog,
   openTeacherDialog,
+  openTodaySummaryDialog,
   type DialogHandle,
 } from './ui/dialogs';
 import { ART_ASSETS, SPEED_STEPS, createHeroAvatar, el, type SubjectFilterId } from './ui/dom';
@@ -36,7 +67,34 @@ import {
   type UtilityHandlers,
 } from './ui/screens';
 
-const BREAK_REMINDER_MS = 25 * 60 * 1000;
+function ensureTodaySummary(s: SaveState): SessionLog {
+  const today = localDateKey();
+  if (s.todaySummary.date === today) return s.todaySummary;
+  return {
+    date: today,
+    stagesCleared: 0,
+    miniGamesPlayed: 0,
+    coopPlayed: 0,
+    factsLearned: [],
+  };
+}
+
+function getAllHeroEquipped(): Record<HeroId, Equipped> {
+  return {
+    smarthog: loadHeroProfile('smarthog').equipped,
+    marble: loadHeroProfile('marble').equipped,
+    rosebud: loadHeroProfile('rosebud').equipped,
+  };
+}
+
+function shuffleQuestions(list: QuestionItem[]): QuestionItem[] {
+  const arr = [...list];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
 
 const DEFAULT_SUMMARIES: Record<number, IslandSummary> = {
   6: { age: 6, topicCount: 170, stageCount: 17 },
@@ -96,7 +154,7 @@ let activeHud: HudView | null = null;
 let activeCleanup: () => void = () => {};
 let activeDialog: DialogHandle | null = null;
 
-type ScreenMode = 'world' | 'island' | 'playing' | 'post' | 'rewards';
+type ScreenMode = 'world' | 'island' | 'playing' | 'post' | 'rewards' | 'minigames' | 'coop';
 let screenMode: ScreenMode = 'world';
 let currentIsland: IslandData | null = null;
 let currentFilter: SubjectFilterId = 'mix';
@@ -193,6 +251,14 @@ function makeUtilities(): UtilityHandlers {
       playSfx('click', save.muted);
       activeDialog = openCreditsDialog(save.heroId);
     },
+    onOpenTodaySummary: () => {
+      playSfx('click', save.muted);
+      activeDialog = openTodaySummaryDialog({
+        heroId: save.heroId,
+        equipped: save.equipped,
+        summary: ensureTodaySummary(save),
+      });
+    },
   };
 }
 
@@ -219,6 +285,30 @@ function ensureController(): GameController {
         : (loadSave().stageStars[`${recorded.age}-${recorded.stageIndex}`] ?? 0);
       const awarded = awardStage(recordStageResult(recorded), recorded, prevStars);
       save = awarded.save;
+      if (res.won !== false) {
+        const log = ensureTodaySummary(save);
+        const clearedFacts = (currentStage?.questions ?? [])
+          .filter((q) => q.fact && res.clearedTopicIds.includes(q.topicId))
+          .map((q) => q.fact!.trim())
+          .filter(Boolean);
+        const mergedFacts = [...log.factsLearned];
+        let addedFacts = 0;
+        for (const f of clearedFacts) {
+          if (addedFacts >= 3 || mergedFacts.length >= 20) break;
+          if (!mergedFacts.includes(f)) {
+            mergedFacts.push(f);
+            addedFacts++;
+          }
+        }
+        save = {
+          ...save,
+          todaySummary: {
+            ...log,
+            stagesCleared: log.stagesCleared + 1,
+            factsLearned: mergedFacts,
+          },
+        };
+      }
       saveState(save);
       lastResult = res;
       lastAward = awarded.award;
@@ -271,7 +361,23 @@ function showWorld() {
       void navigateToIsland(age);
     },
     onOpenRewards: () => showRewards(),
+    onOpenMiniGames: (initialGame) => showMiniGames(initialGame, 'world'),
+    onOpenCoop: () => {
+      void showCoop();
+    },
+    onDismissCheers: () => {
+      save = {
+        ...save,
+        coop: {
+          ...save.coop,
+          cheers: save.coop.cheers.map((c) => (c.to === save.heroId ? { ...c, seen: true } : c)),
+        },
+      };
+      saveState(save);
+      showWorld();
+    },
     heroXp: allHeroXp(),
+    heroEquipped: getAllHeroEquipped(),
     onOpenTeacherMenu: () => {
       activeDialog = openTeacherDialog({
         teacherUnlockAll: save.teacherUnlockAll,
@@ -298,6 +404,23 @@ function showWorld() {
               saveState(save);
             },
           });
+        },
+        sessionGoalMin: save.sessionGoalMin,
+        onSetSessionGoal: (min) => {
+          save = { ...save, sessionGoalMin: min };
+          saveState(save);
+          scheduleBreakReminder();
+        },
+        allBuiltInCoupons: COUPONS,
+        customCoupons: save.customCoupons,
+        disabledCouponIds: save.disabledCouponIds,
+        onToggleCoupon: (couponId) => {
+          save = toggleCouponEnabled(save, couponId);
+          saveState(save);
+        },
+        onAddCustomCoupon: (coupon: CustomCouponDef) => {
+          save = addCustomCoupon(save, coupon);
+          saveState(save);
         },
       });
     },
@@ -482,6 +605,13 @@ function showPostStage(res: StageResult, award: StageAward) {
       ? stageList.find((s) => s.index === res.stageIndex + 1) ?? null
       : null;
 
+  const wishId = save.wishlistId;
+  const wishDef = wishId ? (ITEM_BY_ID.get(wishId) ?? SKIN_BY_ID.get(wishId)) : undefined;
+  const wishlistReadyName =
+    wishDef && !save.owned.includes(wishDef.id) && save.coins >= wishDef.price
+      ? wishDef.name
+      : undefined;
+
   const { element, cleanup } = renderPostStageScreen({
     result: res,
     save,
@@ -525,6 +655,9 @@ function showPostStage(res: StageResult, award: StageAward) {
       else showWorld();
     },
     onOpenReviewCove: () => openReviewCoveForCurrentIsland(),
+    onOpenMiniGameBreak: () => showMiniGames(undefined, 'island'),
+    onOpenRewards: () => showRewards(),
+    wishlistReadyName,
   });
 
   activeCleanup = cleanup;
@@ -575,8 +708,217 @@ function showRewards() {
   uiEl.append(element);
 }
 
+function showMiniGames(initialGame?: MiniGameId, returnTo: 'world' | 'island' = 'world') {
+  stopSpeech();
+  controller?.stop();
+  gameEl.classList.remove('is-active');
+  clearCurrentScreen();
+  screenMode = 'minigames';
+  playSfx('click', save.muted);
+  const { element, cleanup } = renderMiniGameHub({
+    save,
+    heroName: HERO_NAMES[save.heroId],
+    initialGame,
+    onAward: (award: MiniGameAward) => {
+      const today = localDateKey();
+      const freshDaily = save.miniGames.lastDailyCoins[award.gameId] !== today;
+      const addCoins = freshDaily ? Math.max(0, Math.min(20, Math.floor(award.coins))) : 0;
+      const addXp = freshDaily ? Math.max(0, Math.min(20, Math.floor(award.xp))) : 0;
+      const lvBefore = levelFromXp(save.xp).level;
+      const lvAfter = levelFromXp(save.xp + addXp).level;
+      const chests = [...save.chests];
+      for (let lv = lvBefore + 1; lv <= lvAfter; lv++) {
+        chests.push(lv % 5 === 0 ? 'gold' : 'silver');
+      }
+      const prevDone = save.miniGames.levelsDone[award.gameId] ?? [];
+      const nextDone =
+        award.levelIndex !== undefined
+          ? Array.from(new Set([...prevDone, Math.floor(award.levelIndex)])).sort((a, b) => a - b)
+          : prevDone;
+      const prevStars = save.miniGames.starsByGame[award.gameId] ?? 0;
+      const log = ensureTodaySummary(save);
+      save = {
+        ...save,
+        coins: save.coins + addCoins,
+        xp: save.xp + addXp,
+        chests,
+        miniGames: {
+          starsByGame: {
+            ...save.miniGames.starsByGame,
+            [award.gameId]: prevStars + Math.max(0, Math.floor(award.starsEarned)),
+          },
+          levelsDone: {
+            ...save.miniGames.levelsDone,
+            [award.gameId]: nextDone,
+          },
+          lastDailyCoins: freshDaily
+            ? { ...save.miniGames.lastDailyCoins, [award.gameId]: today }
+            : save.miniGames.lastDailyCoins,
+        },
+        todaySummary: {
+          ...log,
+          miniGamesPlayed: log.miniGamesPlayed + 1,
+        },
+      };
+      saveState(save);
+      return save;
+    },
+    onBack: () => {
+      if (returnTo === 'island' && currentIsland) showIsland(currentIsland);
+      else showWorld();
+    },
+  });
+  activeCleanup = cleanup;
+  uiEl.append(element);
+}
+
+async function showCoop() {
+  stopSpeech();
+  controller?.stop();
+  gameEl.classList.remove('is-active');
+  clearCurrentScreen();
+  screenMode = 'coop';
+  playSfx('click', save.muted);
+
+  uiEl.append(
+    el('div', {
+      className: 'loading-card',
+      children: [
+        createHeroAvatar(save.heroId, 84, 'marble-art-img', save.equipped),
+        el('p', { text: t('loadingIsland', { age: 7 }) }),
+      ],
+    })
+  );
+
+  let questionsPool: QuestionItem[] = [];
+  try {
+    const [i7, i8] = await Promise.all([loadIslandData(7), loadIslandData(8)]);
+    const all = [...i7.stages.flatMap((s) => s.questions), ...i8.stages.flatMap((s) => s.questions)];
+    questionsPool = shuffleQuestions(all).slice(0, 30);
+  } catch {
+    questionsPool = [];
+  }
+
+  if (screenMode !== 'coop') return;
+  clearCurrentScreen();
+
+  const miaSnap = loadHeroProfile('marble');
+  const zoeSnap = loadHeroProfile('smarthog');
+  const { element, cleanup } = renderCoopHub({
+    mia: {
+      heroId: 'marble',
+      name: 'Mia',
+      equipped: miaSnap.equipped,
+      level: levelFromXp(miaSnap.xp).level,
+    },
+    zoe: {
+      heroId: 'smarthog',
+      name: 'Zoe',
+      equipped: zoeSnap.equipped,
+      level: levelFromXp(zoeSnap.xp).level,
+    },
+    coop: save.coop,
+    muted: save.muted,
+    reducedMotion: save.reducedMotion,
+    questionsPool,
+    onComplete: (payload: CoopCompletePayload) => {
+      const today = localDateKey();
+      const fresh = loadSave();
+      const freshDaily = fresh.coop.lastDailyCoopDate !== today;
+      const coinsEach = freshDaily ? Math.max(0, Math.min(30, Math.floor(payload.coinsEach))) : 0;
+      const xpEach = freshDaily ? Math.max(0, Math.min(30, Math.floor(payload.xpEach))) : 0;
+      const prevStars = fresh.coop.sisterStars;
+      const starsEarned = Math.max(0, Math.floor(payload.sisterStarsEarned));
+      const nextStars = prevStars + starsEarned;
+      const newChests = Math.max(0, Math.floor(nextStars / 5) - Math.floor(prevStars / 5));
+
+      for (const sisterId of ['marble', 'smarthog'] as const) {
+        updateHeroProfile(sisterId, (profile) => {
+          const lvBefore = levelFromXp(profile.xp).level;
+          const lvAfter = levelFromXp(profile.xp + xpEach).level;
+          const chests = [...profile.chests];
+          for (let lv = lvBefore + 1; lv <= lvAfter; lv++) {
+            chests.push(lv % 5 === 0 ? 'gold' : 'silver');
+          }
+          const base = {
+            ...profile,
+            coins: profile.coins + coinsEach,
+            xp: profile.xp + xpEach,
+            chests,
+          };
+          return applyCheckIn(base, today).save;
+        });
+      }
+
+      const updated = loadSave();
+      const log = ensureTodaySummary(updated);
+      save = {
+        ...updated,
+        coop: {
+          ...updated.coop,
+          sisterStars: nextStars,
+          twinDashClears:
+            updated.coop.twinDashClears + (payload.mode === 'bridgeDash' ? 1 : 0),
+          picnicClears:
+            updated.coop.picnicClears + (payload.mode === 'picnicExpress' ? 1 : 0),
+          teamChestCount: updated.coop.teamChestCount + newChests,
+          lastDailyCoopDate: freshDaily ? today : updated.coop.lastDailyCoopDate,
+        },
+        todaySummary: {
+          ...log,
+          coopPlayed: log.coopPlayed + 1,
+        },
+      };
+      saveState(save);
+      return save.coop;
+    },
+    onClaimTeamChest: () => {
+      const fresh = loadSave();
+      if (fresh.coop.teamChestCount <= 0) return { claimed: false, coop: fresh.coop };
+      const rarity =
+        (fresh.coop.twinDashClears + fresh.coop.picnicClears) % 3 === 0 ? 'gold' : 'silver';
+      for (const sisterId of ['marble', 'smarthog'] as const) {
+        updateHeroProfile(sisterId, (profile) => ({
+          ...profile,
+          chests: [...profile.chests, rarity],
+        }));
+      }
+      const updated = loadSave();
+      save = {
+        ...updated,
+        coop: {
+          ...updated.coop,
+          teamChestCount: Math.max(0, updated.coop.teamChestCount - 1),
+        },
+      };
+      saveState(save);
+      return { claimed: true, coop: save.coop };
+    },
+    onSendCheer: (from, to, sticker, message) => {
+      const fresh = loadSave();
+      const cheers = [
+        ...fresh.coop.cheers,
+        { from, to, sticker, message, date: localDateKey(), seen: false },
+      ].slice(-30);
+      save = {
+        ...fresh,
+        coop: {
+          ...fresh.coop,
+          cheers,
+        },
+      };
+      saveState(save);
+      return save.coop;
+    },
+    onBack: () => showWorld(),
+  });
+  activeCleanup = cleanup;
+  uiEl.append(element);
+}
+
 function scheduleBreakReminder() {
   if (breakTimerId !== null) window.clearTimeout(breakTimerId);
+  const goalMin = save.sessionGoalMin || 25;
   breakTimerId = window.setTimeout(() => {
     const wasPlaying = screenMode === 'playing';
     if (wasPlaying) {
@@ -585,6 +927,8 @@ function scheduleBreakReminder() {
     }
     activeDialog = openBreakReminderDialog({
       heroId: save.heroId,
+      sessionGoalMin: goalMin,
+      todaySummary: ensureTodaySummary(save),
       onContinue: () => {
         if (wasPlaying && screenMode === 'playing') {
           controller?.setPaused(false);
@@ -596,7 +940,7 @@ function scheduleBreakReminder() {
         scheduleBreakReminder();
       },
     });
-  }, BREAK_REMINDER_MS);
+  }, goalMin * 60 * 1000);
 }
 
 // Escape key opens pause during active gameplay
