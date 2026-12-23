@@ -1,0 +1,248 @@
+/* Style Studio & Island Boutique — loaded from rewards.ts and dom.ts */
+
+.dressed-hero .dressed-gear {
+  transform: translate(-50%, -50%);
+  right: auto;
+  bottom: auto;
+  left: auto;
+  top: auto;
+}
+.marble-avatar-frame.dressed-hero .dressed-gear-cape,
+.marble-avatar-frame.dressed-hero .dressed-gear-pet,
+.marble-avatar-frame.dressed-hero img.dressed-gear-cape,
+.marble-avatar-frame.dressed-hero img.dressed-gear-pet { z-index: 0; }
+.dressed-hero-body { z-index: 1; }
+.dressed-hero .dressed-gear-hair { z-index: 2; }
+.dressed-hero .dressed-gear-makeup { z-index: 3; }
+.dressed-hero .dressed-gear-glasses { z-index: 4; }
+.dressed-hero .dressed-gear-hat { z-index: 5; }
+.dressed-hero .dressed-gear-shield { z-index: 3; }
+.dressed-hero .dressed-gear-wand {
+  z-index: 6;
+  transform: translate(-50%, -50%) rotate(-18deg);
+}
+.dressed-hero span.dressed-gear {
+  display: grid;
+  place-items: center;
+  font-size: 1.4em;
+  line-height: 1;
+}
+
+.dressed-hero[data-skin="skin_berry"] .dressed-hero-body {
+  filter: sepia(0.25) saturate(1.6) hue-rotate(-25deg) drop-shadow(0 4px 4px rgba(15, 31, 58, 0.25));
+}
+.dressed-hero[data-skin="skin_starlight"] .dressed-hero-body {
+  filter: sepia(0.2) saturate(1.35) brightness(1.12) drop-shadow(0 4px 4px rgba(15, 31, 58, 0.25));
+}
+
+.style-studio {
+  display: grid;
+  grid-template-columns: minmax(320px, 380px) 1fr;
+  gap: 16px;
+  align-items: start;
+}
+.style-mirror {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 14px 12px 16px;
+  background: linear-gradient(180deg, #bae6fd 0%, #fef9c3 58%, #86efac 100%);
+  border: 3.5px solid var(--ink);
+  border-radius: 24px;
+  box-shadow: var(--shadow-card);
+}
+.style-mirror h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.style-podium {
+  position: relative;
+  width: 196px;
+  height: 210px;
+  display: grid;
+  place-items: end center;
+  padding-bottom: 12px;
+}
+.style-podium::after {
+  content: '';
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 4px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fde68a;
+  border: 3px solid var(--ink);
+  z-index: 0;
+}
+.style-podium .marble-avatar-frame {
+  position: relative;
+  z-index: 1;
+}
+.style-tryon-pill {
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 3px solid var(--ink);
+  background: #fff;
+  font-weight: 800;
+  font-size: 0.92rem;
+}
+.style-mirror-actions,
+.cat-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.preset-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+.style-mirror-actions .btn,
+.preset-row .btn,
+.cat-pills .btn-filter,
+.chest-mini-btn,
+.wish-star,
+.btn-tryon {
+  min-width: 64px;
+  min-height: 64px;
+  touch-action: manipulation;
+}
+.preset-slot {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  min-width: 92px;
+}
+.preset-name {
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+
+.wish-bar,
+.spotlight-card {
+  padding: 12px 14px;
+  background: #fff;
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  box-shadow: 0 4px 0 var(--ink);
+}
+.wish-bar h2,
+.spotlight-card h2 {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+.wish-track {
+  height: 22px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: #f1f5f9;
+  overflow: hidden;
+}
+.wish-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #fde047, #fb923c);
+}
+.wish-copy {
+  margin: 8px 0 0;
+  font-weight: 800;
+}
+.spotlight-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+.spotlight-deal {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 10px;
+  border: 3px dashed var(--ink);
+  border-radius: 16px;
+  background: #fffbeb;
+}
+.sale-price {
+  font-weight: 900;
+}
+.sale-was {
+  text-decoration: line-through;
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+
+.cat-pills { justify-content: flex-start; margin: 0 0 12px; }
+.shop-card-actions {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin-top: auto;
+}
+.shop-card .btn-price,
+.shop-card .btn-tryon,
+.shop-card .wish-star,
+.spotlight-deal .btn-price,
+.spotlight-deal .btn-tryon,
+.spotlight-deal .wish-star {
+  width: 100%;
+  min-height: 64px;
+}
+.screen-rewards .btn-price {
+  min-height: 64px;
+}
+.chest-pile { align-items: center; }
+.chest-mini-btn {
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  background: #fff7ed;
+  font-size: 2rem;
+  cursor: pointer;
+  padding: 4px;
+}
+.chest-mini-btn:focus-visible {
+  outline: 4px solid var(--sun);
+  outline-offset: 2px;
+}
+
+.screen-rewards .btn,
+.screen-rewards .btn-filter,
+.screen-rewards .chest-mini-btn {
+  touch-action: manipulation;
+}
+
+@media (max-width: 900px) {
+  .style-studio {
+    grid-template-columns: 1fr;
+  }
+  .style-mirror {
+    grid-template-columns: auto 1fr;
+    justify-items: start;
+    align-items: center;
+  }
+  .style-mirror h2,
+  .style-tryon-pill,
+  .style-mirror-actions,
+  .preset-row {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+}
+
+:root.reduced-motion .style-mirror,
+:root.reduced-motion .wish-fill,
+:root.reduced-motion .spotlight-deal,
+:root.reduced-motion .chest-mini-btn {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .style-mirror,
+  .wish-fill,
+  .spotlight-deal,
+  .chest-mini-btn {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,3 +1,5 @@
+import '../style-shop.css';
+import { cosmeticArtUrl, HERO_ANCHORS, type CosmeticSlot } from '../avatarArt';
 import { t } from '../i18n';
 import { ITEM_BY_ID, itemArtUrl, SKIN_BY_ID } from '../rewards';
 import type { BiomeId, Equipped, HeroId, QuestionItem, SpeedMultiplier, StageData } from '../types';
@@ -319,21 +321,31 @@ export function createHeroAvatar(
 
   wrap.append(img);
   if (look) {
-    const addGear = (id: string | undefined, slot: string) => {
+    wrap.dataset.hero = heroId;
+    const addGear = (id: string | undefined, slot: CosmeticSlot) => {
       if (!id) return;
-      const url = itemArtUrl(id);
+      const url = itemArtUrl(id) ?? cosmeticArtUrl(id);
       const piece = url
         ? Object.assign(document.createElement('img'), { src: url, alt: '' })
         : Object.assign(document.createElement('span'), {
             textContent: ITEM_BY_ID.get(id)?.emoji ?? '',
           });
       piece.className = `dressed-gear dressed-gear-${slot}`;
+      const a = HERO_ANCHORS[heroId][slot];
+      piece.style.left = `${a.x}%`;
+      piece.style.top = `${a.y}%`;
+      piece.style.width = `${a.w}%`;
+      piece.style.height = `${a.h}%`;
       wrap.append(piece);
     };
+    addGear(look.cape, 'cape');
+    addGear(look.pet, 'pet');
+    addGear(look.hair, 'hair');
+    addGear(look.makeup, 'makeup');
+    addGear(look.glasses, 'glasses');
     addGear(look.hat, 'hat');
     addGear(look.wand === 'wand_star' ? undefined : look.wand, 'wand');
     addGear(look.shield, 'shield');
-    addGear(look.pet, 'pet');
     const skin = SKIN_BY_ID.get(look.skin);
     if (skin && skin.tint !== 0xffffff) wrap.title = skin.name;
   }

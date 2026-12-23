@@ -1,4 +1,4 @@
-import type { ChestRarity, ItemSlot, SaveState, StageResult } from './types';
+import type { ChestRarity, CustomCouponDef, Equipped, ItemSlot, SaveState, StageResult } from './types';
 
 export type Rarity = 'common' | 'rare' | 'epic';
 
@@ -76,6 +76,32 @@ export const ITEMS: ItemDef[] = [
   { id: 'pet_joey', slot: 'pet', name: 'Joey', blurb: 'A baby kangaroo who bounces!', emoji: '🦘', price: 300, rarity: 'rare', effect: '+1 Buddy', buddies: 1 },
   { id: 'pet_platypus', slot: 'pet', name: 'Platypus', blurb: 'Duck bill, beaver tail. Wow!', emoji: '🦫', price: 400, rarity: 'epic', effect: '+1 Buddy', buddies: 1 },
   { id: 'pet_kookaburra', slot: 'pet', name: 'Kookaburra', blurb: 'Laughs all the way home.', emoji: '🐦', price: 400, rarity: 'epic', effect: '+1 Buddy', buddies: 1 },
+  // Hair — playful dress-up, no stats
+  { id: 'hair_pigtails', slot: 'hair', name: 'Pigtails', blurb: 'Bouncy tails for island hops!', emoji: '🎀', price: 120, rarity: 'common' },
+  { id: 'hair_braids', slot: 'hair', name: 'Twin Braids', blurb: 'Ready for a windy beach day.', emoji: '🪢', price: 120, rarity: 'common' },
+  { id: 'hair_spacebuns', slot: 'hair', name: 'Space Buns', blurb: 'Two moons on your head.', emoji: '🌙', price: 200, rarity: 'rare' },
+  { id: 'hair_rainbow_bob', slot: 'hair', name: 'Rainbow Bob', blurb: 'Every colour in a bob cut.', emoji: '🌈', price: 200, rarity: 'rare' },
+  { id: 'hair_curly_puff', slot: 'hair', name: 'Curly Puff', blurb: 'Soft curls like a cloud.', emoji: '☁️', price: 320, rarity: 'epic' },
+  { id: 'hair_mermaid_wave', slot: 'hair', name: 'Mermaid Waves', blurb: 'Hair that swishes like the sea.', emoji: '🧜', price: 320, rarity: 'epic' },
+  // Glasses — costume frames, no stats
+  { id: 'glasses_round', slot: 'glasses', name: 'Round Specs', blurb: 'Curious explorer circles.', emoji: '👓', price: 120, rarity: 'common' },
+  { id: 'glasses_star', slot: 'glasses', name: 'Star Specs', blurb: 'See the world in stars.', emoji: '🌟', price: 120, rarity: 'common' },
+  { id: 'glasses_heart', slot: 'glasses', name: 'Heart Specs', blurb: 'Kind looks for kind friends.', emoji: '💖', price: 200, rarity: 'rare' },
+  { id: 'glasses_cat', slot: 'glasses', name: 'Cat Specs', blurb: 'Pointy frames, playful grin.', emoji: '😺', price: 200, rarity: 'rare' },
+  { id: 'glasses_aviator', slot: 'glasses', name: 'Sky Specs', blurb: 'Ready for a cloud flight.', emoji: '🛫', price: 320, rarity: 'epic' },
+  { id: 'glasses_pixel', slot: 'glasses', name: 'Pixel Specs', blurb: 'Blocky frames from game land.', emoji: '🟩', price: 320, rarity: 'epic' },
+  // Face paint stickers — whimsical, not grown-up makeup
+  { id: 'makeup_blush', slot: 'makeup', name: 'Berry Cheeks', blurb: 'Soft berry sticker cheeks.', emoji: '🍓', price: 100, rarity: 'common' },
+  { id: 'makeup_stars', slot: 'makeup', name: 'Star Stickers', blurb: 'Twinkle stickers on your face.', emoji: '⭐', price: 100, rarity: 'common' },
+  { id: 'makeup_rainbow', slot: 'makeup', name: 'Rainbow Paint', blurb: 'A tiny rainbow across the cheeks.', emoji: '🌈', price: 180, rarity: 'rare' },
+  { id: 'makeup_butterfly', slot: 'makeup', name: 'Butterfly Paint', blurb: 'Little wings on your face.', emoji: '🦋', price: 180, rarity: 'rare' },
+  { id: 'makeup_whiskers', slot: 'makeup', name: 'Kitty Whiskers', blurb: 'Meow! Playful animal paint.', emoji: '🐱', price: 280, rarity: 'epic' },
+  { id: 'makeup_glitter', slot: 'makeup', name: 'Glitter Dots', blurb: 'Sparkle dots for parade day.', emoji: '✨', price: 280, rarity: 'epic' },
+  // Capes and wings — dress-up only
+  { id: 'cape_hero', slot: 'cape', name: 'Hero Cape', blurb: 'A swishy cape for brave walks.', emoji: '🦸', price: 150, rarity: 'common' },
+  { id: 'cape_fairy', slot: 'cape', name: 'Fairy Wings', blurb: 'Gossamer wings for garden hops.', emoji: '🧚', price: 220, rarity: 'rare' },
+  { id: 'cape_butterfly', slot: 'cape', name: 'Butterfly Wings', blurb: 'Big bright wings for twirling.', emoji: '🦋', price: 220, rarity: 'rare' },
+  { id: 'cape_jetpack', slot: 'cape', name: 'Jet Pack', blurb: 'Whoosh! Pretend sky zoom.', emoji: '🚀', price: 340, rarity: 'epic' },
 ];
 
 export const SKINS: SkinDef[] = [
@@ -85,6 +111,8 @@ export const SKINS: SkinDef[] = [
   { id: 'skin_sunset', name: 'Sunset', blurb: 'Warm evening glow.', price: 200, tint: 0xffb38a, swatch: '#fb923c' },
   { id: 'skin_mint', name: 'Mint', blurb: 'Fresh and minty green.', price: 200, tint: 0xa8f0d0, swatch: '#34d399' },
   { id: 'skin_galaxy', name: 'Galaxy', blurb: 'Full of night-sky magic.', price: 300, tint: 0xc9a8ff, swatch: '#a78bfa' },
+  { id: 'skin_berry', name: 'Berry', blurb: 'Sweet berry pink glow.', price: 220, tint: 0xffb3c7, swatch: '#fb7185' },
+  { id: 'skin_starlight', name: 'Starlight', blurb: 'Soft gold from evening stars.', price: 260, tint: 0xfff1b8, swatch: '#fde68a' },
 ];
 
 export const COUPONS: CouponDef[] = [
@@ -115,7 +143,7 @@ export const TRAINING_COSTS = [80, 160, 240, 320];
 
 /** Caps keep the boss about answering questions, not shopping. */
 const CAP_POWER = 40;
-const CAP_HP = 60;
+export const CAP_HP = 62;
 
 export const ITEM_BY_ID = new Map(ITEMS.map((i) => [i.id, i]));
 export const SKIN_BY_ID = new Map(SKINS.map((s) => [s.id, s]));
@@ -156,7 +184,16 @@ export function rollChest(rarity: ChestRarity, owned: string[]): ChestPrize {
 
   let candidates: ItemDef[] = [];
   if (rarity === 'wood') candidates = roll < 0.35 ? pool(['common']) : [];
-  else if (rarity === 'silver') candidates = roll < 0.75 ? pool(roll < 0.25 ? ['rare'] : ['common', 'rare']) : [];
+  else if (rarity === 'silver') {
+    if (roll < 0.75) {
+      if (roll < 0.25) {
+        candidates = pool(['rare']);
+        if (!candidates.length) candidates = pool(['common']);
+      } else {
+        candidates = pool(['common', 'rare']);
+      }
+    }
+  }
   else candidates = pool(['epic']).length ? pool(['epic']) : pool(['rare', 'common']);
 
   if (candidates.length) return { kind: 'item', itemId: pick(candidates).id };
@@ -175,6 +212,10 @@ export interface Loadout {
   wandId?: string;
   shieldId?: string;
   petId?: string;
+  hairId?: string;
+  glassesId?: string;
+  makeupId?: string;
+  capeId?: string;
 }
 
 export function computeLoadout(save: SaveState): Loadout {
@@ -195,6 +236,10 @@ export function computeLoadout(save: SaveState): Loadout {
     wandId: eq.wand,
     shieldId: eq.shield,
     petId: eq.pet,
+    hairId: eq.hair,
+    glassesId: eq.glasses,
+    makeupId: eq.makeup,
+    capeId: eq.cape,
   };
 }
 
@@ -312,13 +357,11 @@ export function awardStage(
   return { save: checked.save, award };
 }
 
-/** Opens the best unopened chest. */
-export function openChest(save: SaveState): { save: SaveState; rarity: ChestRarity; prize: ChestPrize } | null {
-  if (!save.chests.length) return null;
-  const order: ChestRarity[] = ['gold', 'silver', 'wood'];
-  const rarity = order.find((r) => save.chests.includes(r)) ?? save.chests[0];
+function takeChest(save: SaveState, rarity: ChestRarity): { save: SaveState; rarity: ChestRarity; prize: ChestPrize } | null {
+  const idx = save.chests.indexOf(rarity);
+  if (idx < 0) return null;
   const chests = [...save.chests];
-  chests.splice(chests.indexOf(rarity), 1);
+  chests.splice(idx, 1);
   const prize = rollChest(rarity, save.owned);
   const next: SaveState =
     prize.kind === 'item'
@@ -327,13 +370,141 @@ export function openChest(save: SaveState): { save: SaveState; rarity: ChestRari
   return { save: next, rarity, prize };
 }
 
+/** Opens the best unopened chest. */
+export function openChest(save: SaveState): { save: SaveState; rarity: ChestRarity; prize: ChestPrize } | null {
+  if (!save.chests.length) return null;
+  const order: ChestRarity[] = ['gold', 'silver', 'wood'];
+  const rarity = order.find((r) => save.chests.includes(r)) ?? save.chests[0];
+  return takeChest(save, rarity);
+}
+
+/** Opens one chest of the chosen rarity, if the save has that chest. */
+export function openChestByRarity(
+  save: SaveState,
+  rarity: ChestRarity
+): { save: SaveState; rarity: ChestRarity; prize: ChestPrize } | null {
+  return takeChest(save, rarity);
+}
+
 export function buy(save: SaveState, id: string): SaveState | null {
   const price = ITEM_BY_ID.get(id)?.price ?? SKIN_BY_ID.get(id)?.price;
-  if (price === undefined || save.owned.includes(id) || save.coins < price) return null;
+  if (price === undefined) return null;
+  return buyWithPrice(save, id, price);
+}
+
+/** Buy at a caller-chosen price (spotlight sales). Rejects negative prices. */
+export function buyWithPrice(save: SaveState, id: string, price: number): SaveState | null {
+  if (!Number.isFinite(price) || price < 0) return null;
+  const known = ITEM_BY_ID.has(id) || SKIN_BY_ID.has(id);
+  if (!known || save.owned.includes(id) || save.coins < price) return null;
   return { ...save, coins: save.coins - price, owned: [...save.owned, id] };
 }
 
-/** Equip an owned item or skin; equipping the already-worn hat/shield/pet takes it off. */
+export interface SpotlightDeal {
+  id: string;
+  price: number;
+  salePrice: number;
+}
+
+function dayHash(key: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+/** Two cosmetics on a calm daily rotation, 20% off. Same pair all local day. */
+export function getDailySpotlight(today = localDateKey()): SpotlightDeal[] {
+  const pool = ITEMS.filter(
+    (i) => i.price > 0 && !i.power && !i.hp && !i.startWand && !i.buddies
+  );
+  if (pool.length < 2) return [];
+  const a = dayHash(today) % pool.length;
+  let b = dayHash(`${today}-b`) % pool.length;
+  if (b === a) b = (a + 1) % pool.length;
+  return [pool[a], pool[b]].map((item) => ({
+    id: item.id,
+    price: item.price,
+    salePrice: Math.max(0, Math.round(item.price * 0.8)),
+  }));
+}
+
+export function setWishlist(save: SaveState, id?: string): SaveState {
+  if (!id) return { ...save, wishlistId: undefined };
+  if (!ITEM_BY_ID.has(id) && !SKIN_BY_ID.has(id)) return save;
+  return { ...save, wishlistId: id };
+}
+
+function cloneEquipped(eq: Equipped): Equipped {
+  return { ...eq };
+}
+
+export function saveOutfitPreset(save: SaveState, idx: number, name: string): SaveState {
+  if (idx < 0 || idx > 2 || !Number.isInteger(idx)) return save;
+  const presets = save.presets.slice(0, 3).map((p) => ({ name: p.name, equipped: cloneEquipped(p.equipped) }));
+  while (presets.length <= idx) {
+    presets.push({ name: `Look ${presets.length + 1}`, equipped: cloneEquipped(save.equipped) });
+  }
+  presets[idx] = { name: name.trim().slice(0, 24) || `Look ${idx + 1}`, equipped: cloneEquipped(save.equipped) };
+  return { ...save, presets };
+}
+
+export function applyOutfitPreset(save: SaveState, idx: number): SaveState {
+  const preset = save.presets[idx];
+  if (!preset) return save;
+  const owned = new Set(save.owned);
+  const src = preset.equipped;
+  const keep = (id: string | undefined) => (id && owned.has(id) ? id : undefined);
+  const equipped: Equipped = {
+    wand: keep(src.wand) ?? save.equipped.wand,
+    skin: keep(src.skin) ?? save.equipped.skin,
+    hat: keep(src.hat),
+    shield: keep(src.shield),
+    pet: keep(src.pet),
+    hair: keep(src.hair),
+    glasses: keep(src.glasses),
+    makeup: keep(src.makeup),
+    cape: keep(src.cape),
+  };
+  return { ...save, equipped };
+}
+
+export function deleteOutfitPreset(save: SaveState, idx: number): SaveState {
+  if (idx < 0 || idx >= save.presets.length) return save;
+  return { ...save, presets: save.presets.filter((_, i) => i !== idx) };
+}
+
+export function getActiveCoupons(save: SaveState): CouponDef[] {
+  const disabled = new Set(save.disabledCouponIds);
+  const builtIn = COUPONS.filter((c) => !disabled.has(c.id));
+  const custom = save.customCoupons
+    .filter((c) => !disabled.has(c.id))
+    .map((c) => ({ id: c.id, emoji: c.emoji, title: c.title, detail: c.detail, price: c.price }));
+  return [...builtIn, ...custom];
+}
+
+export function addCustomCoupon(save: SaveState, coupon: CustomCouponDef): SaveState {
+  const id = coupon.id.trim();
+  const title = coupon.title.trim();
+  if (!id || !title || !Number.isFinite(coupon.price) || coupon.price < 1) return save;
+  if (COUPON_BY_ID.has(id) || save.customCoupons.some((c) => c.id === id)) return save;
+  const next: CustomCouponDef = {
+    id,
+    emoji: coupon.emoji.trim() || '🎟️',
+    title: title.slice(0, 40),
+    detail: coupon.detail.trim().slice(0, 80),
+    price: Math.max(1, Math.floor(coupon.price)),
+  };
+  return { ...save, customCoupons: [...save.customCoupons, next] };
+}
+
+export function toggleCouponEnabled(save: SaveState, couponId: string): SaveState {
+  const disabled = new Set(save.disabledCouponIds);
+  if (disabled.has(couponId)) disabled.delete(couponId);
+  else disabled.add(couponId);
+  return { ...save, disabledCouponIds: [...disabled] };
+}
+
+/** Equip an owned item or skin; tapping the already-worn piece takes it off (except wand/skin). */
 export function equip(save: SaveState, id: string): SaveState {
   if (!save.owned.includes(id)) return save;
   const skin = SKIN_BY_ID.get(id);
@@ -354,7 +525,7 @@ export function train(save: SaveState, kind: keyof typeof TRAINING): SaveState |
 }
 
 export function buyCoupon(save: SaveState, couponId: string): SaveState | null {
-  const c = COUPON_BY_ID.get(couponId);
+  const c = getActiveCoupons(save).find((x) => x.id === couponId);
   if (!c || save.coins < c.price) return null;
   return { ...save, coins: save.coins - c.price, coupons: [...save.coupons, { couponId, boughtAt: Date.now() }] };
 }

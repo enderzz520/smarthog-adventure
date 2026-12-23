@@ -1,44 +1,56 @@
+import '../style-shop.css';
+import { cosmeticArtUrl } from '../avatarArt';
 import { playSfx } from '../audio';
 import { t } from '../i18n';
 import {
-  COUPONS,
   COUPON_BY_ID,
   ITEMS,
   ITEM_BY_ID,
   SKINS,
+  SKIN_BY_ID,
   TRAINING,
   TRAINING_COSTS,
   TRAINING_MAX,
   CHEST_ART,
-  buy,
+  applyOutfitPreset,
+  buyWithPrice,
+  deleteOutfitPreset,
+  getActiveCoupons,
+  getDailySpotlight,
   levelFromXp,
   buyCoupon,
   equip,
   itemArtUrl,
   markCouponUsed,
   openChest,
+  openChestByRarity,
+  saveOutfitPreset,
+  setWishlist,
   train,
   type ChestPrize,
+  type CouponDef,
   type ItemDef,
   type SkinDef,
 } from '../rewards';
-import type { ChestRarity, ItemSlot, SaveState } from '../types';
+import type { ChestRarity, Equipped, ItemSlot, SaveState } from '../types';
 import { openNativeDialog, type DialogHandle } from './dialogs';
 import { createHeroAvatar, el } from './dom';
 
 type Tab = 'stuff' | 'shop' | 'training' | 'real';
+type CatFilter = 'all' | ItemSlot | 'skin';
 
-const SLOT_ORDER: ItemSlot[] = ['wand', 'hat', 'shield', 'pet'];
-const SLOT_LABEL: Record<ItemSlot, string> = {
-  wand: '🪄 Wands',
-  hat: '🎩 Hats',
-  shield: '🛡️ Shields',
-  pet: '🐾 Pets',
-  hair: '💇 Hair',
-  glasses: '👓 Glasses',
-  makeup: '✨ Face Paint',
-  cape: '🦋 Capes',
-};
+const CAT_FILTERS: Array<{ id: CatFilter; label: () => string }> = [
+  { id: 'all', label: () => t('filterAll') },
+  { id: 'hair', label: () => t('filterHair') },
+  { id: 'glasses', label: () => t('filterGlasses') },
+  { id: 'makeup', label: () => t('filterFacePaint') },
+  { id: 'hat', label: () => t('filterHats') },
+  { id: 'cape', label: () => t('filterCapes') },
+  { id: 'wand', label: () => t('filterWands') },
+  { id: 'shield', label: () => t('filterShields') },
+  { id: 'pet', label: () => t('filterPets') },
+  { id: 'skin', label: () => t('filterColours') },
+];
 const CHEST_EMOJI: Record<ChestRarity, string> = { wood: '📦', silver: '🎁', gold: '👑' };
 
 export function chestName(r: ChestRarity): string {
@@ -57,7 +69,7 @@ function chestVisual(r: ChestRarity, open: boolean): HTMLElement {
 
 function itemVisual(def: ItemDef | SkinDef, size = 'md'): HTMLElement {
   if ('slot' in def) {
-    const url = itemArtUrl(def.id);
+    const url = itemArtUrl(def.id) ?? cosmeticArtUrl(def.id);
     if (url) return el('img', { className: `item-art item-art-${size}`, attrs: { src: url, alt: '' } });
     return el('span', { className: `item-emoji item-art-${size}`, text: def.emoji });
   }
@@ -238,6 +250,8 @@ export function renderRewardsScreen(opts: {
   const root = el('main', { className: 'screen screen-rewards' });
   let tab: Tab = 'stuff';
   let toast = '';
+  let cat: CatFilter = 'all';
+  let tryOn: Equipped | null = null;
 
   const muted = () => opts.getSave().muted;
   const commit = (next: SaveState, msg = '') => {
@@ -246,9 +260,7 @@ export function renderRewardsScreen(opts: {
     render();
   };
 
-  const doOpenChest = () => {
-    const res = openChest(opts.getSave());
-    if (!res) return;
+  const showChest = (res: { save: SaveState; rarity: ChestRarity; prize: ChestPrize }) => {
     commit(res.save);
     openChestDialog({
       rarity: res.rarity,
@@ -256,6 +268,65 @@ export function renderRewardsScreen(opts: {
       muted: muted(),
       onWear: (id) => commit(equip(opts.getSave(), id), t('nowWearing', { name: ITEM_BY_ID.get(id)?.name ?? '' })),
     });
+  };
+
+  const doOpenChest = () => {
+    const res = openChest(opts.getSave());
+    if (res) showChest(res);
+  };
+
+  const doOpenChestRarity = (rarity: ChestRarity) => {
+    const res = openChestByRarity(opts.getSave(), rarity);
+    if (res) showChest(res);
+  };
+
+  const previewLook = (save: SaveState): Equipped => tryOn ?? save.equipped;
+
+  const applyTryOn = (save: SaveState, id: string): Equipped => {
+    const next = { ...(tryOn ?? save.equipped) };
+    const skin = SKIN_BY_ID.get(id);
+    if (skin) return { ...next, skin: id };
+    const item = ITEM_BY_ID.get(id);
+    if (!item) return next;
+    if (item.slot === 'wand') next.wand = id;
+    else next[item.slot] = id;
+    return next;
+  };
+
+  const couponLookup = (save: SaveState, id: string): CouponDef | undefined =>
+    COUPON_BY_ID.get(id) ?? save.customCoupons.find((c) => c.id === id);
+
+  const defPrice = (id: string) => ITEM_BY_ID.get(id)?.price ?? SKIN_BY_ID.get(id)?.price ?? 0;
+  const defName = (id: string) => ITEM_BY_ID.get(id)?.name ?? SKIN_BY_ID.get(id)?.name ?? id;
+
+  const matchesCat = (def: ItemDef | SkinDef) => {
+    if (cat === 'all') return true;
+    if (cat === 'skin') return !('slot' in def);
+    return 'slot' in def && def.slot === cat;
+  };
+
+  const randomizeOwnedLook = (save: SaveState): SaveState => {
+    const pick = (slot: ItemSlot) => {
+      const owned = ITEMS.filter((i) => i.slot === slot && save.owned.includes(i.id));
+      if (!owned.length) return undefined;
+      return owned[Math.floor(Math.random() * owned.length)]?.id;
+    };
+    const skins = SKINS.filter((s) => save.owned.includes(s.id));
+    const wands = ITEMS.filter((i) => i.slot === 'wand' && save.owned.includes(i.id));
+    return {
+      ...save,
+      equipped: {
+        wand: wands[Math.floor(Math.random() * wands.length)]?.id ?? save.equipped.wand,
+        skin: skins[Math.floor(Math.random() * skins.length)]?.id ?? save.equipped.skin,
+        hat: pick('hat'),
+        shield: pick('shield'),
+        pet: pick('pet'),
+        hair: pick('hair'),
+        glasses: pick('glasses'),
+        makeup: pick('makeup'),
+        cape: pick('cape'),
+      },
+    };
   };
 
   const priceBtn = (price: number, onBuy: () => void) => {
@@ -285,66 +356,127 @@ export function renderRewardsScreen(opts: {
       ],
     });
 
+  const catPills = () =>
+    el('div', {
+      className: 'cat-pills',
+      attrs: { role: 'toolbar', 'aria-label': t('filterAll') },
+      children: CAT_FILTERS.map((f) =>
+        el('button', {
+          className: `btn-filter${cat === f.id ? ' is-selected' : ''}`,
+          text: f.label(),
+          attrs: { type: 'button', 'aria-pressed': String(cat === f.id) },
+          onClick: () => {
+            cat = f.id;
+            render();
+          },
+        })
+      ),
+    });
+
+  const wearBtn = (id: string, on: boolean) =>
+    el('button', {
+      className: `btn ${on ? 'btn-primary' : 'btn-secondary'} btn-price`,
+      text: on ? `✓ ${t('wearing')}` : t('wear'),
+      attrs: { type: 'button' },
+      onClick: () => {
+        playSfx('click', muted());
+        tryOn = null;
+        commit(equip(opts.getSave(), id));
+      },
+    });
+
   const renderStuff = (save: SaveState) => {
     const wrap = el('div', { className: 'rewards-sections' });
-    for (const slot of SLOT_ORDER) {
-      const owned = ITEMS.filter((i) => i.slot === slot && save.owned.includes(i.id));
-      const grid = el('div', { className: 'shop-grid' });
-      for (const item of owned) {
-        const on = save.equipped[slot] === item.id;
-        grid.append(
-          itemCard(
-            item,
-            el('button', {
-              className: `btn ${on ? 'btn-primary' : 'btn-secondary'} btn-price`,
-              text: on ? `✓ ${t('wearing')}` : t('wear'),
-              attrs: { type: 'button' },
-              onClick: () => {
-                playSfx('click', muted());
-                commit(equip(opts.getSave(), item.id));
-              },
-            }),
-            on
-          )
-        );
-      }
-      if (!owned.length) grid.append(el('p', { className: 'empty-note', text: t('nothingYet') }));
-      wrap.append(el('h2', { className: 'rewards-h2', text: SLOT_LABEL[slot] }), grid);
+    wrap.append(catPills());
+    const grid = el('div', { className: 'shop-grid' });
+    const ownedItems = ITEMS.filter((i) => save.owned.includes(i.id) && matchesCat(i));
+    const ownedSkins = SKINS.filter((s) => save.owned.includes(s.id) && matchesCat(s));
+    for (const item of ownedItems) {
+      const on = save.equipped[item.slot] === item.id;
+      grid.append(itemCard(item, wearBtn(item.id, on), on));
     }
-    const skinGrid = el('div', { className: 'shop-grid' });
-    for (const skin of SKINS.filter((s) => save.owned.includes(s.id))) {
+    for (const skin of ownedSkins) {
       const on = save.equipped.skin === skin.id;
-      skinGrid.append(
-        itemCard(
-          skin,
-          el('button', {
-            className: `btn ${on ? 'btn-primary' : 'btn-secondary'} btn-price`,
-            text: on ? `✓ ${t('wearing')}` : t('wear'),
-            attrs: { type: 'button' },
-            onClick: () => commit(equip(opts.getSave(), skin.id)),
-          }),
-          on
-        )
-      );
+      grid.append(itemCard(skin, wearBtn(skin.id, on), on));
     }
-    wrap.append(el('h2', { className: 'rewards-h2', text: `🎨 ${t('skins')}` }), skinGrid);
+    if (!ownedItems.length && !ownedSkins.length) {
+      grid.append(el('p', { className: 'empty-note', text: t('nothingYet') }));
+    }
+    wrap.append(grid);
     return wrap;
+  };
+
+  const shopFooter = (save: SaveState, def: ItemDef | SkinDef, price: number) => {
+    const pinned = save.wishlistId === def.id;
+    return el('div', {
+      className: 'shop-card-actions',
+      children: [
+        el('button', {
+          className: 'btn btn-secondary btn-tryon',
+          text: `👀 ${t('tryOn')}`,
+          attrs: { type: 'button' },
+          onClick: () => {
+            playSfx('click', muted());
+            tryOn = applyTryOn(opts.getSave(), def.id);
+            render();
+          },
+        }),
+        el('button', {
+          className: `btn ${pinned ? 'btn-primary' : 'btn-secondary'} wish-star`,
+          text: pinned ? `⭐ ${t('wishlistPinned')}` : `☆ ${t('wishlistPin')}`,
+          attrs: { type: 'button', 'aria-pressed': String(pinned) },
+          onClick: () => {
+            playSfx('click', muted());
+            commit(setWishlist(opts.getSave(), pinned ? undefined : def.id));
+          },
+        }),
+        priceBtn(price, () => {
+          const next = buyWithPrice(opts.getSave(), def.id, price);
+          if (next) {
+            tryOn = null;
+            commit(equip(next, def.id), t('bought', { name: def.name }));
+          }
+        }),
+      ],
+    });
   };
 
   const renderShop = (save: SaveState) => {
     const wrap = el('div', { className: 'rewards-sections' });
-    const forSale = [...SKINS, ...ITEMS].filter((d) => d.price > 0 && !save.owned.includes(d.id));
+    const deals = getDailySpotlight();
+    const spot = el('section', {
+      className: 'spotlight-card',
+      children: [
+        el('h2', { text: `🌟 ${t('spotlightTitle')}` }),
+        el('p', { className: 'rewards-tip', text: t('spotlightBlurb') }),
+        el('div', {
+          className: 'spotlight-grid',
+          children: deals.map((deal) => {
+            const def = ITEM_BY_ID.get(deal.id);
+            if (!def) return null;
+            const owned = save.owned.includes(deal.id);
+            return el('article', {
+              className: 'spotlight-deal',
+              children: [
+                itemVisual(def),
+                el('strong', { text: def.name }),
+                el('span', { className: 'sale-was', text: `🪙 ${deal.price}` }),
+                el('span', { className: 'sale-price', text: `${t('spotlightOff')} · 🪙 ${deal.salePrice}` }),
+                owned
+                  ? wearBtn(deal.id, save.equipped[def.slot] === deal.id)
+                  : shopFooter(save, def, deal.salePrice),
+              ],
+            });
+          }),
+        }),
+      ],
+    });
+    wrap.append(spot, catPills());
+    const forSale = [...SKINS, ...ITEMS].filter((d) => d.price > 0 && !save.owned.includes(d.id) && matchesCat(d));
+    const saleById = new Map(deals.map((d) => [d.id, d.salePrice]));
     const grid = el('div', { className: 'shop-grid' });
     for (const def of forSale) {
-      grid.append(
-        itemCard(
-          def,
-          priceBtn(def.price, () => {
-            const next = buy(opts.getSave(), def.id);
-            if (next) commit(equip(next, def.id), t('bought', { name: def.name }));
-          })
-        )
-      );
+      grid.append(itemCard(def, shopFooter(save, def, saleById.get(def.id) ?? def.price)));
     }
     if (!forSale.length) grid.append(el('p', { className: 'empty-note', text: t('shopSoldOut') }));
     wrap.append(el('p', { className: 'rewards-tip', text: t('shopTip') }), grid);
@@ -391,7 +523,7 @@ export function renderRewardsScreen(opts: {
 
   const renderReal = (save: SaveState) => {
     const grid = el('div', { className: 'shop-grid coupon-grid' });
-    for (const c of COUPONS) {
+    for (const c of getActiveCoupons(save)) {
       grid.append(
         el('article', {
           className: 'shop-card coupon-card',
@@ -424,7 +556,7 @@ export function renderRewardsScreen(opts: {
     const mine = [...unused, ...used];
     const list = el('div', { className: 'my-coupons' });
     for (const rec of mine) {
-      const def = COUPON_BY_ID.get(rec.couponId);
+      const def = couponLookup(save, rec.couponId);
       if (!def) continue;
       list.append(
         el('div', {
@@ -488,7 +620,14 @@ export function renderRewardsScreen(opts: {
         ? [
             el('div', {
               className: 'chest-pile',
-              children: save.chests.map((r) => el('span', { className: `chest-mini chest-${r}`, text: CHEST_EMOJI[r] })),
+              children: save.chests.map((r) =>
+                el('button', {
+                  className: `chest-mini-btn chest-mini chest-${r}`,
+                  text: CHEST_EMOJI[r],
+                  attrs: { type: 'button', 'aria-label': t('openThisChest', { chest: chestName(r) }) },
+                  onClick: () => doOpenChestRarity(r),
+                })
+              ),
             }),
             el('button', {
               className: 'btn btn-accent btn-open-chest',
@@ -498,6 +637,120 @@ export function renderRewardsScreen(opts: {
             }),
           ]
         : [el('p', { className: 'rewards-tip', text: t('noChests') })],
+    });
+
+    const wishId = save.wishlistId;
+    const wishPrice = wishId ? defPrice(wishId) : 0;
+    const wishPct = wishPrice > 0 ? Math.max(0, Math.min(100, Math.round((save.coins / wishPrice) * 100))) : 0;
+    const wishBar = el('section', {
+      className: 'wish-bar',
+      children: [
+        el('h2', { text: `⭐ ${t('wishlistTitle')}` }),
+        wishId
+          ? el('div', {
+              children: [
+                el('p', { className: 'wish-copy', text: defName(wishId) }),
+                el('div', {
+                  className: 'wish-track',
+                  attrs: { role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(wishPrice), 'aria-valuenow': String(Math.min(save.coins, wishPrice)) },
+                  children: [el('div', { className: 'wish-fill' })],
+                }),
+                el('p', {
+                  className: 'wish-copy',
+                  text:
+                    save.coins >= wishPrice
+                      ? t('wishlistReady', { name: defName(wishId) })
+                      : `${t('wishlistKeepGoing', { name: defName(wishId) })} ${t('wishlistProgress', { have: save.coins, price: wishPrice })}`,
+                }),
+              ],
+            })
+          : el('p', { className: 'rewards-tip', text: t('wishlistEmpty') }),
+      ],
+    });
+    const fill = wishBar.querySelector('.wish-fill') as HTMLElement | null;
+    if (fill) fill.style.width = `${wishPct}%`;
+
+    const look = previewLook(save);
+    const studio = el('section', {
+      className: 'style-studio',
+      children: [
+        el('div', {
+          className: 'style-mirror',
+          children: [
+            el('h2', { text: t('styleMirrorTitle') }),
+            el('div', {
+              className: 'style-podium',
+              children: [createHeroAvatar(save.heroId, 180, 'marble-art-img', look)],
+            }),
+            tryOn ? el('p', { className: 'style-tryon-pill', text: t('tryOnActive') }) : null,
+            el('div', {
+              className: 'style-mirror-actions',
+              children: [
+                tryOn
+                  ? el('button', {
+                      className: 'btn btn-secondary',
+                      text: t('clearTryOn'),
+                      attrs: { type: 'button' },
+                      onClick: () => {
+                        tryOn = null;
+                        render();
+                      },
+                    })
+                  : null,
+                el('button', {
+                  className: 'btn btn-accent',
+                  text: `✨ ${t('randomizeLook')}`,
+                  attrs: { type: 'button' },
+                  onClick: () => {
+                    playSfx('click', muted());
+                    tryOn = null;
+                    commit(randomizeOwnedLook(opts.getSave()), t('randomizedLook'));
+                  },
+                }),
+              ],
+            }),
+            el('div', {
+              className: 'preset-row',
+              children: [0, 1, 2].map((idx) => {
+                const preset = save.presets[idx];
+                const name = preset?.name ?? t('presetDefault', { n: idx + 1 });
+                return el('div', {
+                  className: 'preset-slot',
+                  children: [
+                    el('span', { className: 'preset-name', text: preset ? name : t('presetEmpty') }),
+                    el('button', {
+                      className: 'btn btn-secondary',
+                      text: t('presetSave'),
+                      attrs: { type: 'button' },
+                      onClick: () => commit(saveOutfitPreset(opts.getSave(), idx, name), t('presetSaved', { name })),
+                    }),
+                    el('button', {
+                      className: 'btn btn-primary',
+                      text: t('presetWear'),
+                      attrs: preset ? { type: 'button' } : { type: 'button', disabled: 'true' },
+                      onClick: () => {
+                        if (!preset) return;
+                        tryOn = null;
+                        commit(applyOutfitPreset(opts.getSave(), idx), t('presetWorn', { name }));
+                      },
+                    }),
+                    el('button', {
+                      className: 'btn btn-secondary',
+                      text: t('presetDelete'),
+                      attrs: preset ? { type: 'button' } : { type: 'button', disabled: 'true' },
+                      onClick: () => {
+                        if (!preset) return;
+                        commit(deleteOutfitPreset(opts.getSave(), idx), t('presetDeleted'));
+                      },
+                    }),
+                  ],
+                });
+              }),
+            }),
+          ],
+        }),
+        wishBar,
+      ],
     });
 
     const body =
@@ -516,11 +769,11 @@ export function renderRewardsScreen(opts: {
           el('div', {
             className: 'rewards-title',
             children: [
-              createHeroAvatar(save.heroId, 96, 'marble-art-img', save.equipped),
+              createHeroAvatar(save.heroId, 96, 'marble-art-img', look),
               el('div', {
                 children: [
-                  el('h1', { text: t('rewardsTitle', { name: opts.heroName }) }),
-                  el('p', { className: 'dress-hint', text: t('dressUpHint') }),
+                  el('h1', { text: t('styleStudioTitle') }),
+                  el('p', { className: 'dress-hint', text: t('rewardsTitle', { name: opts.heroName }) }),
                 ],
               }),
               el('span', { className: 'level-badge', text: t('levelShort', { level: levelFromXp(save.xp).level }) }),
@@ -529,6 +782,7 @@ export function renderRewardsScreen(opts: {
           el('span', { className: 'coin-pill', text: `🪙 ${save.coins}` }),
         ],
       }),
+      studio,
       chestRow,
       el('div', {
         className: 'subject-filter-bar rewards-tabs',
