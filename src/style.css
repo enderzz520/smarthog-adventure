@@ -84,12 +84,20 @@ body {
   display: block;
   width: 100% !important;
   height: 100% !important;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 #ui-root {
   position: relative;
   z-index: 10;
   min-height: 100dvh;
+}
+
+#game-root.is-active + #ui-root {
+  pointer-events: none;
+  min-height: 0;
 }
 
 .is-hidden {

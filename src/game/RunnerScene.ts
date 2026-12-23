@@ -276,6 +276,8 @@ export class RunnerScene extends Phaser.Scene {
   private upgradePopTimer = 0;
 
   private pointerActive = false;
+  private activePointerId: number | null = null;
+  private inputAbort?: AbortController;
   private pointerStartX = 0;
   private pointerDragged = false;
   private keys = { left: false, right: false, fire: false };
@@ -633,50 +635,84 @@ export class RunnerScene extends Phaser.Scene {
   }
 
   private bindInputs(): void {
-    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (this.paused) return;
-      if (this.phase !== 'running' && this.phase !== 'boss') return;
-      this.pointerActive = true;
-      this.pointerStartX = pointer.x;
-      this.pointerDragged = false;
+    this.inputAbort?.abort();
+    const ac = new AbortController();
+    this.inputAbort = ac;
+    const sig = { signal: ac.signal, passive: false };
+    const canvas = this.game.canvas;
 
-      if (this.phase === 'boss' && !this.bossFriend && !this.bossLost) {
-        if (!this.bossWarning && this.manualFireTimer <= 0) {
-          this.fireHeroVolley(true);
-          this.manualFireTimer = 0.22;
+    const getCanvasX = (e: PointerEvent): number => {
+      const rect = canvas.getBoundingClientRect();
+      return ((e.clientX - rect.left) * this.viewW) / Math.max(1, rect.width);
+    };
+
+    canvas.addEventListener(
+      'pointerdown',
+      (e: PointerEvent) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (this.paused) return;
+        if (this.phase !== 'running' && this.phase !== 'boss') return;
+        e.preventDefault();
+        try {
+          canvas.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore if capture is unavailable
         }
-        // Tapping left/center/right during boss also steers Marble cleanly to dodge lanes!
-        const roadBottomHalfW = this.getRoadBottomHalfW();
-        const norm = (pointer.x - this.viewW * 0.5) / Math.max(100, roadBottomHalfW * 0.85);
-        this.targetX = Phaser.Math.Clamp(norm, -0.78, 0.78);
-      }
-      if (this.phase === 'running') {
-        this.targetX = pointer.x < this.viewW * 0.5 ? -0.56 : 0.56;
-      }
-    });
+        const px = getCanvasX(e);
+        this.activePointerId = e.pointerId;
+        this.pointerActive = true;
+        this.pointerStartX = px;
+        this.pointerDragged = false;
 
-    this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
-      if (!this.pointerActive || this.paused) return;
-      if (this.phase !== 'running' && this.phase !== 'boss') return;
-      if (Math.abs(pointer.x - this.pointerStartX) > 10) {
-        this.pointerDragged = true;
-      }
-      if (this.pointerDragged) {
-        const roadBottomHalfW = this.getRoadBottomHalfW();
-        const norm = (pointer.x - this.viewW * 0.5) / Math.max(100, roadBottomHalfW * 0.85);
-        this.targetX = Phaser.Math.Clamp(norm, -0.82, 0.82);
-      }
-    });
+        if (this.phase === 'boss' && !this.bossFriend && !this.bossLost) {
+          if (!this.bossWarning && this.manualFireTimer <= 0) {
+            this.fireHeroVolley(true);
+            this.manualFireTimer = 0.22;
+          }
+          // Tapping left/center/right during boss also steers Marble cleanly to dodge lanes!
+          const roadBottomHalfW = this.getRoadBottomHalfW();
+          const norm = (px - this.viewW * 0.5) / Math.max(100, roadBottomHalfW * 0.85);
+          this.targetX = Phaser.Math.Clamp(norm, -0.78, 0.78);
+        }
+        if (this.phase === 'running') {
+          this.targetX = px < this.viewW * 0.5 ? -0.56 : 0.56;
+        }
+      },
+      sig
+    );
 
-    const release = () => {
+    canvas.addEventListener(
+      'pointermove',
+      (e: PointerEvent) => {
+        if (!this.pointerActive || this.paused) return;
+        if (this.activePointerId !== null && e.pointerId !== this.activePointerId) return;
+        if (this.phase !== 'running' && this.phase !== 'boss') return;
+        e.preventDefault();
+        const px = getCanvasX(e);
+        if (Math.abs(px - this.pointerStartX) > 6) {
+          this.pointerDragged = true;
+        }
+        if (this.pointerDragged) {
+          const roadBottomHalfW = this.getRoadBottomHalfW();
+          const norm = (px - this.viewW * 0.5) / Math.max(100, roadBottomHalfW * 0.85);
+          this.targetX = Phaser.Math.Clamp(norm, -0.82, 0.82);
+        }
+      },
+      sig
+    );
+
+    const release = (e: PointerEvent) => {
+      if (this.activePointerId !== null && e.pointerId !== this.activePointerId) return;
+      this.activePointerId = null;
       this.pointerActive = false;
       this.pointerDragged = false;
       if (this.phase === 'running' && Math.abs(this.targetX) < 0.1) {
         this.targetX = this.targetX < 0 ? -0.45 : 0.45;
       }
     };
-    this.input.on('pointerup', release);
-    this.input.on('pointerupoutside', release);
+    canvas.addEventListener('pointerup', release, { signal: ac.signal });
+    canvas.addEventListener('pointercancel', release, { signal: ac.signal });
+    canvas.addEventListener('lostpointercapture', release, { signal: ac.signal });
 
     this.keyDownHandler = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
@@ -751,6 +787,7 @@ export class RunnerScene extends Phaser.Scene {
     this.applyHeroTexture();
 
     this.paused = false;
+    this.activePointerId = null;
     this.pointerActive = false;
     this.pointerDragged = false;
     this.keys = { left: false, right: false, fire: false };
@@ -833,6 +870,7 @@ export class RunnerScene extends Phaser.Scene {
   public setPaused(paused: boolean): void {
     this.paused = paused;
     if (paused) {
+      this.activePointerId = null;
       this.pointerActive = false;
       this.pointerDragged = false;
       this.keys = { left: false, right: false, fire: false };
@@ -883,6 +921,7 @@ export class RunnerScene extends Phaser.Scene {
     stopSpeech();
     this.phase = 'idle';
     this.paused = false;
+    this.activePointerId = null;
     this.pointerActive = false;
     this.pointerDragged = false;
     this.keys = { left: false, right: false, fire: false };
@@ -915,6 +954,8 @@ export class RunnerScene extends Phaser.Scene {
 
   public cleanup(): void {
     stopSpeech();
+    this.inputAbort?.abort();
+    this.inputAbort = undefined;
     if (this.keyDownHandler) window.removeEventListener('keydown', this.keyDownHandler);
     if (this.keyUpHandler) window.removeEventListener('keyup', this.keyUpHandler);
   }
