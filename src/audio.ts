@@ -125,6 +125,18 @@ function softNoise(
   src.stop(t0 + duration + 0.02);
 }
 
+export function playNote(
+  freq: number,
+  duration = 0.28,
+  type: OscillatorType = 'triangle',
+  muted = false
+): void {
+  if (muted) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  tone(ctx, type, freq, freq, 0, duration, 0.14);
+}
+
 export function playSfx(kind: SfxKind, muted = false): void {
   if (muted) return;
   const ctx = getAudioContext();

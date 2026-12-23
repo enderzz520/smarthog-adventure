@@ -34,6 +34,10 @@ const SLOT_LABEL: Record<ItemSlot, string> = {
   hat: '🎩 Hats',
   shield: '🛡️ Shields',
   pet: '🐾 Pets',
+  hair: '💇 Hair',
+  glasses: '👓 Glasses',
+  makeup: '✨ Face Paint',
+  cape: '🦋 Capes',
 };
 const CHEST_EMOJI: Record<ChestRarity, string> = { wood: '📦', silver: '🎁', gold: '👑' };
 

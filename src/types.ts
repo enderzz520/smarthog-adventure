@@ -89,17 +89,78 @@ export interface SaveState {
   coupons: CouponRecord[];
   /** Shared parent PIN for real-world coupons (empty until a parent sets it) */
   parentPin: string;
+  /** Per-hero outfit presets (max 3), wishlist goal & mini-game progress */
+  presets: OutfitPreset[];
+  wishlistId?: string;
+  miniGames: MiniGameProgress;
+  /** Shared family settings, custom coupons, co-op & daily summary */
+  customCoupons: CustomCouponDef[];
+  disabledCouponIds: string[];
+  sessionGoalMin: number;
+  coop: CoopProgress;
+  todaySummary: SessionLog;
 }
 
 export type ChestRarity = 'wood' | 'silver' | 'gold';
-export type ItemSlot = 'hat' | 'wand' | 'shield' | 'pet';
+export type ItemSlot = 'hat' | 'wand' | 'shield' | 'pet' | 'hair' | 'glasses' | 'makeup' | 'cape';
 
 export interface Equipped {
   hat?: string;
   wand: string;
   shield?: string;
   pet?: string;
+  hair?: string;
+  glasses?: string;
+  makeup?: string;
+  cape?: string;
   skin: string;
+}
+
+export interface OutfitPreset {
+  name: string;
+  equipped: Equipped;
+}
+
+export interface CustomCouponDef {
+  id: string;
+  emoji: string;
+  title: string;
+  detail: string;
+  price: number;
+}
+
+export type MiniGameId = 'tangram' | 'coder' | 'balance' | 'rhythm';
+
+export interface MiniGameProgress {
+  starsByGame: Partial<Record<MiniGameId, number>>;
+  levelsDone: Partial<Record<MiniGameId, number[]>>;
+  lastDailyCoins: Partial<Record<MiniGameId, string>>;
+}
+
+export interface SisterCheer {
+  from: HeroId;
+  to: HeroId;
+  sticker: string;
+  message: string;
+  date: string;
+  seen?: boolean;
+}
+
+export interface CoopProgress {
+  sisterStars: number;
+  twinDashClears: number;
+  picnicClears: number;
+  teamChestCount: number;
+  lastDailyCoopDate: string;
+  cheers: SisterCheer[];
+}
+
+export interface SessionLog {
+  date: string;
+  stagesCleared: number;
+  miniGamesPlayed: number;
+  coopPlayed: number;
+  factsLearned: string[];
 }
 
 export interface CouponRecord {
