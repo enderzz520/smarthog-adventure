@@ -8,6 +8,7 @@ import {
   stopSpeech,
 } from '../audio';
 import { t } from '../i18n';
+import { cosmeticArtUrl, ensurePhaserCosmeticTexture, HERO_ANCHORS, type CosmeticSlot } from '../avatarArt';
 import { ITEM_ART, ITEM_BY_ID, type Loadout } from '../rewards';
 import type {
   BiomeId,
@@ -182,12 +183,6 @@ const REWARD_COLORS: Record<RewardKind, number> = {
 };
 const BOSS_LANES = [-0.58, 0, 0.58];
 const SPARK_COLORS = [0xfde047, 0x38bdf8, 0xf472b6, 0x4ade80, 0xc084fc];
-/** Where a hat sits on each hero, as fractions of sprite width (from centre) / height (from top). */
-const HERO_HEAD: Record<HeroId, { x: number; y: number }> = {
-  smarthog: { x: 0.08, y: 0.08 },
-  marble: { x: -0.06, y: 0.2 },
-  rosebud: { x: -0.18, y: 0.06 },
-};
 const TICKLE_WORDS = ['Tee-hee!', 'Hehe!', 'Giggle!', 'Yay!'];
 
 export class RunnerScene extends Phaser.Scene {
@@ -202,8 +197,12 @@ export class RunnerScene extends Phaser.Scene {
   private bgImg?: Phaser.GameObjects.Image;
   private heroSprite?: Phaser.GameObjects.Image;
   private loadout?: Loadout;
-  /** Equipped hat / wand / shield / pet: item art if available, else an emoji text */
+  /** Equipped cosmetics: PNG/SVG art if available, else an emoji text */
   private gearHat?: Phaser.GameObjects.Image | Phaser.GameObjects.Text;
+  private gearHair?: Phaser.GameObjects.Image | Phaser.GameObjects.Text;
+  private gearMakeup?: Phaser.GameObjects.Image | Phaser.GameObjects.Text;
+  private gearGlasses?: Phaser.GameObjects.Image | Phaser.GameObjects.Text;
+  private gearCape?: Phaser.GameObjects.Image | Phaser.GameObjects.Text;
   private gearWand?: Phaser.GameObjects.Image | Phaser.GameObjects.Text;
   private gearShield?: Phaser.GameObjects.Image | Phaser.GameObjects.Text;
   private gearPet?: Phaser.GameObjects.Image | Phaser.GameObjects.Text;
@@ -343,6 +342,11 @@ export class RunnerScene extends Phaser.Scene {
 
   private makeGear(id: string | undefined, depth: number, originY: number) {
     if (!id) return undefined;
+    if (cosmeticArtUrl(id) && !this.hasTex(`item-${id}`)) {
+      ensurePhaserCosmeticTexture(this, id, () => {
+        if (this.sys?.isActive()) this.syncGear();
+      });
+    }
     const obj = this.hasTex(`item-${id}`)
       ? this.add.image(0, 0, `item-${id}`)
       : this.add.text(0, 0, ITEM_BY_ID.get(id)?.emoji ?? '', { fontSize: '64px', padding: { top: 6, bottom: 6 } });
@@ -351,14 +355,38 @@ export class RunnerScene extends Phaser.Scene {
 
   private syncGear(): void {
     this.gearHat?.destroy();
+    this.gearHair?.destroy();
+    this.gearMakeup?.destroy();
+    this.gearGlasses?.destroy();
+    this.gearCape?.destroy();
     this.gearWand?.destroy();
     this.gearShield?.destroy();
     this.gearPet?.destroy();
-    this.gearHat = this.makeGear(this.loadout?.hatId, 5.1, 0.85);
+    this.gearCape = this.makeGear(this.loadout?.capeId, 4.95, 0.5);
+    this.gearHair = this.makeGear(this.loadout?.hairId, 5.08, 0.5);
+    this.gearMakeup = this.makeGear(this.loadout?.makeupId, 5.09, 0.5);
+    this.gearGlasses = this.makeGear(this.loadout?.glassesId, 5.1, 0.5);
+    this.gearHat = this.makeGear(this.loadout?.hatId, 5.12, 0.5);
     const wandId = this.loadout?.wandId && this.loadout.wandId !== 'wand_star' ? this.loadout.wandId : undefined;
     this.gearWand = this.makeGear(wandId, 5.05, 0.9);
     this.gearShield = this.makeGear(this.loadout?.shieldId, 5.02, 0.55);
     this.gearPet = this.makeGear(this.loadout?.petId, 4.9, 1);
+  }
+
+  private placeAnchoredGear(
+    obj: Phaser.GameObjects.Image | Phaser.GameObjects.Text | undefined,
+    slot: CosmeticSlot,
+    hx: number,
+    footY: number,
+    dispW: number,
+    dispH: number,
+    rot: number
+  ): void {
+    if (!obj) return;
+    const a = HERO_ANCHORS[this.heroId][slot];
+    const top = footY - dispH * 0.92;
+    const left = hx - dispW * 0.5;
+    this.placeGear(obj, left + (a.x / 100) * dispW, top + (a.y / 100) * dispH, dispH * (a.h / 100), rot);
   }
 
   /** Scale a gear object so its height is h px. */
@@ -2650,14 +2678,11 @@ export class RunnerScene extends Phaser.Scene {
       const footY = mPos.y + runHop;
       const dispH = this.heroSprite.displayHeight;
       const dispW = this.heroSprite.displayWidth;
-      const head = HERO_HEAD[this.heroId];
-      this.placeGear(
-        this.gearHat,
-        hx + head.x * dispW,
-        footY - dispH * 0.92 + head.y * dispH,
-        dispH * 0.32,
-        heroWobble
-      );
+      this.placeAnchoredGear(this.gearCape, 'cape', hx, footY, dispW, dispH, heroWobble);
+      this.placeAnchoredGear(this.gearHair, 'hair', hx, footY, dispW, dispH, heroWobble);
+      this.placeAnchoredGear(this.gearMakeup, 'makeup', hx, footY, dispW, dispH, heroWobble);
+      this.placeAnchoredGear(this.gearGlasses, 'glasses', hx, footY, dispW, dispH, heroWobble);
+      this.placeAnchoredGear(this.gearHat, 'hat', hx, footY, dispW, dispH, heroWobble);
       this.placeGear(
         this.gearWand,
         hx + dispW * 0.46,
