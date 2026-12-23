@@ -1,0 +1,219 @@
+/* Mia & Zoe co-op — colored-pencil paper-cutout look. Mia = blue ●, Zoe = pink ◆. */
+.coop-root {
+  --coop-ink: #2b2d42;
+  --coop-cream: #fffdf6;
+  --coop-mia: #3b82f6;
+  --coop-mia-soft: #dbeafe;
+  --coop-zoe: #f472b6;
+  --coop-zoe-soft: #fce7f3;
+  min-height: 100%;
+  padding: 16px;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, #7dd3fc 0%, #e0f2fe 60%, #fef9c3 100%);
+  color: var(--coop-ink);
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  position: relative;
+}
+.coop-root button {
+  touch-action: manipulation;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.coop-root h1, .coop-root h2, .coop-root h3 { margin: 0; }
+.coop-card {
+  background: var(--coop-cream);
+  border: 4px solid var(--coop-ink);
+  border-radius: 22px;
+  box-shadow: 4px 5px 0 var(--coop-ink);
+  padding: 14px 18px;
+}
+.coop-muted { color: #4c566a; font-weight: 500; }
+.coop-center { text-align: center; }
+.coop-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+
+.coop-btn {
+  min-height: 64px;
+  min-width: 64px;
+  padding: 8px 20px;
+  border: 4px solid var(--coop-ink);
+  border-radius: 18px;
+  background: #fde68a;
+  box-shadow: 3px 4px 0 var(--coop-ink);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+.coop-btn:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 var(--coop-ink); }
+.coop-btn.coop-mia, .coop-pick.coop-mia { background: var(--coop-mia-soft); border-color: var(--coop-ink); }
+.coop-btn.coop-zoe { background: var(--coop-zoe-soft); }
+.coop-back { background: var(--coop-cream); }
+
+.coop-topbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.coop-topbar h1 { flex: 1; font-size: 1.6rem; }
+.coop-pill {
+  display: inline-block;
+  padding: 8px 14px;
+  border: 3px solid var(--coop-ink);
+  border-radius: 999px;
+  background: var(--coop-cream);
+  font-weight: 700;
+}
+.coop-pill.is-ready { background: #bbf7d0; }
+
+.coop-heroes { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.coop-heart { font-size: 2.4rem; }
+.coop-hero-card {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 12px 22px;
+  border: 4px solid var(--coop-ink);
+  border-radius: 24px;
+  box-shadow: 4px 5px 0 var(--coop-ink);
+}
+.coop-hero-card.coop-mia { background: var(--coop-mia-soft); border-radius: 60px 60px 24px 24px; }
+.coop-hero-card.coop-zoe { background: var(--coop-zoe-soft); }
+.coop-hero-name { font-size: 1.3rem; font-weight: 800; display: flex; gap: 6px; align-items: center; }
+.coop-mia .coop-badge-shape { color: var(--coop-mia); }
+.coop-zoe .coop-badge-shape { color: var(--coop-zoe); }
+
+.coop-goal { text-align: center; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.coop-goal-stars { display: flex; gap: 8px; font-size: 2.2rem; }
+.coop-goal-star { opacity: 0.45; }
+.coop-goal-star.is-on { opacity: 1; }
+.coop-chest-btn { background: linear-gradient(90deg, #fca5a5, #fde68a, #86efac, #93c5fd, #c4b5fd); font-size: 1.3rem; }
+
+.coop-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.coop-mode-card {
+  display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center;
+  min-height: 150px;
+  padding: 16px;
+  background: var(--coop-cream);
+  border: 4px solid var(--coop-ink);
+  border-radius: 24px;
+  box-shadow: 4px 5px 0 var(--coop-ink);
+  font-size: 1.2rem;
+}
+.coop-mode-icon { font-size: 3rem; }
+
+.coop-cheer { display: flex; flex-direction: column; gap: 10px; }
+.coop-pick-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.coop-pick {
+  min-height: 64px; min-width: 64px;
+  padding: 6px 14px;
+  border: 3px solid var(--coop-ink);
+  border-radius: 16px;
+  background: #fff;
+  font-size: 1.05rem;
+}
+.is-stickers .coop-pick { font-size: 1.8rem; }
+.coop-pick.is-picked { background: #fde68a; box-shadow: inset 0 0 0 3px var(--coop-ink); }
+.coop-dir { align-self: flex-start; }
+.coop-send { align-self: flex-start; background: #fbcfe8; }
+.coop-cheer-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+
+.coop-toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+  padding: 12px 22px;
+  background: var(--coop-cream);
+  border: 4px solid var(--coop-ink);
+  border-radius: 20px;
+  box-shadow: 4px 5px 0 var(--coop-ink);
+  font-size: 1.15rem; z-index: 50;
+}
+
+/* Bridge Dash */
+.coop-game { display: flex; flex-direction: column; gap: 12px; }
+.coop-q { display: flex; gap: 14px; align-items: center; }
+.coop-q-main { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.coop-q-side { display: flex; flex-direction: column; gap: 8px; }
+.coop-q-prompt { font-size: 1.45rem; font-weight: 800; }
+.coop-q-answers { display: flex; gap: 12px; flex-wrap: wrap; }
+.coop-ans { padding: 6px 14px; border: 3px solid var(--coop-ink); border-radius: 14px; background: #fff; font-size: 1.2rem; }
+.coop-ans.coop-mia { background: var(--coop-mia-soft); }
+.coop-ans.coop-zoe { background: var(--coop-zoe-soft); }
+.coop-q-tip { color: #4c566a; min-height: 1.4em; }
+.coop-next { background: #bbf7d0; }
+.coop-canvas-wrap {
+  border: 4px solid var(--coop-ink);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 4px 5px 0 var(--coop-ink);
+  line-height: 0;
+}
+.coop-canvas { width: 100%; height: auto; display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
+.coop-controls { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.coop-ctrl { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 3px solid var(--coop-ink); border-radius: 20px; touch-action: none; }
+.coop-ctrl.coop-mia { background: var(--coop-mia-soft); }
+.coop-ctrl.coop-zoe { background: var(--coop-zoe-soft); }
+.coop-move { min-width: 88px; font-size: 1.5rem; touch-action: none; }
+
+/* Picnic Express */
+.coop-picnic-board { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 14px; align-items: stretch; }
+.coop-tray {
+  display: flex; flex-direction: column; gap: 12px; align-items: center;
+  padding: 14px;
+  border: 4px solid var(--coop-ink);
+  border-radius: 24px;
+  box-shadow: 4px 5px 0 var(--coop-ink);
+}
+.coop-tray.coop-mia { background: linear-gradient(180deg, var(--coop-mia-soft), #ccfbf1); }
+.coop-tray.coop-zoe { background: linear-gradient(180deg, var(--coop-zoe-soft), #ffe4e6); }
+.coop-item {
+  position: relative;
+  width: 100%;
+  min-height: 84px;
+  border: 4px solid var(--coop-ink);
+  border-radius: 20px;
+  background: var(--coop-cream);
+  box-shadow: 3px 4px 0 var(--coop-ink);
+  font-size: 2rem;
+  font-weight: 800;
+}
+.coop-mia .coop-item { border-radius: 42px; }
+.coop-item kbd { position: absolute; right: 10px; bottom: 6px; font-size: 0.8rem; opacity: 0.6; }
+.coop-item.is-picked { background: #fde68a; }
+.coop-item.is-done { opacity: 0.45; box-shadow: none; }
+.coop-basket {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
+  padding: 14px;
+  background: var(--coop-cream);
+  border: 4px solid var(--coop-ink);
+  border-radius: 24px;
+  box-shadow: 4px 5px 0 var(--coop-ink);
+}
+.coop-animal { font-size: 4rem; line-height: 1; }
+.coop-basket-icon { font-size: 3rem; }
+.coop-order-title { margin: 0; font-size: 1.2rem; }
+.coop-slots { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.coop-slot { min-width: 56px; padding: 6px 10px; border: 3px dashed var(--coop-ink); border-radius: 14px; font-size: 1.8rem; background: #fff; }
+.coop-slot-wide { font-size: 1.2rem; }
+.coop-slot.is-filled { border-style: solid; background: #bbf7d0; }
+.coop-feedback { margin: 0; min-height: 2.6em; font-size: 1.1rem; }
+
+/* Summary */
+.coop-summary { display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; max-width: 760px; margin: 0 auto; }
+.coop-summary-line { font-size: 1.25rem; margin: 0; }
+.coop-summary-stars { font-size: 1.6rem; margin: 0; }
+.coop-five { min-width: 160px; }
+.coop-five.is-picked { background: #bbf7d0; }
+.coop-five-msg { margin: 0; font-size: 1.2rem; }
+
+@media (max-width: 760px) {
+  .coop-picnic-board { grid-template-columns: 1fr 1fr; }
+  .coop-basket { grid-column: 1 / -1; order: -1; }
+}
+
+/* Motion only when allowed by OS and Calm Motion is off */
+@media (prefers-reduced-motion: no-preference) {
+  .coop-root:not(.coop-calm) .coop-chest-btn { animation: coop-sparkle 1.6s ease-in-out infinite; }
+  .coop-root:not(.coop-calm) .coop-item.is-wiggle { animation: coop-wiggle 0.45s ease-in-out; }
+  .coop-root:not(.coop-calm) .coop-basket.is-celebrate .coop-animal,
+  .coop-root:not(.coop-calm) .coop-summary.is-celebrate .coop-heart { animation: coop-bounce 0.6s ease-in-out 3; }
+  .coop-root:not(.coop-calm) .coop-toast { animation: coop-pop 0.3s ease-out; }
+}
+@keyframes coop-sparkle { 50% { transform: scale(1.05); filter: brightness(1.12); } }
+@keyframes coop-wiggle { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+@keyframes coop-bounce { 50% { transform: translateY(-18px) scale(1.1); } }
+@keyframes coop-pop { from { transform: translate(-50%, 12px); opacity: 0; } }
