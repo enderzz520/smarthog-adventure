@@ -260,8 +260,10 @@ export function levelFromXp(xp: number): { level: number; into: number; need: nu
   return { level, into: rest, need: xpToNext(level) };
 }
 
-/** 1 XP per monster. First clear of a stage also gives +15 for the boss. */
+/** 1 XP per monster. First clear of a stage also gives +15 for the boss. Review/practice and non-improving replays grant 0 XP. */
 export function xpForResult(res: StageResult, prevStars = 0): number {
+  if (res.isReview || res.won === false) return 0;
+  if (isReplayWin(res, prevStars) && earnedStars(res) <= prevStars) return 0;
   return (res.monstersCleared ?? 0) + (isFirstClear(res, prevStars) ? 15 : 0);
 }
 
@@ -342,8 +344,10 @@ export function awardStage(
   const levelAfter = levelFromXp(save.xp + xp).level;
   const chest = chestForResult(res, prevStars);
   const chests = chest ? [...save.chests, chest] : [...save.chests];
-  // Every level-up gives a chest: gold on levels 5, 10, 15…, silver otherwise.
-  for (let lv = levelBefore + 1; lv <= levelAfter; lv++) chests.push(lv % 5 === 0 ? 'gold' : 'silver');
+  // Every level-up from real stage clears gives a chest: gold on levels 5, 10, 15…, silver otherwise.
+  if (!res.isReview && res.won !== false && xp > 0) {
+    for (let lv = levelBefore + 1; lv <= levelAfter; lv++) chests.push(lv % 5 === 0 ? 'gold' : 'silver');
+  }
   const staged: SaveState = { ...save, coins: save.coins + coins, xp: save.xp + xp, chests };
   const checked = applyCheckIn(staged);
   const award: StageAward = {

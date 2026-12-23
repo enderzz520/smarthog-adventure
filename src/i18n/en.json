@@ -126,7 +126,7 @@
   "loadingIsland": "Sailing to Island {age}...",
   "loadError": "Could not load this island yet. Please try again!",
   "teacherUnlocked": "Teacher Unlock On",
-  "teacherPinPlaceholder": "1234",
+  "teacherPinPlaceholder": "••••",
   "beachShell": "Shell",
   "beachCrab": "Crab",
   "beachStarfish": "Starfish",
@@ -255,7 +255,7 @@
   "streakNamed": "{name}'s streak",
   "streakDays": "{days}-day streak",
   "streakStart": "Finish a stage today to start a streak!",
-  "streakKeep": "Play today to keep your {days}-day streak!",
+  "streakKeep": "Welcome back! Finish any stage today for your Day {days} adventure gift.",
   "streakDone": "Checked in today. Come back tomorrow!",
   "streakNext": "Next gift on day {day}.",
   "checkInBanner": "Day {days} check-in! +{coins} coins",
@@ -330,5 +330,9 @@
   "teacherCouponDetail": "Short detail",
   "teacherCouponPrice": "Coins",
   "teacherCouponAdded": "Custom coupon added!",
-  "teacherCouponBadInput": "Enter a title and coin price (1–5000)."
+  "teacherCouponBadInput": "Enter a title and coin price (1–5000).",
+  "teacherParentLocked": "Enter your grown-up PIN to manage family coupons, progress, or PIN.",
+  "teacherUnlockParentBtn": "Unlock Grown-Up Controls",
+  "teacherParentUnlocked": "Grown-up controls unlocked.",
+  "teacherSetPinFirst": "Set a 4-digit grown-up PIN first to manage family coupons or reset progress."
 }

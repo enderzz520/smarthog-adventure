@@ -103,7 +103,7 @@
 .mg-program { display: flex; flex-wrap: wrap; gap: 6px; min-height: 64px; align-items: center; }
 .mg-program-empty { font-weight: 700; opacity: 0.7; }
 .mg-block {
-  min-width: 56px; min-height: 56px; display: grid; place-items: center; padding: 0 8px; font-size: 1.5rem; font-weight: 900;
+  min-width: 64px; min-height: 64px; display: grid; place-items: center; padding: 0 8px; font-size: 1.5rem; font-weight: 900;
   border: 3px solid var(--mg-ink); border-radius: 14px; background: var(--mg-cream);
 }
 .mg-block.is-running { background: #86efac; outline: 4px solid #16a34a; }

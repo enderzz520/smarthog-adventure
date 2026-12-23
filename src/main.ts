@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import './style.css';
 import { playSfx, speakQuestion, stopSpeech } from './audio';
-import { createGameController, type GameController, type HudState } from './game/GameController';
+import type { GameController, HudState } from './game/GameController';
 import { t } from './i18n';
 import {
   addSticker,
@@ -19,7 +19,6 @@ import {
   ITEM_BY_ID,
   SKIN_BY_ID,
   addCustomCoupon,
-  applyCheckIn,
   awardStage,
   computeLoadout,
   equip,
@@ -29,8 +28,8 @@ import {
   toggleCouponEnabled,
   type StageAward,
 } from './rewards';
-import { renderCoopHub, type CoopCompletePayload } from './coop';
-import { renderMiniGameHub, type MiniGameAward } from './minigames';
+import type { CoopCompletePayload } from './coop';
+import type { MiniGameAward } from './minigames';
 import { openChestDialog, openParentPinDialog, renderRewardsScreen } from './ui/rewards';
 import type {
   CustomCouponDef,
@@ -165,6 +164,7 @@ let currentPracticeList: StageData[] | null = null;
 let lastResult: StageResult | null = null;
 let lastAward: StageAward | null = null;
 let breakTimerId: number | null = null;
+let navToken = 0;
 
 function syncDocumentPreferences() {
   document.documentElement.classList.toggle('reduced-motion', save.reducedMotion);
@@ -215,6 +215,7 @@ function getIslandRewardCount(age: number): number {
 }
 
 function clearCurrentScreen() {
+  navToken++;
   activeCleanup();
   activeCleanup = () => {};
   if (activeHud) {
@@ -267,8 +268,9 @@ function rerenderCurrentMenu() {
   else if (screenMode === 'island' && currentIsland) showIsland(currentIsland);
 }
 
-function ensureController(): GameController {
+async function ensureController(): Promise<GameController> {
   if (controller) return controller;
+  const { createGameController } = await import('./game/GameController');
   controller = createGameController(gameEl, {
     onHudUpdate: (hud: HudState) => {
       activeHud?.updateHud(hud, getIslandRewardCount(hud.age));
@@ -381,6 +383,7 @@ function showWorld() {
     onOpenTeacherMenu: () => {
       activeDialog = openTeacherDialog({
         teacherUnlockAll: save.teacherUnlockAll,
+        parentPin: save.parentPin,
         onUnlockAll: () => {
           save = { ...save, teacherUnlockAll: true };
           saveState(save);
@@ -433,6 +436,7 @@ function showWorld() {
 
 async function navigateToIsland(age: number) {
   clearCurrentScreen();
+  const token = navToken;
   uiEl.append(
     el('div', {
       className: 'loading-card',
@@ -445,9 +449,11 @@ async function navigateToIsland(age: number) {
 
   try {
     const island = await loadIslandData(age);
+    if (token !== navToken) return;
     showIsland(island);
   } catch (err) {
     console.error(err);
+    if (token !== navToken) return;
     clearCurrentScreen();
     uiEl.append(
       el('div', {
@@ -495,7 +501,7 @@ function showIsland(island: IslandData) {
   uiEl.append(element);
 }
 
-function startRun(
+async function startRun(
   age: number,
   stage: StageData,
   isReview: boolean,
@@ -504,6 +510,7 @@ function startRun(
 ) {
   stopSpeech();
   clearCurrentScreen();
+  const token = navToken;
   screenMode = 'playing';
   currentStage = stage;
   currentIsReview = isReview;
@@ -532,7 +539,8 @@ function startRun(
   });
   uiEl.append(activeHud.root);
 
-  const ctrl = ensureController();
+  const ctrl = await ensureController();
+  if (token !== navToken || screenMode !== 'playing') return;
   ctrl.startStage({
     age,
     stage,
@@ -708,13 +716,16 @@ function showRewards() {
   uiEl.append(element);
 }
 
-function showMiniGames(initialGame?: MiniGameId, returnTo: 'world' | 'island' = 'world') {
+async function showMiniGames(initialGame?: MiniGameId, returnTo: 'world' | 'island' = 'world') {
   stopSpeech();
   controller?.stop();
   gameEl.classList.remove('is-active');
   clearCurrentScreen();
+  const token = navToken;
   screenMode = 'minigames';
   playSfx('click', save.muted);
+  const { renderMiniGameHub } = await import('./minigames');
+  if (token !== navToken || screenMode !== 'minigames') return;
   const { element, cleanup } = renderMiniGameHub({
     save,
     heroName: HERO_NAMES[save.heroId],
@@ -777,6 +788,7 @@ async function showCoop() {
   controller?.stop();
   gameEl.classList.remove('is-active');
   clearCurrentScreen();
+  const token = navToken;
   screenMode = 'coop';
   playSfx('click', save.muted);
 
@@ -791,20 +803,34 @@ async function showCoop() {
   );
 
   let questionsPool: QuestionItem[] = [];
+  let renderCoopHubFn: typeof import('./coop')['renderCoopHub'];
   try {
-    const [i7, i8] = await Promise.all([loadIslandData(7), loadIslandData(8)]);
-    const all = [...i7.stages.flatMap((s) => s.questions), ...i8.stages.flatMap((s) => s.questions)];
-    questionsPool = shuffleQuestions(all).slice(0, 30);
+    const [mod, i6, i7, i8] = await Promise.all([
+      import('./coop'),
+      loadIslandData(6),
+      loadIslandData(7),
+      loadIslandData(8),
+    ]);
+    renderCoopHubFn = mod.renderCoopHub;
+    const all = [
+      ...i6.stages.flatMap((s) => s.questions),
+      ...i7.stages.flatMap((s) => s.questions),
+      ...i8.stages.flatMap((s) => s.questions),
+    ];
+    questionsPool = shuffleQuestions(all).slice(0, 42);
   } catch {
+    if (token !== navToken || screenMode !== 'coop') return;
+    const mod = await import('./coop');
+    renderCoopHubFn = mod.renderCoopHub;
     questionsPool = [];
   }
 
-  if (screenMode !== 'coop') return;
+  if (token !== navToken || screenMode !== 'coop') return;
   clearCurrentScreen();
 
   const miaSnap = loadHeroProfile('marble');
   const zoeSnap = loadHeroProfile('smarthog');
-  const { element, cleanup } = renderCoopHub({
+  const { element, cleanup } = renderCoopHubFn({
     mia: {
       heroId: 'marble',
       name: 'Mia',
@@ -830,7 +856,9 @@ async function showCoop() {
       const prevStars = fresh.coop.sisterStars;
       const starsEarned = Math.max(0, Math.floor(payload.sisterStarsEarned));
       const nextStars = prevStars + starsEarned;
-      const newChests = Math.max(0, Math.floor(nextStars / 5) - Math.floor(prevStars / 5));
+      const canEarnChestToday = fresh.coop.lastTeamChestDate !== today;
+      const crossedMilestone = Math.floor(nextStars / 5) > Math.floor(prevStars / 5);
+      const newChests = canEarnChestToday && crossedMilestone ? 1 : 0;
 
       for (const sisterId of ['marble', 'smarthog'] as const) {
         updateHeroProfile(sisterId, (profile) => {
@@ -840,13 +868,12 @@ async function showCoop() {
           for (let lv = lvBefore + 1; lv <= lvAfter; lv++) {
             chests.push(lv % 5 === 0 ? 'gold' : 'silver');
           }
-          const base = {
+          return {
             ...profile,
             coins: profile.coins + coinsEach,
             xp: profile.xp + xpEach,
             chests,
           };
-          return applyCheckIn(base, today).save;
         });
       }
 
@@ -863,6 +890,7 @@ async function showCoop() {
             updated.coop.picnicClears + (payload.mode === 'picnicExpress' ? 1 : 0),
           teamChestCount: updated.coop.teamChestCount + newChests,
           lastDailyCoopDate: freshDaily ? today : updated.coop.lastDailyCoopDate,
+          lastTeamChestDate: newChests > 0 ? today : updated.coop.lastTeamChestDate,
         },
         todaySummary: {
           ...log,
@@ -875,12 +903,10 @@ async function showCoop() {
     onClaimTeamChest: () => {
       const fresh = loadSave();
       if (fresh.coop.teamChestCount <= 0) return { claimed: false, coop: fresh.coop };
-      const rarity =
-        (fresh.coop.twinDashClears + fresh.coop.picnicClears) % 3 === 0 ? 'gold' : 'silver';
       for (const sisterId of ['marble', 'smarthog'] as const) {
         updateHeroProfile(sisterId, (profile) => ({
           ...profile,
-          chests: [...profile.chests, rarity],
+          chests: [...profile.chests, 'silver'],
         }));
       }
       const updated = loadSave();

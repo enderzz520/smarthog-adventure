@@ -2,7 +2,45 @@ import { playNote, playSfx, stopSpeech } from '../audio';
 import { el } from '../ui/dom';
 import type { CoopGameOptions, CoopView, Sister } from './types';
 
-type PicnicMode = 'yummy' | 'math';
+type PicnicMode = 'yummy' | 'math' | 'facts';
+
+interface FactPair { prompt: string; answer: string; note: string }
+const FALLBACK_FACTS: FactPair[] = [
+  { prompt: "Australia's capital?", answer: '🏛️ Canberra', note: 'Canberra is between Sydney and Melbourne!' },
+  { prompt: 'Baby kangaroo?', answer: '🦘 Joey', note: 'A baby kangaroo grows up in mum’s pouch.' },
+  { prompt: 'Largest ocean?', answer: '🌊 Pacific', note: 'The Pacific covers nearly one-third of Earth.' },
+  { prompt: 'Red planet?', answer: '🔴 Mars', note: 'Iron dust makes Mars look rusty red.' },
+  { prompt: 'Sides on a hexagon?', answer: '⬡ Six', note: 'Honeycomb cells are shaped like hexagons!' },
+  { prompt: 'Freezing point of water?', answer: '🧊 0°C', note: 'Water freezes at 0°C and boils at 100°C.' },
+  { prompt: 'How many legs on an insect?', answer: '🐞 Six', note: 'Insects have 6 legs; spiders have 8.' },
+  { prompt: 'Opposite of north?', answer: '🧭 South', note: 'Australia is in the Southern Hemisphere.' },
+  { prompt: 'Gas plants breathe in?', answer: '🌿 CO₂', note: 'Plants use sunlight, water and CO₂.' },
+  { prompt: 'Days in a week?', answer: '📅 Seven', note: 'There are 52 weeks in a year.' },
+  { prompt: 'Laughing Aussie bird?', answer: '🐦 Kookaburra', note: 'Its morning call sounds like a laugh!' },
+  { prompt: 'Nearest star to Earth?', answer: '☀️ The Sun', note: 'The Sun is our closest star!' },
+];
+
+function buildFactPairs(pool: CoopGameOptions['questionsPool']): FactPair[] {
+  const seen = new Set<string>();
+  const out: FactPair[] = [];
+  for (const q of pick(pool, pool.length)) {
+    const p = q.prompt.trim();
+    const ansText = (q.correct === 'left' ? q.left : q.right).trim();
+    const emoji = q.correct === 'left' ? q.emojiLeft : q.emojiRight;
+    if (!p || p.length > 46 || !ansText || seen.has(ansText.toLowerCase())) continue;
+    seen.add(ansText.toLowerCase());
+    out.push({ prompt: p, answer: `${emoji ? `${emoji} ` : ''}${ansText}`, note: q.fact || q.why });
+    if (out.length >= 12) break;
+  }
+  for (const f of FALLBACK_FACTS) {
+    if (out.length >= 12) break;
+    if (!seen.has(f.answer.toLowerCase())) {
+      seen.add(f.answer.toLowerCase());
+      out.push(f);
+    }
+  }
+  return out;
+}
 
 const MIA_FOOD = ['🍓', '🥕', '🍎', '🧀', '🥒', '🍇', '🥝'];
 const ZOE_FOOD = ['🍌', '🥪', '🍪', '🫐', '🥛', '🍉', '🧁'];
@@ -59,7 +97,9 @@ export function renderPicnicExpress(o: CoopGameOptions): CoopView {
   let zoe: Card[] = [];
   let needed = new Set<string>(); // yummy: emojis still wanted
   let order: string[] = [];
-  let sel: Record<Sister, number> = { mia: -1, zoe: -1 }; // math selection
+  let factPool: FactPair[] = [];
+  let factNotes = new Map<string, string>();
+  let sel: Record<Sister, number> = { mia: -1, zoe: -1 }; // math & facts selection
   let animal = ANIMALS[0];
 
   const element = el('div', { className: 'coop-game coop-picnic' });
@@ -90,6 +130,7 @@ export function renderPicnicExpress(o: CoopGameOptions): CoopView {
         children: [
           card('yummy', '🥪', 'Yummy Picnic', 'Each animal’s order needs food from BOTH trays. Talk and send your items!'),
           card('math', '🍎', 'Math Pair Picnic', `${o.mia.name} has the sums, ${o.zoe.name} has the answers. Match them together!`),
+          card('facts', '🧠', 'Fact Match Picnic', `${o.mia.name} reads island clues, ${o.zoe.name} finds the matching answers!`),
         ],
       })
     );
@@ -101,6 +142,7 @@ export function renderPicnicExpress(o: CoopGameOptions): CoopView {
     mismatches = 0;
     streak = 0;
     streakMax = 0;
+    if (m === 'facts') factPool = buildFactPairs(o.questionsPool);
     playSfx('click', o.muted);
     nextRound();
   }
@@ -116,6 +158,13 @@ export function renderPicnicExpress(o: CoopGameOptions): CoopView {
       needed = new Set(order);
       mia = pick(miaItems, 3).map((label, i) => ({ label, key: MIA_KEYS[i], done: false }));
       zoe = pick(zoeItems, 3).map((label, i) => ({ label, key: ZOE_KEYS[i], done: false }));
+    } else if (mode === 'facts') {
+      const slice = factPool.slice(round * 3, round * 3 + 3);
+      const items = slice.length === 3 ? slice : pick(factPool, 3);
+      factNotes = new Map(items.map((it) => [it.prompt, it.note]));
+      mia = items.map((it, i) => ({ label: it.prompt, key: MIA_KEYS[i], done: false }));
+      zoe = pick(items, 3).map((it, i) => ({ label: it.answer, key: ZOE_KEYS[i], done: false }));
+      order = items.map((it) => `${it.prompt} → ${it.answer}`);
     } else {
       const eqs: { text: string; answer: number }[] = [];
       while (eqs.length < 3) {
@@ -160,16 +209,21 @@ export function renderPicnicExpress(o: CoopGameOptions): CoopView {
     }
     sel[who] = sel[who] === i ? -1 : i;
     playSfx('click', o.muted);
-    if (sel.mia < 0 || sel.zoe < 0) return paint(sel.mia < 0 ? `◆ ${o.zoe.name} picked one — ● ${o.mia.name}, which sum matches?` : `● ${o.mia.name} picked one — ◆ ${o.zoe.name}, which answer matches?`);
-    const eq = mia[sel.mia], ans = zoe[sel.zoe];
-    if (evalEq(eq.label) === Number(ans.label)) {
-      eq.done = ans.done = true;
+    if (sel.mia < 0 || sel.zoe < 0) return paint(sel.mia < 0 ? `◆ ${o.zoe.name} picked one — ● ${o.mia.name}, which clue matches?` : `● ${o.mia.name} picked one — ◆ ${o.zoe.name}, which answer matches?`);
+    const leftCard = mia[sel.mia], rightCard = zoe[sel.zoe];
+    const matched =
+      mode === 'facts'
+        ? order.includes(`${leftCard.label} → ${rightCard.label}`)
+        : evalEq(leftCard.label) === Number(rightCard.label);
+    if (matched) {
+      leftCard.done = rightCard.done = true;
       streak++;
       streakMax = Math.max(streakMax, streak);
       sel = { mia: -1, zoe: -1 };
       playNote(880, 0.18, 'triangle', o.muted);
       if (mia.every((m) => m.done)) return basketDone();
-      paint(`🙌 ${eq.label} = ${ans.label}! Pair in the basket!`);
+      const note = mode === 'facts' ? factNotes.get(leftCard.label) : '';
+      paint(note ? `💡 ${note}` : `🙌 ${leftCard.label} = ${rightCard.label}! Pair in the basket!`);
     } else {
       mismatches++;
       streak = 0;
@@ -196,7 +250,9 @@ export function renderPicnicExpress(o: CoopGameOptions): CoopView {
         summaryLine:
           mode === 'yummy'
             ? `${o.mia.name} & ${o.zoe.name} packed ${YUMMY_ROUNDS} yummy picnic baskets for their animal friends!`
-            : `${o.mia.name} & ${o.zoe.name} matched ${MATH_ROUNDS * 3} math pairs for the island picnic!`,
+            : mode === 'facts'
+              ? `${o.mia.name} & ${o.zoe.name} matched ${MATH_ROUNDS * 3} island fact pairs together!`
+              : `${o.mia.name} & ${o.zoe.name} matched ${MATH_ROUNDS * 3} math pairs for the island picnic!`,
       });
     }, 1700);
   }

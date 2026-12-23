@@ -403,13 +403,19 @@ export function createHudOverlay(opts: {
       `${hud.isIsland4 ? t('hudStickers') : t('hudStars')}: ${progressCount}`
     );
 
-    // Bottom-Left Active Loadout Card (Weapon / Power / Size / Popped)
+    // Prompt banner (Knowledge Gate vs Action Math Boost Gate)
+    const isMathBonus = Boolean(hud.isMathBonus);
+    const showPrompt =
+      hud.phase === 'running' && (isMathBonus || Boolean(hud.prompt.trim()));
+    const readingPrompt = showPrompt && !isMathBonus;
+
+    // Bottom-Left Active Loadout Card (hidden during knowledge prompts for calmer reading focus)
     const wandLv = Math.max(1, Math.min(5, hud.wandLevel ?? hud.sparkPower ?? 1));
     const sizeLv = Math.max(1, hud.sizeLevel ?? 1);
     const powerPct = Math.max(100, Math.round(hud.powerPercent ?? 100));
     const cleared = hud.monstersCleared ?? 0;
 
-    const showLoadout = hud.phase === 'running' || hud.phase === 'boss';
+    const showLoadout = (hud.phase === 'running' || hud.phase === 'boss') && !readingPrompt;
     loadoutCard.classList.toggle('is-hidden', !showLoadout);
     if (showLoadout) {
       const lvText = t('hudWandLevel', { level: wandLv });
@@ -428,16 +434,15 @@ export function createHudOverlay(opts: {
     prevSizeLevel = sizeLv;
     prevPowerPercent = powerPct;
 
-    // Trigger Before->After Upgrade Banner when lastUpgrade.seq advances
+    // Trigger Before->After Upgrade Banner when lastUpgrade.seq advances (skip during active reading prompt)
     if (hud.lastUpgrade && hud.lastUpgrade.seq > lastUpgradeSeq) {
       lastUpgradeSeq = hud.lastUpgrade.seq;
-      showUpgradeBanner(hud.lastUpgrade);
+      if (!readingPrompt) showUpgradeBanner(hud.lastUpgrade);
+    }
+    if (readingPrompt) {
+      upgradeBanner.classList.add('is-hidden');
     }
 
-    // Prompt banner (Knowledge Gate vs Action Math Boost Gate)
-    const isMathBonus = Boolean(hud.isMathBonus);
-    const showPrompt =
-      hud.phase === 'running' && (isMathBonus || Boolean(hud.prompt.trim()));
     promptBanner.classList.toggle('is-hidden', !showPrompt);
     promptBanner.classList.toggle('is-math-bonus', isMathBonus);
 

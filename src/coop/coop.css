@@ -141,8 +141,29 @@
   overflow: hidden;
   box-shadow: 4px 5px 0 var(--coop-ink);
   line-height: 0;
+  display: flex;
+  justify-content: center;
+  background: #bae6fd;
 }
-.coop-canvas { width: 100%; height: auto; display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
+.coop-canvas {
+  width: 100%;
+  max-height: min(54vh, 420px);
+  height: auto;
+  object-fit: contain;
+  display: block;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+@media (max-height: 820px) {
+  .coop-root { padding: 10px 14px; gap: 8px; }
+  .coop-card { padding: 10px 14px; }
+  .coop-q-prompt { font-size: 1.15rem; }
+  .coop-ans { padding: 4px 10px; font-size: 1rem; }
+  .coop-canvas { max-height: 350px; width: auto; max-width: 100%; }
+  .coop-game { gap: 8px; }
+  .coop-ctrl { padding: 6px 10px; }
+}
 .coop-controls { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .coop-ctrl { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 3px solid var(--coop-ink); border-radius: 20px; touch-action: none; }
 .coop-ctrl.coop-mia { background: var(--coop-mia-soft); }

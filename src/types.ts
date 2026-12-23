@@ -152,6 +152,7 @@ export interface CoopProgress {
   picnicClears: number;
   teamChestCount: number;
   lastDailyCoopDate: string;
+  lastTeamChestDate: string;
   cheers: SisterCheer[];
 }
 

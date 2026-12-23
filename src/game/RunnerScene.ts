@@ -368,9 +368,9 @@ export class RunnerScene extends Phaser.Scene {
     this.gearGlasses = this.makeGear(this.loadout?.glassesId, 5.1, 0.5);
     this.gearHat = this.makeGear(this.loadout?.hatId, 5.12, 0.5);
     const wandId = this.loadout?.wandId && this.loadout.wandId !== 'wand_star' ? this.loadout.wandId : undefined;
-    this.gearWand = this.makeGear(wandId, 5.05, 0.9);
-    this.gearShield = this.makeGear(this.loadout?.shieldId, 5.02, 0.55);
-    this.gearPet = this.makeGear(this.loadout?.petId, 4.9, 1);
+    this.gearWand = this.makeGear(wandId, 5.05, 0.5);
+    this.gearShield = this.makeGear(this.loadout?.shieldId, 5.02, 0.5);
+    this.gearPet = this.makeGear(this.loadout?.petId, 4.9, 0.5);
   }
 
   private placeAnchoredGear(
@@ -380,25 +380,22 @@ export class RunnerScene extends Phaser.Scene {
     footY: number,
     dispW: number,
     dispH: number,
-    rot: number
+    rot: number,
+    offsetY = 0
   ): void {
     if (!obj) return;
     const a = HERO_ANCHORS[this.heroId][slot];
-    const top = footY - dispH * 0.92;
-    const left = hx - dispW * 0.5;
-    this.placeGear(obj, left + (a.x / 100) * dispW, top + (a.y / 100) * dispH, dispH * (a.h / 100), rot);
-  }
-
-  /** Scale a gear object so its height is h px. */
-  private placeGear(
-    obj: Phaser.GameObjects.Image | Phaser.GameObjects.Text | undefined,
-    x: number,
-    y: number,
-    h: number,
-    rot: number
-  ): void {
-    if (!obj) return;
-    obj.setPosition(x, y).setScale(h / Math.max(1, obj.height)).setRotation(rot).setVisible(true);
+    const box = Math.max(dispW, dispH);
+    const left = hx - box * 0.5;
+    const top = footY - dispH * 0.92 - (box - dispH) * 0.5;
+    const targetW = box * (a.w / 100);
+    const targetH = box * (a.h / 100);
+    const scale = Math.min(targetW / Math.max(1, obj.width), targetH / Math.max(1, obj.height));
+    obj
+      .setPosition(left + (a.x / 100) * box, top + (a.y / 100) * box + offsetY)
+      .setScale(scale)
+      .setRotation(rot)
+      .setVisible(true);
   }
 
   private getSpeedProfile(): SpeedProfile {
@@ -2168,7 +2165,8 @@ export class RunnerScene extends Phaser.Scene {
       this.popMonster(m);
     } else {
       this.spawnBurst(pos.x, pos.y - 12 * pos.scale, 3, [0xfde047, 0xffffff]);
-      if (isCrit || Math.random() < 0.35) {
+      const readingQuestion = Boolean(this.activeGate && !this.activeGate.resolved && !this.activeGate.isMathBonus);
+      if (!readingQuestion && (isCrit || Math.random() < 0.35)) {
         this.showCallout(
           isCrit ? `CRIT ${actualDmg}!` : `-${actualDmg}`,
           pos.x + (Math.random() - 0.5) * 20,
@@ -2190,12 +2188,15 @@ export class RunnerScene extends Phaser.Scene {
     this.bumpCombo();
     const pos = this.project(m.lane, m.z);
     this.spawnBurst(pos.x, pos.y - 16 * pos.scale, m.tier === 3 ? 18 : m.tier === 2 ? 12 : 9, SPARK_COLORS);
-    this.showCallout(
-      m.tier === 3 ? '🌟 EPIC POP!' : m.tier === 2 ? '✨ POP!' : '⭐',
-      pos.x,
-      pos.y - 36 * pos.scale,
-      '#fde047'
-    );
+    const readingQuestion = Boolean(this.activeGate && !this.activeGate.resolved && !this.activeGate.isMathBonus);
+    if (!readingQuestion) {
+      this.showCallout(
+        m.tier === 3 ? '🌟 EPIC POP!' : m.tier === 2 ? '✨ POP!' : '⭐',
+        pos.x,
+        pos.y - 36 * pos.scale,
+        '#fde047'
+      );
+    }
     if (this.elapsed - this.lastSparkSfxTime > 0.18) {
       this.lastSparkSfxTime = this.elapsed;
       playSfx('spark', this.muted);
@@ -2683,22 +2684,10 @@ export class RunnerScene extends Phaser.Scene {
       this.placeAnchoredGear(this.gearMakeup, 'makeup', hx, footY, dispW, dispH, heroWobble);
       this.placeAnchoredGear(this.gearGlasses, 'glasses', hx, footY, dispW, dispH, heroWobble);
       this.placeAnchoredGear(this.gearHat, 'hat', hx, footY, dispW, dispH, heroWobble);
-      this.placeGear(
-        this.gearWand,
-        hx + dispW * 0.46,
-        footY - dispH * 0.22,
-        dispH * 0.46,
-        heroWobble - 0.45
-      );
-      this.placeGear(
-        this.gearShield,
-        hx - dispW * 0.4,
-        footY - dispH * 0.28,
-        dispH * 0.3,
-        heroWobble
-      );
+      this.placeAnchoredGear(this.gearWand, 'wand', hx, footY, dispW, dispH, heroWobble - 0.25);
+      this.placeAnchoredGear(this.gearShield, 'shield', hx, footY, dispW, dispH, heroWobble);
       const petHop = this.reducedMotion ? 0 : -Math.abs(Math.sin(this.elapsed * 11 + 1)) * 6 * mPos.scale;
-      this.placeGear(this.gearPet, hx - dispW * 0.85, footY + petHop, dispH * 0.5, 0);
+      this.placeAnchoredGear(this.gearPet, 'pet', hx, footY, dispW, dispH, 0, petHop);
 
       if (this.marbleMood === 'pointLeft' || this.marbleMood === 'pointRight') {
         const dir = this.marbleMood === 'pointLeft' ? -1 : 1;

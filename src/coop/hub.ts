@@ -101,13 +101,17 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
           })
         : null;
 
+    const chestEarnedToday = coop.lastTeamChestDate === today && coop.teamChestCount === 0;
     const goalBar = el('section', {
       className: 'coop-card coop-goal',
       children: [
         el('h2', { text: '💖 Sister Team Goal' }),
-        el('p', { className: 'coop-muted', text: 'Earn 5 sister stars together to fill a Rainbow Team Chest.' }),
+        el('p', { className: 'coop-muted', text: 'Earn 5 sister stars together for a daily Rainbow Team Chest!' }),
         stars,
         chestBtn,
+        chestEarnedToday
+          ? el('p', { className: 'coop-muted', text: '✓ Today’s Team Chest earned — sister stars still count toward tomorrow!' })
+          : null,
       ],
     });
 

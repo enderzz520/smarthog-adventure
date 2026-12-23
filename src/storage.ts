@@ -76,6 +76,7 @@ function defaultCoop(): CoopProgress {
     picnicClears: 0,
     teamChestCount: 0,
     lastDailyCoopDate: '',
+    lastTeamChestDate: '',
     cheers: [],
   };
 }
@@ -180,6 +181,10 @@ function normalizeCoop(raw: unknown): CoopProgress {
     lastDailyCoopDate:
       typeof src.lastDailyCoopDate === 'string' && DATE_RE.test(src.lastDailyCoopDate)
         ? src.lastDailyCoopDate
+        : '',
+    lastTeamChestDate:
+      typeof src.lastTeamChestDate === 'string' && DATE_RE.test(src.lastTeamChestDate)
+        ? src.lastTeamChestDate
         : '',
     cheers,
   };

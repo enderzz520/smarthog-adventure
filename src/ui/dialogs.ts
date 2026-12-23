@@ -338,6 +338,7 @@ export function openCreditsDialog(heroId: HeroId = 'smarthog'): DialogHandle {
 
 export function openTeacherDialog(opts: {
   teacherUnlockAll: boolean;
+  parentPin?: string;
   onUnlockAll: () => void;
   onResetProgress: () => void;
   onResetPin: () => void;
@@ -350,6 +351,7 @@ export function openTeacherDialog(opts: {
   onToggleCoupon?: (couponId: string) => void;
   onAddCustomCoupon?: (coupon: CustomCouponDef) => void;
 }): DialogHandle {
+  const currentParentPin = (opts.parentPin ?? '').trim();
   const statusEl = el('p', { className: 'teacher-notice', attrs: { 'aria-live': 'polite' } });
 
   const pinInput = el('input', {
@@ -532,7 +534,45 @@ export function openTeacherDialog(opts: {
         })()
       : null;
 
-  const actionsSection = el('div', {
+  const parentGateInput = el('input', {
+    className: 'pin-input',
+    attrs: {
+      type: 'password',
+      inputmode: 'numeric',
+      maxlength: '4',
+      autocomplete: 'off',
+      placeholder: t('teacherPinPlaceholder'),
+      'aria-label': t('teacherParentLocked'),
+    },
+  });
+
+  const parentGateForm = el('form', {
+    className: 'teacher-section is-hidden',
+    children: [
+      el('label', { className: 'teacher-section-title', text: `🔒 ${t('teacherParentLocked')}` }),
+      parentGateInput,
+      el('button', {
+        className: 'btn btn-accent btn-block',
+        text: t('teacherUnlockParentBtn'),
+        attrs: { type: 'submit' },
+      }),
+    ],
+  });
+
+  const parentFirstPinBtn = !currentParentPin
+    ? el('button', {
+        className: 'btn btn-secondary btn-block',
+        text: `🔑 ${t('teacherSetPin')}`,
+        attrs: { type: 'button' },
+        onClick: () => opts.onSetPin(),
+      })
+    : null;
+
+  const parentFirstPinNote = !currentParentPin
+    ? el('p', { className: 'teacher-notice', text: t('teacherSetPinFirst') })
+    : null;
+
+  const teacherSection = el('div', {
     className: 'dialog-stack is-hidden',
     children: [
       el('button', {
@@ -545,6 +585,15 @@ export function openTeacherDialog(opts: {
           statusEl.className = 'teacher-notice is-ok';
         },
       }),
+      goalBlock,
+      parentFirstPinBtn,
+      parentFirstPinNote,
+    ],
+  });
+
+  const parentSection = el('div', {
+    className: 'dialog-stack is-hidden',
+    children: [
       el('button', {
         className: 'btn btn-danger btn-block',
         text: `🗑️ ${t('teacherResetProgress')}`,
@@ -571,16 +620,40 @@ export function openTeacherDialog(opts: {
           statusEl.className = 'teacher-notice is-ok';
         },
       }),
-      goalBlock,
       couponBlock,
     ],
   });
 
+  parentGateForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (currentParentPin && parentGateInput.value.trim() === currentParentPin) {
+      parentGateForm.classList.add('is-hidden');
+      parentSection.classList.remove('is-hidden');
+      statusEl.textContent = t('teacherParentUnlocked');
+      statusEl.className = 'teacher-notice is-ok';
+    } else {
+      statusEl.textContent = t('teacherPinWrong');
+      statusEl.className = 'teacher-notice is-warn';
+      parentGateInput.value = '';
+      parentGateInput.focus();
+    }
+  });
+
   pinSection.addEventListener('submit', (e) => {
     e.preventDefault();
-    if (pinInput.value.trim() === '1234') {
+    const entered = pinInput.value.trim();
+    if (currentParentPin && entered === currentParentPin) {
       pinSection.classList.add('is-hidden');
-      actionsSection.classList.remove('is-hidden');
+      teacherSection.classList.remove('is-hidden');
+      parentSection.classList.remove('is-hidden');
+      statusEl.textContent = t('teacherParentUnlocked');
+      statusEl.className = 'teacher-notice is-ok';
+    } else if (entered === '1234') {
+      pinSection.classList.add('is-hidden');
+      teacherSection.classList.remove('is-hidden');
+      if (currentParentPin) {
+        parentGateForm.classList.remove('is-hidden');
+      }
       statusEl.textContent = opts.teacherUnlockAll ? t('teacherUnlocked') : '';
       statusEl.className = 'teacher-notice is-ok';
     } else {
@@ -595,7 +668,7 @@ export function openTeacherDialog(opts: {
     titleId: 'dialog-teacher-title',
     titleText: `🔑 ${t('teacherTitle')}`,
     className: 'dialog-teacher',
-    body: [pinSection, actionsSection, statusEl],
+    body: [pinSection, teacherSection, parentGateForm, parentSection, statusEl],
     actions: [
       el('button', {
         className: 'btn btn-secondary',
