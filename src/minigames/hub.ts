@@ -4,7 +4,10 @@ import type { MiniGameId, SaveState } from '../types';
 import { createHeroAvatar, el } from '../ui/dom';
 import { BALANCE_PUZZLES, renderBalance } from './balance';
 import { CODER_LEVELS, renderCoder } from './coder';
+import { JIGSAW_PUZZLES, renderJigsaw } from './jigsaw';
 import { ECHO_LENGTHS, renderRhythm } from './rhythm';
+import { renderStarstruck, STARSTRUCK_PUZZLES } from './starstruck';
+import { renderSudoku, SUDOKU_PUZZLES } from './sudoku';
 import { renderTangram, TANGRAM_PUZZLES } from './tangram';
 import type { GameCtx, GameView } from './types';
 
@@ -33,6 +36,9 @@ const GAMES: Array<{ id: MiniGameId; icon: string; title: string; blurb: string;
   { id: 'coder', icon: '🧭', title: 'Critter Path Coder', blurb: 'Steps & loops', levels: CODER_LEVELS.length, render: renderCoder },
   { id: 'balance', icon: '⚖️', title: 'Magic Balance', blurb: 'Equal sides', levels: BALANCE_PUZZLES.length, render: renderBalance },
   { id: 'rhythm', icon: '🎵', title: 'Reef Rhythm', blurb: 'Listen & echo', levels: ECHO_LENGTHS.length, render: renderRhythm },
+  { id: 'starstruck', icon: '⭐', title: 'Star Garden', blurb: 'Logic patches', levels: STARSTRUCK_PUZZLES.length, render: renderStarstruck },
+  { id: 'sudoku', icon: '🔢', title: 'Mini Sudoku', blurb: 'Numbers or emoji', levels: SUDOKU_PUZZLES.length, render: renderSudoku },
+  { id: 'jigsaw', icon: '🖼️', title: 'Island Jigsaw', blurb: 'Picture swap', levels: JIGSAW_PUZZLES.length, render: renderJigsaw },
 ];
 
 /** Local calendar day, YYYY-MM-DD. */

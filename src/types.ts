@@ -129,7 +129,7 @@ export interface CustomCouponDef {
   price: number;
 }
 
-export type MiniGameId = 'tangram' | 'coder' | 'balance' | 'rhythm';
+export type MiniGameId = 'tangram' | 'coder' | 'balance' | 'rhythm' | 'starstruck' | 'sudoku' | 'jigsaw';
 
 export interface MiniGameProgress {
   starsByGame: Partial<Record<MiniGameId, number>>;

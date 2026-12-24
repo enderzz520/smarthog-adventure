@@ -183,7 +183,7 @@ function getIslandTag(age: number): string {
   return t('comingSoon');
 }
 
-const MINI_GAME_IDS: readonly MiniGameId[] = ['tangram', 'coder', 'balance', 'rhythm'];
+const MINI_GAME_IDS: readonly MiniGameId[] = ['tangram', 'coder', 'balance', 'rhythm', 'starstruck', 'sudoku', 'jigsaw'];
 
 export function renderWorldScreen(opts: {
   save: SaveState;
