@@ -9,6 +9,7 @@ import { ECHO_LENGTHS, renderRhythm } from './rhythm';
 import { renderStarstruck, STARSTRUCK_PUZZLES } from './starstruck';
 import { renderSudoku, SUDOKU_PUZZLES } from './sudoku';
 import { renderTangram, TANGRAM_PUZZLES } from './tangram';
+import { renderWordWheel, WORDWHEEL_PUZZLES } from './wordwheel';
 import type { GameCtx, GameView } from './types';
 
 export interface MiniGameAward {
@@ -32,13 +33,14 @@ const DAILY_COINS = 15;
 const DAILY_XP = 10;
 
 const GAMES: Array<{ id: MiniGameId; icon: string; title: string; blurb: string; levels: number; render: (ctx: GameCtx) => GameView }> = [
+  { id: 'wordwheel', icon: '🔤', title: 'Word Wheel', blurb: 'Swipe & connect', levels: WORDWHEEL_PUZZLES.length, render: renderWordWheel },
+  { id: 'starstruck', icon: '⭐', title: 'Star Garden', blurb: 'Logic patches', levels: STARSTRUCK_PUZZLES.length, render: renderStarstruck },
+  { id: 'sudoku', icon: '🔢', title: 'Mini Sudoku', blurb: 'Numbers or emoji', levels: SUDOKU_PUZZLES.length, render: renderSudoku },
+  { id: 'jigsaw', icon: '🖼️', title: 'Island Jigsaw', blurb: 'Picture swap', levels: JIGSAW_PUZZLES.length, render: renderJigsaw },
   { id: 'tangram', icon: '🧩', title: 'Tangram Builder', blurb: 'Shapes & space', levels: TANGRAM_PUZZLES.length, render: renderTangram },
   { id: 'coder', icon: '🧭', title: 'Critter Path Coder', blurb: 'Steps & loops', levels: CODER_LEVELS.length, render: renderCoder },
   { id: 'balance', icon: '⚖️', title: 'Magic Balance', blurb: 'Equal sides', levels: BALANCE_PUZZLES.length, render: renderBalance },
   { id: 'rhythm', icon: '🎵', title: 'Reef Rhythm', blurb: 'Listen & echo', levels: ECHO_LENGTHS.length, render: renderRhythm },
-  { id: 'starstruck', icon: '⭐', title: 'Star Garden', blurb: 'Logic patches', levels: STARSTRUCK_PUZZLES.length, render: renderStarstruck },
-  { id: 'sudoku', icon: '🔢', title: 'Mini Sudoku', blurb: 'Numbers or emoji', levels: SUDOKU_PUZZLES.length, render: renderSudoku },
-  { id: 'jigsaw', icon: '🖼️', title: 'Island Jigsaw', blurb: 'Picture swap', levels: JIGSAW_PUZZLES.length, render: renderJigsaw },
 ];
 
 /** Local calendar day, YYYY-MM-DD. */

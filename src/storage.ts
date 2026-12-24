@@ -62,7 +62,7 @@ interface StoredSave extends Partial<Settings> {
 
 const HEROES: HeroId[] = ['smarthog', 'marble', 'rosebud'];
 const CHEST_RARITIES: ChestRarity[] = ['wood', 'silver', 'gold'];
-const MINI_GAME_IDS: MiniGameId[] = ['tangram', 'coder', 'balance', 'rhythm', 'starstruck', 'sudoku', 'jigsaw'];
+const MINI_GAME_IDS: MiniGameId[] = ['wordwheel', 'starstruck', 'sudoku', 'jigsaw', 'tangram', 'coder', 'balance', 'rhythm'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function defaultMiniGames(): MiniGameProgress {

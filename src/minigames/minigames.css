@@ -40,6 +40,7 @@
 .mg-card-starstruck { background: #fef3c7; }
 .mg-card-sudoku { background: #fce7f3; }
 .mg-card-jigsaw { background: #dcfce7; }
+.mg-card-wordwheel { background: #ffedd5; }
 .mg-card-icon { font-size: 3.2rem; line-height: 1; }
 .mg-card-title { font-size: 1.25rem; font-weight: 900; }
 .mg-card-blurb { font-weight: 700; opacity: 0.8; }
@@ -51,6 +52,7 @@
 .mg-game-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .mg-game-title { margin: 0; font-size: clamp(1.3rem, 3vw, 1.9rem); font-weight: 900; }
 .mg-levels, .mg-mode-row, .mg-tools, .mg-tools-row, .mg-palette, .mg-weight-tray { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.mg-levels { max-width: 100%; }
 .mg-tools { justify-content: center; }
 .mg-chip {
   min-width: 64px; min-height: 64px; padding: 6px 14px; border: 3px solid var(--mg-ink); border-radius: 18px;
@@ -164,6 +166,10 @@
 @media (max-width: 540px) {
   .mg-root { padding: max(12px, env(safe-area-inset-top)) 10px max(18px, env(safe-area-inset-bottom)); }
   .mg-hub-head { flex-wrap: wrap; gap: 10px; }
+  .mg-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .mg-card { min-height: 168px; padding: 12px 8px; border-radius: 20px; }
+  .mg-card-icon { font-size: 2.5rem; }
+  .mg-card-title { font-size: 1.05rem; }
   .mg-coder-grid { grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); width: 100%; max-width: 360px; }
   .mg-pads { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
   .mg-pad { min-height: 110px; }
