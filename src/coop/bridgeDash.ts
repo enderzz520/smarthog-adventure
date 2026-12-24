@@ -1,5 +1,5 @@
 import { playNote, playSfx, speakQuestion, stopSpeech } from '../audio';
-import { ART_ASSETS, el } from '../ui/dom';
+import { ART_ASSETS, el, heroArt } from '../ui/dom';
 import type { QuestionItem } from '../types';
 import type { CoopGameOptions, CoopView, Sister } from './types';
 
@@ -88,8 +88,8 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
     return img;
   };
   const art = {
-    mia: loadImg(ART_ASSETS[o.mia.heroId] ?? ART_ASSETS.marble),
-    zoe: loadImg(ART_ASSETS[o.zoe.heroId] ?? ART_ASSETS.smarthog),
+    mia: loadImg(heroArt(o.mia.heroId)),
+    zoe: loadImg(heroArt(o.zoe.heroId)),
     boss: loadImg(ART_ASSETS.bossStormKing),
   };
   const ready = (img: HTMLImageElement) => img.complete && img.naturalWidth > 0;

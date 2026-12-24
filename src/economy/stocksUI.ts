@@ -1,5 +1,6 @@
 import './stocks.css';
 import { playSfx } from '../audio';
+import { GUESTS } from '../guests';
 import { STOCK_IDS } from '../storage';
 import type { FxCurrency, HeroId, ParentOffer, SaveState, StockId, StockQuote } from '../types';
 import { createHeroAvatar, el } from '../ui/dom';
@@ -463,8 +464,7 @@ function heroLabel(id: HeroId, currentId: HeroId, currentName: string): string {
   if (id === currentId) return currentName;
   if (id === 'smarthog') return 'SmartHog';
   if (id === 'marble') return 'Eggyman';
-  if (id === 'rosebud') return 'Rosebud';
-  return 'Hero';
+  return GUESTS[id].name;
 }
 
 function offerIsOpen(offer: ParentOffer, claimed: readonly string[], now: number): boolean {

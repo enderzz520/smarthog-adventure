@@ -4,7 +4,7 @@ import { cosmeticArtUrl } from '../avatarArt';
 import { equip, ITEM_BY_ID, itemArtUrl, localDateKey } from '../rewards';
 import { MATERIAL_IDS } from '../storage';
 import type { HeroId, MaterialId, SaveState, StallListing } from '../types';
-import { el } from '../ui/dom';
+import { el, kidName } from '../ui/dom';
 import {
   buyStallListingAsParent,
   buyStallListingAsSister,
@@ -31,20 +31,10 @@ const SPECIAL_MATERIAL_BADGE: Partial<Record<MaterialId, string>> = {
   platinum: 'All-3★ Platinum Pack',
 };
 
-const HERO_LABELS: Record<HeroId, string> = {
-  marble: 'Mia',
-  smarthog: 'Zoe',
-  rosebud: 'Rosebud',
-};
-
-function heroLabel(heroId: HeroId): string {
-  return HERO_LABELS[heroId] ?? heroId;
-}
-
 function buyerLabel(soldTo: StallListing['soldTo']): string {
   if (soldTo === 'npc') return 'Island Shopper';
   if (soldTo === 'parent') return 'Mum/Dad Bank';
-  if (soldTo) return heroLabel(soldTo);
+  if (soldTo) return kidName(soldTo);
   return '';
 }
 
@@ -630,7 +620,7 @@ export function renderFactoryScreen(opts: {
             const recipe = getRecipeById(listing.recipeId);
             const isMine = listing.seller === save.heroId;
             const badge = priceBadgeInfo(listing.askPrice, listing.fairPrice);
-            const sellerText = isMine ? `Your Stall (${opts.heroName})` : `${heroLabel(listing.seller)}'s Stall`;
+            const sellerText = isMine ? `Your Stall (${opts.heroName})` : `${kidName(listing.seller)}'s Stall`;
 
             const btns: HTMLElement[] = [];
             if (isMine) {
@@ -667,7 +657,7 @@ export function renderFactoryScreen(opts: {
                   ? ' Unlocked in your wardrobe!'
                   : ' Added to your craft bag!';
                 setNotice(
-                  `🛍️ Bought ${res.itemName} from ${heroLabel(res.seller)} for 🪙 ${res.coins}!${extra}`,
+                  `🛍️ Bought ${res.itemName} from ${kidName(res.seller)} for 🪙 ${res.coins}!${extra}`,
                   'good'
                 );
                 render();
@@ -694,7 +684,7 @@ export function renderFactoryScreen(opts: {
                   }
                   playSfx('victory', current.muted);
                   setNotice(
-                    `🏦 Mum/Dad Bank bought ${res.itemName} — ${heroLabel(res.seller)} earned 🪙 ${res.coins}!`,
+                    `🏦 Mum/Dad Bank bought ${res.itemName} — ${kidName(res.seller)} earned 🪙 ${res.coins}!`,
                     'good'
                   );
                   render();
@@ -777,7 +767,7 @@ export function renderFactoryScreen(opts: {
                         el('strong', { text: rec?.name ?? l.recipeId }),
                         el('span', {
                           className: 'fac-muted fac-small',
-                          text: `${heroLabel(l.seller)} → ${buyerLabel(l.soldTo)}`,
+                          text: `${kidName(l.seller)} → ${buyerLabel(l.soldTo)}`,
                         }),
                       ],
                     }),

@@ -1,5 +1,7 @@
+import type { GuestId } from './guests';
+
 export type SpeedMultiplier = 1 | 1.5 | 2 | 3;
-export type HeroId = 'smarthog' | 'marble' | 'rosebud';
+export type HeroId = 'smarthog' | 'marble' | GuestId;
 
 export interface QuestionItem {
   topicId: string;

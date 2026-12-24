@@ -1,4 +1,5 @@
 import type { Scene } from 'phaser';
+import { GUEST_IDS, GUESTS, type GuestId } from './guests';
 import type { FusedPetDef, HeroId, ItemSlot } from './types';
 
 export type CosmeticSlot = Extract<ItemSlot, 'hat' | 'hair' | 'glasses' | 'makeup' | 'cape' | 'wand' | 'shield' | 'pet'>;
@@ -32,16 +33,7 @@ export const HERO_ANCHORS: Record<HeroId, Record<CosmeticSlot, SlotAnchor>> = {
     shield: { x: 18, y: 66, w: 26, h: 26 },
     pet: { x: 89, y: 86, w: 34, h: 34 },
   },
-  rosebud: {
-    hat: { x: 40, y: 9, w: 34, h: 22 },
-    hair: { x: 40, y: 17, w: 42, h: 32 },
-    glasses: { x: 40, y: 24, w: 28, h: 12 },
-    makeup: { x: 40, y: 30, w: 32, h: 14 },
-    cape: { x: 40, y: 58, w: 66, h: 58 },
-    wand: { x: 72, y: 55, w: 26, h: 42 },
-    shield: { x: 18, y: 62, w: 26, h: 26 },
-    pet: { x: 86, y: 86, w: 34, h: 34 },
-  },
+  ...(Object.fromEntries(GUEST_IDS.map((id) => [id, GUESTS[id].anchors])) as Record<GuestId, Record<CosmeticSlot, SlotAnchor>>),
 };
 
 const INK = '#2b2d42';

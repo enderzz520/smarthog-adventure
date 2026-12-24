@@ -1,5 +1,6 @@
 import '../style-shop.css';
 import { cosmeticArtUrl, HERO_ANCHORS, type CosmeticSlot } from '../avatarArt';
+import { GUESTS, isGuest } from '../guests';
 import { t } from '../i18n';
 import { ITEM_BY_ID, itemArtUrl, SKIN_BY_ID } from '../rewards';
 import type { BiomeId, Equipped, HeroId, QuestionItem, SpeedMultiplier, StageData } from '../types';
@@ -216,13 +217,12 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-const KID_NAMES: Record<HeroId, string> = { marble: 'Mia', smarthog: 'Zoe', rosebud: 'Guest' };
-
 export function kidName(heroId: HeroId): string {
-  return KID_NAMES[heroId];
+  if (isGuest(heroId)) return GUESTS[heroId].name;
+  return heroId === 'marble' ? 'Mia' : 'Zoe';
 }
 
-/** Who gets this hero's messages. The guest writes to Mia. */
+/** Who gets this hero's messages. Guests write to Mia. */
 export function sisterOf(heroId: HeroId): HeroId {
   return heroId === 'marble' ? 'smarthog' : 'marble';
 }
@@ -295,6 +295,10 @@ export function createIslandThumbSvg(age: number, muted = false): SVGSVGElement 
   return svg;
 }
 
+export function heroArt(heroId: HeroId): string {
+  return `./assets/art/hero-${heroId}.png`;
+}
+
 export const ART_ASSETS = {
   smarthog: './assets/art/hero-smarthog.png',
   marble: './assets/art/hero-marble.png',
@@ -323,7 +327,7 @@ export function createHeroAvatar(
   if (look) wrap.dataset.skin = look.skin;
 
   const img = document.createElement('img');
-  img.src = ART_ASSETS[heroId] ?? ART_ASSETS.smarthog;
+  img.src = heroArt(heroId);
   img.alt = '';
   img.width = size;
   img.height = size;
