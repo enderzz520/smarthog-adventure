@@ -30,7 +30,7 @@ import {
   createIslandThumbSvg,
   el,
   getSpeedVisual,
-  getStageSubjects,
+  getStageSubjectSummary,
   getSubjectVisual,
   type SubjectFilterId,
 } from './dom';
@@ -50,6 +50,7 @@ export interface UtilityHandlers {
   onOpenCredits: () => void;
   onOpenTodaySummary?: () => void;
   onOpenSaveTransfer?: () => void;
+  onOpenParentMenu?: () => void;
 }
 
 function createSpeedGroup(
@@ -158,6 +159,14 @@ function createUtilityBar(handlers: UtilityHandlers, showHeroSwitch = false): HT
             onClick: () => handlers.onOpenSaveTransfer?.(),
           })
         : null,
+      handlers.onOpenParentMenu
+        ? el('button', {
+            className: 'btn-utility',
+            text: `🔑 ${t('parentBtn')}`,
+            attrs: { type: 'button' },
+            onClick: () => handlers.onOpenParentMenu?.(),
+          })
+        : null,
       el('button', {
         className: 'btn-utility',
         text: `ℹ️ ${t('creditsBtn')}`,
@@ -227,10 +236,11 @@ export function renderWorldScreen(opts: {
     ],
   });
 
-  const unbindLongPress = bindLongPress(logoBtn, () => {
+  const openParentMenu = () => {
     playSfx('click', opts.save.muted);
     opts.onOpenTeacherMenu();
-  });
+  };
+  const unbindLongPress = bindLongPress(logoBtn, openParentMenu);
 
   const hero = el('header', {
     className: 'world-header',
@@ -251,7 +261,7 @@ export function renderWorldScreen(opts: {
               }),
             ],
           }),
-          createUtilityBar(opts.utilities, true),
+          createUtilityBar({ ...opts.utilities, onOpenParentMenu: openParentMenu }, true),
           createLevelBoard(opts.heroXp, opts.heroEquipped, opts.save.heroId),
           createStreakCard(opts.save),
         ],
@@ -842,9 +852,6 @@ export function renderIslandScreen(opts: {
     const unlocked = isPracticeFilter || isStageUnlocked(opts.save, opts.island.age, stage.index);
     const stars = isPracticeFilter ? 0 : (opts.save.stageStars[`${opts.island.age}-${stage.index}`] ?? 0);
     const biome = BIOME_VISUALS[stage.biome] ?? BIOME_VISUALS.meadow;
-    const subjectIcons = Array.from(
-      new Set(getStageSubjects(stage).map((s) => getSubjectVisual(s).icon))
-    ).slice(0, 6);
 
     const progressBadge = isPracticeFilter
       ? el('span', { className: 'stage-practice-pill', text: t('practiceBadge') })
@@ -883,12 +890,7 @@ export function renderIslandScreen(opts: {
           className: 'stage-card-body',
           children: [
             el('h2', { className: 'stage-title', text: stage.title }),
-            subjectIcons.length > 0
-              ? el('div', {
-                  className: 'stage-subject-icons',
-                  text: subjectIcons.join(' '),
-                })
-              : null,
+            el('div', { className: 'stage-subjects', text: getStageSubjectSummary(stage) }),
             el('p', {
               className: 'stage-meta',
               text: unlocked
@@ -1014,7 +1016,7 @@ function createStreakCard(save: SaveState): HTMLElement {
   });
 }
 
-/** Home-screen level board so Mia and Zoe can compare. */
+/** Home-screen levels: each sister's own progress plus their shared total, no ranking. */
 function createLevelBoard(
   heroXp: Record<HeroId, number>,
   heroEquipped: Record<HeroId, Equipped>,
@@ -1023,13 +1025,12 @@ function createLevelBoard(
   const levels = BOARD_HEROES.map((h) => ({ ...h, ...levelFromXp(heroXp[h.id] ?? 0), xp: heroXp[h.id] ?? 0 })).filter(
     (l) => l.id !== 'rosebud' || l.xp > 0
   );
-  const topLevel = Math.max(...levels.map((l) => l.level));
-  const leaders = levels.filter((l) => l.level === topLevel && l.xp > 0);
+  const together = levels.filter((l) => l.id !== 'rosebud').reduce((sum, l) => sum + l.level, 0);
   return el('section', {
     className: 'level-board',
     attrs: { 'aria-label': t('levelBoardTitle') },
     children: [
-      el('h2', { className: 'level-board-title', text: `🏆 ${t('levelBoardTitle')}` }),
+      el('h2', { className: 'level-board-title', text: `🌟 ${t('levelBoardTitle')}` }),
       ...levels.map((l) => {
         const bar = el('span', { className: 'level-bar-fill' });
         bar.style.width = `${Math.round((l.into / l.need) * 100)}%`;
@@ -1037,7 +1038,7 @@ function createLevelBoard(
           className: `level-row${l.id === active ? ' is-active' : ''}`,
           children: [
             createHeroAvatar(l.id, 48, 'marble-art-img', heroEquipped[l.id]),
-            el('span', { className: 'level-name', text: `${leaders.some((x) => x.id === l.id) ? '👑 ' : ''}${l.name}` }),
+            el('span', { className: 'level-name', text: l.name }),
             el('span', { className: 'level-badge', text: t('levelShort', { level: l.level }) }),
             el('span', {
               className: 'level-bar',
@@ -1047,6 +1048,7 @@ function createLevelBoard(
           ],
         });
       }),
+      el('p', { className: 'level-board-together', text: `💞 ${t('levelBoardTogether', { levels: together })}` }),
     ],
   });
 }

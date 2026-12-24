@@ -82,16 +82,23 @@ export function getSubjectVisual(subject?: string): SubjectVisual {
   return { icon: '🌈', label: t('subjectMixed'), bucket: 'more' };
 }
 
-export function getStageSubjects(stage: StageData): string[] {
-  if (stage.subjects && stage.subjects.length > 0) return stage.subjects;
-  const seen = new Set<string>();
+/** Card label such as "🔬 Science 4 · 🔢 Math 3 · +3 more"; the numbers add up to the stage's questions. */
+export function getStageSubjectSummary(stage: StageData): string {
+  const counts = new Map<string, number>();
   for (const q of stage.questions) {
-    if (q.subject) seen.add(q.subject);
+    const v = getSubjectVisual(q.subject ?? stage.subject);
+    const name = `${v.icon} ${v.label}`;
+    counts.set(name, (counts.get(name) ?? 0) + 1);
   }
-  if (seen.size === 0 && stage.subject && stage.subject !== 'Mixed') {
-    seen.add(stage.subject);
-  }
-  return Array.from(seen);
+  const ranked = [...counts].sort((a, b) => b[1] - a[1]);
+  const top = ranked.slice(0, 2);
+  const rest = ranked.slice(2).reduce((sum, [, n]) => sum + n, 0);
+  return [
+    ...top.map(([subject, count]) => t('stageSubjectCount', { subject, count })),
+    ...(rest > 0 ? [t('stageSubjectMore', { count: rest })] : []),
+  ]
+    .map((part) => part.replaceAll(' ', '\u00a0')) // wrap between subjects, not inside one
+    .join('\u00a0· ');
 }
 
 const FILTER_BIOMES: Record<Exclude<SubjectFilterId, 'mix'>, BiomeId[]> = {

@@ -1127,6 +1127,16 @@ export class RunnerScene extends Phaser.Scene {
     }
   }
 
+  /** Largest answer text that fits the gate plaque without splitting a word across lines. */
+  private fitGateLabel(txt: Phaser.GameObjects.Text, text: string): void {
+    const wordCount = text.trim().split(/\s+/).length;
+    for (const size of [40, 36, 32, 30, 28, 26, 24, 22, 20, 17]) {
+      txt.setFontSize(`${size}px`).setText(text);
+      const drawnWords = txt.getWrappedText(text).join(' ').trim().split(/\s+/).length;
+      if (drawnWords === wordCount && txt.height <= 86) return;
+    }
+  }
+
   private spawnKnowledgeGate(index: number): void {
     if (!this.stage) return;
     const q = this.stage.questions[index];
@@ -1151,12 +1161,10 @@ export class RunnerScene extends Phaser.Scene {
       cruiseElapsed: 0,
     };
 
-    const leftFont = q.left.length > 18 ? 21 : q.left.length > 10 ? 24 : 28;
-    const rightFont = q.right.length > 18 ? 21 : q.right.length > 10 ? 24 : 28;
     this.leftEmojiTxt.setText(q.emojiLeft || '⭐');
-    this.leftLabelTxt.setFontSize(`${leftFont}px`).setText(q.left);
+    this.fitGateLabel(this.leftLabelTxt, q.left);
     this.rightEmojiTxt.setText(q.emojiRight || '⭐');
-    this.rightLabelTxt.setFontSize(`${rightFont}px`).setText(q.right);
+    this.fitGateLabel(this.rightLabelTxt, q.right);
     this.gateRewardTxt.setText(this.formatRewardChip(reward.kind, reward.amount));
 
     this.spawnMonsterWave(0.28);
@@ -3000,13 +3008,13 @@ export class RunnerScene extends Phaser.Scene {
       : Phaser.Math.Clamp(gate.z * 5.5, 0.25, 1);
 
     const pad = this.viewW < 480 ? 20 : 36;
-    const maxCardW = Math.min((this.viewW - pad) * 0.47, 286);
+    const maxCardW = Math.min((this.viewW - pad) * 0.47, 340);
     const earlyRamp = Phaser.Math.Clamp((gate.z - 0.04) / 0.34, 0.42, 1);
     const roadRatio = p.roadHalfW / Math.max(1, this.getRoadBottomHalfW());
     const sizeFactor = Math.max(earlyRamp * 0.86, roadRatio);
     const minCardW = Math.min(132, maxCardW * 0.82);
     const cardW = Math.max(minCardW, Phaser.Math.Linear(maxCardW * 0.56, maxCardW, sizeFactor));
-    const maxCardH = this.viewH <= 480 ? Math.min(this.viewH * 0.36, 172) : 228;
+    const maxCardH = this.viewH <= 480 ? Math.min(this.viewH * 0.36, 172) : 244;
     const cardH = Math.max(108, Math.min(cardW * 0.84, maxCardH));
     const minCy = this.getHorizonY() + cardH * 0.52 + 12;
     const baseY = Math.max(minCy, p.y - cardH * 0.46);
@@ -3160,17 +3168,17 @@ export class RunnerScene extends Phaser.Scene {
     g.fillRoundedRect(x + 12, y + 11, gw - 24, gh * 0.16, 7);
 
     // Craft-paper cream (#fffdf6) text plaque with crisp graphite-pencil outline
-    const plaqueH = gh * 0.42;
+    const plaqueH = gh * 0.5;
     const plaqueY = y + gh - plaqueH - 8;
     g.fillStyle(0xfffdf6, 0.98 * alpha);
     g.fillRoundedRect(x + 10, plaqueY, gw - 20, plaqueH, 11);
     g.lineStyle(2.5, INK, 0.42 * alpha);
     g.strokeRoundedRect(x + 10, plaqueY, gw - 20, plaqueH, 11);
 
-    const emojiScale = Phaser.Math.Clamp((gh * 0.46) / 84, 0.58, 1.25);
+    const emojiScale = Phaser.Math.Clamp((gh * 0.4) / 84, 0.5, 1.25);
     const maxLabelScaleW = (gw - 26) / 248;
     const maxLabelScaleH = (plaqueH - 10) / Math.max(24, labelTxt.height);
-    const labelScale = Phaser.Math.Clamp(Math.min(maxLabelScaleW, maxLabelScaleH), 0.58, 1.12);
+    const labelScale = Phaser.Math.Clamp(Math.min(maxLabelScaleW, maxLabelScaleH), 0.58, 1.4);
 
     emojiTxt
       .setScale(emojiScale)

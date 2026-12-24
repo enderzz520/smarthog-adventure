@@ -98,6 +98,11 @@ export interface SaveState {
   portfolio: PortfolioState;
   contracts: ContractProgress;
   pets: PetProgress;
+  /** Per-hero answer history & library reading record (see types below) */
+  learning: LearningLog;
+  library: LibraryProgress;
+  /** Random id of this browser's save. Never exported, never replaced by an import. */
+  deviceId: string;
   /** Shared family settings, custom coupons, co-op & daily summary */
   customCoupons: CustomCouponDef[];
   disabledCouponIds: string[];
@@ -108,6 +113,50 @@ export interface SaveState {
   stallListings: StallListing[];
   market: MarketState;
   jobBoard: JobOffer[];
+}
+
+/** Latest state of one topic. Days are local YYYY-MM-DD, sorted, distinct, newest 5 kept. */
+export interface TopicRecord {
+  /** Island the question belongs to */
+  age: number;
+  /** Time of the latest answer, epoch seconds */
+  at: number;
+  /** Was the latest answer correct? */
+  ok: boolean;
+  okDays: string[];
+  badDays: string[];
+}
+
+/** [correct, wrong] */
+export type AnswerTally = [number, number];
+
+export interface LearningLog {
+  /**
+   * deviceId -> local day -> subject -> tally. Each device only ever writes under its own id,
+   * so two saves can be merged repeatedly without double counting.
+   */
+  daily: Record<string, Record<string, Record<string, AnswerTally>>>;
+  topics: Record<string, TopicRecord>;
+}
+
+export type LibraryShelf = 'want' | 'reading' | 'done';
+
+export interface LibraryBookRecord {
+  shelf: LibraryShelf;
+  page?: number;
+  /** First day the book was finished; stays set when it is read again */
+  finishedOn?: string;
+  /** Last change, epoch seconds; the newer record wins when two devices are merged */
+  at: number;
+}
+
+/** Badges are computed from this record, never stored. */
+export interface LibraryProgress {
+  books: Record<string, LibraryBookRecord>;
+  /** Distinct stamped local days, sorted. A total, not a streak. */
+  readDays: string[];
+  /** In-app reading time for one day, counting toward that day's stamp */
+  timer: { date: string; seconds: number };
 }
 
 export type ChestRarity = 'wood' | 'silver' | 'gold';

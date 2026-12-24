@@ -892,10 +892,10 @@ body {
   color: var(--ink-soft);
 }
 
-.stage-subject-icons {
-  font-size: 1.18rem;
-  letter-spacing: 0.14em;
-  line-height: 1.2;
+.stage-subjects {
+  font-size: 0.98rem;
+  font-weight: 800;
+  line-height: 1.35;
 }
 
 .stage-practice-pill {
@@ -2194,8 +2194,12 @@ dialog.app-dialog[open] {
 
 /* Loading Banner */
 .loading-card {
+  position: fixed; /* stays centered even if the previous screen was scrolled */
+  top: 18vh;
+  left: 16px;
+  right: 16px;
   max-width: 420px;
-  margin: 18vh auto 0;
+  margin: 0 auto;
   padding: 28px 24px;
   text-align: center;
   background: var(--cream);
@@ -2520,6 +2524,7 @@ dialog.app-dialog[open] {
   border-radius: 20px;
 }
 .level-board-title { margin: 0; font-size: 1.15rem; }
+.level-board-together { margin: 0; font-weight: 900; }
 .level-row {
   display: grid;
   grid-template-columns: 48px minmax(80px, auto) auto 1fr;
