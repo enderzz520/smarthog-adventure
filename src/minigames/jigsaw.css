@@ -1,0 +1,273 @@
+/* Island Jigsaw — colored-pencil paper-cutout tile swap puzzle */
+.mg-jigsaw-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+.mg-jigsaw-stage {
+  position: relative;
+  width: 100%;
+  max-width: min(100%, 460px);
+  box-sizing: border-box;
+}
+
+.mg-jigsaw-board {
+  display: grid;
+  grid-template-columns: repeat(var(--jigsaw-cols, 3), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--jigsaw-rows, 3), minmax(0, 1fr));
+  width: 100%;
+  aspect-ratio: var(--jigsaw-aspect, 1 / 1);
+  gap: 5px;
+  padding: 8px;
+  box-sizing: border-box;
+  border: 3px solid var(--mg-ink, #2b2d42);
+  border-radius: 22px;
+  background: var(--mg-cream, #fffdf6);
+  box-shadow: 0 7px 0 var(--mg-ink, #2b2d42);
+}
+
+.mg-jigsaw-board.is-solved {
+  gap: 0;
+  padding: 6px;
+  background: #fef08a;
+  border-color: #16a34a;
+}
+
+.mg-jigsaw-slot {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
+  border: 2.5px solid var(--mg-ink, #2b2d42);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--mg-cream, #fffdf6);
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.mg-jigsaw-slot:active {
+  cursor: grabbing;
+}
+
+.mg-jigsaw-slot:focus-visible {
+  z-index: 5;
+  outline: 4px solid #f59e0b;
+  outline-offset: 2px;
+}
+
+.mg-jigsaw-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.mg-jigsaw-home-badge {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  font-size: clamp(0.75rem, 2.2vw, 1rem);
+  line-height: 1;
+  pointer-events: none;
+  display: none;
+  filter: drop-shadow(0 1px 1px rgba(43, 45, 66, 0.45));
+}
+
+.mg-jigsaw-slot.is-home {
+  border-color: #16a34a;
+  box-shadow: inset 0 0 0 2px #fde047;
+}
+
+.mg-jigsaw-slot.is-home .mg-jigsaw-home-badge {
+  display: block;
+}
+
+.mg-jigsaw-slot.is-selected {
+  z-index: 3;
+  border-color: #d97706;
+  outline: 4px solid #facc15;
+  outline-offset: -1px;
+  box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.55);
+}
+
+.mg-jigsaw-slot.is-dragging-source {
+  opacity: 0.32;
+}
+
+.mg-jigsaw-slot.is-drop-target {
+  z-index: 3;
+  outline: 4px dashed #0284c7;
+  outline-offset: -2px;
+}
+
+.mg-jigsaw-slot.is-hint-piece {
+  z-index: 4;
+  border-color: #d97706;
+  outline: 4px solid #f59e0b;
+  outline-offset: -1px;
+  box-shadow: 0 0 0 5px rgba(250, 204, 21, 0.65);
+}
+
+.mg-jigsaw-slot.is-hint-target {
+  z-index: 4;
+  outline: 4px dashed #d97706;
+  outline-offset: -2px;
+}
+
+.mg-jigsaw-board.is-solved .mg-jigsaw-slot {
+  border-width: 0;
+  border-radius: 0;
+  box-shadow: none;
+  outline: none;
+  cursor: default;
+}
+
+.mg-jigsaw-board.is-solved .mg-jigsaw-home-badge {
+  display: none;
+}
+
+.mg-jigsaw-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 40;
+  pointer-events: none;
+  box-sizing: border-box;
+  border: 3px solid #f59e0b;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 12px 24px rgba(43, 45, 66, 0.32);
+  will-change: transform;
+}
+
+.mg-jigsaw-ghost canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mg-jigsaw-peek {
+  position: absolute;
+  inset: 8px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  border: 3px dashed var(--mg-ink, #2b2d42);
+  background: rgba(255, 253, 246, 0.9);
+  cursor: pointer;
+}
+
+.mg-jigsaw-peek-canvas {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100% - 30px);
+  width: auto;
+  height: auto;
+  border-radius: 12px;
+  border: 2.5px solid var(--mg-ink, #2b2d42);
+}
+
+.mg-jigsaw-peek-label {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--mg-ink, #2b2d42);
+}
+
+.mg-jigsaw-loading {
+  position: absolute;
+  inset: 8px;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 16px;
+  background: var(--mg-cream, #fffdf6);
+  font-weight: 800;
+  font-size: 1.1rem;
+  text-align: center;
+}
+
+.mg-jigsaw-tool {
+  min-width: 64px;
+  min-height: 64px;
+}
+
+.mg-jigsaw-tool.is-active {
+  background: #fde047;
+}
+
+@media (max-width: 540px) {
+  .mg-jigsaw-board {
+    gap: 4px;
+    padding: 6px;
+    border-radius: 18px;
+  }
+
+  .mg-jigsaw-slot {
+    border-radius: 8px;
+    border-width: 2px;
+  }
+
+  .mg-jigsaw-tool {
+    min-width: 48px;
+    min-height: 48px;
+    padding: 8px 12px;
+    font-size: 0.95rem;
+  }
+}
+
+/* Motion only when both the device and Calm Motion allow it */
+@media (prefers-reduced-motion: no-preference) {
+  .mg-root:not(.mg-calm) .mg-jigsaw-board {
+    transition: gap 0.28s ease, padding 0.28s ease, background-color 0.28s ease;
+  }
+
+  .mg-root:not(.mg-calm) .mg-jigsaw-slot.is-just-home {
+    animation: mg-jigsaw-snap 0.36s ease-out;
+  }
+
+  .mg-root:not(.mg-calm) .mg-jigsaw-slot.is-hint-piece,
+  .mg-root:not(.mg-calm) .mg-jigsaw-slot.is-hint-target {
+    animation: mg-jigsaw-pulse 0.85s ease-in-out infinite;
+  }
+
+  .mg-root:not(.mg-calm) .mg-jigsaw-board.is-solved {
+    animation: mg-jigsaw-glow 0.55s ease-out;
+  }
+}
+
+@keyframes mg-jigsaw-snap {
+  0% { transform: scale(0.92); }
+  55% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+@keyframes mg-jigsaw-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.62; }
+}
+
+@keyframes mg-jigsaw-glow {
+  0% { transform: scale(0.98); }
+  50% { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}
