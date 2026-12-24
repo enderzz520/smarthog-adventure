@@ -1,4 +1,6 @@
-import { ITEM_BY_ID, SKIN_BY_ID, checkedInToday, liveStreak, levelFromXp, localDateKey, type StageAward } from '../rewards';
+import { ITEM_BY_ID, SKIN_BY_ID, checkedInToday, liveStreak, levelFromXp, localDateKey, petLevelFromXp, type StageAward } from '../rewards';
+import { getFxQuote } from '../economy/stocks';
+import { MATERIALS, type IslandPlatinumStatus } from '../economy/factory';
 import { chestName } from './rewards';
 import { playSfx } from '../audio';
 import { t } from '../i18n';
@@ -7,6 +9,7 @@ import type {
   Equipped,
   HeroId,
   IslandData,
+  MaterialId,
   MiniGameId,
   MissedAnswerRecord,
   SaveState,
@@ -185,15 +188,29 @@ function getIslandTag(age: number): string {
 
 const MINI_GAME_IDS: readonly MiniGameId[] = ['wordwheel', 'starstruck', 'sudoku', 'jigsaw', 'tangram', 'coder', 'balance', 'rhythm'];
 
+export interface StagePostExtras {
+  materialsGained?: Partial<Record<MaterialId, number>>;
+  capturedPets?: Array<{ id: string; name: string; emoji: string; kind: 'monster' | 'boss'; isNew: boolean }>;
+  starlightAwarded?: number;
+  marketNews?: string;
+  petLeveledUp?: { name: string; level: number };
+}
+
 export function renderWorldScreen(opts: {
   save: SaveState;
   summaries: Record<number, IslandSummary>;
   onSelectIsland: (age: number) => void;
   onOpenTeacherMenu: () => void;
   onOpenRewards: () => void;
+  onOpenFactory: () => void;
+  onOpenPets: () => void;
+  onOpenStocks: () => void;
+  onOpenContracts: () => void;
   onOpenMiniGames: (initialGame?: MiniGameId) => void;
   onOpenCoop: () => void;
   onDismissCheers: () => void;
+  breachedNotice?: string;
+  onDismissBreach?: () => void;
   heroXp: Record<HeroId, number>;
   heroEquipped: Record<HeroId, Equipped>;
   utilities: UtilityHandlers;
@@ -298,6 +315,35 @@ export function renderWorldScreen(opts: {
     (id) => opts.save.miniGames.lastDailyCoins[id] !== today
   );
   const sisterHave = opts.save.coop.sisterStars % 5;
+  const basketReady = opts.save.factory.lastDailyGatherDate !== today;
+  const stallCount = opts.save.stallListings.filter((l) => !l.soldTo).length;
+  const petCount =
+    opts.save.owned.filter((id) => ITEM_BY_ID.get(id)?.slot === 'pet').length +
+    opts.save.pets.fused.length;
+  const eqPetLv = opts.save.equipped.pet
+    ? petLevelFromXp(opts.save.pets.growth[opts.save.equipped.pet]?.xp ?? 0).level
+    : 0;
+  const fx = getFxQuote(opts.save.market.fx);
+  const activeContractsCount = opts.save.contracts.active.length;
+
+  const breachBanner = opts.breachedNotice
+    ? el('section', {
+        className: 'breach-banner',
+        attrs: { role: 'status' },
+        children: [
+          el('span', { className: 'breach-banner-copy', text: `⚠️ ${opts.breachedNotice}` }),
+          el('button', {
+            className: 'btn btn-secondary',
+            text: t('breachNoticeDismiss'),
+            attrs: { type: 'button' },
+            onClick: () => {
+              playSfx('click', opts.save.muted);
+              opts.onDismissBreach?.();
+            },
+          }),
+        ],
+      })
+    : null;
 
   const activityDock = el('section', {
     className: 'activity-dock',
@@ -326,6 +372,113 @@ export function renderWorldScreen(opts: {
                 ? el('span', { className: 'chest-badge', text: `🎁 ${opts.save.chests.length}` })
                 : null,
               wishReady ? el('span', { className: 'dock-pill is-ready', text: t('dockWishlistReady') }) : null,
+            ],
+          }),
+        ],
+      }),
+      el('button', {
+        className: 'dock-card dock-factory',
+        attrs: { type: 'button' },
+        onClick: () => {
+          playSfx('click', opts.save.muted);
+          opts.onOpenFactory();
+        },
+        children: [
+          el('span', { className: 'dock-icon', text: '🏭' }),
+          el('div', {
+            className: 'dock-copy',
+            children: [
+              el('strong', { className: 'dock-title', text: t('dockFactoryTitle') }),
+              el('span', { className: 'dock-sub', text: t('dockFactorySub') }),
+            ],
+          }),
+          el('div', {
+            className: 'dock-badges',
+            children: [
+              basketReady
+                ? el('span', { className: 'dock-pill is-ready', text: `🧺 ${t('dockBasketReady')}` })
+                : null,
+              stallCount > 0
+                ? el('span', { className: 'dock-pill', text: `🏪 ${t('dockStallCount', { count: stallCount })}` })
+                : null,
+            ],
+          }),
+        ],
+      }),
+      el('button', {
+        className: 'dock-card dock-pets',
+        attrs: { type: 'button' },
+        onClick: () => {
+          playSfx('click', opts.save.muted);
+          opts.onOpenPets();
+        },
+        children: [
+          el('span', { className: 'dock-icon', text: '🐾' }),
+          el('div', {
+            className: 'dock-copy',
+            children: [
+              el('strong', { className: 'dock-title', text: t('dockPetsTitle') }),
+              el('span', { className: 'dock-sub', text: t('dockPetsSub') }),
+            ],
+          }),
+          el('div', {
+            className: 'dock-badges',
+            children: [
+              el('span', { className: 'dock-pill', text: `🐾 ${t('dockPetCount', { count: petCount })}` }),
+              eqPetLv > 0
+                ? el('span', { className: 'dock-pill is-ready', text: t('dockPetLv', { lv: eqPetLv }) })
+                : null,
+            ],
+          }),
+        ],
+      }),
+      el('button', {
+        className: 'dock-card dock-stocks',
+        attrs: { type: 'button' },
+        onClick: () => {
+          playSfx('click', opts.save.muted);
+          opts.onOpenStocks();
+        },
+        children: [
+          el('span', { className: 'dock-icon', text: '📈' }),
+          el('div', {
+            className: 'dock-copy',
+            children: [
+              el('strong', { className: 'dock-title', text: t('dockStocksTitle') }),
+              el('span', { className: 'dock-sub', text: t('dockStocksSub') }),
+            ],
+          }),
+          el('div', {
+            className: 'dock-badges',
+            children: [
+              el('span', { className: 'dock-pill', text: `💱 ${t('dockFxBadge', { sym: fx.symbol, rate: fx.cashOutRate })}` }),
+            ],
+          }),
+        ],
+      }),
+      el('button', {
+        className: 'dock-card dock-contracts',
+        attrs: { type: 'button' },
+        onClick: () => {
+          playSfx('click', opts.save.muted);
+          opts.onOpenContracts();
+        },
+        children: [
+          el('span', { className: 'dock-icon', text: '📜' }),
+          el('div', {
+            className: 'dock-copy',
+            children: [
+              el('strong', { className: 'dock-title', text: t('dockContractsTitle') }),
+              el('span', { className: 'dock-sub', text: t('dockContractsSub') }),
+            ],
+          }),
+          el('div', {
+            className: 'dock-badges',
+            children: [
+              el('span', { className: 'dock-pill', text: `⭐ ${t('dockTrustScore', { score: opts.save.contracts.creditScore })}` }),
+              activeContractsCount > 0
+                ? el('span', { className: 'dock-pill is-ready', text: t('dockActiveContracts', { count: activeContractsCount }) })
+                : null,
             ],
           }),
         ],
@@ -490,6 +643,7 @@ export function renderWorldScreen(opts: {
     children: [
       hero,
       cheerBanner,
+      breachBanner,
       activityDock,
       el('section', {
         className: 'world-section',
@@ -517,6 +671,8 @@ export function renderIslandScreen(opts: {
   onStartStage: (stage: StageData, isSubjectPractice: boolean, practiceList?: StageData[]) => void;
   onOpenStickerBook: () => void;
   onOpenReviewCove: () => void;
+  platinum?: IslandPlatinumStatus;
+  onClaimPlatinum?: () => void;
   utilities: UtilityHandlers;
 }): HTMLElement {
   const isIsland4 = opts.island.age === 4;
@@ -597,6 +753,45 @@ export function renderIslandScreen(opts: {
       ),
   });
 
+  const platinumBanner =
+    !isIsland4 && opts.platinum
+      ? (() => {
+          const p = opts.platinum;
+          const pct = p.totalStages > 0 ? Math.min(100, Math.round((p.perfectCount / p.totalStages) * 100)) : 0;
+          const fill = el('div', { className: 'platinum-bar-fill' });
+          fill.style.width = `${pct}%`;
+          return el('section', {
+            className: `platinum-banner${p.readyToClaim ? ' is-ready' : ''}`,
+            children: [
+              el('div', {
+                className: 'platinum-banner-copy',
+                children: [
+                  el('strong', {
+                    className: 'platinum-banner-title',
+                    text: p.claimed
+                      ? t('platinumClaimed', { age: p.age })
+                      : `💎 ${t('platinumProgress', { age: p.age, done: p.perfectCount, total: p.totalStages })}`,
+                  }),
+                  el('span', { className: 'platinum-banner-hint', text: t('platinumHint') }),
+                  p.claimed ? null : el('div', { className: 'platinum-bar', children: [fill] }),
+                ],
+              }),
+              p.readyToClaim && opts.onClaimPlatinum
+                ? el('button', {
+                    className: 'btn btn-accent',
+                    text: `💎 ${t('platinumReady', { age: p.age })}`,
+                    attrs: { type: 'button' },
+                    onClick: () => {
+                      playSfx('victory', opts.save.muted);
+                      opts.onClaimPlatinum?.();
+                    },
+                  })
+                : null,
+            ],
+          });
+        })()
+      : null;
+
   const header = el('header', {
     className: 'island-header',
     children: [
@@ -632,6 +827,7 @@ export function renderIslandScreen(opts: {
           specialActionBtn,
         ],
       }),
+      platinumBanner,
       filterBar,
     ],
   });
@@ -909,6 +1105,7 @@ export function renderPostStageScreen(opts: {
   onOpenMiniGameBreak?: () => void;
   onOpenRewards?: () => void;
   wishlistReadyName?: string;
+  stageExtras?: StagePostExtras;
 }): { element: HTMLElement; cleanup: () => void } {
   let cleanupFn = () => {};
   const heroId = opts.save.heroId ?? 'smarthog';
@@ -1129,16 +1326,31 @@ export function renderPostStageScreen(opts: {
       ],
     });
 
+    const retryTitle =
+      opts.result.lossReason === 'boss_contact'
+        ? `💥 ${t('retryBossContactTitle')}`
+        : opts.result.lossReason === 'hp_zero'
+          ? `💔 ${t('retryHpZeroTitle')}`
+          : `💪 ${t('retryTitle')}`;
+    const stormArmorTip =
+      (opts.result.wrongCount ?? 0) >= 2
+        ? el('p', {
+            className: 'retry-tip-box post-storm-tip',
+            text: `🛡️ ${t('retryStormArmorTip', { wrong: opts.result.wrongCount ?? 2 })}`,
+          })
+        : null;
+
     const retryCard = el('div', {
       className: 'post-card post-card-retry',
       children: [
         el('div', { className: 'post-hero-art', children: [createHeroAvatar(heroId, 108, 'marble-art-img', opts.save.equipped)] }),
-        el('h1', { className: 'post-title', text: `💪 ${t('retryTitle')}` }),
+        el('h1', { className: 'post-title', text: retryTitle }),
         createRewardStrip(opts.award, opts.save.chests.length, opts.onOpenChest),
         el('div', {
           className: 'retry-boss-pill',
           text: `👾 ${t('retryBossHpLeft', { pct: bossPct })}`,
         }),
+        stormArmorTip,
         statsSummary,
         el('p', { className: 'retry-tip-box', text: `💡 ${t('retryTip')}` }),
         missedSection,
@@ -1236,6 +1448,48 @@ export function renderPostStageScreen(opts: {
         })
       : null;
 
+  const extrasPills: Node[] = [];
+  const ex = opts.stageExtras;
+  if (ex) {
+    for (const c of ex.capturedPets ?? []) {
+      extrasPills.push(
+        el('span', {
+          className: 'post-extra-pill is-capture',
+          text: c.isNew
+            ? t('postCapturedNew', { emoji: c.emoji, name: c.name })
+            : t('postCapturedXp', { emoji: c.emoji, name: c.name }),
+        })
+      );
+    }
+    if (ex.petLeveledUp) {
+      extrasPills.push(
+        el('span', {
+          className: 'post-extra-pill is-capture',
+          text: `🎉 ${ex.petLeveledUp.name} → ${t('postPetLevelUp', { level: ex.petLeveledUp.level })}`,
+        })
+      );
+    }
+    if (ex.materialsGained) {
+      for (const [matId, amt] of Object.entries(ex.materialsGained)) {
+        if (!amt || amt <= 0) continue;
+        const m = MATERIALS[matId as MaterialId];
+        if (m) extrasPills.push(el('span', { className: 'post-extra-pill', text: `+${amt} ${m.emoji} ${m.name}` }));
+      }
+    }
+    if (ex.starlightAwarded && ex.starlightAwarded > 0) {
+      extrasPills.push(
+        el('span', {
+          className: 'post-extra-pill',
+          text: t('postStarlightBonus', { count: ex.starlightAwarded }),
+        })
+      );
+    }
+    if (ex.marketNews) {
+      extrasPills.push(el('span', { className: 'post-extra-pill is-news', text: `📰 ${ex.marketNews}` }));
+    }
+  }
+  const extrasStrip = extrasPills.length > 0 ? el('div', { className: 'post-extras-strip', children: extrasPills }) : null;
+
   const card = el('div', {
     className: 'post-card',
     children: [
@@ -1246,6 +1500,7 @@ export function renderPostStageScreen(opts: {
       }),
       opts.result.isReview ? null : starRow,
       createRewardStrip(opts.award, opts.save.chests.length, opts.onOpenChest),
+      extrasStrip,
       wishlistBtn,
       el('p', {
         className: 'post-score',

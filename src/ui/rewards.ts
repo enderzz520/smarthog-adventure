@@ -1,5 +1,5 @@
 import '../style-shop.css';
-import { cosmeticArtUrl } from '../avatarArt';
+import { cosmeticArtUrl, fusedPetArtUrl } from '../avatarArt';
 import { playSfx } from '../audio';
 import { t } from '../i18n';
 import {
@@ -399,7 +399,23 @@ export function renderRewardsScreen(opts: {
       const on = save.equipped.skin === skin.id;
       grid.append(itemCard(skin, wearBtn(skin.id, on), on));
     }
-    if (!ownedItems.length && !ownedSkins.length) {
+    if (cat === 'all' || cat === 'pet') {
+      for (const fused of save.pets.fused) {
+        const on = save.equipped.pet === fused.id;
+        grid.append(
+          el('article', {
+            className: `shop-card rarity-epic${on ? ' is-equipped' : ''}`,
+            children: [
+              el('img', { className: 'item-art item-art-md', attrs: { src: fusedPetArtUrl(fused), alt: '' } }),
+              el('h3', { className: 'shop-name', text: `${fused.emoji} ${fused.name}` }),
+              el('p', { className: 'shop-blurb', text: fused.blurb }),
+              wearBtn(fused.id, on),
+            ],
+          })
+        );
+      }
+    }
+    if (!ownedItems.length && !ownedSkins.length && !(cat === 'all' || cat === 'pet' ? save.pets.fused.length : 0)) {
       grid.append(el('p', { className: 'empty-note', text: t('nothingYet') }));
     }
     wrap.append(grid);
@@ -472,7 +488,9 @@ export function renderRewardsScreen(opts: {
       ],
     });
     wrap.append(spot, catPills());
-    const forSale = [...SKINS, ...ITEMS].filter((d) => d.price > 0 && !save.owned.includes(d.id) && matchesCat(d));
+    const forSale = [...SKINS, ...ITEMS].filter(
+      (d) => d.price > 0 && !('craftOnly' in d && d.craftOnly) && !save.owned.includes(d.id) && matchesCat(d)
+    );
     const saleById = new Map(deals.map((d) => [d.id, d.salePrice]));
     const grid = el('div', { className: 'shop-grid' });
     for (const def of forSale) {

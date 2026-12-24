@@ -29,9 +29,22 @@ import {
   levelFromXp,
   localDateKey,
   openChest,
+  petLevelFromXp,
   toggleCouponEnabled,
   type StageAward,
 } from './rewards';
+import {
+  claimIslandPlatinumPack,
+  creditSaleToHero,
+  getIslandPlatinumStatus,
+  grantMiniGameMaterials,
+  grantPerfectStarMilestone,
+  grantStageMaterials,
+  processNpcStallBuyers,
+} from './economy/factory';
+import { ensureDailyMarketOpen, tickMarketOnStageClear } from './economy/stocks';
+import { advanceContractProgress, ensureScheduledJobs, settleExpiredContracts } from './economy/contracts';
+import { captureStageMonsterOrBoss, grantStagePetXp } from './economy/pets';
 import type { CoopCompletePayload } from './coop';
 import type { MiniGameAward } from './minigames';
 import { openChestDialog, openParentPinDialog, renderRewardsScreen } from './ui/rewards';
@@ -53,6 +66,7 @@ import {
   openBreakReminderDialog,
   openCreditsDialog,
   openExplainDialog,
+  openNativeDialog,
   openPauseDialog,
   openReviewCoveDialog,
   openSaveTransferDialog,
@@ -68,6 +82,7 @@ import {
   renderPostStageScreen,
   renderWorldScreen,
   type IslandSummary,
+  type StagePostExtras,
   type UtilityHandlers,
 } from './ui/screens';
 
@@ -158,7 +173,18 @@ let activeHud: HudView | null = null;
 let activeCleanup: () => void = () => {};
 let activeDialog: DialogHandle | null = null;
 
-type ScreenMode = 'world' | 'island' | 'playing' | 'post' | 'rewards' | 'minigames' | 'coop';
+type ScreenMode =
+  | 'world'
+  | 'island'
+  | 'playing'
+  | 'post'
+  | 'rewards'
+  | 'minigames'
+  | 'coop'
+  | 'factory'
+  | 'pets'
+  | 'stocks'
+  | 'contracts';
 let screenMode: ScreenMode = 'world';
 let currentIsland: IslandData | null = null;
 let currentFilter: SubjectFilterId = 'mix';
@@ -168,8 +194,42 @@ let currentIsSubjectPractice = false;
 let currentPracticeList: StageData[] | null = null;
 let lastResult: StageResult | null = null;
 let lastAward: StageAward | null = null;
+let lastStageExtras: StagePostExtras | undefined;
+let pendingBreachNotice = '';
 let breakTimerId: number | null = null;
 let navToken = 0;
+
+function requestParentPin(title: string, onOk: () => void): void {
+  const fresh = loadSave();
+  if (!fresh.parentPin) {
+    activeDialog = openParentPinDialog({
+      mode: 'set',
+      title,
+      onOk: (pin) => {
+        save = { ...loadSave(), parentPin: pin };
+        saveState(save);
+        onOk();
+      },
+    });
+    return;
+  }
+  activeDialog = openParentPinDialog({
+    mode: 'check',
+    pin: fresh.parentPin,
+    title,
+    onOk: () => onOk(),
+  });
+}
+
+function settleNpcSales(current: SaveState): SaveState {
+  const res = processNpcStallBuyers(current);
+  for (const s of res.sales) {
+    if (s.seller !== current.heroId) {
+      updateHeroProfile(s.seller, (p) => creditSaleToHero(p, s.coins));
+    }
+  }
+  return res.save;
+}
 
 function syncDocumentPreferences() {
   document.documentElement.classList.toggle('reduced-motion', save.reducedMotion);
@@ -313,7 +373,44 @@ async function ensureController(): Promise<GameController> {
         : (loadSave().stageStars[`${recorded.age}-${recorded.stageIndex}`] ?? 0);
       const awarded = awardStage(recordStageResult(recorded), recorded, prevStars);
       save = awarded.save;
+      let stageExtras: StagePostExtras | undefined;
       if (res.won !== false) {
+        const today = localDateKey();
+        const prevPetId = save.equipped.pet;
+        const prevPetLv = prevPetId ? petLevelFromXp(save.pets.growth[prevPetId]?.xp ?? 0).level : 0;
+        const matRes = grantStageMaterials(
+          save,
+          { won: true, stars: res.stars, monstersCleared: res.monstersCleared },
+          today
+        );
+        save = matRes.save;
+        const starRes = grantPerfectStarMilestone(save);
+        save = starRes.save;
+        save = grantStagePetXp(save, true);
+        const newPetLv = prevPetId ? petLevelFromXp(save.pets.growth[prevPetId]?.xp ?? 0).level : 0;
+        const petLeveledUp =
+          prevPetId && newPetLv > prevPetLv
+            ? {
+                name:
+                  ITEM_BY_ID.get(prevPetId)?.name ??
+                  save.pets.fused.find((f) => f.id === prevPetId)?.name ??
+                  'Buddy',
+                level: newPetLv,
+              }
+            : undefined;
+        const capRes = captureStageMonsterOrBoss(save, res);
+        save = capRes.save;
+        const mktRes = tickMarketOnStageClear(save, today);
+        save = mktRes.save;
+        save = advanceContractProgress(save, { kind: 'clear_stages', delta: 1 });
+        save = settleNpcSales(save);
+        stageExtras = {
+          materialsGained: matRes.gained,
+          capturedPets: capRes.captured,
+          starlightAwarded: starRes.awardedStarlight,
+          marketNews: mktRes.news[0]?.headline,
+          petLeveledUp,
+        };
         const log = ensureTodaySummary(save);
         const clearedFacts = (currentStage?.questions ?? [])
           .filter((q) => q.fact && res.clearedTopicIds.includes(q.topicId))
@@ -340,9 +437,10 @@ async function ensureController(): Promise<GameController> {
       saveState(save);
       lastResult = res;
       lastAward = awarded.award;
+      lastStageExtras = stageExtras;
       controller?.stop();
       gameEl.classList.remove('is-active');
-      showPostStage(res, awarded.award);
+      showPostStage(res, awarded.award, stageExtras);
     },
   });
   return controller;
@@ -380,6 +478,18 @@ function showWorld() {
   gameEl.classList.remove('is-active');
   clearCurrentScreen();
   screenMode = 'world';
+  const today = localDateKey();
+  const prevRef = save;
+  save = ensureDailyMarketOpen(save, today);
+  save = ensureScheduledJobs(save, today);
+  const expired = settleExpiredContracts(save);
+  save = expired.save;
+  if (expired.breached.length > 0) {
+    const names = expired.breached.map((c) => `${c.title} (−${c.depositCoins + c.penaltyCoins}🪙)`).join(', ');
+    pendingBreachNotice = `Contract deadline passed: ${names}. Check Job Contracts to rebuild trust.`;
+  }
+  save = settleNpcSales(save);
+  if (save !== prevRef) saveState(save);
 
   const { element, cleanup } = renderWorldScreen({
     save,
@@ -389,9 +499,26 @@ function showWorld() {
       void navigateToIsland(age);
     },
     onOpenRewards: () => showRewards(),
+    onOpenFactory: () => {
+      void showFactory();
+    },
+    onOpenPets: () => {
+      void showPets();
+    },
+    onOpenStocks: () => {
+      void showStocks();
+    },
+    onOpenContracts: () => {
+      void showContracts();
+    },
     onOpenMiniGames: (initialGame) => showMiniGames(initialGame, 'world'),
     onOpenCoop: () => {
       void showCoop();
+    },
+    breachedNotice: pendingBreachNotice || undefined,
+    onDismissBreach: () => {
+      pendingBreachNotice = '';
+      showWorld();
     },
     onDismissCheers: () => {
       save = {
@@ -506,6 +633,8 @@ function showIsland(island: IslandData) {
   screenMode = 'island';
   currentIsland = island;
 
+  const platinum =
+    island.age !== 4 ? getIslandPlatinumStatus(save, island.age, island.stages.length) : undefined;
   const element = renderIslandScreen({
     island,
     save,
@@ -521,6 +650,29 @@ function showIsland(island: IslandData) {
       activeDialog = openStickerBookDialog(save.stickers);
     },
     onOpenReviewCove: () => openReviewCoveForCurrentIsland(),
+    platinum,
+    onClaimPlatinum: () => {
+      const claim = claimIslandPlatinumPack(save, island.age, island.stages.length);
+      if (!claim) return;
+      save = claim.save;
+      saveState(save);
+      playSfx('victory', save.muted);
+      showIsland(island);
+      const dlg = openNativeDialog({
+        titleId: 'platinum-claim-title',
+        titleText: `💎 ${t('platinumDialogTitle', { age: island.age })}`,
+        body: [el('p', { className: 'dialog-copy', text: t('platinumDialogBody', { age: island.age }) })],
+        actions: [
+          el('button', {
+            className: 'btn btn-primary',
+            text: t('close'),
+            attrs: { type: 'button' },
+            onClick: () => dlg.close(),
+          }),
+        ],
+      });
+      activeDialog = dlg;
+    },
     utilities: makeUtilities(),
   });
 
@@ -626,7 +778,7 @@ function openInRunPause() {
   });
 }
 
-function showPostStage(res: StageResult, award: StageAward) {
+function showPostStage(res: StageResult, award: StageAward, stageExtras?: StagePostExtras) {
   clearCurrentScreen();
   screenMode = 'post';
 
@@ -692,6 +844,7 @@ function showPostStage(res: StageResult, award: StageAward) {
     onOpenMiniGameBreak: () => showMiniGames(undefined, 'island'),
     onOpenRewards: () => showRewards(),
     wishlistReadyName,
+    stageExtras,
   });
 
   activeCleanup = cleanup;
@@ -717,7 +870,7 @@ function openNextChest() {
       }
     },
     onClose: () => {
-      if (screenMode === 'post' && lastResult && lastAward) showPostStage(lastResult, lastAward);
+      if (screenMode === 'post' && lastResult && lastAward) showPostStage(lastResult, lastAward, lastStageExtras);
     },
   });
 }
@@ -735,6 +888,106 @@ function showRewards() {
       save = next;
       saveState(save);
     },
+    heroName: HERO_NAMES[save.heroId],
+    onBack: () => showWorld(),
+  });
+  activeCleanup = cleanup;
+  uiEl.append(element);
+}
+
+async function showFactory() {
+  stopSpeech();
+  controller?.stop();
+  gameEl.classList.remove('is-active');
+  clearCurrentScreen();
+  const token = navToken;
+  screenMode = 'factory';
+  playSfx('click', save.muted);
+  const { renderFactoryScreen } = await import('./economy');
+  if (token !== navToken || screenMode !== 'factory') return;
+  const { element, cleanup } = renderFactoryScreen({
+    getSave: () => save,
+    commit: (next) => {
+      save = next;
+      saveState(save);
+    },
+    creditHero: (heroId, fn) => updateHeroProfile(heroId, fn),
+    onRequestParentPin: requestParentPin,
+    onCrafted: (recipeId) => {
+      save = advanceContractProgress(save, { kind: 'craft', targetId: recipeId, delta: 1 });
+      saveState(save);
+    },
+    heroName: HERO_NAMES[save.heroId],
+    onBack: () => showWorld(),
+  });
+  activeCleanup = cleanup;
+  uiEl.append(element);
+}
+
+async function showPets() {
+  stopSpeech();
+  controller?.stop();
+  gameEl.classList.remove('is-active');
+  clearCurrentScreen();
+  const token = navToken;
+  screenMode = 'pets';
+  playSfx('click', save.muted);
+  const { renderPetsScreen } = await import('./economy');
+  if (token !== navToken || screenMode !== 'pets') return;
+  const { element, cleanup } = renderPetsScreen({
+    getSave: () => save,
+    commit: (next) => {
+      save = next;
+      saveState(save);
+    },
+    heroName: HERO_NAMES[save.heroId],
+    onBack: () => showWorld(),
+  });
+  activeCleanup = cleanup;
+  uiEl.append(element);
+}
+
+async function showStocks() {
+  stopSpeech();
+  controller?.stop();
+  gameEl.classList.remove('is-active');
+  clearCurrentScreen();
+  const token = navToken;
+  screenMode = 'stocks';
+  playSfx('click', save.muted);
+  const { renderStocksScreen } = await import('./economy');
+  if (token !== navToken || screenMode !== 'stocks') return;
+  const { element, cleanup } = renderStocksScreen({
+    getSave: () => save,
+    commit: (next) => {
+      save = next;
+      saveState(save);
+    },
+    onRequestParentPin: requestParentPin,
+    heroName: HERO_NAMES[save.heroId],
+    onBack: () => showWorld(),
+  });
+  activeCleanup = cleanup;
+  uiEl.append(element);
+}
+
+async function showContracts() {
+  stopSpeech();
+  controller?.stop();
+  gameEl.classList.remove('is-active');
+  clearCurrentScreen();
+  const token = navToken;
+  screenMode = 'contracts';
+  playSfx('click', save.muted);
+  const { renderContractsScreen } = await import('./economy');
+  if (token !== navToken || screenMode !== 'contracts') return;
+  const { element, cleanup } = renderContractsScreen({
+    getSave: () => save,
+    commit: (next) => {
+      save = next;
+      saveState(save);
+    },
+    onRequestParentPin: requestParentPin,
     heroName: HERO_NAMES[save.heroId],
     onBack: () => showWorld(),
   });
@@ -797,6 +1050,8 @@ async function showMiniGames(initialGame?: MiniGameId, returnTo: 'world' | 'isla
           miniGamesPlayed: log.miniGamesPlayed + 1,
         },
       };
+      save = grantMiniGameMaterials(save, today).save;
+      save = advanceContractProgress(save, { kind: 'workshop_levels', delta: 1 });
       saveState(save);
       return save;
     },
@@ -899,6 +1154,7 @@ async function showCoop() {
             coins: profile.coins + coinsEach,
             xp: profile.xp + xpEach,
             chests,
+            factory: grantMiniGameMaterials(profile, today).save.factory,
           };
         });
       }

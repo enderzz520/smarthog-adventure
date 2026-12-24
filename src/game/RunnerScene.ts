@@ -1250,6 +1250,7 @@ export class RunnerScene extends Phaser.Scene {
       speakPrompt(intro.badge, this.age, this.muted);
     } else {
       // Real Escalating Tactical Boss Battle on Islands 6, 7, 8!
+      this.sparkShieldUsed = false;
       this.bossName = this.bossLevel <= 2 ? 'Cloud-Dragon' : 'Storm King';
       const bossTex =
         this.bossLevel >= 3 && this.hasTex('boss-storm-king')
@@ -1580,7 +1581,10 @@ export class RunnerScene extends Phaser.Scene {
         {
           kind: 'wrong',
           badge: '💥 Caught!',
-          message: 'The Boss reached the bridge! Answer more gates to break its Storm Armor!',
+          message:
+            this.wrongCount >= STORM_ARMOR_WRONGS
+              ? 'The Boss reached the bridge! Answer more gates to break its Storm Armor!'
+              : 'The Boss reached the bridge! Keep dodging & blasting sparks to stop it!',
         },
         1.35
       );
@@ -1973,7 +1977,7 @@ export class RunnerScene extends Phaser.Scene {
       this.autoFireTimer -= dt * rateBoost;
       if (this.autoFireTimer <= 0) {
         this.fireHeroVolley(false);
-        this.autoFireTimer = this.age === 4 ? 0.31 : 0.48;
+        this.autoFireTimer = this.age === 4 ? 0.31 : 0.3;
       }
     }
 
