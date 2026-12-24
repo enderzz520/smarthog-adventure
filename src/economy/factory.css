@@ -1,0 +1,671 @@
+/* Craft Factory & Island Market Stall — SmartHog colored-pencil paper-cutout style */
+
+.fac-screen {
+  --fac-ink: var(--ink, #2b2d42);
+  --fac-soft: var(--ink-soft, #4c566a);
+  --fac-cream: var(--cream, #fffdf6);
+  width: 100%;
+  min-height: 100dvh;
+  padding: 16px;
+  color: var(--fac-ink);
+  overflow-x: hidden;
+}
+
+.fac-shell {
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fac-screen h1,
+.fac-screen h2,
+.fac-screen h3,
+.fac-screen p {
+  margin: 0;
+}
+
+.fac-muted {
+  color: var(--fac-soft);
+  font-weight: 600;
+}
+
+.fac-small {
+  font-size: 0.92rem;
+  line-height: 1.35;
+}
+
+.fac-center {
+  text-align: center;
+}
+
+.fac-topbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--fac-cream);
+  border: 3.5px solid var(--fac-ink);
+  border-radius: 22px;
+  box-shadow: 4px 5px 0 var(--fac-ink);
+}
+
+.fac-title-wrap {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.fac-title-wrap h1 {
+  font-size: clamp(1.2rem, 2.8vw, 1.6rem);
+  line-height: 1.15;
+}
+
+.fac-stats-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.fac-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 3px solid var(--fac-ink);
+  border-radius: 999px;
+  background: #fef9c3;
+  font-weight: 800;
+  font-size: 0.96rem;
+  white-space: nowrap;
+}
+
+.fac-pill.is-coins {
+  background: #fde047;
+}
+
+.fac-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.fac-tab-btn,
+.fac-btn,
+.fac-filter-btn,
+.fac-bag-pill {
+  font: inherit;
+  color: var(--fac-ink);
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+  border: 3.5px solid var(--fac-ink);
+  border-radius: 18px;
+  min-height: 64px;
+  min-width: 64px;
+  padding: 10px 14px;
+  background: var(--fac-cream);
+  box-shadow: 0 4px 0 var(--fac-ink);
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+}
+
+.fac-tab-btn:active:not(:disabled),
+.fac-btn:active:not(:disabled),
+.fac-filter-btn:active:not(:disabled),
+.fac-bag-pill:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--fac-ink);
+}
+
+.fac-tab-btn:focus-visible,
+.fac-btn:focus-visible,
+.fac-filter-btn:focus-visible,
+.fac-bag-pill:focus-visible {
+  outline: 4px solid #facc15;
+  outline-offset: 2px;
+}
+
+.fac-tab-btn.is-selected {
+  background: #fde047;
+}
+
+.fac-btn:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+  box-shadow: 0 2px 0 var(--fac-ink);
+}
+
+.fac-btn-back {
+  background: #e0f2fe;
+}
+
+.fac-btn-primary {
+  background: #86efac;
+}
+
+.fac-btn-accent {
+  background: #fde047;
+}
+
+.fac-btn-secondary {
+  background: #f1f5f9;
+}
+
+.fac-btn-claimed {
+  background: #dcfce7;
+}
+
+.fac-btn-parent {
+  background: #fce7f3;
+}
+
+.fac-btn-step {
+  background: #e0f2fe;
+  font-size: 1.15rem;
+  min-width: 72px;
+}
+
+.fac-toast {
+  padding: 12px 16px;
+  border: 3.5px solid var(--fac-ink);
+  border-radius: 18px;
+  box-shadow: 0 4px 0 var(--fac-ink);
+  font-weight: 800;
+  background: #e0f2fe;
+}
+
+.fac-toast.is-good {
+  background: #dcfce7;
+}
+
+.fac-toast.is-warn {
+  background: #fef3c7;
+}
+
+.fac-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fac-card {
+  background: var(--fac-cream);
+  border: 3.5px solid var(--fac-ink);
+  border-radius: 22px;
+  box-shadow: 4px 5px 0 var(--fac-ink);
+  padding: 16px;
+  min-width: 0;
+}
+
+/* Materials & Gather */
+.fac-gather-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  background: linear-gradient(135deg, #fef9c3 0%, #fffdf6 55%, #dcfce7 100%);
+}
+
+.fac-gather-copy {
+  flex: 1 1 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fac-drop-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fac-drop-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fac-meter {
+  height: 22px;
+  border: 3px solid var(--fac-ink);
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.fac-meter-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8, #4ade80);
+  transition: width 0.25s ease;
+}
+
+.fac-mat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.fac-mat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fac-mat-card.fac-rarity-common {
+  background: #fffdf6;
+}
+
+.fac-mat-card.fac-rarity-rare {
+  background: #f0f9ff;
+}
+
+.fac-mat-card.fac-rarity-epic {
+  background: #faf5ff;
+}
+
+.fac-mat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fac-mat-emoji {
+  font-size: 2.3rem;
+  line-height: 1;
+}
+
+.fac-count-badge {
+  padding: 6px 12px;
+  border: 3px solid var(--fac-ink);
+  border-radius: 999px;
+  background: #fde68a;
+  font-weight: 900;
+  font-size: 1.05rem;
+}
+
+.fac-card-title {
+  font-size: 1.12rem;
+  line-height: 1.2;
+}
+
+.fac-rarity-pill {
+  align-self: flex-start;
+  padding: 2px 10px;
+  border: 2.5px solid var(--fac-ink);
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.fac-rarity-pill.is-common {
+  background: #e2e8f0;
+}
+
+.fac-rarity-pill.is-rare {
+  background: #bae6fd;
+}
+
+.fac-rarity-pill.is-epic {
+  background: #e9d5ff;
+}
+
+/* Craft Factory */
+.fac-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.fac-filter-btn {
+  flex: 1 1 150px;
+}
+
+.fac-filter-btn.is-selected {
+  background: #bae6fd;
+}
+
+.fac-recipe-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 14px;
+}
+
+.fac-recipe-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fac-recipe-card.is-ready {
+  background: linear-gradient(180deg, #fffdf6 0%, #f0fdf4 100%);
+}
+
+.fac-recipe-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.fac-art-frame {
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  border: 3px solid var(--fac-ink);
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  padding: 6px;
+}
+
+.fac-art-good {
+  background: #fef3c7;
+}
+
+.fac-art-wearable {
+  background: #e0f2fe;
+}
+
+.fac-art-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.fac-art-emoji {
+  font-size: 2.2rem;
+  line-height: 1;
+}
+
+.fac-recipe-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.fac-tier-pill,
+.fac-seller-pill {
+  align-self: flex-start;
+  padding: 3px 10px;
+  border: 2.5px solid var(--fac-ink);
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.fac-tier-pill.is-good {
+  background: #fef08a;
+}
+
+.fac-tier-pill.is-gear {
+  background: #fbcfe8;
+}
+
+.fac-seller-pill.is-mine {
+  background: #dbeafe;
+}
+
+.fac-seller-pill.is-sister {
+  background: #fce7f3;
+}
+
+.fac-mini-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fac-pill-sm {
+  padding: 2px 8px;
+  border: 2px solid var(--fac-ink);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.fac-pill-sm.is-bag {
+  background: #fef9c3;
+}
+
+.fac-pill-sm.is-owned {
+  background: #dcfce7;
+}
+
+.fac-effect-line {
+  font-weight: 800;
+  color: #0369a1;
+  font-size: 0.92rem;
+}
+
+.fac-ing-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fac-ing-pill {
+  padding: 4px 10px;
+  border: 2.5px solid var(--fac-ink);
+  border-radius: 12px;
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.fac-ing-pill.is-ok {
+  background: #dcfce7;
+}
+
+.fac-ing-pill.is-short {
+  background: #fef3c7;
+}
+
+.fac-card-actions {
+  margin-top: auto;
+  display: grid;
+  gap: 8px;
+}
+
+/* Market Stall */
+.fac-empty-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.fac-list-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fac-bag-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fac-bag-pill.is-selected {
+  background: #fde047;
+}
+
+.fac-price-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 3px dashed var(--fac-ink);
+  border-radius: 18px;
+  background: #fffbeb;
+}
+
+.fac-price-selected {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.fac-stepper-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.fac-ask-readout {
+  min-width: 112px;
+  text-align: center;
+  padding: 12px 16px;
+  border: 3.5px solid var(--fac-ink);
+  border-radius: 16px;
+  background: #fff;
+  font-size: 1.35rem;
+  font-weight: 900;
+}
+
+.fac-price-tag {
+  align-self: flex-start;
+  padding: 6px 12px;
+  border: 2.5px solid var(--fac-ink);
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.fac-price-tag.is-bargain {
+  background: #bbf7d0;
+}
+
+.fac-price-tag.is-fair {
+  background: #fef08a;
+}
+
+.fac-price-tag.is-high {
+  background: #fed7aa;
+}
+
+.fac-bell-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: linear-gradient(135deg, #e0f2fe 0%, #fffdf6 60%, #fce7f3 100%);
+}
+
+.fac-shelf-section,
+.fac-history-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fac-stall-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 12px;
+}
+
+.fac-stall-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fac-stall-card.is-sister {
+  background: #fdf2f8;
+}
+
+.fac-stall-price {
+  font-size: 1.35rem;
+  font-weight: 900;
+}
+
+.fac-history-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 8px;
+}
+
+.fac-history-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 2.5px solid var(--fac-ink);
+  border-radius: 14px;
+  background: #f8fafc;
+}
+
+.fac-history-emoji {
+  font-size: 1.5rem;
+}
+
+.fac-history-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.fac-history-coins {
+  font-weight: 900;
+  color: #15803d;
+  white-space: nowrap;
+}
+
+/* Calm motion */
+:root.reduced-motion .fac-tab-btn,
+:root.reduced-motion .fac-btn,
+:root.reduced-motion .fac-filter-btn,
+:root.reduced-motion .fac-bag-pill,
+:root.reduced-motion .fac-meter-fill {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fac-tab-btn,
+  .fac-btn,
+  .fac-filter-btn,
+  .fac-bag-pill,
+  .fac-meter-fill {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Narrow phone layout (390px) — zero horizontal overflow */
+@media (max-width: 600px) {
+  .fac-screen {
+    padding: 10px;
+  }
+
+  .fac-tabs {
+    grid-template-columns: 1fr;
+  }
+
+  .fac-recipe-grid,
+  .fac-stall-grid,
+  .fac-mat-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .fac-topbar {
+    padding: 10px 12px;
+  }
+
+  .fac-stepper-row {
+    justify-content: space-between;
+  }
+}

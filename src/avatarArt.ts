@@ -192,6 +192,134 @@ const COSMETIC_SVG: Record<string, string> = {
     <path d="M78 90 L86 118 L70 104 Z" fill="#f97316" stroke="${INK}" stroke-width="3"/>
     ${spark(64, 24, 5)}
   `),
+  // Expanded Boutique shop items (8)
+  hat_sunhat: svg(`
+    <ellipse cx="64" cy="74" rx="54" ry="18" fill="#fde68a" stroke="${INK}" stroke-width="4"/>
+    <path d="M30 70 C32 34 96 34 98 70 Z" fill="#fcd34d" stroke="${INK}" stroke-width="4"/>
+    <path d="M31 64 Q64 74 97 64" fill="none" stroke="#fb7185" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="92" cy="60" r="8" fill="#f472b6" stroke="${INK}" stroke-width="3"/>
+    <circle cx="92" cy="60" r="3" fill="#fef08a"/>
+  `, 84, 22),
+  hair_ribbon_pony: svg(`
+    <path d="M30 44 C36 20 92 20 98 44 C88 36 40 36 30 44 Z" fill="#f59e0b" stroke="${INK}" stroke-width="4"/>
+    <path d="M88 34 C112 36 116 74 102 104 C94 86 92 64 84 48 Z" fill="#fbbf24" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M74 30 L94 22 L92 42 Z" fill="#ec4899" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M106 32 L88 26 L90 42 Z" fill="#f472b6" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="90" cy="33" r="6" fill="#fde047" stroke="${INK}" stroke-width="3"/>
+    ${spark(42, 26, 5)}
+  `, 104, 12),
+  glasses_sun_shades: svg(`
+    <rect x="14" y="44" width="44" height="32" rx="12" fill="#0ea5e9" fill-opacity="0.82" stroke="${INK}" stroke-width="4.5"/>
+    <rect x="70" y="44" width="44" height="32" rx="12" fill="#0ea5e9" fill-opacity="0.82" stroke="${INK}" stroke-width="4.5"/>
+    <path d="M58 56 H70" stroke="${INK}" stroke-width="5"/>
+    <path d="M22 52 L34 68" stroke="#e0f2fe" stroke-width="4" stroke-linecap="round"/>
+    <path d="M78 52 L90 68" stroke="#e0f2fe" stroke-width="4" stroke-linecap="round"/>
+  `, 56, 36),
+  makeup_cloud_stamps: svg(`
+    <g fill="#e0f2fe" stroke="${INK}" stroke-width="2.5">
+      <circle cx="24" cy="68" r="8"/><circle cx="34" cy="64" r="10"/><circle cx="44" cy="68" r="7"/>
+      <circle cx="84" cy="68" r="7"/><circle cx="94" cy="64" r="10"/><circle cx="104" cy="68" r="8"/>
+    </g>
+    ${spark(64, 52, 5)}
+  `, 56, 38),
+  cape_leaf_cloak: svg(`
+    <path d="M36 22 H92 L114 106 Q90 118 64 108 Q38 118 14 106 Z" fill="#4ade80" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M46 28 H82 L94 94 Q64 104 34 94 Z" fill="#86efac"/>
+    <path d="M64 34 V96 M64 52 L44 68 M64 52 L84 68 M64 72 L42 86 M64 72 L86 86" stroke="#15803d" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="64" cy="28" r="7" fill="#fde047" stroke="${INK}" stroke-width="3"/>
+  `),
+  wand_coral_wand: svg(`
+    <path d="M64 54 L64 118" stroke="#f59e0b" stroke-width="10" stroke-linecap="round"/>
+    <path d="M64 54 L64 118" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
+    <path d="M64 56 C46 52 38 36 42 20 C48 28 54 34 58 26 C60 16 68 16 70 26 C74 34 80 28 86 20 C90 36 82 52 64 56 Z" fill="#fb7185" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+    <circle cx="40" cy="24" r="7" fill="#7dd3fc" stroke="${INK}" stroke-width="3"/>
+    <circle cx="88" cy="24" r="6" fill="#bae6fd" stroke="${INK}" stroke-width="3"/>
+    ${spark(64, 34, 6)}
+  `),
+  shield_bamboo_buckler: svg(`
+    <circle cx="64" cy="64" r="46" fill="#86efac" stroke="${INK}" stroke-width="4.5"/>
+    <circle cx="64" cy="64" r="36" fill="#fef3c7" stroke="${INK}" stroke-width="3.5"/>
+    <path d="M48 34 V94 M64 30 V98 M80 34 V94" stroke="#16a34a" stroke-width="6" stroke-linecap="round"/>
+    <path d="M36 52 H92 M36 76 H92" stroke="#22c55e" stroke-width="4"/>
+    <circle cx="64" cy="64" r="10" fill="#fde047" stroke="${INK}" stroke-width="3.5"/>
+  `),
+  pet_quokka: svg(`
+    <ellipse cx="64" cy="84" rx="34" ry="30" fill="#d97706" stroke="${INK}" stroke-width="4"/>
+    <ellipse cx="64" cy="92" rx="22" ry="18" fill="#fef3c7"/>
+    <circle cx="42" cy="40" r="12" fill="#b45309" stroke="${INK}" stroke-width="4"/>
+    <circle cx="86" cy="40" r="12" fill="#b45309" stroke="${INK}" stroke-width="4"/>
+    <circle cx="64" cy="56" r="24" fill="#d97706" stroke="${INK}" stroke-width="4"/>
+    <circle cx="55" cy="52" r="4" fill="${INK}"/>
+    <circle cx="73" cy="52" r="4" fill="${INK}"/>
+    <ellipse cx="64" cy="60" rx="5" ry="3.5" fill="${INK}"/>
+    <path d="M54 66 Q64 75 74 66" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>
+    <ellipse cx="47" cy="62" rx="5" ry="3.5" fill="#fb7185" opacity="0.7"/>
+    <ellipse cx="81" cy="62" rx="5" ry="3.5" fill="#fb7185" opacity="0.7"/>
+  `),
+  // Craft-exclusive wearable items (8)
+  hat_shell_tiara: svg(`
+    <path d="M20 82 Q64 70 108 82 L100 54 L82 66 L64 34 L46 66 L28 54 Z" fill="#fbcfe8" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M64 36 C54 46 52 60 64 70 C76 60 74 46 64 36 Z" fill="#fef08a" stroke="${INK}" stroke-width="3"/>
+    <circle cx="34" cy="66" r="5" fill="#fffdf6" stroke="${INK}" stroke-width="2.5"/>
+    <circle cx="64" cy="58" r="6" fill="#fffdf6" stroke="${INK}" stroke-width="2.5"/>
+    <circle cx="94" cy="66" r="5" fill="#fffdf6" stroke="${INK}" stroke-width="2.5"/>
+    ${spark(64, 28, 6)}
+  `, 84, 20),
+  cape_silk_cloak: svg(`
+    <path d="M36 20 H92 L116 112 Q64 122 12 112 Z" fill="#c084fc" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M40 36 H88 L98 58 H30 Z" fill="#f472b6"/>
+    <path d="M30 58 H98 L106 82 H22 Z" fill="#fde047"/>
+    <path d="M22 82 H106 L112 106 H16 Z" fill="#38bdf8"/>
+    <path d="M36 20 H92 L116 112 Q64 122 12 112 Z" fill="none" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+    <circle cx="64" cy="26" r="8" fill="#fef08a" stroke="${INK}" stroke-width="3"/>
+    ${spark(44, 46, 5)}${spark(84, 72, 6)}
+  `),
+  glasses_crystal_visor: svg(`
+    <path d="M12 46 L26 38 H102 L116 46 L108 78 L78 82 L64 68 L50 82 L20 78 Z" fill="#a5f3fc" fill-opacity="0.78" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M28 46 L42 70 M50 44 L58 62 M86 44 L98 68" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+    ${spark(102, 46, 6)}
+  `, 56, 34),
+  wand_honey_scepter: svg(`
+    <path d="M64 56 L64 118" stroke="#d97706" stroke-width="10" stroke-linecap="round"/>
+    <path d="M64 56 L64 118" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
+    <polygon points="64,12 86,24 86,48 64,60 42,48 42,24" fill="#fbbf24" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+    <polygon points="64,20 78,28 78,44 64,52 50,44 50,28" fill="#fef08a"/>
+    ${spark(64, 36, 9)}
+    <circle cx="88" cy="54" r="5" fill="#f59e0b" stroke="${INK}" stroke-width="2.5"/>
+  `),
+  shield_storm_buckler: svg(`
+    <path d="M64 14 L106 32 V68 C106 94 86 110 64 118 C42 110 22 94 22 68 V32 Z" fill="#6366f1" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M64 24 L96 38 V66 C96 86 80 100 64 106 C48 100 32 86 32 66 V38 Z" fill="#a5b4fc" stroke="${INK}" stroke-width="3"/>
+    <path d="M68 34 L48 66 H64 L58 96 L82 60 H66 Z" fill="#fde047" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+  `),
+  pet_wood_owl: svg(`
+    <ellipse cx="64" cy="74" rx="34" ry="40" fill="#b45309" stroke="${INK}" stroke-width="4"/>
+    <ellipse cx="64" cy="84" rx="22" ry="24" fill="#fde68a" stroke="${INK}" stroke-width="3"/>
+    <path d="M36 44 L28 24 L50 36 Z" fill="#92400e" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M92 44 L100 24 L78 36 Z" fill="#92400e" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+    <circle cx="50" cy="56" r="12" fill="#fffdf6" stroke="${INK}" stroke-width="3.5"/>
+    <circle cx="78" cy="56" r="12" fill="#fffdf6" stroke="${INK}" stroke-width="3.5"/>
+    <circle cx="51" cy="56" r="5" fill="${INK}"/>
+    <circle cx="77" cy="56" r="5" fill="${INK}"/>
+    <polygon points="64,60 58,70 70,70" fill="#f59e0b" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M52 84 Q64 90 76 84 M54 94 Q64 100 74 94" fill="none" stroke="#b45309" stroke-width="3" stroke-linecap="round"/>
+  `),
+  hair_star_clips: svg(`
+    <path d="M28 52 C38 22 90 22 100 52" fill="none" stroke="#a78bfa" stroke-width="10" stroke-linecap="round"/>
+    <path d="M28 52 C38 22 90 22 100 52" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M36 32 L41 44 L54 44 L44 52 L48 64 L36 56 L24 64 L28 52 L18 44 L31 44 Z" fill="#fde047" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M92 32 L97 44 L110 44 L100 52 L104 64 L92 56 L80 64 L84 52 L74 44 L87 44 Z" fill="#f472b6" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+    ${spark(64, 24, 7)}
+  `, 100, 12),
+  makeup_pearl_freckles: svg(`
+    <circle cx="24" cy="64" r="5.5" fill="#fffdf6" stroke="${INK}" stroke-width="2.5"/>
+    <circle cx="38" cy="72" r="4.5" fill="#fbcfe8" stroke="${INK}" stroke-width="2.2"/>
+    <circle cx="48" cy="62" r="4" fill="#bae6fd" stroke="${INK}" stroke-width="2.2"/>
+    <circle cx="104" cy="64" r="5.5" fill="#fffdf6" stroke="${INK}" stroke-width="2.5"/>
+    <circle cx="90" cy="72" r="4.5" fill="#fbcfe8" stroke="${INK}" stroke-width="2.2"/>
+    <circle cx="80" cy="62" r="4" fill="#bae6fd" stroke="${INK}" stroke-width="2.2"/>
+    ${spark(64, 52, 6)}
+  `, 56, 38),
 };
 
 export const COSMETIC_IDS = Object.keys(COSMETIC_SVG);

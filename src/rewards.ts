@@ -10,6 +10,8 @@ export interface ItemDef {
   emoji: string;
   price: number;
   rarity: Rarity;
+  /** Craft-exclusive gear unlocked in the Factory (ignored by shop & chests) */
+  craftOnly?: boolean;
   /** Effect line shown in the shop, e.g. "+10% Power" */
   effect?: string;
   power?: number;
@@ -102,6 +104,24 @@ export const ITEMS: ItemDef[] = [
   { id: 'cape_fairy', slot: 'cape', name: 'Fairy Wings', blurb: 'Gossamer wings for garden hops.', emoji: '🧚', price: 220, rarity: 'rare' },
   { id: 'cape_butterfly', slot: 'cape', name: 'Butterfly Wings', blurb: 'Big bright wings for twirling.', emoji: '🦋', price: 220, rarity: 'rare' },
   { id: 'cape_jetpack', slot: 'cape', name: 'Jet Pack', blurb: 'Whoosh! Pretend sky zoom.', emoji: '🚀', price: 340, rarity: 'epic' },
+  // Expanded Boutique shop items (8 playful, age-safe items)
+  { id: 'hat_sunhat', slot: 'hat', name: 'Sunny Straw Hat', blurb: 'Wide brim for bright island days!', emoji: '👒', price: 140, rarity: 'common' },
+  { id: 'hair_ribbon_pony', slot: 'hair', name: 'Ribbon Ponytail', blurb: 'Swishy ponytail tied with a bow.', emoji: '🎀', price: 150, rarity: 'common' },
+  { id: 'glasses_sun_shades', slot: 'glasses', name: 'Beach Shades', blurb: 'Cool tinted frames for sunny runs.', emoji: '🕶️', price: 160, rarity: 'common' },
+  { id: 'makeup_cloud_stamps', slot: 'makeup', name: 'Cloud Cheek Stamps', blurb: 'Fluffy pastel clouds on each cheek.', emoji: '☁️', price: 140, rarity: 'common' },
+  { id: 'cape_leaf_cloak', slot: 'cape', name: 'Forest Leaf Cloak', blurb: 'Breezy woven leaves for trail walks.', emoji: '🌿', price: 190, rarity: 'rare' },
+  { id: 'wand_coral_wand', slot: 'wand', name: 'Coral Bubble Wand', blurb: 'Swirls ocean sparkles as you dash!', emoji: '🪸', price: 220, rarity: 'rare', effect: '+6% Power', power: 6, sparkColors: [0xfb7185, 0x38bdf8, 0xfde047] },
+  { id: 'shield_bamboo_buckler', slot: 'shield', name: 'Bamboo Shield', blurb: 'Springy woven bamboo from the grove.', emoji: '🎋', price: 200, rarity: 'rare', effect: '+15 ❤️', hp: 15 },
+  { id: 'pet_quokka', slot: 'pet', name: 'Quokka', blurb: 'Always smiling beside you!', emoji: '🐹', price: 340, rarity: 'epic', effect: '+1 Buddy', buddies: 1 },
+  // Craft-exclusive wearable items (8 items unlocked in the Craft Factory)
+  { id: 'hat_shell_tiara', slot: 'hat', name: 'Shell Tiara', blurb: 'Handcrafted pearl and sea-shell crown.', emoji: '🐚', price: 0, rarity: 'rare', craftOnly: true },
+  { id: 'cape_silk_cloak', slot: 'cape', name: 'Rainbow Silk Cloak', blurb: 'Woven from shimmering island silk.', emoji: '🌈', price: 0, rarity: 'epic', craftOnly: true },
+  { id: 'glasses_crystal_visor', slot: 'glasses', name: 'Crystal Visor', blurb: 'Clear crystal explorer goggles.', emoji: '🔮', price: 0, rarity: 'rare', craftOnly: true },
+  { id: 'wand_honey_scepter', slot: 'wand', name: 'Honey Star Scepter', blurb: 'Golden honey glow with gentle sparkle power.', emoji: '🍯', price: 0, rarity: 'epic', effect: '+6% Power', power: 6, sparkColors: [0xfde047, 0xf59e0b, 0xfffbeb], craftOnly: true },
+  { id: 'shield_storm_buckler', slot: 'shield', name: 'Storm Buckler', blurb: 'Storm-forged shield made in your factory.', emoji: '⛈️', price: 0, rarity: 'epic', effect: '+15 ❤️', hp: 15, craftOnly: true },
+  { id: 'pet_wood_owl', slot: 'pet', name: 'Carved Wood Owl', blurb: 'A clever wooden owl buddy that glides along!', emoji: '🦉', price: 0, rarity: 'epic', effect: '+1 Buddy', buddies: 1, craftOnly: true },
+  { id: 'hair_star_clips', slot: 'hair', name: 'Starlight Clips', blurb: 'Sparkling handcrafted star hair clips.', emoji: '✨', price: 0, rarity: 'rare', craftOnly: true },
+  { id: 'makeup_pearl_freckles', slot: 'makeup', name: 'Pearl Sparkles', blurb: 'Shimmering sea-pearl cheek stickers.', emoji: '🫧', price: 0, rarity: 'rare', craftOnly: true },
 ];
 
 export const SKINS: SkinDef[] = [
@@ -178,7 +198,7 @@ export type ChestPrize = { kind: 'item'; itemId: string } | { kind: 'coins'; coi
 /** Roll a chest: wood = mostly coins, silver = item likely, gold = best item. */
 export function rollChest(rarity: ChestRarity, owned: string[]): ChestPrize {
   const have = new Set(owned);
-  const pool = (r: Rarity[]) => ITEMS.filter((i) => i.price > 0 && r.includes(i.rarity) && !have.has(i.id));
+  const pool = (r: Rarity[]) => ITEMS.filter((i) => !i.craftOnly && i.price > 0 && r.includes(i.rarity) && !have.has(i.id));
   const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
   const roll = Math.random();
 
@@ -391,15 +411,19 @@ export function openChestByRarity(
 }
 
 export function buy(save: SaveState, id: string): SaveState | null {
-  const price = ITEM_BY_ID.get(id)?.price ?? SKIN_BY_ID.get(id)?.price;
+  const item = ITEM_BY_ID.get(id);
+  if (item?.craftOnly) return null;
+  const price = item?.price ?? SKIN_BY_ID.get(id)?.price;
   if (price === undefined) return null;
   return buyWithPrice(save, id, price);
 }
 
-/** Buy at a caller-chosen price (spotlight sales). Rejects negative prices. */
+/** Buy at a caller-chosen price (spotlight sales). Rejects negative prices and craftOnly items. */
 export function buyWithPrice(save: SaveState, id: string, price: number): SaveState | null {
   if (!Number.isFinite(price) || price < 0) return null;
-  const known = ITEM_BY_ID.has(id) || SKIN_BY_ID.has(id);
+  const item = ITEM_BY_ID.get(id);
+  if (item?.craftOnly) return null;
+  const known = Boolean(item) || SKIN_BY_ID.has(id);
   if (!known || save.owned.includes(id) || save.coins < price) return null;
   return { ...save, coins: save.coins - price, owned: [...save.owned, id] };
 }
@@ -419,7 +443,7 @@ function dayHash(key: string): number {
 /** Two cosmetics on a calm daily rotation, 20% off. Same pair all local day. */
 export function getDailySpotlight(today = localDateKey()): SpotlightDeal[] {
   const pool = ITEMS.filter(
-    (i) => i.price > 0 && !i.power && !i.hp && !i.startWand && !i.buddies
+    (i) => !i.craftOnly && i.price > 0 && !i.power && !i.hp && !i.startWand && !i.buddies
   );
   if (pool.length < 2) return [];
   const a = dayHash(today) % pool.length;
@@ -434,7 +458,9 @@ export function getDailySpotlight(today = localDateKey()): SpotlightDeal[] {
 
 export function setWishlist(save: SaveState, id?: string): SaveState {
   if (!id) return { ...save, wishlistId: undefined };
-  if (!ITEM_BY_ID.has(id) && !SKIN_BY_ID.has(id)) return save;
+  const item = ITEM_BY_ID.get(id);
+  if (item?.craftOnly) return save;
+  if (!item && !SKIN_BY_ID.has(id)) return save;
   return { ...save, wishlistId: id };
 }
 
