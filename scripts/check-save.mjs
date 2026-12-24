@@ -32,7 +32,7 @@ for (const k of ['stageStars', 'missedByIsland', 'coins', 'xp', 'streakDays', 'l
 assert.equal(save.equipped.hat, 'hat_crown');
 assert.deepEqual(save.learning, { daily: {}, topics: {} });
 assert.match(save.deviceId, /^[0-9a-f]{8}$/);
-assert.deepEqual([save.adventure, save.lastMergedOn], [{ date: '', done: [] }, '']);
+assert.deepEqual([save.adventure, save.santa, save.lastMergedOn], [{ date: '', done: [] }, { date: '', done: [] }, '']);
 
 // 1b. Adventure days are a total: a gap keeps the old number, a second run on one day adds nothing
 const { applyCheckIn } = await import('../src/rewards.ts');
@@ -79,6 +79,7 @@ save.library = {
   readDays: ['2026-12-24', '2026-12-22', '2026-12-24', 'x'], timer: { date: '2026-12-24', seconds: 300 },
 };
 save.adventure = { date: '2026-12-24', done: ['read', 'nope', 'run'] };
+save.santa = { date: '2026-12-25', done: ['game', 'nope', 'quiz'] };
 S.saveState(save);
 const library = S.loadSave().library;
 assert.deepEqual(Object.keys(library.books), ['rabbit']);
@@ -94,6 +95,8 @@ assert.deepEqual(raw().profiles.marble.library, library);
 assert.equal(raw().deviceId, '0badcafe');
 assert.equal(raw().parentPin, '1111');
 assert.deepEqual(raw().profiles.marble.adventure, { date: '2026-12-24', done: ['run', 'read'] });
+assert.deepEqual(raw().profiles.marble.santa, { date: '2026-12-25', done: ['quiz', 'game'] });
+assert.deepEqual(raw().profiles.smarthog.santa.done, [], 'each girl has her own tasks');
 S.resetProgress();
 assert.equal(S.loadSave().deviceId, '0badcafe');
 
@@ -117,18 +120,20 @@ const ipadA = {
   deviceId: 'aaaaaaaa', parentPin: '1111', heroId: 'marble', muted: true,
   profiles: {
     marble: {
+      santa: { date: '2026-12-25', done: ['quiz', 'run'] },
       coins: 100, xp: 50, owned: ['hat_crown'], stageStars: { '7-0': 3, '7-1': 1 }, pets: { treats: { a: 2 } },
       factory: { materials: { wood: 5 }, platinumClaimedAges: [6], perfectMilestonesClaimed: 2 },
       learning: { daily: { aaaaaaaa: { '2026-12-24': tally(5, 1) }, bbbbbbbb: { '2026-12-23': tally(1, 0) } }, topics: { x: topic(20, true, ['2026-12-24'], ['2026-12-20']), y: topic(5, true, ['2026-12-01'], []) } },
       library: { books: { rabbit: { shelf: 'done', page: 0, finishedOn: '2026-12-22', at: 10 }, oz: { shelf: 'reading', page: 40, at: 50 } }, readDays: ['2026-12-22', '2026-12-24'], timer: { date: '2026-12-24', seconds: 300 } },
     },
-    smarthog: { coins: 7, library: { books: {}, readDays: ['2026-12-21'] } },
+    smarthog: { santa: { date: '2026-12-25', done: ['quiz', 'run', 'read', 'game'] }, coins: 7, library: { books: {}, readDays: ['2026-12-21'] } },
   },
 };
 const ipadB = {
   deviceId: 'bbbbbbbb', parentPin: '2222', heroId: 'smarthog',
   profiles: {
     marble: {
+      santa: { date: '2026-12-25', done: ['read', 'run'] },
       coins: 900, xp: 10, owned: ['pet_x'], stageStars: { '7-1': 2, '7-2': 3 },
       factory: { materials: { shell: 1 }, platinumClaimedAges: [7], perfectMilestonesClaimed: 1 },
       learning: { daily: { bbbbbbbb: { '2026-12-23': tally(3, 2) } }, topics: { x: topic(30, false, ['2026-12-19'], ['2026-12-20', '2026-12-23']) } },
@@ -148,10 +153,13 @@ for (const hero of ['marble', 'smarthog']) {
   const [a, b] = [mergedA.profiles[hero], mergedB.profiles[hero]];
   assert.deepEqual(a.stageStars, b.stageStars);
   assert.deepEqual(a.learning, b.learning);
+  assert.deepEqual(a.santa, b.santa);
   assert.deepEqual(a.library.books, b.library.books);
   assert.deepEqual(a.library.readDays, b.library.readDays);
 }
 const m = mergedA.profiles.marble;
+assert.deepEqual(m.santa.done, ['quiz', 'run', 'read'], 'a task done on either iPad is done');
+assert.equal(mergedA.profiles.smarthog.santa.done.length, 4, 'an empty record does not undo a finished one');
 assert.deepEqual(m.stageStars, { '7-0': 3, '7-1': 2, '7-2': 3 });
 assert.deepEqual(m.library.books, {
   rabbit: { shelf: 'reading', page: 4, finishedOn: '2026-12-22', at: 60 },

@@ -27,6 +27,7 @@ export interface MiniGameHubOptions {
   initialGame?: MiniGameId;
   onAward: (award: MiniGameAward) => SaveState;
   onBack: () => void;
+  backLabel?: string;
 }
 
 const DAILY_COINS = 15;
@@ -125,7 +126,7 @@ export function renderMiniGameHub(opts: MiniGameHubOptions): { element: HTMLElem
           });
         }),
       }),
-      el('button', { className: 'btn btn-primary mg-exit', text: '🏝️ Back to Islands', onClick: opts.onBack })
+      el('button', { className: 'btn btn-primary mg-exit', text: opts.backLabel ?? '🏝️ Back to Islands', onClick: opts.onBack })
     );
   }
 

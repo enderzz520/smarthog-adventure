@@ -118,6 +118,8 @@ export interface SaveState {
   library: LibraryProgress;
   /** Per-hero steps ticked in Today's Adventure; only counts on `date` */
   adventure: AdventureLog;
+  /** Per-hero tasks ticked in Santa's Christmas Challenge; only counts on `date` */
+  santa: SantaLog;
   /** Last day another device's save was merged into this one; empty if never */
   lastMergedOn: string;
   /** Random id of this browser's save. Never exported, never replaced by an import. */
@@ -139,6 +141,13 @@ export type AdventureStep = 'run' | 'read' | 'share';
 export interface AdventureLog {
   date: string;
   done: AdventureStep[];
+}
+
+export type SantaStep = 'quiz' | 'run' | 'read' | 'game';
+
+export interface SantaLog {
+  date: string;
+  done: SantaStep[];
 }
 
 /** Latest state of one topic. Days are local YYYY-MM-DD, sorted, distinct, newest 5 kept. */

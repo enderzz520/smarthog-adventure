@@ -3475,6 +3475,47 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
 .today-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 18px; }
 .btn.today-sentence { justify-content: flex-start; text-align: left; flex-shrink: 0; }
 
+/* ---------- Santa's Christmas Challenge ---------- */
+.today-card.santa-card, .santa-head { background: linear-gradient(120deg, #fee2e2 0%, #fecaca 55%, #bbf7d0 100%); }
+.santa-card-face { font-size: 4rem; line-height: 1; }
+.santa-preview { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: #e0f2fe; }
+.santa-prize {
+  padding: 26px 22px;
+  text-align: center;
+  color: #fffdf6;
+  background: #b91c1c;
+  border: var(--outline);
+  border-radius: 26px;
+  box-shadow: 0 8px 0 var(--ink);
+}
+.santa-prize h2, .santa-prize p { margin: 0; }
+.santa-prize h2 { font-size: 2.4rem; }
+.santa-prize-art { font-size: 5rem; line-height: 1.2; }
+.santa-prize-lead { margin-top: 8px; font-size: 1.5rem; font-weight: 800; }
+.santa-prize .santa-prize-go {
+  display: inline-block;
+  margin-top: 16px;
+  padding: 12px 24px;
+  font-size: 1.8rem;
+  font-weight: 900;
+  color: var(--ink);
+  background: #fef08a;
+  border: var(--outline);
+  border-radius: 20px;
+}
+.santa-snow { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.screen-santa > :not(.santa-snow) { position: relative; z-index: 1; }
+.santa-snow span { position: absolute; opacity: 0.6; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.reduced-motion) .santa-snow { z-index: 2; }
+  :root:not(.reduced-motion) .santa-snow span { animation: santa-fall var(--fall-time) linear var(--fall-delay) infinite; }
+  :root:not(.reduced-motion) .santa-prize { animation: prize-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+}
+@keyframes santa-fall {
+  from { top: -10%; transform: rotate(0deg); }
+  to { top: 105%; transform: rotate(200deg); }
+}
+
 /* ---------- Weekly report (for parents) ---------- */
 .weekly-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px 18px; }
 .weekly-head h1 { flex: 1; margin: 0; font-size: 1.5rem; }

@@ -109,4 +109,22 @@ assert.equal(T.pickAdventureBook(lib({})).id, 'peter-rabbit');
 assert.equal(T.pickAdventureBook(lib({ 'peter-rabbit': { shelf: 'done', at: 1 } })).id, 'wizard-of-oz');
 assert.equal(T.pickAdventureBook(lib({ alice: { shelf: 'reading', page: 3, at: 1 } })).id, 'alice');
 
+// 9. Santa's challenge: 25 December only, one day, reading needs 3 minutes; every question is complete and has its voice
+const X = await import('../src/santa.ts');
+assert.deepEqual(['2026-12-24', '2026-12-25', '2026-12-26'].map((d) => X.isSantaDay(d)), [false, true, false]);
+const xmas = '2026-12-25';
+const clean = { ...save, santa: { date: '', done: [] } };
+assert.equal(X.markSanta(clean, 'quiz', '2026-12-26'), clean);
+const quizDone = X.markSanta(clean, 'quiz', xmas);
+assert.deepEqual([X.santaDone(quizDone, xmas), X.santaDone(quizDone, '2027-12-25')], [['quiz'], []]);
+const readFor = (seconds) => X.markSantaReading({ ...clean, library: { ...clean.library, timer: { date: xmas, seconds } } }, xmas);
+assert.deepEqual([179, 180].map((s) => X.santaDone(readFor(s), xmas)), [[], ['read']]);
+const santaQs = JSON.parse(fs.readFileSync(new URL('../src/data/santa.json', import.meta.url)));
+assert.equal(new Set(ids(santaQs)).size, 10);
+for (const q of santaQs) {
+  assert.ok(q[q.correct] && q.left !== q.right && q.why.length > 10, q.topicId);
+  assert.ok(fs.existsSync(new URL(`../public/audio/tts/7/${q.topicId}.mp3`, import.meta.url)), q.topicId);
+  for (const [age, id] of q.easier ?? []) assert.ok(ids(await questionsOf(age)).includes(id), id);
+}
+
 console.log('today check passed');
