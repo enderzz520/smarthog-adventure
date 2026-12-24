@@ -186,6 +186,28 @@ export function createHudOverlay(opts: {
   });
   const bossFill = el('div', { className: 'boss-bar-fill' });
   const bossHint = el('div', { className: 'boss-bar-hint' });
+
+  // Boss approach strip (Islands 6–9): 👾 walks left → right toward ⚔️
+  const approachLabel = el('span');
+  const stormArmorPill = el('span', { text: '🛡️ Storm Armor (2+ missed)' });
+  stormArmorPill.style.cssText =
+    'padding:1px 8px;border-radius:999px;background:#4c1d95;color:#fff;white-space:nowrap';
+  const approachHead = el('div', { children: [approachLabel, stormArmorPill] });
+  approachHead.style.cssText =
+    'display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;font-size:12px;font-weight:800';
+  const approachFill = el('div');
+  approachFill.style.cssText = 'height:100%;border-radius:999px';
+  const approachMarker = el('span', { text: '👾' });
+  approachMarker.style.cssText =
+    'position:absolute;top:50%;transform:translate(-50%,-50%);font-size:16px;line-height:1';
+  const approachGoal = el('span', { text: '⚔️' });
+  approachGoal.style.cssText =
+    'position:absolute;right:-6px;top:50%;transform:translateY(-50%);font-size:16px;line-height:1';
+  const approachTrack = el('div', { children: [approachFill, approachGoal, approachMarker] });
+  approachTrack.style.cssText =
+    'position:relative;height:8px;margin:6px 8px 4px;border-radius:999px;background:rgba(15,23,42,.25)';
+  const approachStrip = el('div', { children: [approachHead, approachTrack] });
+  approachStrip.style.marginTop = '4px';
   const bossWrap = el('div', {
     className: 'hud-boss-wrap is-hidden',
     children: [
@@ -200,6 +222,7 @@ export function createHudOverlay(opts: {
         ],
       }),
       el('div', { className: 'boss-bar-track', children: [bossFill] }),
+      approachStrip,
       bossHint,
     ],
   });
@@ -520,6 +543,19 @@ export function createHudOverlay(opts: {
         bossHint.textContent = t('bossDodgeHint');
       }
       bossFill.style.width = `${fillPct}%`;
+
+      approachStrip.style.display = hud.isIsland4 ? 'none' : '';
+      if (!hud.isIsland4) {
+        const danger = hud.bossDanger ?? 0;
+        const pct = `${Math.round(danger * 100)}%`;
+        approachLabel.textContent =
+          danger > 0.75 ? '⚠️ TOO CLOSE!' : danger >= 0.5 ? 'Getting close!' : 'Approaching...';
+        approachFill.style.width = pct;
+        approachFill.style.background =
+          danger > 0.75 ? '#e11d48' : danger >= 0.5 ? '#f59e0b' : '#64748b';
+        approachMarker.style.left = pct;
+        stormArmorPill.style.display = (hud.wrongCount ?? 0) >= 2 ? '' : 'none';
+      }
     }
 
     // Show controls hint only during gate 0 while running

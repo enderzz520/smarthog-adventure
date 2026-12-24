@@ -184,6 +184,34 @@ const REWARD_COLORS: Record<RewardKind, number> = {
 const BOSS_LANES = [-0.58, 0, 0.58];
 const SPARK_COLORS = [0xfde047, 0x38bdf8, 0xf472b6, 0x4ade80, 0xc084fc];
 const TICKLE_WORDS = ['Tee-hee!', 'Hehe!', 'Giggle!', 'Yay!'];
+const BOSS_START_Z = 0.24;
+const BOSS_CONTACT_Z = 0.84;
+const STORM_ARMOR_WRONGS = 2;
+const STORM_ARMOR_DAMAGE_MULT = 0.65;
+/** Hero wand shot damage per tier; kept in sync with fireHeroVolley patterns */
+const WAND_SHOT_DAMAGE = [[9], [11, 11], [13, 14, 13], [17, 20, 17], [19, 21, 24, 21, 19]];
+
+/**
+ * Sustained boss DPS while holding manual fire (hero + buddies + Lv.5 turrets, ~10% crit average).
+ * Measured in boss time (dt * fireSpeedScale), so it holds at every speed multiplier.
+ */
+export function estimatePlayerBossDps(opts: {
+  wandLevel: number;
+  squadCount: number;
+  sizeLevel: number;
+  powerPercent: number;
+}): number {
+  const { wandLevel, squadCount, sizeLevel, powerPercent } = opts;
+  const powerMult = powerPercent / 100;
+  const rateBoost = 1 + (powerPercent - 100) * 0.0022;
+  const heroMult = powerMult * 1.2 * (1 + (sizeLevel - 1) * 0.15);
+  const shots = WAND_SHOT_DAMAGE[wandLevel - 1] ?? WAND_SHOT_DAMAGE[0];
+  const heroVolley = shots.reduce((sum, dmg) => sum + Math.round(dmg * heroMult), 0);
+  const buddyShots = Math.max(0, Math.min(squadCount - 1, 6));
+  const buddyVolley = buddyShots * Math.round((5 + wandLevel * 1.5) * powerMult);
+  const turretVolley = wandLevel >= 5 ? 2 * Math.round(14 * powerMult) : 0;
+  return (heroVolley / 0.22 + buddyVolley / 0.55 + turretVolley / 0.42) * rateBoost * 1.1;
+}
 
 export class RunnerScene extends Phaser.Scene {
   private callbacks: GameCallbacks;
@@ -298,6 +326,9 @@ export class RunnerScene extends Phaser.Scene {
   private bossHitFlash = 0;
   private bossFriend = false;
   private bossLost = false;
+  private bossMarchDuration = 22;
+  private sparkShieldUsed = false;
+  private lossReason?: 'boss_contact' | 'hp_zero';
   private bossCelebrateTimer = 0;
   private bossBubbleTimer = 0;
   private telegraphs: LaneTelegraph[] = [];
@@ -845,6 +876,8 @@ export class RunnerScene extends Phaser.Scene {
     this.bossWarningTimer = 0;
     this.bossFriend = false;
     this.bossLost = false;
+    this.sparkShieldUsed = false;
+    this.lossReason = undefined;
     this.bossHitFlash = 0;
     this.bossCelebrateTimer = 0;
     this.bossBubbleTimer = 0;
@@ -934,6 +967,8 @@ export class RunnerScene extends Phaser.Scene {
     this.particles = [];
     this.bossFriend = false;
     this.bossLost = false;
+    this.sparkShieldUsed = false;
+    this.lossReason = undefined;
     this.bossWarning = false;
     this.bossEnraged = false;
     this.upgradeFx = null;
@@ -1002,6 +1037,9 @@ export class RunnerScene extends Phaser.Scene {
       bossName: this.bossName,
       bossEnraged: this.bossEnraged,
       bossWarning: this.bossWarning,
+      bossZ: this.bossZ,
+      bossDanger: this.getBossDanger(),
+      wrongCount: this.wrongCount,
       lastUpgrade: this.lastUpgrade,
       speedMultiplier: this.speedMultiplier,
       heroId: this.heroId,
@@ -1185,7 +1223,7 @@ export class RunnerScene extends Phaser.Scene {
     this.bossEnraged = false;
     this.bossHitFlash = 0;
     this.bossCelebrateTimer = 0;
-    this.bossZ = 0.28;
+    this.bossZ = this.age === 4 ? 0.28 : BOSS_START_Z;
     this.bossLaneX = 0;
 
     const stageIdx = this.stage?.index ?? 0;
@@ -1221,16 +1259,26 @@ export class RunnerScene extends Phaser.Scene {
         this.bossSprite.setTexture(bossTex);
       }
 
-      const qCount = this.stage?.questions.length ?? 10;
-      const stageLenFactor = Math.max(0.4, qCount / 10);
-      const ageBase =
-        this.age === 6 ? 3100 : this.age === 7 ? 3500 : this.age === 8 ? 3800 : 4100;
-      // Cap growth so late stages stay ~30 s with 2 wrong (stage 31 was 75 s uncapped).
-      const stageScale = Math.min(1 + stageIdx * 0.12, 1.8);
-      const wrongMult = 1 + this.wrongCount * 0.25; // +25% Boss HP per wrong answer
-      this.bossMaxHp = Math.round(
-        ageBase * stageLenFactor * stageScale * wrongMult
-      );
+      // HP scales with the hero's own DPS, so mastery (wrong answers), not gear, decides the race.
+      const estDps = estimatePlayerBossDps({
+        wandLevel: this.wandLevel,
+        squadCount: this.squadCount,
+        sizeLevel: this.sizeLevel,
+        powerPercent: this.powerPercent,
+      });
+      const extraWrongs = this.wrongCount - STORM_ARMOR_WRONGS;
+      let hpSeconds: number;
+      if (extraWrongs >= 0) {
+        this.bossMarchDuration = Math.max(11, 16 - extraWrongs * 1.5);
+        hpSeconds = 26 + extraWrongs * 8;
+      } else if (this.wrongCount === 1) {
+        this.bossMarchDuration = 19;
+        hpSeconds = 16.5;
+      } else {
+        this.bossMarchDuration = 22;
+        hpSeconds = 14.5;
+      }
+      this.bossMaxHp = Math.round(estDps * hpSeconds);
       this.bossHp = this.bossMaxHp;
 
       this.bossWarning = true;
@@ -1504,7 +1552,54 @@ export class RunnerScene extends Phaser.Scene {
     }
   }
 
+  /** After any hit: one Spark Shield rescue per stage, then 0 HP during the Boss is a real defeat. */
+  private checkLowHp(): void {
+    if (this.hp <= 15 && !this.sparkShieldUsed) {
+      this.triggerSparkShield();
+    } else if (this.hp <= 0 && this.phase === 'boss') {
+      this.loseBoss('hp_zero');
+    }
+  }
+
+  private loseBoss(reason: 'boss_contact' | 'hp_zero'): void {
+    if (this.bossFriend || this.bossLost) return;
+    this.bossLost = true;
+    this.lossReason = reason;
+    this.bossEnraged = false;
+    this.telegraphs = [];
+    this.bossOrbs = [];
+    this.marbleMood = 'oops';
+    this.moodTimer = 1.5;
+    playSfx('wrong', this.muted);
+    if (reason === 'boss_contact') {
+      this.bossCelebrateTimer = 1.35;
+      const mPos = this.getMarbleScreenPos();
+      this.spawnBurst(mPos.x, mPos.y - 20, 34, [0xf43f5e, 0x7c3aed, 0xfacc15]);
+      this.showCallout('💥 CAUGHT!', mPos.x, mPos.y - 82, '#f43f5e');
+      this.pushFeedback(
+        {
+          kind: 'wrong',
+          badge: '💥 Caught!',
+          message: 'The Boss reached the bridge! Answer more gates to break its Storm Armor!',
+        },
+        1.35
+      );
+    } else {
+      this.bossCelebrateTimer = 1.25;
+      this.pushFeedback(
+        {
+          kind: 'wrong',
+          badge: '💔 Shield Broken!',
+          message: 'Dodge the fog orbs and try again!',
+        },
+        1.25
+      );
+    }
+    this.emitHud();
+  }
+
   private triggerSparkShield(): void {
+    this.sparkShieldUsed = true;
     const mPos = this.getMarbleScreenPos();
     this.hp = Math.min(this.maxHp, this.hp + 40);
     this.combo = 0;
@@ -1542,9 +1637,7 @@ export class RunnerScene extends Phaser.Scene {
     this.spawnBurst(mPos.x, mPos.y - 16, 10, [0x38bdf8, 0xfb923c]);
     this.showCallout(`-${dmg} ❤️`, mPos.x, mPos.y - 54, '#fb7185');
 
-    if (this.hp <= 15) {
-      this.triggerSparkShield();
-    }
+    this.checkLowHp();
     this.emitHud();
   }
 
@@ -1864,13 +1957,16 @@ export class RunnerScene extends Phaser.Scene {
     const fireSpeedScale = Math.pow(sp.worldSpeed, 0.72);
     const rateBoost = (1 + (this.powerPercent - 100) * 0.0022) * fireSpeedScale;
     const manualActive = this.pointerActive || this.keys.fire;
+    // Carry frame overshoot into the next shot so real DPS matches estimatePlayerBossDps at any frame rate/speed.
+    const nextShot = (timer: number, interval: number) =>
+      this.age === 4 ? interval : Math.max(0, timer + interval);
 
     // Eliminate double-fire melt exploit: holding/tapping fires boosted manualFireTimer ONLY (no simultaneous autoFireTimer!)
     if (manualActive) {
       this.manualFireTimer -= dt * rateBoost;
       if (this.manualFireTimer <= 0) {
         this.fireHeroVolley(true);
-        this.manualFireTimer = 0.22;
+        this.manualFireTimer = nextShot(this.manualFireTimer, 0.22);
       }
     } else {
       this.manualFireTimer = Math.max(0, this.manualFireTimer - dt * fireSpeedScale);
@@ -1885,7 +1981,7 @@ export class RunnerScene extends Phaser.Scene {
       this.buddyFireTimer -= dt * rateBoost;
       if (this.buddyFireTimer <= 0) {
         this.fireBuddyVolley();
-        this.buddyFireTimer = this.age === 4 ? 0.34 : 0.55;
+        this.buddyFireTimer = nextShot(this.buddyFireTimer, this.age === 4 ? 0.34 : 0.55);
       }
     }
 
@@ -1893,7 +1989,7 @@ export class RunnerScene extends Phaser.Scene {
       this.turretFireTimer -= dt * rateBoost;
       if (this.turretFireTimer <= 0) {
         this.fireTurretVolley();
-        this.turretFireTimer = 0.42;
+        this.turretFireTimer = nextShot(this.turretFireTimer, 0.42);
       }
     }
 
@@ -1903,15 +1999,23 @@ export class RunnerScene extends Phaser.Scene {
       return;
     }
 
-    // Tactical Boss movement (Islands 6–9) hovers dramatically up close without timer-fail Game Over
+    // Tactical Boss (Islands 6–9) marches all the way to the hero; contact is a real defeat
     const bossDt = dt * fireSpeedScale;
     this.bossLaneX = this.reducedMotion
       ? 0
       : Math.sin(this.elapsed * (this.bossEnraged ? 1.55 : 1.05)) * 0.55;
-    this.bossZ = Math.min(0.58, this.bossZ + bossDt * (0.5 / 26));
+    this.bossZ = Math.min(
+      BOSS_CONTACT_Z,
+      this.bossZ + (bossDt * (BOSS_CONTACT_Z - BOSS_START_Z)) / this.bossMarchDuration
+    );
+    if (this.bossZ >= BOSS_CONTACT_Z) {
+      this.loseBoss('boss_contact');
+      return;
+    }
 
     // Advance any Enrage-summoned road minions
     this.advanceRoadMonsters(bossDt, true);
+    if (this.bossLost) return;
 
     // Boss lane telegraph & Thunder Fog Orb cycle (smooth, dodgeable: 1 lane early, 2 when Lv.3+ or Enraged)
     this.bossAttackTimer -= bossDt;
@@ -1947,7 +2051,7 @@ export class RunnerScene extends Phaser.Scene {
       }
     }
 
-    // Advance Thunder Fog Orbs & check hits / dodges (never blocks progress — Spark Shield rescues at <=15 HP!)
+    // Advance Thunder Fog Orbs & check hits / dodges (Spark Shield rescues once per stage at <=15 HP)
     for (let i = this.bossOrbs.length - 1; i >= 0; i--) {
       const orb = this.bossOrbs[i];
       orb.z += bossDt * (this.bossEnraged ? 0.78 : 0.68);
@@ -1966,8 +2070,8 @@ export class RunnerScene extends Phaser.Scene {
         this.bossOrbs.splice(i, 1);
 
         if (this.hp <= 15) {
-          // Shield replaces this.bossOrbs; stop iterating the stale indices (rest handled next frame).
-          this.triggerSparkShield();
+          // Shield/defeat replaces this.bossOrbs; stop iterating the stale indices (rest handled next frame).
+          this.checkLowHp();
           this.emitHud();
           break;
         }
@@ -2248,13 +2352,15 @@ export class RunnerScene extends Phaser.Scene {
   private hitBoss(dmg: number, splash: boolean): void {
     if (this.bossFriend || this.bossLost) return;
     const isCrit = this.combo >= 5 && Math.random() < 0.25;
-    const actual = Math.max(1, Math.round(dmg * (isCrit ? 1.4 : 1)));
+    const stormArmor = this.age !== 4 && this.wrongCount >= STORM_ARMOR_WRONGS;
+    const armorMult = stormArmor ? STORM_ARMOR_DAMAGE_MULT : 1;
+    const actual = Math.max(1, Math.round(dmg * (isCrit ? 1.4 : 1) * armorMult));
     this.bossHp = Math.max(0, this.bossHp - actual);
     this.bossHitFlash = 1;
 
-    // Tightened micro-recoil on heavy bursts only so weak DPS can never stall Boss march
-    if (this.age !== 4 && actual >= 28) {
-      this.bossZ = Math.max(0.24, this.bossZ - 0.0004);
+    // Micro-recoil on heavy bursts: <10% of march speed even at ~30 hits/s, so it can never stall the Boss
+    if (this.age !== 4 && !stormArmor && actual >= 28) {
+      this.bossZ = Math.max(BOSS_START_Z, this.bossZ - 0.00005);
     }
 
     const bossPos = this.getBossScreenPos();
@@ -2374,6 +2480,8 @@ export class RunnerScene extends Phaser.Scene {
       bossHpLeftPct,
       maxCombo: this.maxCombo,
       monstersCleared: this.monstersCleared,
+      wrongCount: this.wrongCount,
+      ...(this.lossReason ? { lossReason: this.lossReason } : {}),
     };
     this.callbacks.onStageComplete(result);
   }
@@ -2483,11 +2591,45 @@ export class RunnerScene extends Phaser.Scene {
     const bob = this.reducedMotion ? 0 : Math.sin(this.elapsed * 4.2) * 8;
     const p = this.project(this.bossLaneX, this.bossZ);
     const baseScale = Math.min(1.25, Math.max(0.85, this.viewW / 680));
+    if (this.age === 4) {
+      return {
+        x: p.x,
+        y: Math.max(this.getHorizonY() + 32, p.y - 38 * p.scale) + bob,
+        scale: baseScale * (0.85 + p.scale * 0.52),
+      };
+    }
+    const danger = this.getBossDanger();
+    const stomp =
+      danger > 0.65 && !this.reducedMotion && !this.bossFriend && !this.bossLost
+        ? Math.sin(this.elapsed * 22) * (3 + ((danger - 0.65) / 0.35) * 3)
+        : 0;
     return {
-      x: p.x,
-      y: Math.max(this.getHorizonY() + 32, p.y - 38 * p.scale) + bob,
-      scale: baseScale * (0.85 + p.scale * 0.52),
+      x: p.x + stomp,
+      // Lift grows with the sprite so the Boss towers behind the hero instead of covering them
+      y: p.y - (38 + 62 * danger) * p.scale + bob,
+      scale: baseScale * (0.85 + p.scale * 0.88),
     };
+  }
+
+  /** 0 = far away, 1 = touching the hero; always 0 outside the Islands 6–9 Boss */
+  private getBossDanger(): number {
+    return this.phase === 'boss' && this.age !== 4
+      ? Phaser.Math.Clamp((this.bossZ - BOSS_START_Z) / (BOSS_CONTACT_Z - BOSS_START_Z), 0, 1)
+      : 0;
+  }
+
+  /** Steady (non-flashing) violet → crimson edge vignette as the Boss closes in */
+  private drawBossPressure(g: Phaser.GameObjects.Graphics, w: number, h: number): void {
+    const danger = this.getBossDanger();
+    if (danger <= 0.4 || this.bossFriend) return;
+    const k = (danger - 0.4) / 0.6;
+    const color = danger > 0.75 ? 0x9f1239 : 0x4c1d95;
+    const band = Math.min(w, h) * 0.03;
+    for (let i = 0; i < 6; i++) {
+      const inset = band * (i + 0.5);
+      g.lineStyle(band, color, k * 0.5 * (1 - i / 6));
+      g.strokeRect(inset, inset, w - inset * 2, h - inset * 2);
+    }
   }
 
   private renderFrame(): void {
@@ -2616,6 +2758,14 @@ export class RunnerScene extends Phaser.Scene {
       const bPos = isParade
         ? { x: mPos.x + 82 * mPos.scale, y: mPos.y - 12 * mPos.scale, scale: 0.58 * mPos.scale }
         : this.getBossScreenPos();
+
+      const danger = this.getBossDanger();
+      if (danger > 0.4 && !this.bossFriend) {
+        // Looming fog shadow spilling down the road toward the hero
+        const k = (danger - 0.4) / 0.6;
+        wg.fillStyle(0x2e1065, 0.15 + 0.3 * k);
+        wg.fillEllipse(bPos.x, bPos.y + 76 * bPos.scale, 210 * bPos.scale, (40 + 50 * k) * bPos.scale);
+      }
 
       const bossTexKey = this.bossSprite?.texture.key ?? '';
       if (this.bossSprite && bossTexKey && this.hasTex(bossTexKey)) {
@@ -2829,6 +2979,8 @@ export class RunnerScene extends Phaser.Scene {
       fg.fillStyle(p.color, alpha);
       fg.fillCircle(p.x, p.y, p.r * alpha);
     }
+
+    this.drawBossPressure(fg, w, h);
 
     // Gentle screen-edge red flash on boss/monster HP hit
     if (this.damageFlash > 0 && !this.reducedMotion) {
