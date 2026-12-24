@@ -987,6 +987,8 @@ export function openSaveTransferDialog(opts: {
   onExportCode: () => Promise<string>;
   onParseCode: (raw: string) => Promise<SaveTransferSummary>;
   onConfirmImport: (parsed: SaveTransferSummary) => void;
+  /** Merges into this device and returns its new summary */
+  onMerge: (parsed: SaveTransferSummary) => SaveTransferSummary;
 }): DialogHandle {
   let pendingParsed: SaveTransferSummary | null = null;
   let handle: DialogHandle;
@@ -999,6 +1001,10 @@ export function openSaveTransferDialog(opts: {
       zoeCoins: s.zoeCoins,
       stars: s.totalStars,
     });
+
+  const describeCurrent = (s: SaveTransferSummary) =>
+    `Mia Lv.${levelFromXp(s.miaXp).level} (🪙 ${s.miaCoins}) · Zoe Lv.${levelFromXp(s.zoeXp).level} (🪙 ${s.zoeCoins}) · ★ ${s.totalStars}`;
+  const currentText = el('p', { className: 'sync-save-summary', text: describeCurrent(opts.currentSummary) });
 
   const exportStatus = el('p', { className: 'sync-save-status is-hidden' });
   const fallbackWrap = el('div', { className: 'sync-save-fallback is-hidden' });
@@ -1044,10 +1050,7 @@ export function openSaveTransferDialog(opts: {
     children: [
       el('p', { className: 'dialog-copy', text: t('syncSaveIntro') }),
       el('p', { className: 'sync-save-current-label', text: t('syncSaveCurrentLabel') }),
-      el('p', {
-        className: 'sync-save-summary',
-        text: `Mia Lv.${levelFromXp(opts.currentSummary.miaXp).level} (🪙 ${opts.currentSummary.miaCoins}) · Zoe Lv.${levelFromXp(opts.currentSummary.zoeXp).level} (🪙 ${opts.currentSummary.zoeCoins}) · ★ ${opts.currentSummary.totalStars}`,
-      }),
+      currentText,
       el('div', {
         className: 'sync-save-actions',
         children: [
@@ -1108,7 +1111,7 @@ export function openSaveTransferDialog(opts: {
     : null;
 
   const confirmBtn = el('button', {
-    className: 'btn btn-primary',
+    className: 'btn btn-secondary',
     text: `✅ ${t('syncSaveConfirmBtn')}`,
     attrs: { type: 'button' },
     onClick: () => {
@@ -1126,10 +1129,29 @@ export function openSaveTransferDialog(opts: {
     },
   });
 
+  const mergeBtn = el('button', {
+    className: 'btn btn-accent',
+    text: `🔀 ${t('syncMergeBtn')}`,
+    attrs: { type: 'button' },
+    onClick: () => {
+      if (!pendingParsed) return;
+      currentText.textContent = describeCurrent(opts.onMerge(pendingParsed));
+      pendingParsed = null;
+      importArea.value = '';
+      previewPanel.classList.add('is-hidden');
+      importStatus.textContent = `✓ ${t('syncMergeDone')}`;
+      importStatus.className = 'sync-save-status is-ok';
+    },
+  });
+
   const previewPanel = el('div', {
     className: 'sync-save-preview is-hidden',
     children: ([
       previewText,
+      mergeBtn,
+      el('p', { className: 'dialog-copy', text: t('syncMergeHint') }),
+      el('p', { className: 'dialog-copy dialog-copy-muted', text: t('syncMergeResetNote') }),
+      el('h3', { className: 'sync-save-heading', text: t('syncReplaceHeading') }),
       el('p', { className: 'dialog-copy', text: t('syncSaveWarnReplace') }),
       pinWrap,
       confirmBtn,

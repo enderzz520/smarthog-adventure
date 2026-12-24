@@ -13,6 +13,7 @@ A bright, hand-drawn colored-pencil paper-cutout educational gate-runner built w
 - **Adventure Mix + Subject Filter Tabs**: Stages default to interleaved multi-subject adventures (strictly respecting prerequisite dependencies) with optional `🧮 Abacus & Mental`, `🔢 Math`, `🦘 Aussie Nature`, `⚡ Physics & Science`, `📖 English`, and `🌍 More` practice tabs.
 - **Multi-Speed Selector (`1×`, `1.5×`, `2×`, `3×`)**: Switch live mid-stage or from the World Map / Pause menu — from comfy reading-zone `1×` to turbo `3×`.
 - **High-Stakes Boss Battles & Click-to-Explain**: Answer gates accurately to maximize Weapon, Squad, Giant size, Power %, and HP, then dodge telegraphed red danger lanes and tap/hold to defeat the Cloud-Dragon or Storm King! Tap any missed question on Victory, "So Close!" Retry, or Review Cove to open a warm explanation dialog (with inline SVG Soroban Abacus diagrams and `🔊 Listen to Explanation`).
+- **Mia & Zoe's Library**: Four public-domain books to read in full (saved page, read-aloud), borrow cards for Libby / BorrowBox behind the parent PIN, reading-day stamps and librarian badges. Sources and rights check: `LIBRARY-BOOKS.md`. Two iPads can be joined with **Sync Save → Merge**.
 - **Accessibility & Zero Runtime Network Calls**: Touch-first (`>=64px` targets), drag/swipe/tap or `←`/`→`/`A`/`D` + `Space`, color-blind-safe icon+color cues, Calm Motion (`reduced-motion`) toggle, hidden Teacher Menu (long-press the hero logo for ~1.2s, PIN `1234`), and 25-minute break reminder.
 
 ## Local Development

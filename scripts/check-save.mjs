@@ -5,7 +5,7 @@ import { registerHooks } from 'node:module';
 
 registerHooks({
   resolve: (spec, ctx, next) =>
-    next(/^\.\/(rewards|types)$/.test(spec) ? `${spec}.ts` : spec, ctx),
+    next(/^\.\.?\/(rewards|types)$/.test(spec) ? `${spec}.ts` : spec, ctx),
 });
 
 const KEY = 'marble_island_run_save_v1';
@@ -83,4 +83,82 @@ store.set(KEY, JSON.stringify({ profiles: { marble: { learning }, smarthog: { le
 const big = await S.exportSaveCode();
 S.applyImportedSave(await S.parseSaveCode(big));
 assert.deepEqual(raw().profiles.smarthog.learning, learning);
+
+// 6. Two iPads merged both ways end up with the same records; coins and items stay put
+const { addReadingSeconds, libraryBadges, moveBook, savePage, stampDay, stampableDays } = await import('../src/library/progress.ts');
+const topic = (at, ok, okDays, badDays) => ({ age: 7, at, ok, okDays, badDays });
+const tally = (ok, bad) => ({ Science: [ok, bad] });
+const ipadA = {
+  deviceId: 'aaaaaaaa', parentPin: '1111', heroId: 'marble', muted: true,
+  profiles: {
+    marble: {
+      coins: 100, xp: 50, owned: ['hat_crown'], stageStars: { '7-0': 3, '7-1': 1 }, pets: { treats: { a: 2 } },
+      factory: { materials: { wood: 5 }, platinumClaimedAges: [6], perfectMilestonesClaimed: 2 },
+      learning: { daily: { aaaaaaaa: { '2026-12-24': tally(5, 1) }, bbbbbbbb: { '2026-12-23': tally(1, 0) } }, topics: { x: topic(20, true, ['2026-12-24'], ['2026-12-20']), y: topic(5, true, ['2026-12-01'], []) } },
+      library: { books: { rabbit: { shelf: 'done', page: 0, finishedOn: '2026-12-22', at: 10 }, oz: { shelf: 'reading', page: 40, at: 50 } }, readDays: ['2026-12-22', '2026-12-24'], timer: { date: '2026-12-24', seconds: 300 } },
+    },
+    smarthog: { coins: 7, library: { books: {}, readDays: ['2026-12-21'] } },
+  },
+};
+const ipadB = {
+  deviceId: 'bbbbbbbb', parentPin: '2222', heroId: 'smarthog',
+  profiles: {
+    marble: {
+      coins: 900, xp: 10, owned: ['pet_x'], stageStars: { '7-1': 2, '7-2': 3 },
+      factory: { materials: { shell: 1 }, platinumClaimedAges: [7], perfectMilestonesClaimed: 1 },
+      learning: { daily: { bbbbbbbb: { '2026-12-23': tally(3, 2) } }, topics: { x: topic(30, false, ['2026-12-19'], ['2026-12-20', '2026-12-23']) } },
+      library: { books: { rabbit: { shelf: 'reading', page: 4, finishedOn: '2026-12-23', at: 60 }, oz: { shelf: 'want', page: 3, at: 40 }, alice: { shelf: 'reading', page: 9, at: 1 } }, readDays: ['2026-12-23', '2026-12-24'], timer: { date: '2026-12-24', seconds: 60 } },
+    },
+  },
+};
+const exportOf = async (data) => { store.set(KEY, JSON.stringify(data)); return S.exportSaveCode(); };
+const mergeInto = async (data, saveCode) => {
+  store.set(KEY, JSON.stringify(data));
+  S.mergeImportedSave(await S.parseSaveCode(saveCode));
+  return raw();
+};
+const mergedA = await mergeInto(ipadA, await exportOf(ipadB));
+const mergedB = await mergeInto(ipadB, await exportOf(mergedA));
+for (const hero of ['marble', 'smarthog']) {
+  const [a, b] = [mergedA.profiles[hero], mergedB.profiles[hero]];
+  assert.deepEqual(a.stageStars, b.stageStars);
+  assert.deepEqual(a.learning, b.learning);
+  assert.deepEqual(a.library.books, b.library.books);
+  assert.deepEqual(a.library.readDays, b.library.readDays);
+}
+const m = mergedA.profiles.marble;
+assert.deepEqual(m.stageStars, { '7-0': 3, '7-1': 2, '7-2': 3 });
+assert.deepEqual(m.library.books, {
+  rabbit: { shelf: 'reading', page: 4, finishedOn: '2026-12-22', at: 60 },
+  oz: { shelf: 'reading', page: 40, at: 50 },
+  alice: { shelf: 'reading', page: 9, at: 1 },
+});
+assert.deepEqual(m.library.readDays, ['2026-12-22', '2026-12-23', '2026-12-24']);
+assert.deepEqual(m.learning.daily, { aaaaaaaa: { '2026-12-24': tally(5, 1) }, bbbbbbbb: { '2026-12-23': tally(3, 2) } });
+assert.deepEqual(m.learning.topics.x, topic(30, false, ['2026-12-19', '2026-12-24'], ['2026-12-20', '2026-12-23']));
+assert.deepEqual(m.factory.platinumClaimedAges, [6, 7], 'a gift claimed on one iPad is not paid again on the other');
+for (const [before, after] of [[ipadA, mergedA], [ipadB, mergedB]]) {
+  const [p, q2] = [before.profiles.marble, after.profiles.marble];
+  assert.deepEqual([q2.coins, q2.xp, q2.factory.materials, q2.library.timer], [p.coins, p.xp, p.factory.materials, p.library.timer]);
+  assert.ok(q2.owned.includes(p.owned[0]) && !q2.owned.includes(p === ipadA.profiles.marble ? 'pet_x' : 'hat_crown'));
+  assert.deepEqual([after.deviceId, after.parentPin, after.heroId], [before.deviceId, before.parentPin, before.heroId]);
+}
+assert.equal(mergedA.muted, true);
+assert.equal(mergedA.profiles.smarthog.coins, 7);
+assert.deepEqual(await mergeInto(mergedA, await exportOf(ipadB)), mergedA, 'merging the same save again changes nothing');
+assert.deepEqual(await mergeInto(mergedA, await exportOf(mergedB)), mergedA, 'merging the synced save back changes nothing');
+
+// 7. Reading days: 15 minutes stamps by itself, only the last three days can be stamped, finished stays finished
+let lib = { books: {}, readDays: [], timer: { date: '2026-12-31', seconds: 890 } };
+assert.deepEqual(stampableDays('2027-01-01'), ['2027-01-01', '2026-12-31', '2026-12-30']);
+lib = addReadingSeconds(lib, 15, '2027-01-01');
+assert.deepEqual([lib.timer.seconds, lib.readDays], [15, []], 'yesterday’s minutes do not carry over');
+lib = addReadingSeconds(lib, 885, '2027-01-01');
+lib = stampDay(stampDay(lib, '2026-12-30', '2027-01-01'), '2026-12-29', '2027-01-01');
+assert.deepEqual(stampDay(lib, '2027-01-01', '2027-01-01').readDays, ['2026-12-30', '2027-01-01']);
+lib = moveBook(savePage(lib, 'rabbit', 21), 'rabbit', 'done', '2027-01-01');
+lib = moveBook(lib, 'rabbit', 'reading', '2027-01-05');
+assert.equal(lib.books.rabbit.finishedOn, '2027-01-01');
+assert.deepEqual(libraryBadges(lib).map((b) => b.earned), [true, true, false, false, false]);
+
 console.log(`save check passed (worst-case code ${Math.round(big.length / 1000)}k chars)`);
