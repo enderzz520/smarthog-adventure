@@ -1,6 +1,14 @@
 import Phaser from 'phaser';
 import type { Loadout } from '../rewards';
-import type { HeroId, SpeedMultiplier, StageData, StageResult } from '../types';
+import type {
+  HeroId,
+  MissedAnswerRecord,
+  QuestionItem,
+  SpeedMultiplier,
+  StageData,
+  StageResult,
+} from '../types';
+import type { AdaptivePool, BonusKind } from './adaptive';
 import { RunnerScene } from './RunnerScene';
 
 export type RewardKind = 'squad' | 'giant' | 'hp' | 'power' | 'weapon';
@@ -24,7 +32,11 @@ export interface HudState {
   questionSubject?: string;
   leftOption?: string;
   rightOption?: string;
+  /** Undefined when no recorded clip matches the options on screen */
   topicId?: string;
+  /** Island the question comes from */
+  questionAge?: number;
+  bonusKind?: BonusKind;
   sparkPower: number;
   squadCount: number;
   wandLevel: number;
@@ -60,7 +72,14 @@ export interface GateFeedback {
   targetSide?: 'left' | 'right';
 }
 
+/** A card that stops the run until the child closes it. */
+export type RunCard =
+  | { kind: 'teach'; question: QuestionItem }
+  | { kind: 'solution' | 'missed'; record: MissedAnswerRecord };
+
 export interface GameCallbacks {
+  /** Must call `onDone` once the card is closed */
+  onCard(card: RunCard, onDone: () => void): void;
   onHudUpdate(hud: HudState): void;
   onGateFeedback(fb: GateFeedback | null): void;
   onStageComplete(res: StageResult): void;
@@ -76,6 +95,10 @@ export interface StartStageOptions {
   speedMultiplier?: SpeedMultiplier;
   heroId?: HeroId;
   loadout?: Loadout;
+  /** Helper / Challenge questions; null keeps plain Math Boost gates */
+  adaptive?: AdaptivePool | null;
+  /** Topics whose teach card is shown before their gate */
+  teachTopicIds?: string[];
 }
 
 export interface GameController {

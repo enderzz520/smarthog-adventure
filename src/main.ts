@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import './style.css';
-import { playSfx, speakQuestion, stopSpeech, unlockAudio } from './audio';
+import { playSfx, primeSpeech, speakQuestion, stopSpeech, unlockAudio } from './audio';
+import { buildAdaptivePool, swapSides } from './game/adaptive';
 import type { GameController, HudState } from './game/GameController';
 import { t } from './i18n';
 import {
@@ -72,6 +73,7 @@ import {
   openReviewCoveDialog,
   openSaveTransferDialog,
   openStickerBookDialog,
+  openTeachDialog,
   openTeacherDialog,
   openTodaySummaryDialog,
   type DialogHandle,
@@ -379,6 +381,23 @@ async function ensureController(): Promise<GameController> {
     onGateFeedback: (fb) => {
       activeHud?.updateFeedback(fb);
     },
+    onCard: (card, onDone) => {
+      const age = currentIsland?.age ?? 7;
+      if (card.kind === 'teach') {
+        activeDialog = openTeachDialog(card.question.teach!, age, save.muted, onDone);
+        return;
+      }
+      activeDialog = openExplainDialog(
+        // Mid-run the short reason is enough; the long one stays in the Review Cove list
+        card.kind === 'missed' ? { ...card.record, explain: undefined } : card.record,
+        age,
+        save.muted,
+        onDone,
+        card.kind === 'missed'
+          ? { title: `💛 ${t('wrongBadge')}`, action: `👍 ${t('gotIt')}` }
+          : { title: `🔎 ${t('explainTitle')}`, action: `▶ ${t('reviewTryIt')}` }
+      );
+    },
     onStageComplete: (res: StageResult) => {
       stopSpeech();
       // Practice filter runs track Review Cove topics without overwriting Adventure Mix stars
@@ -477,7 +496,7 @@ function openReviewCoveForCurrentIsland() {
         title: t('reviewStageTitle'),
         subject: 'Review',
         biome: 'reef',
-        questions,
+        questions: questions.map(swapSides),
       };
       startRun(island.age, reviewStage, true, false, null);
     },
@@ -716,6 +735,7 @@ async function startRun(
   practiceList: StageData[] | null = null
 ) {
   stopSpeech();
+  primeSpeech(save.muted);
   clearCurrentScreen();
   const token = navToken;
   screenMode = 'playing';
@@ -750,6 +770,13 @@ async function startRun(
     uiEl.append(createLoadingCard(t('loadingStage')));
   }
 
+  const isNew = (q: QuestionItem) => Boolean(q.teach) && !save.learning.topics[q.topicId];
+  // Without the linked islands the run still works, with plain Math Boost gates
+  const adaptiveLoad =
+    isReview || age === 4
+      ? null
+      : buildAdaptivePool(stage, loadIslandData, (q) => !isNew(q)).catch(() => null);
+
   let ctrl: GameController;
   try {
     ctrl = await ensureController();
@@ -762,6 +789,7 @@ async function startRun(
     showLoadError(t('loadStageError'));
     return;
   }
+  const adaptive = await adaptiveLoad;
   if (token !== navToken || screenMode !== 'playing') return;
   ctrl.startStage({
     age,
@@ -773,6 +801,9 @@ async function startRun(
     speedMultiplier: save.speedMultiplier,
     heroId: save.heroId,
     loadout: computeLoadout(save),
+    adaptive,
+    // Practice lists can hold many new topics; two cards per run is the limit
+    teachTopicIds: stage.questions.filter(isNew).slice(0, 2).map((q) => q.topicId),
   });
 }
 

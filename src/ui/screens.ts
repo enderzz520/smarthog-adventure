@@ -1366,7 +1366,7 @@ export function renderPostStageScreen(opts: {
       (opts.result.wrongCount ?? 0) >= 2
         ? el('p', {
             className: 'retry-tip-box post-storm-tip',
-            text: `🛡️ ${t('retryStormArmorTip', { wrong: opts.result.wrongCount ?? 2 })}`,
+            text: `🛡️ ${t('retryStormArmorTip')}`,
           })
         : null;
 

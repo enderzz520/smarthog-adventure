@@ -1,6 +1,6 @@
 import { playSfx, speakExplanation, stopSpeech } from '../audio';
 import { t } from '../i18n';
-import { levelFromXp, type CouponDef } from '../rewards';
+import { levelFromXp, localDateKey, type CouponDef } from '../rewards';
 import type { SaveTransferSummary } from '../storage';
 import type {
   CustomCouponDef,
@@ -12,6 +12,7 @@ import type {
   SaveState,
   SessionLog,
   SpeedMultiplier,
+  TeachCard,
 } from '../types';
 import {
   SPEED_STEPS,
@@ -218,11 +219,13 @@ export function openExplainDialog(
   record: MissedAnswerRecord,
   age: number,
   muted: boolean,
-  onClose?: () => void
+  onClose?: () => void,
+  /** Set when the card stops a run: read aloud at once, closed only by its button */
+  run?: { title: string; action: string }
 ): DialogHandle {
   const subj = record.subject ? getSubjectVisual(record.subject) : null;
   const explanationText = record.explain || record.why;
-  const fullSpeech = `${record.prompt} The right answer is ${record.correctText}. ${explanationText}`;
+  const fullSpeech = `${run ? '' : `${record.prompt} `}The right answer is ${record.correctText}. ${explanationText}`;
 
   const body: Node[] = [];
 
@@ -283,8 +286,9 @@ export function openExplainDialog(
   let handle: DialogHandle;
   handle = openNativeDialog({
     titleId: 'dialog-explain-title',
-    titleText: `🔎 ${t('explainTitle')}`,
+    titleText: run?.title ?? `🔎 ${t('explainTitle')}`,
     className: 'dialog-explain',
+    dismissibleBackdrop: !run,
     body,
     actions: [
       el('button', {
@@ -297,7 +301,7 @@ export function openExplainDialog(
       }),
       el('button', {
         className: 'btn btn-primary',
-        text: t('close'),
+        text: run?.action ?? t('close'),
         attrs: { type: 'button' },
         onClick: () => handle.close(),
       }),
@@ -307,7 +311,53 @@ export function openExplainDialog(
       onClose?.();
     },
   });
+  if (run) speakExplanation(fullSpeech, age, muted);
 
+  return handle;
+}
+
+/** 10-second card before a topic is met for the first time. Closing it early is fine. */
+export function openTeachDialog(
+  card: TeachCard,
+  age: number,
+  muted: boolean,
+  onClose: () => void
+): DialogHandle {
+  const speech = `${card.title}. ${card.text}`;
+  const handle = openNativeDialog({
+    titleId: 'dialog-teach-title',
+    titleText: `${card.emoji} ${card.title}`,
+    className: 'dialog-explain',
+    dismissibleBackdrop: false,
+    body: [
+      el('div', {
+        className: 'explain-why-card',
+        children: [
+          el('div', { className: 'explain-why-heading', text: `🌱 ${t('teachHeading')}` }),
+          el('p', { className: 'explain-why-body teach-card-text', text: card.text }),
+        ],
+      }),
+    ],
+    actions: [
+      el('button', {
+        className: 'btn btn-accent',
+        text: `🔊 ${t('teachListen')}`,
+        attrs: { type: 'button' },
+        onClick: () => speakExplanation(speech, age, muted),
+      }),
+      el('button', {
+        className: 'btn btn-primary',
+        text: `▶ ${t('teachGo')}`,
+        attrs: { type: 'button' },
+        onClick: () => handle.close(),
+      }),
+    ],
+    onClose: () => {
+      stopSpeech();
+      onClose();
+    },
+  });
+  speakExplanation(speech, age, muted);
   return handle;
 }
 
@@ -742,6 +792,8 @@ function questionToRecord(q: QuestionItem): MissedAnswerRecord {
   };
 }
 
+const REVIEW_BATCH = 5;
+
 export function openReviewCoveDialog(opts: {
   island: IslandData;
   save: SaveState;
@@ -759,6 +811,13 @@ export function openReviewCoveDialog(opts: {
   const missedQuestions = missedIds
     .map((id) => questionById.get(id))
     .filter((q): q is QuestionItem => Boolean(q));
+  // Right today already: the second right answer has to come on another day
+  const today = localDateKey();
+  const isRestingToday = (q: QuestionItem) => {
+    const rec = opts.save.learning.topics[q.topicId];
+    return Boolean(rec?.ok && rec.okDays.includes(today));
+  };
+  const dueQuestions = missedQuestions.filter((q) => !isRestingToday(q));
 
   const body: Node[] = [];
   const actions: Node[] = [];
@@ -775,9 +834,9 @@ export function openReviewCoveDialog(opts: {
       })
     );
   } else {
-    body.push(el('p', { className: 'dialog-copy', text: t('reviewTapHint') }));
+    body.push(el('p', { className: 'dialog-copy', text: t(dueQuestions.length ? 'reviewTapHint' : 'reviewAllResting') }));
     const list = el('div', { className: 'review-list' });
-    missedQuestions.slice(0, 12).forEach((q) => {
+    [...dueQuestions, ...missedQuestions.filter(isRestingToday)].slice(0, 12).forEach((q) => {
       const emoji = q.correct === 'left' ? q.emojiLeft : q.emojiRight;
       list.append(
         el('button', {
@@ -786,7 +845,7 @@ export function openReviewCoveDialog(opts: {
           children: [
             el('span', { className: 'review-item-emoji', text: emoji }),
             el('span', { className: 'review-item-text', text: q.prompt || q.topicName || q.topicId }),
-            el('span', { className: 'review-item-cue', text: '🔎' }),
+            el('span', { className: 'review-item-cue', text: isRestingToday(q) ? `🌙 ${t('reviewResting')}` : '🔎' }),
           ],
           onClick: () => {
             playSfx('click', opts.save.muted);
@@ -803,7 +862,7 @@ export function openReviewCoveDialog(opts: {
     body.push(list);
   }
 
-  if (missedQuestions.length > 0) {
+  if (dueQuestions.length > 0) {
     actions.push(
       el('button', {
         className: 'btn btn-primary',
@@ -811,7 +870,7 @@ export function openReviewCoveDialog(opts: {
         attrs: { type: 'button' },
         onClick: () => {
           handle.close();
-          opts.onStartReview(missedQuestions.slice(0, 10));
+          opts.onStartReview(dueQuestions.slice(0, REVIEW_BATCH));
         },
       })
     );
