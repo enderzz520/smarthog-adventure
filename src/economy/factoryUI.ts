@@ -24,7 +24,12 @@ import {
 } from './factory';
 
 type FactoryTab = 'gather' | 'craft' | 'stall';
-type CraftFilter = 'all' | 'goods' | 'gear';
+type CraftFilter = 'all' | 'goods' | 'gear' | 'platinum';
+
+const SPECIAL_MATERIAL_BADGE: Partial<Record<MaterialId, string>> = {
+  starlight: '3★ Milestone',
+  platinum: 'All-3★ Platinum Pack',
+};
 
 const HERO_LABELS: Record<HeroId, string> = {
   marble: 'Mia',
@@ -44,11 +49,12 @@ function buyerLabel(soldTo: StallListing['soldTo']): string {
 }
 
 function recipeArtNode(recipe: CraftRecipe): HTMLElement {
+  const platCls = recipe.tier === 3 ? ' fac-art-platinum' : '';
   if (recipe.wearableItemId) {
     const url = itemArtUrl(recipe.wearableItemId) ?? cosmeticArtUrl(recipe.wearableItemId);
     if (url) {
       return el('div', {
-        className: 'fac-art-frame fac-art-wearable',
+        className: `fac-art-frame fac-art-wearable${platCls}`,
         children: [
           el('img', {
             className: 'fac-art-img',
@@ -59,7 +65,7 @@ function recipeArtNode(recipe: CraftRecipe): HTMLElement {
     }
   }
   return el('div', {
-    className: 'fac-art-frame fac-art-good',
+    className: `fac-art-frame fac-art-good${platCls}`,
     children: [el('span', { className: 'fac-art-emoji', text: recipe.emoji, attrs: { 'aria-hidden': 'true' } })],
   });
 }
@@ -227,8 +233,15 @@ export function renderFactoryScreen(opts: {
       children: MATERIAL_IDS.map((id) => {
         const def = MATERIALS[id];
         const count = save.factory.materials[id] ?? 0;
+        const specialBadge = SPECIAL_MATERIAL_BADGE[id];
+        const specialCls =
+          id === 'platinum'
+            ? ' fac-mat-shimmer fac-mat-platinum'
+            : id === 'starlight'
+              ? ' fac-mat-shimmer fac-mat-starlight'
+              : '';
         return el('article', {
-          className: `fac-card fac-mat-card fac-rarity-${def.rarity}`,
+          className: `fac-card fac-mat-card fac-rarity-${def.rarity}${specialCls}`,
           children: [
             el('div', {
               className: 'fac-mat-top',
@@ -238,7 +251,18 @@ export function renderFactoryScreen(opts: {
               ],
             }),
             el('h3', { className: 'fac-card-title', text: def.name }),
-            el('span', { className: `fac-rarity-pill is-${def.rarity}`, text: def.rarity }),
+            el('div', {
+              className: 'fac-mat-badges',
+              children: [
+                el('span', { className: `fac-rarity-pill is-${def.rarity}`, text: def.rarity }),
+                specialBadge
+                  ? el('span', {
+                      className: `fac-source-pill ${id === 'platinum' ? 'is-platinum' : 'is-starlight'}`,
+                      text: specialBadge,
+                    })
+                  : null,
+              ],
+            }),
             el('p', { className: 'fac-muted fac-small', text: def.blurb }),
           ],
         });
@@ -249,16 +273,21 @@ export function renderFactoryScreen(opts: {
   };
 
   const renderCraftTab = (save: SaveState): HTMLElement => {
+    const goodsCount = CRAFT_RECIPES.filter((r) => r.tier === 1).length;
+    const gearCount = CRAFT_RECIPES.filter((r) => r.tier === 2).length;
+    const platinumCount = CRAFT_RECIPES.filter((r) => r.tier === 3).length;
+
     const filterDef: Array<{ id: CraftFilter; label: string }> = [
       { id: 'all', label: `All (${CRAFT_RECIPES.length})` },
-      { id: 'goods', label: 'Workshop Goods (6)' },
-      { id: 'gear', label: 'Wearable Gear (8)' },
+      { id: 'goods', label: `Workshop Goods (${goodsCount})` },
+      { id: 'gear', label: `Wearable Gear (${gearCount})` },
+      { id: 'platinum', label: `✨ Platinum Unique (${platinumCount})` },
     ];
     const filterRow = el('div', {
       className: 'fac-filter-row',
       children: filterDef.map((f) => {
         const btn = el('button', {
-          className: `fac-filter-btn${craftFilter === f.id ? ' is-selected' : ''}`,
+          className: `fac-filter-btn${f.id === 'platinum' ? ' is-platinum' : ''}${craftFilter === f.id ? ' is-selected' : ''}`,
           text: f.label,
           attrs: { type: 'button', 'aria-pressed': String(craftFilter === f.id) },
         });
@@ -272,7 +301,13 @@ export function renderFactoryScreen(opts: {
     });
 
     const recipes = CRAFT_RECIPES.filter((r) =>
-      craftFilter === 'all' ? true : craftFilter === 'goods' ? r.tier === 1 : r.tier === 2
+      craftFilter === 'all'
+        ? true
+        : craftFilter === 'goods'
+          ? r.tier === 1
+          : craftFilter === 'gear'
+            ? r.tier === 2
+            : r.tier === 3
     );
 
     const grid = el('div', {
@@ -372,8 +407,17 @@ export function renderFactoryScreen(opts: {
           actions.push(toggleWearBtn);
         }
 
+        const tierPillCls =
+          recipe.tier === 3 ? 'is-platinum' : recipe.tier === 2 ? 'is-gear' : 'is-good';
+        const tierPillText =
+          recipe.tier === 3
+            ? '💠 Platinum Unique'
+            : recipe.tier === 2
+              ? '✨ Wearable Gear'
+              : '🧺 Workshop Good';
+
         return el('article', {
-          className: `fac-card fac-recipe-card${ready ? ' is-ready' : ''}`,
+          className: `fac-card fac-recipe-card${recipe.tier === 3 ? ' is-platinum' : ''}${ready ? ' is-ready' : ''}`,
           children: [
             el('div', {
               className: 'fac-recipe-head',
@@ -383,8 +427,8 @@ export function renderFactoryScreen(opts: {
                   className: 'fac-recipe-meta',
                   children: [
                     el('span', {
-                      className: `fac-tier-pill ${recipe.tier === 2 ? 'is-gear' : 'is-good'}`,
-                      text: recipe.tier === 2 ? '✨ Wearable Gear' : '🧺 Workshop Good',
+                      className: `fac-tier-pill ${tierPillCls}`,
+                      text: tierPillText,
                     }),
                     el('h3', { className: 'fac-card-title', text: recipe.name }),
                     el('div', {

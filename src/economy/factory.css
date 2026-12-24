@@ -269,6 +269,75 @@
   background: #faf5ff;
 }
 
+.fac-mat-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.fac-mat-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.fac-mat-starlight {
+  background: linear-gradient(135deg, #fef9c3 0%, #fffdf6 42%, #e0f2fe 78%, #f3e8ff 100%);
+  box-shadow: 4px 5px 0 var(--fac-ink), inset 0 0 0 2px rgba(250, 204, 21, 0.45);
+}
+
+.fac-mat-platinum {
+  background: linear-gradient(135deg, #e0f2fe 0%, #f8fafc 36%, #ede9fe 70%, #fce7f3 100%);
+  box-shadow: 4px 5px 0 var(--fac-ink), inset 0 0 0 2px rgba(167, 139, 250, 0.5);
+}
+
+.fac-mat-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    120deg,
+    transparent 24%,
+    rgba(255, 255, 255, 0.55) 46%,
+    rgba(255, 255, 255, 0.15) 56%,
+    transparent 74%
+  );
+  background-size: 220% 220%;
+  animation: fac-pearl-glint 9s ease-in-out infinite;
+}
+
+.fac-mat-shimmer > * {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes fac-pearl-glint {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.fac-source-pill {
+  padding: 2px 10px;
+  border: 2.5px solid var(--fac-ink);
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.fac-source-pill.is-starlight {
+  background: #fef08a;
+}
+
+.fac-source-pill.is-platinum {
+  background: linear-gradient(135deg, #e0f2fe 0%, #e9d5ff 55%, #fbcfe8 100%);
+}
+
 .fac-mat-top {
   display: flex;
   align-items: center;
@@ -333,6 +402,14 @@
   background: #bae6fd;
 }
 
+.fac-filter-btn.is-platinum {
+  background: linear-gradient(135deg, #f0f9ff 0%, #f5f3ff 55%, #fdf2f8 100%);
+}
+
+.fac-filter-btn.is-platinum.is-selected {
+  background: linear-gradient(135deg, #bae6fd 0%, #ddd6fe 55%, #fbcfe8 100%);
+}
+
 .fac-recipe-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
@@ -347,6 +424,16 @@
 
 .fac-recipe-card.is-ready {
   background: linear-gradient(180deg, #fffdf6 0%, #f0fdf4 100%);
+}
+
+.fac-recipe-card.is-platinum {
+  background: linear-gradient(135deg, #f0f9ff 0%, #fffdf6 44%, #f5f3ff 76%, #fdf2f8 100%);
+  border-color: #312e81;
+  box-shadow: 4px 5px 0 #312e81, inset 0 0 0 2px rgba(196, 181, 253, 0.55);
+}
+
+.fac-recipe-card.is-platinum.is-ready {
+  background: linear-gradient(135deg, #e0f2fe 0%, #f0fdf4 46%, #ede9fe 80%, #fce7f3 100%);
 }
 
 .fac-recipe-head {
@@ -372,6 +459,11 @@
 
 .fac-art-wearable {
   background: #e0f2fe;
+}
+
+.fac-art-platinum {
+  background: linear-gradient(135deg, #e0f2fe 0%, #ede9fe 52%, #fce7f3 100%);
+  border-color: #312e81;
 }
 
 .fac-art-img {
@@ -408,6 +500,10 @@
 
 .fac-tier-pill.is-gear {
   background: #fbcfe8;
+}
+
+.fac-tier-pill.is-platinum {
+  background: linear-gradient(135deg, #bae6fd 0%, #e9d5ff 55%, #fbcfe8 100%);
 }
 
 .fac-seller-pill.is-mine {
@@ -629,7 +725,8 @@
 :root.reduced-motion .fac-btn,
 :root.reduced-motion .fac-filter-btn,
 :root.reduced-motion .fac-bag-pill,
-:root.reduced-motion .fac-meter-fill {
+:root.reduced-motion .fac-meter-fill,
+:root.reduced-motion .fac-mat-shimmer::after {
   animation: none !important;
   transition: none !important;
 }
@@ -639,7 +736,8 @@
   .fac-btn,
   .fac-filter-btn,
   .fac-bag-pill,
-  .fac-meter-fill {
+  .fac-meter-fill,
+  .fac-mat-shimmer::after {
     animation: none !important;
     transition: none !important;
   }

@@ -68,7 +68,7 @@ export const MATERIALS: Record<MaterialId, MaterialDef> = {
     id: 'starlight',
     name: 'Starlight Essence',
     emoji: '🌟',
-    blurb: 'Earned from 3-star stage milestones and Platinum Packs!',
+    blurb: 'Earned every 5 three-star stages and in All-3-Star Platinum Packs!',
     baseValue: 55,
     rarity: 'epic',
   },
@@ -76,7 +76,7 @@ export const MATERIALS: Record<MaterialId, MaterialDef> = {
     id: 'platinum',
     name: 'Platinum Core',
     emoji: '💠',
-    blurb: 'Forged ONLY from All-3-Star Island Platinum Grand Gift Packs!',
+    blurb: 'Earned ONLY from All-3-Star Island Platinum Grand Gift Packs!',
     baseValue: 95,
     rarity: 'epic',
   },
@@ -87,7 +87,7 @@ export interface CraftRecipe {
   name: string;
   emoji: string;
   blurb: string;
-  tier: 1 | 2;
+  tier: 1 | 2 | 3;
   materials: Partial<Record<MaterialId, number>>;
   goods?: Record<string, number>;
   fairPrice: number;
@@ -239,6 +239,47 @@ export const CRAFT_RECIPES: CraftRecipe[] = [
     materials: { wood: 2, crystal: 1 },
     fairPrice: 240,
     wearableItemId: 'pet_wood_owl',
+  },
+
+  // Tier-3 Unique Platinum Masterpiece Recipes (4 rare heirloom creations)
+  {
+    id: 'platinum_crown',
+    name: 'Platinum Starlight Crown',
+    emoji: '💠',
+    blurb: 'Radiant crown forged from Platinum Core and Starlight — wear or sell!',
+    tier: 3,
+    materials: { platinum: 1, starlight: 2, crystal: 2 },
+    fairPrice: 360,
+    wearableItemId: 'hat_platinum_tiara',
+  },
+  {
+    id: 'starlight_wings',
+    name: 'Nebula Prism Wings',
+    emoji: '🌌',
+    blurb: 'One-of-a-kind shimmering starlight wings woven with island silk.',
+    tier: 3,
+    materials: { platinum: 1, starlight: 2, silk: 3 },
+    fairPrice: 380,
+    wearableItemId: 'cape_nebula_wings',
+  },
+  {
+    id: 'mythic_scepter',
+    name: 'Platinum Nova Scepter',
+    emoji: '🌠',
+    blurb: 'Unique mythic wand with supernova sparks (+10% Power in runs!).',
+    tier: 3,
+    materials: { platinum: 1, starlight: 2, spark: 3 },
+    fairPrice: 400,
+    wearableItemId: 'wand_platinum_nova',
+  },
+  {
+    id: 'platinum_musicbox',
+    name: 'Island Platinum Music Box',
+    emoji: '🎼',
+    blurb: 'Rare collector masterpiece playing island lullabies — sells for huge coins!',
+    tier: 3,
+    materials: { platinum: 1, starlight: 1, wood: 3, honey: 2 },
+    fairPrice: 440,
   },
 ];
 
@@ -724,4 +765,129 @@ export function buyStallListingAsParent(
     coins: listing.askPrice,
     itemName: recipe?.name ?? listing.recipeId,
   };
+}
+
+export interface IslandPlatinumStatus {
+  age: number;
+  perfectCount: number;
+  totalStages: number;
+  readyToClaim: boolean;
+  claimed: boolean;
+}
+
+const PLATINUM_PACK_COINS = 300;
+const PLAYABLE_ISLAND_STAGE_RE = /^[6-9]-\d+$/;
+
+/**
+ * Computes All-3-Star Platinum Grand Gift Pack eligibility for a given island age.
+ */
+export function getIslandPlatinumStatus(
+  save: SaveState,
+  age: number,
+  stageCount: number
+): IslandPlatinumStatus {
+  const totalStages = Math.max(0, Math.floor(stageCount));
+  let perfectCount = 0;
+  for (let i = 0; i < totalStages; i++) {
+    if ((save.stageStars[`${age}-${i}`] ?? 0) >= 3) perfectCount += 1;
+  }
+  const claimed = save.factory.platinumClaimedAges.includes(age);
+  const readyToClaim = totalStages > 0 && perfectCount >= totalStages && !claimed;
+  return { age, perfectCount, totalStages, readyToClaim, claimed };
+}
+
+/**
+ * Claims an All-3-Star Island Platinum Grand Gift Pack once per island age.
+ * Awards +300 coins, +1 gold chest, +3 platinum, +4 starlight, and a free parent-PIN coupon.
+ */
+export function claimIslandPlatinumPack(
+  save: SaveState,
+  age: number,
+  stageCount: number,
+  now = Date.now()
+): {
+  save: SaveState;
+  coins: number;
+  materials: Partial<Record<MaterialId, number>>;
+  couponId: string;
+  couponTitle: string;
+} | null {
+  const status = getIslandPlatinumStatus(save, age, stageCount);
+  if (!status.readyToClaim) return null;
+
+  const materials: Partial<Record<MaterialId, number>> = { platinum: 3, starlight: 4 };
+  const couponId = `cp_platinum_age_${age}`;
+  const couponTitle = `Island ${age} Platinum Gift & +30m Playtime`;
+  const couponDetail =
+    'All stages 3-starred! Show Mum or Dad (PIN) for a mystery gift + 30 min bonus playtime!';
+
+  const hasCustomDef = save.customCoupons.some((c) => c.id === couponId);
+  const customCoupons = hasCustomDef
+    ? save.customCoupons
+    : [
+        ...save.customCoupons,
+        {
+          id: couponId,
+          emoji: '💎',
+          title: couponTitle,
+          detail: couponDetail,
+          price: 1,
+        },
+      ];
+
+  const nextSave: SaveState = {
+    ...save,
+    coins: save.coins + PLATINUM_PACK_COINS,
+    chests: [...save.chests, 'gold'],
+    customCoupons,
+    coupons: [...save.coupons, { couponId, boughtAt: now }],
+    factory: {
+      ...save.factory,
+      materials: addMaterials(save.factory.materials, materials),
+      platinumClaimedAges: [...save.factory.platinumClaimedAges, age],
+    },
+  };
+
+  return {
+    save: nextSave,
+    coins: PLATINUM_PACK_COINS,
+    materials,
+    couponId,
+    couponTitle,
+  };
+}
+
+/**
+ * Awards +1 Starlight Essence for every 5 three-star stages across playable Islands 6–9.
+ * Never double-pays already claimed milestones.
+ */
+export function grantPerfectStarMilestone(save: SaveState): {
+  save: SaveState;
+  awardedStarlight: number;
+  totalPerfectStages: number;
+  nextAt: number;
+} {
+  let totalPerfectStages = 0;
+  for (const [key, stars] of Object.entries(save.stageStars)) {
+    if (PLAYABLE_ISLAND_STAGE_RE.test(key) && stars >= 3) {
+      totalPerfectStages += 1;
+    }
+  }
+  const milestones = Math.floor(totalPerfectStages / 5);
+  const nextAt = (milestones + 1) * 5;
+  const claimed = Math.max(0, Math.floor(save.factory.perfectMilestonesClaimed));
+  if (milestones <= claimed) {
+    return { save, awardedStarlight: 0, totalPerfectStages, nextAt };
+  }
+
+  const awardedStarlight = milestones - claimed;
+  const nextSave: SaveState = {
+    ...save,
+    factory: {
+      ...save.factory,
+      materials: addMaterials(save.factory.materials, { starlight: awardedStarlight }),
+      perfectMilestonesClaimed: milestones,
+    },
+  };
+  return { save: nextSave, awardedStarlight, totalPerfectStages, nextAt };
 }
