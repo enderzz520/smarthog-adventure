@@ -2432,10 +2432,19 @@ export class RunnerScene extends Phaser.Scene {
   }
 
   private getHorizonY(): number {
+    if (this.viewW <= 540 && this.viewH > this.viewW) {
+      return Math.round(Phaser.Math.Clamp(this.viewH * 0.37, 235, 315));
+    }
+    if (this.viewH <= 480) {
+      return Math.round(Phaser.Math.Clamp(this.viewH * 0.34, 128, 285));
+    }
     return Math.round(Phaser.Math.Clamp(this.viewH * 0.34, 145, 285));
   }
 
   private getRoadBottomHalfW(): number {
+    if (this.viewW <= 540) {
+      return Math.min(this.viewW * 0.46, 330);
+    }
     return Math.min(this.viewW * 0.42, 330);
   }
 
@@ -2462,9 +2471,10 @@ export class RunnerScene extends Phaser.Scene {
       this.upgradePopTimer > 0 && !this.reducedMotion
         ? 1 + Math.sin((this.upgradePopTimer / 0.45) * Math.PI) * 0.22
         : 1;
+    const bottomMargin = this.viewH <= 480 ? 74 : this.viewW <= 540 ? 118 : 135;
     return {
       x: pos.x,
-      y: Math.min(this.viewH - 135, pos.y),
+      y: Math.min(this.viewH - bottomMargin, pos.y),
       scale: baseScale * this.visualSizeScale * popBoost,
     };
   }
@@ -2833,12 +2843,15 @@ export class RunnerScene extends Phaser.Scene {
       ? Phaser.Math.Clamp(gate.fadeTimer / 0.6, 0.25, 1)
       : Phaser.Math.Clamp(gate.z * 5.5, 0.25, 1);
 
-    const maxCardW = Math.min((this.viewW - 36) * 0.45, 286);
+    const pad = this.viewW < 480 ? 20 : 36;
+    const maxCardW = Math.min((this.viewW - pad) * 0.47, 286);
     const earlyRamp = Phaser.Math.Clamp((gate.z - 0.04) / 0.34, 0.42, 1);
     const roadRatio = p.roadHalfW / Math.max(1, this.getRoadBottomHalfW());
     const sizeFactor = Math.max(earlyRamp * 0.86, roadRatio);
-    const cardW = Math.max(132, Phaser.Math.Linear(maxCardW * 0.56, maxCardW, sizeFactor));
-    const cardH = Math.max(128, Math.min(cardW * 0.84, 228));
+    const minCardW = Math.min(132, maxCardW * 0.82);
+    const cardW = Math.max(minCardW, Phaser.Math.Linear(maxCardW * 0.56, maxCardW, sizeFactor));
+    const maxCardH = this.viewH <= 480 ? Math.min(this.viewH * 0.36, 172) : 228;
+    const cardH = Math.max(108, Math.min(cardW * 0.84, maxCardH));
     const minCy = this.getHorizonY() + cardH * 0.52 + 12;
     const baseY = Math.max(minCy, p.y - cardH * 0.46);
     const cx = this.viewW * 0.5;

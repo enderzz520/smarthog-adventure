@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import './style.css';
-import { playSfx, speakQuestion, stopSpeech } from './audio';
+import { playSfx, speakQuestion, stopSpeech, unlockAudio } from './audio';
 import type { GameController, HudState } from './game/GameController';
 import { t } from './i18n';
 import {
@@ -979,6 +979,15 @@ window.addEventListener('keydown', (e) => {
 
 // Keep lastResult referenced cleanly for debugging if needed
 void lastResult;
+
+// Unlock iOS Safari Web Audio & HTMLAudioElement on the first user gesture
+const onFirstUserGesture = () => {
+  unlockAudio();
+  window.removeEventListener('pointerdown', onFirstUserGesture, true);
+  window.removeEventListener('keydown', onFirstUserGesture, true);
+};
+window.addEventListener('pointerdown', onFirstUserGesture, { capture: true, passive: true });
+window.addEventListener('keydown', onFirstUserGesture, { capture: true });
 
 const bgUrl = new URL(ART_ASSETS.backdrop, document.baseURI).href;
 document.documentElement.style.setProperty('--art-bg-url', `url("${bgUrl}")`);

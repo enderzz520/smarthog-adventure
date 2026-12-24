@@ -35,6 +35,42 @@ let voiceListenerAttached = false;
 let ttsAudio: HTMLAudioElement | null = null;
 let voiceSpeaking = false;
 let speechSeq = 0;
+let audioUnlocked = false;
+const SILENT_WAV =
+  'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+
+export function unlockAudio(): void {
+  if (audioUnlocked || typeof window === 'undefined') return;
+  audioUnlocked = true;
+  getAudioContext();
+  if (typeof Audio === 'undefined') return;
+  if (!ttsAudio) {
+    ttsAudio = new Audio();
+    ttsAudio.preload = 'auto';
+    ttsAudio.setAttribute('playsinline', '');
+  }
+  if (!voiceSpeaking) {
+    const el = ttsAudio;
+    el.muted = true;
+    el.src = SILENT_WAV;
+    const cleanup = () => {
+      if (el.src === SILENT_WAV) {
+        el.pause();
+        el.muted = false;
+      }
+    };
+    try {
+      const p = el.play();
+      if (p && typeof p.then === 'function') {
+        p.then(cleanup, cleanup);
+      } else {
+        cleanup();
+      }
+    } catch {
+      cleanup();
+    }
+  }
+}
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -392,6 +428,7 @@ export function speakQuestion(opts: SpeakQuestionOptions): void {
     if (!ttsAudio) {
       ttsAudio = new Audio();
       ttsAudio.preload = 'auto';
+      ttsAudio.setAttribute('playsinline', '');
     }
 
     const audio = ttsAudio;
@@ -414,6 +451,7 @@ export function speakQuestion(opts: SpeakQuestionOptions): void {
     audio.onerror = fallback;
 
     voiceSpeaking = true;
+    audio.muted = false;
     audio.src = `./audio/tts/${opts.age}/${encodeURIComponent(opts.topicId)}.mp3`;
     audio.playbackRate = playbackRate;
     audio.currentTime = 0;

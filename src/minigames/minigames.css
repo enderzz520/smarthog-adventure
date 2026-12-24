@@ -158,6 +158,16 @@
   .mg-pads { grid-template-columns: repeat(3, minmax(96px, 1fr)); }
 }
 
+@media (max-width: 540px) {
+  .mg-root { padding: max(12px, env(safe-area-inset-top)) 10px max(18px, env(safe-area-inset-bottom)); }
+  .mg-hub-head { flex-wrap: wrap; gap: 10px; }
+  .mg-coder-grid { grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); width: 100%; max-width: 360px; }
+  .mg-pads { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
+  .mg-pad { min-height: 110px; }
+  .mg-pad-shape { width: 52px; height: 52px; }
+  .mg-chip, .mg-block { min-width: 52px; min-height: 52px; }
+}
+
 /* Motion only when the device and Calm Motion both allow it */
 @media (prefers-reduced-motion: no-preference) {
   .mg-root:not(.mg-calm) .mg-celebrate { animation: mg-pop 0.45s ease-out; }

@@ -59,6 +59,7 @@ body {
   background-attachment: fixed;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
+  overflow-wrap: break-word;
 }
 
 #app {
@@ -2893,4 +2894,221 @@ dialog.app-dialog[open] {
 .teacher-coupon-input.is-emoji {
   text-align: center;
   font-size: 1.25rem;
+}
+
+/* Mobile phone portrait (<= 540px) */
+@media (max-width: 540px) {
+  .hud-overlay {
+    padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+    gap: 5px;
+  }
+
+  .hud-top-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .hud-hero-panel {
+    padding: 4px 8px 4px 6px;
+    gap: 6px;
+    border-radius: 16px;
+    min-width: 0;
+  }
+
+  .hud-hero-panel .hud-avatar-img-wrap {
+    width: 38px !important;
+    height: 38px !important;
+  }
+
+  .hud-hp-track {
+    width: 74px;
+    height: 15px;
+  }
+
+  .hud-squad-chip {
+    padding: 1px 7px;
+    font-size: 0.78rem;
+  }
+
+  .hud-badges {
+    gap: 5px;
+    flex-wrap: nowrap;
+  }
+
+  .hud-pill {
+    padding: 4px 8px;
+    min-height: 44px;
+    font-size: 0.84rem;
+  }
+
+  .hud-btn {
+    min-width: 48px;
+    min-height: 48px;
+    padding: 6px 10px;
+  }
+
+  .hud-speed-btn {
+    font-size: 0.82rem;
+    padding: 6px 10px;
+  }
+
+  .hud-progress-track {
+    padding: 4px 8px;
+    gap: 4px;
+  }
+
+  .progress-dot {
+    width: 18px;
+    height: 18px;
+    font-size: 0.68rem;
+  }
+
+  .hud-prompt-banner {
+    width: 100%;
+    padding: 6px 8px 6px 12px;
+    gap: 8px;
+    border-radius: 18px;
+  }
+
+  .hud-prompt-text {
+    font-size: clamp(0.95rem, 0.75rem + 1.5vw, 1.18rem);
+    text-wrap: balance;
+  }
+
+  .hud-voice-btn {
+    flex: 0 0 48px;
+    min-width: 48px;
+    min-height: 48px;
+  }
+
+  .hud-loadout-card {
+    padding: 5px 10px 5px 6px;
+    gap: 7px;
+    border-radius: 16px;
+    left: max(8px, env(safe-area-inset-left));
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+
+  .loadout-icon {
+    width: 34px;
+    height: 34px;
+    font-size: 1.15rem;
+  }
+
+  .hud-controls-hint {
+    display: none;
+  }
+
+  .btn-hero-pick,
+  .btn-speed,
+  .btn-utility {
+    min-height: 52px;
+    padding: 8px 12px;
+    font-size: 0.88rem;
+  }
+
+  .speed-selector-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .island-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .story-banner p,
+  .rewards-title {
+    min-width: 0;
+  }
+
+  .post-card,
+  .beach-card {
+    padding: 20px 14px;
+    border-radius: 24px;
+  }
+}
+
+/* Mobile phone landscape (height <= 480px) */
+@media (max-height: 480px) {
+  .hud-overlay {
+    gap: 4px;
+    padding: max(4px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+      max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
+
+  .hud-top-row {
+    grid-template-columns: auto 1fr auto;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .hud-progress-track {
+    grid-column: auto;
+    order: 0;
+    padding: 4px 8px;
+    gap: 4px;
+  }
+
+  .progress-dot {
+    width: 16px;
+    height: 16px;
+    font-size: 0.65rem;
+  }
+
+  .hud-hero-panel {
+    padding: 3px 8px 3px 5px;
+    gap: 6px;
+  }
+
+  .hud-hero-panel .hud-avatar-img-wrap {
+    width: 34px !important;
+    height: 34px !important;
+  }
+
+  .hud-hp-track {
+    width: 78px;
+    height: 14px;
+  }
+
+  .hud-btn {
+    min-width: 46px;
+    min-height: 46px;
+    padding: 4px 10px;
+  }
+
+  .hud-pill {
+    min-height: 40px;
+    padding: 4px 10px;
+    font-size: 0.85rem;
+  }
+
+  .hud-prompt-banner {
+    padding: 4px 10px;
+    gap: 8px;
+    border-radius: 16px;
+  }
+
+  .hud-prompt-text {
+    font-size: clamp(0.9rem, 0.72rem + 1vw, 1.1rem);
+  }
+
+  .hud-voice-btn {
+    flex: 0 0 46px;
+  }
+
+  .hud-loadout-card {
+    padding: 4px 8px 4px 6px;
+    gap: 6px;
+  }
+
+  .loadout-icon {
+    width: 30px;
+    height: 30px;
+    font-size: 1rem;
+  }
+
+  .hud-controls-hint {
+    display: none;
+  }
 }

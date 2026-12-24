@@ -147,7 +147,7 @@
 }
 .coop-canvas {
   width: 100%;
-  max-height: min(54vh, 420px);
+  max-height: min(54dvh, 420px);
   height: auto;
   object-fit: contain;
   display: block;
@@ -224,6 +224,16 @@
 @media (max-width: 760px) {
   .coop-picnic-board { grid-template-columns: 1fr 1fr; }
   .coop-basket { grid-column: 1 / -1; order: -1; }
+}
+
+@media (max-width: 540px) {
+  .coop-root { padding: max(10px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom)); gap: 10px; }
+  .coop-heroes { flex-wrap: wrap; gap: 10px; }
+  .coop-hero-card { padding: 10px 14px; }
+  .coop-q { flex-direction: column; align-items: stretch; }
+  .coop-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .coop-ctrl { justify-content: center; flex-wrap: wrap; gap: 6px; padding: 6px; }
+  .coop-move { min-width: 56px; min-height: 52px; padding: 6px 10px; font-size: 1.25rem; }
 }
 
 /* Motion only when allowed by OS and Calm Motion is off */
