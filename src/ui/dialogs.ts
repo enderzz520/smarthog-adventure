@@ -845,7 +845,7 @@ export function openReviewCoveDialog(opts: {
           children: [
             el('span', { className: 'review-item-emoji', text: emoji }),
             el('span', { className: 'review-item-text', text: q.prompt || q.topicName || q.topicId }),
-            el('span', { className: 'review-item-cue', text: isRestingToday(q) ? `🌙 ${t('reviewResting')}` : '🔎' }),
+            el('span', { className: `review-item-cue${isRestingToday(q) ? ' is-resting' : ''}`, text: isRestingToday(q) ? `🌙 ${t('reviewResting')}` : '🔎' }),
           ],
           onClick: () => {
             playSfx('click', opts.save.muted);

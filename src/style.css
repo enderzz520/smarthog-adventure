@@ -3366,3 +3366,8 @@ dialog.app-dialog[open] {
 .teach-card-text {
   font-size: 1.3rem;
 }
+
+.review-item-cue.is-resting {
+  font-size: 0.9rem;
+  font-weight: 800;
+}
