@@ -1,0 +1,85 @@
+/* Word Wheel — crossword board + swipe letter wheel (tokens come from .mg-root) */
+.ww-board, .ww-play { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; min-width: 0; }
+
+/* Board: each cell is a full-size tap target; the paper tile is drawn just inside it */
+.ww-grid { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 64px)); justify-content: center; width: 100%; }
+.ww-cell {
+  position: relative; z-index: 0; aspect-ratio: 1; min-width: 0; padding: 0; border: 0; background: none;
+  color: var(--mg-ink); font-size: 1.7rem; font-weight: 900; line-height: 1; cursor: pointer;
+}
+.ww-cell::before {
+  content: ''; position: absolute; inset: 2px; z-index: -1;
+  border: 3px solid var(--mg-ink); border-radius: 12px; background: var(--mg-cream);
+}
+.ww-cell.is-hinted::before { background: #fef08a; border-style: dashed; }
+.ww-cell.is-solved::before { background: #bbf7d0; }
+.ww-cell.is-active::before { box-shadow: 0 0 0 3px #f59e0b; }
+
+.ww-pills { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+.ww-pill {
+  min-width: 64px; min-height: 64px; padding: 4px 14px; border: 3px solid var(--mg-ink); border-radius: 999px;
+  background: var(--mg-cream); color: var(--mg-ink); font-size: 1rem; font-weight: 800; cursor: pointer;
+}
+.ww-pill.is-solved { background: #bbf7d0; }
+.ww-pill.is-active { box-shadow: 0 0 0 3px #f59e0b; }
+.ww-cell:focus-visible, .ww-pill:focus-visible, .ww-node:focus-visible { outline: 4px solid #f59e0b; outline-offset: 2px; }
+
+/* Spelling row */
+.ww-spell { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; max-width: 460px; }
+.ww-spell .btn { flex: none; padding: 8px 12px; }
+.ww-preview {
+  flex: 1 1 0; min-width: 0; min-height: 52px; display: grid; place-items: center; padding: 4px 8px;
+  border: 3px solid var(--mg-ink); border-radius: 999px; background: var(--mg-cream);
+  font-size: 1.35rem; font-weight: 900; letter-spacing: 0.06em; white-space: nowrap;
+}
+.ww-preview.is-live { background: #fef08a; }
+.ww-preview.is-good { background: #bbf7d0; }
+.ww-preview.is-bad { background: #fed7aa; }
+
+/* Wheel */
+.ww-wheel {
+  position: relative; flex: none; width: 300px; height: 300px; touch-action: none;
+  border: 3px solid var(--mg-ink); border-radius: 50%; background: #fef3c7; box-shadow: 0 6px 0 var(--mg-ink);
+}
+.ww-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ww-line, .ww-line-glow { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ww-line { stroke: #f59e0b; stroke-width: 3.5; }
+.ww-line-glow { stroke: #fde047; stroke-width: 9; opacity: 0.6; }
+.mg-root .ww-node {
+  position: absolute; width: 66px; height: 66px; margin: -33px 0 0 -33px; padding: 0; touch-action: none;
+  border: 3px solid var(--mg-ink); border-radius: 50%; background: var(--mg-cream); color: var(--mg-ink);
+  font-size: 1.9rem; font-weight: 900; line-height: 1; cursor: pointer;
+}
+.mg-root .ww-node.is-picked { background: #fde047; box-shadow: 0 0 0 4px #f59e0b; }
+
+/* iPad landscape: board and wheel side by side so both stay on screen */
+@media (min-width: 900px) and (orientation: landscape) {
+  .ww-game .mg-body { flex-direction: row; justify-content: center; }
+  .ww-board { flex: 1 1 0; }
+  .ww-play { flex: 0 0 400px; }
+}
+
+@media (max-width: 540px) {
+  .ww-game .mg-levels { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; }
+  .ww-game .mg-chip { flex: none; }
+  /* Feedback stays visible while a child scrolls down to the wheel */
+  .ww-game .mg-status { position: sticky; top: 4px; z-index: 5; font-size: 1rem; }
+  /* 7 columns x 48px = 336px, which fits a 360px screen inside the 10px page padding */
+  .ww-grid { grid-template-columns: repeat(var(--cols, 5), minmax(0, 48px)); }
+  .ww-cell { font-size: 1.4rem; }
+  .ww-pills { gap: 6px; }
+  .ww-pill { min-width: 48px; min-height: 48px; padding: 2px 10px; font-size: 0.95rem; }
+  .ww-spell .btn, .ww-game .mg-tools .btn { min-height: 52px; padding: 6px 10px; font-size: 0.95rem; }
+  .ww-preview { font-size: 1.15rem; }
+  .ww-wheel { width: 244px; height: 244px; }
+  .mg-root .ww-node { width: 56px; height: 56px; margin: -28px 0 0 -28px; font-size: 1.6rem; }
+}
+
+/* Motion only when the device and Calm Motion both allow it */
+@media (prefers-reduced-motion: no-preference) {
+  .mg-root:not(.mg-calm) .ww-cell.is-fresh { animation: ww-pop 0.4s ease-out; }
+  .mg-root:not(.mg-calm) .ww-preview.is-bad { animation: ww-wiggle 0.4s ease-in-out; }
+  .mg-root:not(.mg-calm) .ww-node { transition: left 0.3s ease, top 0.3s ease; }
+}
+@keyframes ww-pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes ww-wiggle { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
