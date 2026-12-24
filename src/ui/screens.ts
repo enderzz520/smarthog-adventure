@@ -2,6 +2,7 @@ import { ITEM_BY_ID, SKIN_BY_ID, checkedInToday, levelFromXp, type StageAward } 
 import { MATERIALS, type IslandPlatinumStatus } from '../economy/factory';
 import { dockCard } from './menu';
 import { chestName } from './rewards';
+import { createSantaCard } from './santa';
 import { createTodayCard } from './today';
 import { playSfx } from '../audio';
 import { t } from '../i18n';
@@ -194,6 +195,8 @@ export function renderWorldScreen(opts: {
   onOpenRewards: () => void;
   onOpenTown: () => void;
   onStartToday: () => void;
+  /** Set on Christmas Day only */
+  onOpenSanta?: () => void;
   onDismissCheers: () => void;
   breachedNotice?: string;
   onDismissBreach?: () => void;
@@ -440,6 +443,7 @@ export function renderWorldScreen(opts: {
   const main = el('main', {
     className: 'screen screen-world',
     children: [
+      opts.onOpenSanta ? createSantaCard(opts.save, opts.onOpenSanta) : null,
       createTodayCard(opts.save, opts.onStartToday),
       hero,
       cheerBanner,

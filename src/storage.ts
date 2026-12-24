@@ -1,6 +1,5 @@
 import type {
   ActiveContract,
-  AdventureLog,
   AdventureStep,
   AnswerTally,
   CashOutRecord,
@@ -32,6 +31,8 @@ import type {
   PetProgress,
   PortfolioState,
   QuestionItem,
+  SantaLog,
+  SantaStep,
   SaveState,
   SessionLog,
   SisterCheer,
@@ -46,7 +47,11 @@ import type {
 import { isMastered } from './learning';
 import { localDateKey } from './rewards';
 
-const STORAGE_KEY = 'marble_island_run_save_v1';
+const LIVE_KEY = 'marble_island_run_save_v1';
+/** Parents can try the Christmas challenge early with ?santa=preview. It plays on a copy, so the real save is never written. */
+export const SANTA_PREVIEW =
+  typeof window !== 'undefined' && new URLSearchParams(window.location?.search).get('santa') === 'preview';
+const STORAGE_KEY = SANTA_PREVIEW ? `${LIVE_KEY}_santa_preview` : LIVE_KEY;
 const PLAYABLE_PREVIEW_AGES = new Set([6, 7, 8, 9]);
 const VALID_SPEEDS: readonly SpeedMultiplier[] = [1, 1.5, 2, 3];
 
@@ -88,7 +93,8 @@ type ProfileKey =
   | 'pets'
   | 'learning'
   | 'library'
-  | 'adventure';
+  | 'adventure'
+  | 'santa';
 type HeroProfile = Pick<SaveState, ProfileKey>;
 type Settings = Omit<SaveState, ProfileKey>;
 interface StoredSave extends Partial<Settings> {
@@ -458,10 +464,12 @@ function normalizeLibrary(raw: unknown): LibraryProgress {
 
 const ADVENTURE_STEPS: AdventureStep[] = ['run', 'read', 'share'];
 
-function normalizeAdventure(raw: unknown): AdventureLog {
+const SANTA_STEPS: SantaStep[] = ['quiz', 'run', 'read', 'game'];
+
+function normalizeDayLog<Step extends string>(raw: unknown, steps: Step[]): { date: string; done: Step[] } {
   if (!isRecord(raw) || typeof raw.date !== 'string' || !DATE_RE.test(raw.date)) return { date: '', done: [] };
   const done = Array.isArray(raw.done) ? raw.done : [];
-  return { date: raw.date, done: ADVENTURE_STEPS.filter((step) => done.includes(step)) };
+  return { date: raw.date, done: steps.filter((step) => done.includes(step)) };
 }
 
 function defaultFx(): FxSettings {
@@ -810,7 +818,8 @@ function defaultProfile(): HeroProfile {
     pets: defaultPets(),
     learning: defaultLearning(),
     library: defaultLibrary(),
-    adventure: normalizeAdventure(undefined),
+    adventure: normalizeDayLog(undefined, ADVENTURE_STEPS),
+    santa: normalizeDayLog(undefined, SANTA_STEPS),
   };
 }
 
@@ -860,7 +869,8 @@ function normalizeProfile(raw: Partial<HeroProfile> | undefined): HeroProfile {
     pets: normalizePets(raw.pets),
     learning: normalizeLearning(raw.learning),
     library: normalizeLibrary(raw.library),
-    adventure: normalizeAdventure(raw.adventure),
+    adventure: normalizeDayLog(raw.adventure, ADVENTURE_STEPS),
+    santa: normalizeDayLog(raw.santa, SANTA_STEPS),
   };
 }
 
@@ -902,6 +912,17 @@ function writeStored(stored: StoredSave): void {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
   } catch {
     // Ignore storage quota or private-mode errors gracefully
+  }
+}
+
+// Every preview starts from today's real progress with no task ticked
+if (SANTA_PREVIEW) {
+  try {
+    const live = JSON.parse(window.localStorage.getItem(LIVE_KEY) ?? '{}') as StoredSave;
+    for (const p of Object.values(live.profiles ?? {})) delete p.santa;
+    writeStored(live);
+  } catch {
+    writeStored({});
   }
 }
 
@@ -995,7 +1016,7 @@ export function saveState(s: SaveState): void {
 /** Loads a specific hero's snapshot without switching the active hero. */
 export function loadHeroProfile(
   heroId: HeroId
-): Pick<SaveState, 'heroId' | 'equipped' | 'xp' | 'coins' | 'owned' | 'streakDays' | 'lastCheckIn' | 'chests' | 'learning' | 'library'> {
+): Pick<SaveState, 'heroId' | 'equipped' | 'xp' | 'coins' | 'owned' | 'streakDays' | 'lastCheckIn' | 'chests' | 'learning' | 'library' | 'santa'> {
   const safeHero = normalizeHero(heroId);
   const p = readProfiles(readStored())[safeHero];
   return {
@@ -1009,6 +1030,7 @@ export function loadHeroProfile(
     chests: p.chests,
     learning: p.learning,
     library: p.library,
+    santa: p.santa,
   };
 }
 
@@ -1280,6 +1302,7 @@ function compactProfileForExport(p: HeroProfile): Partial<HeroProfile> {
     out.library = lib;
   }
   if (p.adventure.done.length > 0) out.adventure = p.adventure;
+  if (p.santa.done.length > 0) out.santa = p.santa;
   return out;
 }
 
@@ -1529,6 +1552,12 @@ function mergeLibrary(a: LibraryProgress, b: LibraryProgress): LibraryProgress {
   return { ...a, books, readDays: normalizeDays([...a.readDays, ...b.readDays]) };
 }
 
+/** A task done on either device is done; an older Christmas gives way to a newer one. */
+function mergeSanta(a: SantaLog, b: SantaLog): SantaLog {
+  if (a.date !== b.date) return a.date > b.date ? a : b;
+  return normalizeDayLog({ date: a.date, done: [...a.done, ...b.done] }, SANTA_STEPS);
+}
+
 /**
  * Adds another device's learning, stars and library to this one. Nothing is removed, and coins, items,
  * settings, PIN and device id stay as they are here. Merging the same save again changes nothing.
@@ -1549,6 +1578,7 @@ export function mergeImportedSave(parsed: SaveTransferSummary): SaveState {
       stageStars,
       learning: mergeLearning(mine.learning, theirs.learning),
       library: mergeLibrary(mine.library, theirs.library),
+      santa: mergeSanta(mine.santa, theirs.santa),
       // Star gifts already given on the other device must not be paid again for the merged stars
       factory: {
         ...mine.factory,

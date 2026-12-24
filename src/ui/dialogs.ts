@@ -393,6 +393,7 @@ export function openTeacherDialog(opts: {
   parentPin?: string;
   onUnlockAll: () => void;
   onOpenWeekly: () => void;
+  onPreviewSanta: () => void;
   onResetProgress: () => void;
   onResetPin: () => void;
   onSetPin: () => void;
@@ -639,6 +640,12 @@ export function openTeacherDialog(opts: {
         },
       }),
       goalBlock,
+      el('button', {
+        className: 'btn btn-secondary btn-block',
+        text: `🎅 ${t('santaPreviewOpen')}`,
+        attrs: { type: 'button' },
+        onClick: () => opts.onPreviewSanta(),
+      }),
       parentFirstPinBtn,
       parentFirstPinNote,
     ],
