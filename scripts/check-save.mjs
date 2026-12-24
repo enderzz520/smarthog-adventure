@@ -5,7 +5,7 @@ import { registerHooks } from 'node:module';
 
 registerHooks({
   resolve: (spec, ctx, next) =>
-    next(/^\.\.?\/(rewards|types|learning)$/.test(spec) ? `${spec}.ts` : spec, ctx),
+    next(/^\.\.?\/(rewards|types|learning|guests)$/.test(spec) ? `${spec}.ts` : spec, ctx),
 });
 
 const KEY = 'marble_island_run_save_v1';
@@ -184,6 +184,34 @@ assert.equal((await S.parseSaveCode(await S.exportSaveCode())).stored.lastMerged
 assert.equal(mergedA.profiles.smarthog.coins, 7);
 assert.deepEqual(await mergeInto(mergedA, await exportOf(ipadB)), mergedA, 'merging the same save again changes nothing');
 assert.deepEqual(await mergeInto(mergedA, await exportOf(mergedB)), mergedA, 'merging the synced save back changes nothing');
+
+// 6b. Guests: Rosebud's old save is untouched by Lucy, each guest keeps her own progress, export and Merge cover both
+const rosebud = { coins: 40, xp: 120, owned: ['wand_star', 'skin_classic'], stageStars: { '7-0': 2 }, library: { books: {}, readDays: ['2026-12-20'] } };
+store.set(KEY, JSON.stringify({ heroId: 'rosebud', profiles: { rosebud } }));
+save = S.loadSave();
+assert.deepEqual([save.heroId, save.coins, save.xp, save.stageStars], ['rosebud', 40, 120, { '7-0': 2 }]);
+const rosebudBefore = S.loadHeroProfile('rosebud');
+save = S.switchHero(save, 'lucy');
+assert.deepEqual([save.heroId, save.coins, save.xp, save.stageStars], ['lucy', 0, 0, {}], 'Lucy starts fresh');
+S.saveState({ ...save, coins: 9, xp: 30 });
+S.recordStageResult({ ...run, won: true, stars: 3 }, questions);
+assert.deepEqual(S.loadHeroProfile('rosebud'), rosebudBefore);
+assert.equal(raw().profiles.rosebud.stageStars['7-0'], 2);
+const guestsA = raw();
+const guestCode = await S.exportSaveCode();
+S.applyImportedSave(await S.parseSaveCode(guestCode));
+for (const id of ['rosebud', 'lucy']) assert.deepEqual(raw().profiles[id], guestsA.profiles[id], `${id} survives export and import`);
+assert.equal(S.loadSave().heroId, 'lucy');
+const withLucy = await mergeInto({ profiles: { lucy: { coins: 3, stageStars: { '7-2': 1, '7-5': 2 } } } }, guestCode);
+assert.deepEqual(withLucy.profiles.lucy.stageStars, { '7-2': 3, '7-5': 2 });
+assert.deepEqual(withLucy.profiles.lucy.learning, guestsA.profiles.lucy.learning);
+assert.equal(withLucy.profiles.lucy.coins, 3, 'coins are not merged');
+assert.deepEqual(withLucy.profiles.rosebud.stageStars, { '7-0': 2 });
+assert.deepEqual(await mergeInto(withLucy, guestCode), withLucy);
+// A legacy save copies the old flat progress to the sisters only; an unknown hero falls back to SmartHog
+store.set(KEY, JSON.stringify({ heroId: 'toString', stageStars: { '7-0': 3 } }));
+assert.equal(S.loadSave().heroId, 'smarthog');
+assert.deepEqual(['marble', 'rosebud', 'lucy'].map((id) => { S.switchHero(S.loadSave(), id); return S.loadSave().stageStars; }), [{ '7-0': 3 }, {}, {}]);
 
 // 7. Reading days: 15 minutes stamps by itself, only the last three days can be stamped, finished stays finished
 let lib = { books: {}, readDays: [], timer: { date: '2026-12-31', seconds: 890 } };

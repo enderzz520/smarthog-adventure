@@ -10,6 +10,7 @@ A bright, hand-drawn colored-pencil paper-cutout educational gate-runner built w
   - **Island 8** (Age 8): 252 questions (202 taxonomy + 50 bonus), 26 mixed adventure stages + Review Cove.
   - **Island 9** (Age 9): 315 topics, 32 mixed adventure stages + Review Cove.
 - **Two Selectable Heroes**: Pick **⚔️ SmartHog (Zoe)** or **🥚 Eggyman (Mia)** right on the World Map — your choice updates the header, in-run HUD, and animated paper-cutout runner on the 2.5D bridge!
+- **Guest Heroes**: the **🎈 Guest** button opens a list (Rosebud, Lucy), each with their own saved progress. To add one, add an entry to `src/guests.ts` and a picture at `public/assets/art/hero-<id>.png` (`scripts/cutout-photo.py` cuts it out of a photo of the drawing).
 - **Adventure Mix + Subject Filter Tabs**: Stages default to interleaved multi-subject adventures (strictly respecting prerequisite dependencies) with optional `🧮 Abacus & Mental`, `🔢 Math`, `🦘 Aussie Nature`, `⚡ Physics & Science`, `📖 English`, and `🌍 More` practice tabs.
 - **Multi-Speed Selector (`1×`, `1.5×`, `2×`, `3×`)**: Switch live mid-stage or from the World Map / Pause menu — from comfy reading-zone `1×` to turbo `3×`.
 - **High-Stakes Boss Battles & Click-to-Explain**: Answer gates accurately to maximize Weapon, Squad, Giant size, Power %, and HP, then dodge telegraphed red danger lanes and tap/hold to defeat the Cloud-Dragon or Storm King! Tap any missed question on Victory, "So Close!" Retry, or Review Cove to open a warm explanation dialog (with inline SVG Soroban Abacus diagrams and `🔊 Listen to Explanation`).

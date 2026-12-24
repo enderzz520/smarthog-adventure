@@ -16,7 +16,6 @@ import type { GameController, HudState } from './game/GameController';
 import { t } from './i18n';
 import {
   addSticker,
-  allHeroXp,
   applyImportedSave,
   exportSaveCode,
   getCurrentSaveSummary,
@@ -24,6 +23,7 @@ import {
   loadSave,
   mergeImportedSave,
   parseSaveCode,
+  perHero,
   recordStageResult,
   resetProgress,
   SANTA_PREVIEW,
@@ -93,6 +93,7 @@ import {
   questionToRecord,
   type DialogHandle,
 } from './ui/dialogs';
+import { GUESTS, isGuest } from './guests';
 import { ART_ASSETS, SPEED_STEPS, createHeroAvatar, el, kidName, sisterOf, type SubjectFilterId } from './ui/dom';
 import { createHudOverlay, type HudView } from './ui/hud';
 import { createNavBar, renderPlayScreen, renderTownScreen, type NavTab } from './ui/menu';
@@ -121,11 +122,7 @@ function ensureTodaySummary(s: SaveState): SessionLog {
 }
 
 function getAllHeroEquipped(): Record<HeroId, Equipped> {
-  return {
-    smarthog: loadHeroProfile('smarthog').equipped,
-    marble: loadHeroProfile('marble').equipped,
-    rosebud: loadHeroProfile('rosebud').equipped,
-  };
+  return perHero((p) => p.equipped);
 }
 
 function shuffleQuestions(list: QuestionItem[]): QuestionItem[] {
@@ -632,7 +629,7 @@ function showWorld() {
       saveState(save);
       showWorld();
     },
-    heroXp: allHeroXp(),
+    heroXp: perHero((p) => p.xp),
     heroEquipped: getAllHeroEquipped(),
     onOpenTeacherMenu: () => openParentMenu(),
     utilities: makeUtilities(),
@@ -1003,7 +1000,10 @@ function showPostStage(res: StageResult, award: StageAward, stageExtras?: StageP
   uiEl.append(element);
 }
 
-const HERO_NAMES = { smarthog: 'SmartHog', marble: 'Eggyman', rosebud: 'Rosebud' } as const;
+function heroName(heroId: HeroId): string {
+  if (isGuest(heroId)) return GUESTS[heroId].name;
+  return heroId === 'marble' ? 'Eggyman' : 'SmartHog';
+}
 
 /** Opens the best waiting chest from anywhere (post-stage screen). */
 function openNextChest() {
@@ -1040,7 +1040,7 @@ function showRewards() {
       save = next;
       saveState(save);
     },
-    heroName: HERO_NAMES[save.heroId],
+    heroName: heroName(save.heroId),
     onBack: () => showWorld(),
   });
   activeCleanup = cleanup;
@@ -1069,7 +1069,7 @@ async function showFactory() {
       save = advanceContractProgress(save, { kind: 'craft', targetId: recipeId, delta: 1 });
       saveState(save);
     },
-    heroName: HERO_NAMES[save.heroId],
+    heroName: heroName(save.heroId),
     onBack: () => showTown(),
   });
   activeCleanup = cleanup;
@@ -1092,7 +1092,7 @@ async function showPets() {
       save = next;
       saveState(save);
     },
-    heroName: HERO_NAMES[save.heroId],
+    heroName: heroName(save.heroId),
     onBack: () => showTown(),
   });
   activeCleanup = cleanup;
@@ -1116,7 +1116,7 @@ async function showStocks() {
       saveState(save);
     },
     onRequestParentPin: requestParentPin,
-    heroName: HERO_NAMES[save.heroId],
+    heroName: heroName(save.heroId),
     onBack: () => showTown(),
   });
   activeCleanup = cleanup;
@@ -1140,7 +1140,7 @@ async function showContracts() {
       saveState(save);
     },
     onRequestParentPin: requestParentPin,
-    heroName: HERO_NAMES[save.heroId],
+    heroName: heroName(save.heroId),
     onBack: () => showTown(),
   });
   activeCleanup = cleanup;
@@ -1159,7 +1159,7 @@ async function showMiniGames(initialGame?: MiniGameId, returnTo: 'world' | 'isla
   if (token !== navToken || screenMode !== 'minigames') return;
   const { element, cleanup } = renderMiniGameHub({
     save,
-    heroName: HERO_NAMES[save.heroId],
+    heroName: heroName(save.heroId),
     initialGame,
     onAward: (award: MiniGameAward) => {
       const today = localDateKey();
@@ -1400,11 +1400,7 @@ function showPlay() {
 async function showWeekly() {
   showMenuPage('weekly', () => createLoadingCard(t('weeklyTitle')));
   const token = navToken;
-  const profiles = {
-    marble: loadHeroProfile('marble'),
-    smarthog: loadHeroProfile('smarthog'),
-    rosebud: loadHeroProfile('rosebud'),
-  };
+  const profiles = perHero((p) => p);
   const ages = new Set(Object.values(profiles).flatMap((p) => Object.values(p.learning.topics).map((r) => r.age)));
   try {
     const [{ renderWeeklyScreen }, ...islands] = await Promise.all([

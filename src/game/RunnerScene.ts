@@ -9,6 +9,7 @@ import {
 } from '../audio';
 import { t } from '../i18n';
 import { cosmeticArtUrl, ensurePhaserCosmeticTexture, HERO_ANCHORS, type CosmeticSlot } from '../avatarArt';
+import { GUEST_IDS } from '../guests';
 import { ITEM_ART, ITEM_BY_ID, type Loadout } from '../rewards';
 import type {
   BiomeId,
@@ -379,7 +380,7 @@ export class RunnerScene extends Phaser.Scene {
     this.load.image('bg-volcano', './assets/art/bg-volcano.webp');
     this.load.image('bg-crystal', './assets/art/bg-crystal.webp');
     this.load.image('hero-smarthog', './assets/art/hero-smarthog.png');
-    this.load.image('hero-rosebud', './assets/art/hero-rosebud.png');
+    for (const id of GUEST_IDS) this.load.image(`hero-${id}`, `./assets/art/hero-${id}.png`);
     this.load.image('hero-marble', './assets/art/hero-marble.png');
     this.load.image('buddy-pebble', './assets/art/buddy-pebble.png');
     this.load.image('monster-t1', './assets/art/monster-t1.png');
@@ -452,12 +453,7 @@ export class RunnerScene extends Phaser.Scene {
   }
 
   private getHeroTextureKey(): string {
-    if (this.heroId === 'rosebud' && this.hasTex('hero-rosebud')) {
-      return 'hero-rosebud';
-    }
-    if (this.heroId === 'smarthog' && this.hasTex('hero-smarthog')) {
-      return 'hero-smarthog';
-    }
+    if (this.hasTex(`hero-${this.heroId}`)) return `hero-${this.heroId}`;
     if (this.hasTex('hero-marble')) return 'hero-marble';
     if (this.hasTex('hero-smarthog')) return 'hero-smarthog';
     return '';

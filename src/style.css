@@ -318,7 +318,26 @@ body {
   box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.7), 0 4px 0 var(--ink);
 }
 
-.btn-hero-pick.is-rosebud.is-selected {
+.btn-guest-toggle::after {
+  content: '▾';
+}
+
+.btn-guest-toggle[aria-expanded='true']::after {
+  content: '▴';
+}
+
+.guest-list {
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+  gap: 8px;
+}
+
+.guest-list[hidden] {
+  display: none;
+}
+
+.btn-hero-pick.is-guest.is-selected {
   background: linear-gradient(180deg, #faf5ff 0%, #c084fc 100%);
   border-color: #a855f7;
   color: #3b0764;

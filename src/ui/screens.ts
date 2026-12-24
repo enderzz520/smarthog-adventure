@@ -5,6 +5,7 @@ import { chestName } from './rewards';
 import { createSantaCard } from './santa';
 import { createTodayCard } from './today';
 import { playSfx } from '../audio';
+import { GUEST_IDS, GUESTS, isGuest } from '../guests';
 import { t } from '../i18n';
 import { isStageUnlocked } from '../storage';
 import type {
@@ -79,6 +80,34 @@ export function createHeroPicker(
   current: HeroId,
   onSelect: (heroId: HeroId) => void
 ): HTMLElement {
+  const guest = isGuest(current) ? GUESTS[current] : null;
+  const guestList = el('div', {
+    className: 'guest-list',
+    attrs: { role: 'group', 'aria-label': t('heroGuestList') },
+    children: GUEST_IDS.map((id) => {
+      const btn = el('button', {
+        className: `btn-hero-pick is-guest${current === id ? ' is-selected' : ''}`,
+        attrs: { type: 'button', 'aria-pressed': String(current === id) },
+        onClick: () => {
+          toggleGuests(false);
+          onSelect(id);
+        },
+      });
+      btn.append(createHeroAvatar(id, 72), GUESTS[id].name);
+      return btn;
+    }),
+  });
+  const guestBtn = el('button', {
+    className: `btn-hero-pick btn-guest-toggle is-guest${guest ? ' is-selected' : ''}`,
+    text: guest ? `${guest.emoji} ${t('heroGuestPicked', { name: guest.name })}` : `🎈 ${t('heroGuest')}`,
+    attrs: { type: 'button' },
+    onClick: () => toggleGuests(guestList.hidden === true),
+  });
+  const toggleGuests = (open: boolean) => {
+    guestList.hidden = !open;
+    guestBtn.setAttribute('aria-expanded', String(open));
+  };
+  toggleGuests(false);
   return el('div', {
     className: 'hero-picker-group',
     attrs: { role: 'group', 'aria-label': t('heroSwitchLabel') },
@@ -101,15 +130,8 @@ export function createHeroPicker(
         },
         onClick: () => onSelect('marble'),
       }),
-      el('button', {
-        className: `btn-hero-pick is-rosebud${current === 'rosebud' ? ' is-selected' : ''}`,
-        text: `🌹 ${t('heroRosebud')}`,
-        attrs: {
-          type: 'button',
-          'aria-pressed': String(current === 'rosebud'),
-        },
-        onClick: () => onSelect('rosebud'),
-      }),
+      guestBtn,
+      guestList,
     ],
   });
 }
@@ -783,7 +805,7 @@ function createMissedQuestionsSection(
 const BOARD_HEROES: Array<{ id: HeroId; name: string }> = [
   { id: 'marble', name: 'Mia' },
   { id: 'smarthog', name: 'Zoe' },
-  { id: 'rosebud', name: 'Guest' },
+  ...GUEST_IDS.map((id) => ({ id, name: GUESTS[id].name })),
 ];
 
 function nextGiftDay(days: number): number {
@@ -819,9 +841,9 @@ function createLevelBoard(
   active: HeroId
 ): HTMLElement {
   const levels = BOARD_HEROES.map((h) => ({ ...h, ...levelFromXp(heroXp[h.id] ?? 0), xp: heroXp[h.id] ?? 0 })).filter(
-    (l) => l.id !== 'rosebud' || l.xp > 0
+    (l) => !isGuest(l.id) || l.xp > 0
   );
-  const together = levels.filter((l) => l.id !== 'rosebud').reduce((sum, l) => sum + l.level, 0);
+  const together = levels.filter((l) => !isGuest(l.id)).reduce((sum, l) => sum + l.level, 0);
   return el('section', {
     className: 'level-board',
     attrs: { 'aria-label': t('levelBoardTitle') },

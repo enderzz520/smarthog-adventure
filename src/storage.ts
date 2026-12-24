@@ -44,6 +44,7 @@ import type {
   StockQuote,
   TopicRecord,
 } from './types';
+import { GUEST_IDS, isGuest } from './guests';
 import { isMastered } from './learning';
 import { localDateKey } from './rewards';
 
@@ -68,7 +69,7 @@ function normalizeSpeed(val: unknown, fallbackSlowPace?: boolean): SpeedMultipli
 }
 
 function normalizeHero(val: unknown): HeroId {
-  return val === 'marble' || val === 'rosebud' ? val : 'smarthog';
+  return HEROES.includes(val as HeroId) ? (val as HeroId) : 'smarthog';
 }
 
 type ProfileKey =
@@ -105,7 +106,7 @@ interface StoredSave extends Partial<Settings> {
   missedByIsland?: Record<string, string[]>;
 }
 
-const HEROES: HeroId[] = ['smarthog', 'marble', 'rosebud'];
+const HEROES: HeroId[] = ['smarthog', 'marble', ...GUEST_IDS];
 const CHEST_RARITIES: ChestRarity[] = ['wood', 'silver', 'gold'];
 const MINI_GAME_IDS: MiniGameId[] = ['wordwheel', 'starstruck', 'sudoku', 'jigsaw', 'tangram', 'coder', 'balance', 'rhythm'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -936,7 +937,7 @@ function readProfiles(stored: StoredSave): Record<HeroId, HeroProfile> {
   };
   for (const hero of HEROES) {
     const p = stored.profiles?.[hero];
-    profiles[hero] = normalizeProfile(p ?? (hero === 'rosebud' || !stored.stageStars ? undefined : legacy));
+    profiles[hero] = normalizeProfile(p ?? (isGuest(hero) || !stored.stageStars ? undefined : legacy));
   }
   return profiles;
 }
@@ -1048,10 +1049,9 @@ export function updateHeroProfile(
   writeStored({ ...stored, profiles });
 }
 
-/** XP of every hero, for the home-screen level board. */
-export function allHeroXp(): Record<HeroId, number> {
-  const profiles = readProfiles(readStored());
-  return { smarthog: profiles.smarthog.xp, marble: profiles.marble.xp, rosebud: profiles.rosebud.xp };
+/** One value per hero, for screens that show several heroes. */
+export function perHero<T>(pick: (profile: ReturnType<typeof loadHeroProfile>) => T): Record<HeroId, T> {
+  return Object.fromEntries(HEROES.map((id) => [id, pick(loadHeroProfile(id))])) as Record<HeroId, T>;
 }
 
 /** Switch hero: persist current state, then load the other hero's profile. */
@@ -1383,8 +1383,8 @@ function compactStoredForExport(normalized: StoredSave): StoredSave {
     const raw = normalized.profiles?.[h];
     if (!raw) continue;
     const p = normalizeProfile(raw);
-    const isEmptyRosebud =
-      h === 'rosebud' &&
+    const isEmptyGuest =
+      isGuest(h) &&
       p.xp === 0 &&
       p.coins === 0 &&
       Object.keys(p.stageStars).length === 0 &&
@@ -1392,7 +1392,7 @@ function compactStoredForExport(normalized: StoredSave): StoredSave {
       Object.keys(p.learning.topics).length === 0 &&
       Object.keys(p.library.books).length === 0 &&
       p.library.readDays.length === 0;
-    if (isEmptyRosebud) continue;
+    if (isEmptyGuest) continue;
     const compact = compactProfileForExport(p);
     if (Object.keys(compact).length > 0) {
       profiles[h] = compact as HeroProfile;
