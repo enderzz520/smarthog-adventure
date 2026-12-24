@@ -191,6 +191,8 @@ const TICKLE_WORDS = ['Tee-hee!', 'Hehe!', 'Giggle!', 'Yay!'];
 const BOSS_START_Z = 0.24;
 const BOSS_CONTACT_Z = 0.84;
 const STORM_ARMOR_WRONGS = 2;
+/** Helpers asked back to back after the last question, right before the Boss */
+const MAX_FINAL_HELPERS = 2;
 const STORM_ARMOR_DAMAGE_MULT = 0.65;
 /** Hero wand shot damage per tier; kept in sync with fireHeroVolley patterns */
 const WAND_SHOT_DAMAGE = [[9], [11, 11], [13, 14, 13], [17, 20, 17], [19, 21, 24, 21, 19]];
@@ -285,6 +287,7 @@ export class RunnerScene extends Phaser.Scene {
   /** Misses cancelled by a correct Helper question */
   private forgivenCount = 0;
   private adaptive = new AdaptiveTracker(null);
+  private finalHelpers = 0;
   private nextBonus: ReturnType<AdaptiveTracker['take']> = null;
   private teachTopicIds = new Set<string>();
   /** The open card; the run stands still until it is closed */
@@ -848,6 +851,7 @@ export class RunnerScene extends Phaser.Scene {
     this.bonusAnswers = [];
     this.forgivenCount = 0;
     this.adaptive = new AdaptiveTracker(opts.adaptive ?? null);
+    this.finalHelpers = 0;
     this.nextBonus = null;
     this.teachTopicIds = new Set(opts.teachTopicIds);
     this.card = null;
@@ -1567,22 +1571,19 @@ export class RunnerScene extends Phaser.Scene {
           this.activeGate = null;
           this.hideGateText();
 
-          if (wasExtra) {
-            this.gateCooldown = 0.25;
+          const nextIdx = finishedIdx + 1;
+          const hasMore = Boolean(this.stage && nextIdx < this.stage.questions.length);
+          const extraSlot = hasMore && !wasExtra && nextIdx % 2 === 0;
+          // Open misses still get their Helper after the last question, before the Boss
+          const finalHelper =
+            !hasMore && this.adaptive.helperDue && this.finalHelpers < MAX_FINAL_HELPERS;
+          if (finalHelper) this.finalHelpers++;
+          if (extraSlot || finalHelper) this.nextBonus = this.adaptive.take();
+          if (!hasMore && !this.nextBonus) {
+            this.enterBossPhase();
           } else {
-            const nextIdx = finishedIdx + 1;
-            const hasMore = Boolean(this.stage && nextIdx < this.stage.questions.length);
-            const extraSlot = (finishedIdx + 1) % 2 === 0;
-            // A waiting Helper still gets its turn after the last question, before the Boss
-            if (hasMore ? extraSlot : this.adaptive.pending === 'easier') {
-              this.nextBonus = this.adaptive.take();
-            }
-            if (!hasMore && !this.nextBonus) {
-              this.enterBossPhase();
-            } else {
-              this.pendingMathBonus = hasMore && extraSlot && !this.nextBonus;
-              this.gateCooldown = 0.25;
-            }
+            this.pendingMathBonus = extraSlot && !this.nextBonus;
+            this.gateCooldown = 0.25;
           }
         }
       }
@@ -1906,7 +1907,10 @@ export class RunnerScene extends Phaser.Scene {
     gate.fadeTimer = 1.0;
     this.bumpCombo();
     const helped = gate.bonus === 'easier' && this.wrongCount > this.forgivenCount;
-    if (helped) this.forgivenCount++;
+    if (helped) {
+      this.forgivenCount++;
+      this.adaptive.forgive();
+    }
     const rewardText = this.applyReward(gate.rewardKind, 'add', gate.rewardAmount);
     this.marbleMood = 'happy';
     this.moodTimer = 1.0;

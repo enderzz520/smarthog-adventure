@@ -1,6 +1,6 @@
 import type { IslandData, QuestionItem, StageData } from '../types';
 
-/** `easier` = a Helper question after 2 misses in a row; `harder` = a Challenge after 3 right in a row. */
+/** `easier` = a Helper question while 2 misses are open; `harder` = a Challenge after 3 right in a row. */
 export type BonusKind = 'easier' | 'harder';
 
 /** Linked questions for one stage, by the topic they are linked from. Each carries its own island in `age`. */
@@ -47,12 +47,12 @@ export async function buildAdaptivePool(
 
 /** Watches the stage's own questions and decides which bonus question, if any, comes next. */
 export class AdaptiveTracker {
-  /** Kind waiting for the next bonus slot */
-  pending: BonusKind | null = null;
   private pool: AdaptivePool | null;
-  private streakOk = true;
+  /** Misses no Helper has cancelled yet, latest first */
+  private misses: QuestionItem[] = [];
   private streak: QuestionItem[] = [];
-  private sources: QuestionItem[] = [];
+  /** Three right in a row that still wait for a Challenge */
+  private challengeFrom: QuestionItem[] | null = null;
   private used = new Set<string>();
 
   constructor(pool: AdaptivePool | null) {
@@ -60,30 +60,39 @@ export class AdaptiveTracker {
   }
 
   answer(q: QuestionItem, ok: boolean): void {
-    if (!this.pool) return;
-    if (ok !== this.streakOk) this.streak = [];
-    this.streakOk = ok;
-    this.streak.unshift(q);
-    if (!ok && this.pending === 'harder') this.pending = null;
-    if (this.streak.length < (ok ? 3 : 2)) return;
-    // A Helper that is still waiting is never replaced by a Challenge
-    if (!ok || this.pending !== 'easier') {
-      this.pending = ok ? 'harder' : 'easier';
-      this.sources = this.streak;
+    if (!ok) {
+      this.misses.unshift(q);
+      this.streak = [];
+      this.challengeFrom = null;
+      return;
     }
+    this.streak.unshift(q);
+    if (this.streak.length < 3) return;
+    this.challengeFrom = this.streak;
     this.streak = [];
   }
 
-  /** Uses up the pending slot. Null means: keep the normal Math Boost gate. */
+  /** Two open misses would give the Boss its Storm Armor, whether or not they came in a row. */
+  get helperDue(): boolean {
+    return this.pool !== null && this.misses.length >= 2;
+  }
+
+  /** A right Helper cancels one miss. */
+  forgive(): void {
+    this.misses.shift();
+  }
+
+  /** The question for this bonus slot. Null means: keep the normal Math Boost gate. */
   take(): { kind: BonusKind; question: QuestionItem } | null {
-    const kind = this.pending;
-    this.pending = null;
-    if (!kind || !this.pool) return null;
-    const linked = this.sources
-      .flatMap((q) => this.pool![kind].get(q.topicId) ?? [])
-      .find((q) => !this.used.has(q.topicId));
-    // No easier topic exists: ask the question that was just explained again, sides swapped
-    const question = linked ?? (kind === 'easier' ? swapSides(this.sources[0]) : null);
+    if (!this.pool) return null;
+    const kind = this.helperDue ? 'easier' : 'harder';
+    const sources = this.helperDue ? this.misses : this.challengeFrom ?? [];
+    if (kind === 'harder') this.challengeFrom = null;
+    const isFresh = (q: QuestionItem) => !this.used.has(q.topicId);
+    const linked = sources.flatMap((q) => this.pool![kind].get(q.topicId) ?? []).find(isFresh);
+    // No easier topic exists: ask a question that was just explained again, sides swapped
+    const question =
+      linked ?? (kind === 'easier' ? swapSides(sources.find(isFresh) ?? sources[0]) : null);
     if (!question) return null;
     this.used.add(question.topicId);
     return { kind, question };
