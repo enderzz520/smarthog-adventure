@@ -46,6 +46,7 @@ export interface UtilityHandlers {
   onToggleReducedMotion: () => void;
   onOpenCredits: () => void;
   onOpenTodaySummary?: () => void;
+  onOpenSaveTransfer?: () => void;
 }
 
 function createSpeedGroup(
@@ -144,6 +145,14 @@ function createUtilityBar(handlers: UtilityHandlers, showHeroSwitch = false): HT
             text: `🌞 ${t('todaySummaryBtn')}`,
             attrs: { type: 'button' },
             onClick: () => handlers.onOpenTodaySummary?.(),
+          })
+        : null,
+      handlers.onOpenSaveTransfer
+        ? el('button', {
+            className: 'btn-utility',
+            text: `💾 ${t('syncSaveBtn')}`,
+            attrs: { type: 'button' },
+            onClick: () => handlers.onOpenSaveTransfer?.(),
           })
         : null,
       el('button', {

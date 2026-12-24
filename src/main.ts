@@ -6,8 +6,12 @@ import { t } from './i18n';
 import {
   addSticker,
   allHeroXp,
+  applyImportedSave,
+  exportSaveCode,
+  getCurrentSaveSummary,
   loadHeroProfile,
   loadSave,
+  parseSaveCode,
   recordStageResult,
   resetProgress,
   saveState,
@@ -51,6 +55,7 @@ import {
   openExplainDialog,
   openPauseDialog,
   openReviewCoveDialog,
+  openSaveTransferDialog,
   openStickerBookDialog,
   openTeacherDialog,
   openTodaySummaryDialog,
@@ -260,7 +265,28 @@ function makeUtilities(): UtilityHandlers {
         summary: ensureTodaySummary(save),
       });
     },
+    onOpenSaveTransfer: () => {
+      playSfx('click', save.muted);
+      openSyncSave();
+    },
   };
+}
+
+function openSyncSave(initialCode?: string) {
+  if (activeDialog?.isOpen()) activeDialog.close();
+  activeDialog = openSaveTransferDialog({
+    currentSummary: getCurrentSaveSummary(),
+    existingParentPin: loadSave().parentPin,
+    initialCode,
+    onExportCode: exportSaveCode,
+    onParseCode: parseSaveCode,
+    onConfirmImport: (parsed) => {
+      save = applyImportedSave(parsed);
+      syncDocumentPreferences();
+      playSfx('victory', save.muted);
+      showWorld();
+    },
+  });
 }
 
 function rerenderCurrentMenu() {
@@ -994,3 +1020,18 @@ document.documentElement.style.setProperty('--art-bg-url', `url("${bgUrl}")`);
 syncDocumentPreferences();
 scheduleBreakReminder();
 showWorld();
+
+function checkIncomingSaveHash() {
+  if (!window.location.hash.startsWith('#save=')) return;
+  let incoming = '';
+  try {
+    incoming = decodeURIComponent(window.location.hash.slice(6));
+  } catch {
+    incoming = window.location.hash.slice(6);
+  }
+  window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  if (incoming) openSyncSave(incoming);
+}
+
+window.addEventListener('hashchange', checkIncomingSaveHash);
+checkIncomingSaveHash();

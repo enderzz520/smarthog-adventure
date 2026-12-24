@@ -3112,3 +3112,110 @@ dialog.app-dialog[open] {
     display: none;
   }
 }
+
+/* --- Offline Save Transfer Dialog --- */
+.dialog-sync .dialog-body {
+  display: grid;
+  gap: 14px;
+}
+
+.sync-save-section {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  background: linear-gradient(180deg, #fffdf6 0%, #f0f9ff 100%);
+}
+
+.sync-save-heading {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.sync-save-current-label {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+
+.sync-save-summary {
+  margin: 0;
+  padding: 8px 12px;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  background: #fef9c3;
+  font-size: 0.96rem;
+  font-weight: 900;
+  color: var(--ink);
+  overflow-wrap: break-word;
+}
+
+.sync-save-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sync-save-actions .btn {
+  flex: 1 1 180px;
+}
+
+.sync-save-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  background: #ffffff;
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+  resize: vertical;
+  overflow-wrap: anywhere;
+}
+
+.sync-save-status {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 2.5px solid var(--ink);
+  background: #f1f5f9;
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.sync-save-status.is-ok {
+  background: #dcfce7;
+  border-color: var(--green);
+  color: #14532d;
+}
+
+.sync-save-status.is-warn {
+  background: #fef3c7;
+  border-color: var(--amber);
+  color: #78350f;
+}
+
+.sync-save-preview {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 2.5px dashed var(--ink);
+  border-radius: 16px;
+  background: #ecfdf5;
+}
+
+.sync-save-pin-wrap {
+  display: grid;
+  gap: 6px;
+  font-weight: 800;
+}
+
+.sync-save-fallback {
+  display: grid;
+  gap: 6px;
+}

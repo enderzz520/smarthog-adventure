@@ -487,3 +487,155 @@ export function isStageUnlocked(
   }
   return (save.stageStars[`${age}-${stageIndex - 1}`] ?? 0) >= 1;
 }
+
+export interface SaveTransferSummary {
+  stored: StoredSave;
+  miaXp: number;
+  zoeXp: number;
+  rosebudXp: number;
+  miaCoins: number;
+  zoeCoins: number;
+  totalStars: number;
+  totalWorkshopStars: number;
+}
+
+type StreamCtor = new (format: 'gzip') => TransformStream<Uint8Array, Uint8Array>;
+
+function bytesToBase64Url(bytes: Uint8Array): string {
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function base64UrlToBytes(b64: string): Uint8Array {
+  let std = b64.replace(/-/g, '+').replace(/_/g, '/');
+  const rem = std.length % 4;
+  if (rem) std += '='.repeat(4 - rem);
+  const binary = atob(std);
+  const out = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    out[i] = binary.charCodeAt(i);
+  }
+  return out;
+}
+
+async function gzipBytes(bytes: Uint8Array): Promise<Uint8Array | null> {
+  const Ctor = (globalThis as { CompressionStream?: StreamCtor }).CompressionStream;
+  if (!Ctor) return null;
+  try {
+    const cs = new Ctor('gzip');
+    const copy = new Uint8Array(bytes);
+    const stream = new Blob([copy]).stream().pipeThrough(cs);
+    const buf = await new Response(stream).arrayBuffer();
+    return new Uint8Array(buf);
+  } catch {
+    return null;
+  }
+}
+
+async function gunzipBytes(bytes: Uint8Array): Promise<Uint8Array> {
+  const Ctor = (globalThis as { DecompressionStream?: StreamCtor }).DecompressionStream;
+  if (!Ctor) {
+    throw new Error('DecompressionStream unavailable');
+  }
+  const ds = new Ctor('gzip');
+  const copy = new Uint8Array(bytes);
+  const stream = new Blob([copy]).stream().pipeThrough(ds);
+  const buf = await new Response(stream).arrayBuffer();
+  return new Uint8Array(buf);
+}
+
+function sumValues(record: Record<string, number>): number {
+  let total = 0;
+  for (const v of Object.values(record)) {
+    const n = Number(v);
+    if (Number.isFinite(n) && n > 0) total += n;
+  }
+  return total;
+}
+
+function summarizeStored(raw: StoredSave): SaveTransferSummary {
+  const settings = normalizeSettings(raw);
+  const profiles = readProfiles(raw);
+  const normalized: StoredSave = {
+    ...settings,
+    parentPin: '',
+    profiles,
+  };
+  const miaStars = sumValues(profiles.marble.stageStars);
+  const zoeStars = sumValues(profiles.smarthog.stageStars);
+  const totalWorkshopStars =
+    sumValues(profiles.marble.miniGames.starsByGame) +
+    sumValues(profiles.smarthog.miniGames.starsByGame);
+  return {
+    stored: normalized,
+    miaXp: profiles.marble.xp,
+    zoeXp: profiles.smarthog.xp,
+    rosebudXp: profiles.rosebud.xp,
+    miaCoins: profiles.marble.coins,
+    zoeCoins: profiles.smarthog.coins,
+    totalStars: Math.max(miaStars, zoeStars),
+    totalWorkshopStars,
+  };
+}
+
+export function getCurrentSaveSummary(): SaveTransferSummary {
+  return summarizeStored(readStored());
+}
+
+export async function exportSaveCode(): Promise<string> {
+  const summary = summarizeStored(readStored());
+  const json = JSON.stringify(summary.stored);
+  const bytes = new TextEncoder().encode(json);
+  const gz = await gzipBytes(bytes);
+  if (gz && gz.length < bytes.length) {
+    return `SMARTHOG1Z:${bytesToBase64Url(gz)}`;
+  }
+  return `SMARTHOG1:${bytesToBase64Url(bytes)}`;
+}
+
+export async function parseSaveCode(input: string): Promise<SaveTransferSummary> {
+  const trimmed = input.trim();
+  if (!trimmed || trimmed.length > 120_000) {
+    throw new Error('Invalid save code length');
+  }
+  const match = trimmed.match(/SMARTHOG1Z?:[A-Za-z0-9_-]+/);
+  if (!match) {
+    throw new Error('Save code prefix not found');
+  }
+  const token = match[0];
+  const isGz = token.startsWith('SMARTHOG1Z:');
+  const payloadB64 = token.slice(isGz ? 'SMARTHOG1Z:'.length : 'SMARTHOG1:'.length);
+  if (!payloadB64) {
+    throw new Error('Empty save payload');
+  }
+  const rawBytes = base64UrlToBytes(payloadB64);
+  const jsonBytes = isGz ? await gunzipBytes(rawBytes) : rawBytes;
+  const parsed: unknown = JSON.parse(new TextDecoder().decode(jsonBytes));
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('Save payload must be an object');
+  }
+  const rec = parsed as Record<string, unknown>;
+  const hasKnownKey =
+    'profiles' in rec || 'stageStars' in rec || 'heroId' in rec || 'coop' in rec;
+  if (!hasKnownKey) {
+    throw new Error('Save payload missing expected fields');
+  }
+  return summarizeStored(rec as StoredSave);
+}
+
+export function applyImportedSave(parsed: SaveTransferSummary): SaveState {
+  const local = readStored();
+  const existingPin = typeof local.parentPin === 'string' ? local.parentPin : '';
+  const settings = normalizeSettings(parsed.stored);
+  const profiles = readProfiles(parsed.stored);
+  writeStored({
+    ...settings,
+    parentPin: existingPin,
+    profiles,
+  });
+  return loadSave();
+}

@@ -1,6 +1,7 @@
 import { playSfx, speakExplanation, stopSpeech } from '../audio';
 import { t } from '../i18n';
-import type { CouponDef } from '../rewards';
+import { levelFromXp, type CouponDef } from '../rewards';
+import type { SaveTransferSummary } from '../storage';
 import type {
   CustomCouponDef,
   Equipped,
@@ -976,5 +977,226 @@ export function openBreakReminderDialog(opts: {
       if (!decided) opts.onContinue();
     },
   });
+  return handle;
+}
+
+export function openSaveTransferDialog(opts: {
+  currentSummary: SaveTransferSummary;
+  existingParentPin: string;
+  initialCode?: string;
+  onExportCode: () => Promise<string>;
+  onParseCode: (raw: string) => Promise<SaveTransferSummary>;
+  onConfirmImport: (parsed: SaveTransferSummary) => void;
+}): DialogHandle {
+  let pendingParsed: SaveTransferSummary | null = null;
+  let handle: DialogHandle;
+
+  const formatSummary = (s: SaveTransferSummary) =>
+    t('syncSaveFound', {
+      miaLv: levelFromXp(s.miaXp).level,
+      miaCoins: s.miaCoins,
+      zoeLv: levelFromXp(s.zoeXp).level,
+      zoeCoins: s.zoeCoins,
+      stars: s.totalStars,
+    });
+
+  const exportStatus = el('p', { className: 'sync-save-status is-hidden' });
+  const fallbackWrap = el('div', { className: 'sync-save-fallback is-hidden' });
+  const fallbackArea = el('textarea', {
+    className: 'sync-save-textarea',
+    attrs: { readonly: 'true', rows: '3', spellcheck: 'false', 'aria-label': t('syncSaveCopyFallback') },
+  }) as HTMLTextAreaElement;
+  fallbackWrap.append(
+    el('p', { className: 'dialog-copy', text: t('syncSaveCopyFallback') }),
+    fallbackArea
+  );
+
+  const copyText = async (value: string, successKey: 'syncSaveCodeCopied' | 'syncSaveLinkCopied') => {
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(value);
+        exportStatus.textContent = `✓ ${t(successKey)}`;
+        exportStatus.className = 'sync-save-status is-ok';
+        fallbackWrap.classList.add('is-hidden');
+        return;
+      }
+    } catch {
+      // fall through to manual copy box
+    }
+    fallbackArea.value = value;
+    fallbackWrap.classList.remove('is-hidden');
+    fallbackArea.focus();
+    fallbackArea.select();
+    exportStatus.textContent = t('syncSaveCopyFallback');
+    exportStatus.className = 'sync-save-status';
+  };
+
+  const getShareBaseUrl = () => {
+    const h = window.location.hostname;
+    if (h === 'localhost' || h === '127.0.0.1') {
+      return 'https://enderzz520.github.io/smarthog-adventure/';
+    }
+    return `${window.location.origin}${window.location.pathname}`;
+  };
+
+  const exportSection = el('section', {
+    className: 'sync-save-section',
+    children: [
+      el('p', { className: 'dialog-copy', text: t('syncSaveIntro') }),
+      el('p', { className: 'sync-save-current-label', text: t('syncSaveCurrentLabel') }),
+      el('p', {
+        className: 'sync-save-summary',
+        text: `Mia Lv.${levelFromXp(opts.currentSummary.miaXp).level} (🪙 ${opts.currentSummary.miaCoins}) · Zoe Lv.${levelFromXp(opts.currentSummary.zoeXp).level} (🪙 ${opts.currentSummary.zoeCoins}) · ★ ${opts.currentSummary.totalStars}`,
+      }),
+      el('div', {
+        className: 'sync-save-actions',
+        children: [
+          el('button', {
+            className: 'btn btn-primary',
+            text: `🔗 ${t('syncSaveCopyLink')}`,
+            attrs: { type: 'button' },
+            onClick: async () => {
+              const code = await opts.onExportCode();
+              await copyText(`${getShareBaseUrl()}#save=${code}`, 'syncSaveLinkCopied');
+            },
+          }),
+          el('button', {
+            className: 'btn btn-secondary',
+            text: `📋 ${t('syncSaveCopyCode')}`,
+            attrs: { type: 'button' },
+            onClick: async () => {
+              const code = await opts.onExportCode();
+              await copyText(code, 'syncSaveCodeCopied');
+            },
+          }),
+        ],
+      }),
+      exportStatus,
+      fallbackWrap,
+    ],
+  });
+
+  const importArea = el('textarea', {
+    className: 'sync-save-textarea',
+    attrs: {
+      rows: '3',
+      spellcheck: 'false',
+      autocapitalize: 'off',
+      placeholder: t('syncSavePlaceholder'),
+      'aria-label': t('syncSaveImportHeading'),
+    },
+  }) as HTMLTextAreaElement;
+  const importStatus = el('p', { className: 'sync-save-status is-hidden' });
+  const previewText = el('p', { className: 'sync-save-summary' });
+  const pinInput = el('input', {
+    className: 'teacher-pin-input',
+    attrs: {
+      type: 'password',
+      inputmode: 'numeric',
+      maxlength: '4',
+      autocomplete: 'off',
+      placeholder: '••••',
+      'aria-label': t('syncSavePinPrompt'),
+    },
+  }) as HTMLInputElement;
+  const pinWrap = opts.existingParentPin
+    ? el('label', {
+        className: 'sync-save-pin-wrap',
+        children: [el('span', { text: t('syncSavePinPrompt') }), pinInput],
+      })
+    : null;
+
+  const confirmBtn = el('button', {
+    className: 'btn btn-primary',
+    text: `✅ ${t('syncSaveConfirmBtn')}`,
+    attrs: { type: 'button' },
+    onClick: () => {
+      if (!pendingParsed) return;
+      if (opts.existingParentPin && pinInput.value.trim() !== opts.existingParentPin) {
+        importStatus.textContent = t('syncSavePinWrong');
+        importStatus.className = 'sync-save-status is-warn';
+        pinInput.value = '';
+        pinInput.focus();
+        return;
+      }
+      const chosen = pendingParsed;
+      handle.close();
+      opts.onConfirmImport(chosen);
+    },
+  });
+
+  const previewPanel = el('div', {
+    className: 'sync-save-preview is-hidden',
+    children: ([
+      previewText,
+      el('p', { className: 'dialog-copy', text: t('syncSaveWarnReplace') }),
+      pinWrap,
+      confirmBtn,
+    ] as Array<HTMLElement | null>).filter((n): n is HTMLElement => n !== null),
+  });
+
+  const runPreview = async () => {
+    const raw = importArea.value.trim();
+    if (!raw) return;
+    try {
+      const parsed = await opts.onParseCode(raw);
+      pendingParsed = parsed;
+      previewText.textContent = formatSummary(parsed);
+      previewPanel.classList.remove('is-hidden');
+      importStatus.classList.add('is-hidden');
+      importStatus.textContent = '';
+    } catch {
+      pendingParsed = null;
+      previewPanel.classList.add('is-hidden');
+      importStatus.textContent = t('syncSaveBadCode');
+      importStatus.className = 'sync-save-status is-warn';
+    }
+  };
+
+  importArea.addEventListener('paste', () => {
+    window.setTimeout(() => void runPreview(), 0);
+  });
+
+  const importSection = el('section', {
+    className: 'sync-save-section',
+    children: [
+      el('h3', { className: 'sync-save-heading', text: t('syncSaveImportHeading') }),
+      importArea,
+      el('div', {
+        className: 'sync-save-actions',
+        children: [
+          el('button', {
+            className: 'btn btn-secondary',
+            text: `🔍 ${t('syncSavePreviewBtn')}`,
+            attrs: { type: 'button' },
+            onClick: () => void runPreview(),
+          }),
+        ],
+      }),
+      importStatus,
+      previewPanel,
+    ],
+  });
+
+  handle = openNativeDialog({
+    titleId: 'dialog-sync-save-title',
+    titleText: `💾 ${t('syncSaveTitle')}`,
+    className: 'dialog-sync',
+    body: [exportSection, importSection],
+    actions: [
+      el('button', {
+        className: 'btn btn-secondary',
+        text: t('close'),
+        attrs: { type: 'button' },
+        onClick: () => handle.close(),
+      }),
+    ],
+  });
+
+  if (opts.initialCode) {
+    importArea.value = opts.initialCode;
+    void runPreview();
+  }
+
   return handle;
 }
