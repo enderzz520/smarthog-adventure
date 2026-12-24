@@ -122,6 +122,10 @@ export const ITEMS: ItemDef[] = [
   { id: 'pet_wood_owl', slot: 'pet', name: 'Carved Wood Owl', blurb: 'A clever wooden owl buddy that glides along!', emoji: '🦉', price: 0, rarity: 'epic', effect: '+1 Buddy', buddies: 1, craftOnly: true },
   { id: 'hair_star_clips', slot: 'hair', name: 'Starlight Clips', blurb: 'Sparkling handcrafted star hair clips.', emoji: '✨', price: 0, rarity: 'rare', craftOnly: true },
   { id: 'makeup_pearl_freckles', slot: 'makeup', name: 'Pearl Sparkles', blurb: 'Shimmering sea-pearl cheek stickers.', emoji: '🫧', price: 0, rarity: 'rare', craftOnly: true },
+  // Unique Platinum Masterpiece items (forged from All-3-Star Island Platinum Packs)
+  { id: 'hat_platinum_tiara', slot: 'hat', name: 'Platinum Starlight Crown', blurb: 'Forged from an Island Platinum Pack!', emoji: '💠', price: 0, rarity: 'epic', craftOnly: true },
+  { id: 'cape_nebula_wings', slot: 'cape', name: 'Nebula Prism Wings', blurb: 'One-of-a-kind shimmering starlight wings!', emoji: '🌌', price: 0, rarity: 'epic', craftOnly: true },
+  { id: 'wand_platinum_nova', slot: 'wand', name: 'Platinum Nova Scepter', blurb: 'Unique mythic wand with supernova sparks!', emoji: '🌠', price: 0, rarity: 'epic', effect: '+10% Power', power: 10, sparkColors: [0xe0f2fe, 0xfde047, 0xf472b6, 0xa78bfa], craftOnly: true },
 ];
 
 export const SKINS: SkinDef[] = [

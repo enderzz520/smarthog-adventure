@@ -320,6 +320,35 @@ const COSMETIC_SVG: Record<string, string> = {
     <circle cx="80" cy="62" r="4" fill="#bae6fd" stroke="${INK}" stroke-width="2.2"/>
     ${spark(64, 52, 6)}
   `, 56, 38),
+  // Unique Platinum Masterpiece items (3)
+  hat_platinum_tiara: svg(`
+    <path d="M16 74 L24 38 L46 58 L64 20 L82 58 L104 38 L112 74 Z" fill="#e0f2fe" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M22 72 L106 72 L102 84 L26 84 Z" fill="#bae6fd" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+    <polygon points="64,34 72,50 64,62 56,50" fill="#38bdf8" stroke="${INK}" stroke-width="3"/>
+    <circle cx="38" cy="62" r="6" fill="#f472b6" stroke="${INK}" stroke-width="2.8"/>
+    <circle cx="90" cy="62" r="6" fill="#fde047" stroke="${INK}" stroke-width="2.8"/>
+    ${spark(64, 16, 7)}
+    ${spark(26, 26, 5)}
+    ${spark(102, 26, 5)}
+  `, 88, 22),
+  cape_nebula_wings: svg(`
+    <path d="M64 38 C28 8 4 38 14 78 C24 102 48 92 64 68 Z" fill="#a78bfa" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M64 38 C100 8 124 38 114 78 C104 102 80 92 64 68 Z" fill="#38bdf8" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M64 46 C36 28 20 50 28 76 C36 86 52 80 64 64 Z" fill="#f472b6" fill-opacity="0.72"/>
+    <path d="M64 46 C92 28 108 50 100 76 C92 86 76 80 64 64 Z" fill="#fde047" fill-opacity="0.72"/>
+    ${spark(36, 46, 6)}
+    ${spark(92, 46, 6)}
+    ${spark(64, 52, 7)}
+  `),
+  wand_platinum_nova: svg(`
+    <path d="M64 56 L64 118" stroke="#bae6fd" stroke-width="11" stroke-linecap="round"/>
+    <path d="M64 56 L64 118" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="64" cy="36" r="24" fill="#e0f2fe" stroke="${INK}" stroke-width="4"/>
+    <path d="M64 14 L70 30 L86 36 L70 42 L64 58 L58 42 L42 36 L58 30 Z" fill="#fde047" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>
+    <circle cx="64" cy="36" r="6" fill="#f472b6" stroke="${INK}" stroke-width="2.5"/>
+    ${spark(34, 18, 5)}
+    ${spark(94, 18, 5)}
+  `),
 };
 
 export const COSMETIC_IDS = Object.keys(COSMETIC_SVG);

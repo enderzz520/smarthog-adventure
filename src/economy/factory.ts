@@ -64,6 +64,22 @@ export const MATERIALS: Record<MaterialId, MaterialDef> = {
     baseValue: 32,
     rarity: 'epic',
   },
+  starlight: {
+    id: 'starlight',
+    name: 'Starlight Essence',
+    emoji: '🌟',
+    blurb: 'Earned from 3-star stage milestones and Platinum Packs!',
+    baseValue: 55,
+    rarity: 'epic',
+  },
+  platinum: {
+    id: 'platinum',
+    name: 'Platinum Core',
+    emoji: '💠',
+    blurb: 'Forged ONLY from All-3-Star Island Platinum Grand Gift Packs!',
+    baseValue: 95,
+    rarity: 'epic',
+  },
 };
 
 export interface CraftRecipe {

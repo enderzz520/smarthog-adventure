@@ -28,6 +28,8 @@ export const MATERIAL_LABELS: Record<MaterialId, string> = {
   silk: 'Silk',
   honey: 'Honey',
   spark: 'Spark',
+  starlight: 'Starlight',
+  platinum: 'Platinum',
 };
 
 export const RECIPE_LABELS: Record<Tier1RecipeId, string> = {
@@ -46,6 +48,8 @@ const MATERIAL_EMOJI: Record<MaterialId, string> = {
   silk: '🧵',
   honey: '🍯',
   spark: '✨',
+  starlight: '🌟',
+  platinum: '💠',
 };
 
 const RECIPE_EMOJI: Record<Tier1RecipeId, string> = {
@@ -82,6 +86,8 @@ const DEFAULT_FACTORY: FactoryProgress = {
   lastDailyGatherDate: '',
   dailyDropDate: '',
   dailyDropCount: 0,
+  platinumClaimedAges: [],
+  perfectMilestonesClaimed: 0,
 };
 
 export function localDateKey(d: Date = new Date()): string {

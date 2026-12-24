@@ -93,10 +93,11 @@ export interface SaveState {
   presets: OutfitPreset[];
   wishlistId?: string;
   miniGames: MiniGameProgress;
-  /** Per-hero factory, portfolio & contracts */
+  /** Per-hero factory, portfolio, contracts & pets */
   factory: FactoryProgress;
   portfolio: PortfolioState;
   contracts: ContractProgress;
+  pets: PetProgress;
   /** Shared family settings, custom coupons, co-op & daily summary */
   customCoupons: CustomCouponDef[];
   disabledCouponIds: string[];
@@ -196,7 +197,7 @@ export interface StageResult {
   lossReason?: 'boss_contact' | 'hp_zero';
 }
 
-export type MaterialId = 'wood' | 'shell' | 'crystal' | 'silk' | 'honey' | 'spark';
+export type MaterialId = 'wood' | 'shell' | 'crystal' | 'silk' | 'honey' | 'spark' | 'starlight' | 'platinum';
 
 export interface StallListing {
   id: string;
@@ -219,6 +220,8 @@ export interface FactoryProgress {
   lastDailyGatherDate: string;
   dailyDropDate: string;
   dailyDropCount: number;
+  platinumClaimedAges: number[];
+  perfectMilestonesClaimed: number;
 }
 
 export type StockId = 'AAPL' | 'DIS' | 'NTDOY' | 'LEGO' | 'TSLA' | 'GOOG' | 'MARS' | 'PIRATE';
@@ -350,4 +353,29 @@ export interface ContractProgress {
   creditScore: number;
   completedCount: number;
   breachedCount: number;
+}
+
+export interface PetGrowthRecord {
+  xp: number;
+  fedToday: number;
+  bond: number;
+  lastFedDate: string;
+}
+
+export interface FusedPetDef {
+  id: string;
+  name: string;
+  emoji: string;
+  parents: [string, string];
+  tier: 'mythic';
+  createdAt: number;
+  colorA: string;
+  colorB: string;
+  blurb: string;
+}
+
+export interface PetProgress {
+  growth: Record<string, PetGrowthRecord>;
+  fused: FusedPetDef[];
+  treats: Record<string, number>;
 }

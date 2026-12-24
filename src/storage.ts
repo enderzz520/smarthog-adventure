@@ -7,6 +7,7 @@ import type {
   CustomCouponDef,
   Equipped,
   FactoryProgress,
+  FusedPetDef,
   FxCurrency,
   FxSettings,
   HeroId,
@@ -20,6 +21,8 @@ import type {
   OfferBet,
   OutfitPreset,
   ParentOffer,
+  PetGrowthRecord,
+  PetProgress,
   PortfolioState,
   SaveState,
   SessionLog,
@@ -70,7 +73,8 @@ type ProfileKey =
   | 'miniGames'
   | 'factory'
   | 'portfolio'
-  | 'contracts';
+  | 'contracts'
+  | 'pets';
 type HeroProfile = Pick<SaveState, ProfileKey>;
 type Settings = Omit<SaveState, ProfileKey>;
 interface StoredSave extends Partial<Settings> {
@@ -86,7 +90,7 @@ const CHEST_RARITIES: ChestRarity[] = ['wood', 'silver', 'gold'];
 const MINI_GAME_IDS: MiniGameId[] = ['wordwheel', 'starstruck', 'sudoku', 'jigsaw', 'tangram', 'coder', 'balance', 'rhythm'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-export const MATERIAL_IDS: readonly MaterialId[] = ['wood', 'shell', 'crystal', 'silk', 'honey', 'spark'];
+export const MATERIAL_IDS: readonly MaterialId[] = ['wood', 'shell', 'crystal', 'silk', 'honey', 'spark', 'starlight', 'platinum'];
 export const STOCK_IDS: readonly StockId[] = ['AAPL', 'DIS', 'NTDOY', 'LEGO', 'TSLA', 'GOOG', 'MARS', 'PIRATE'];
 export const DEFAULT_STOCK_PRICES: Record<StockId, number> = {
   AAPL: 48,
@@ -117,6 +121,8 @@ function defaultFactory(): FactoryProgress {
     lastDailyGatherDate: '',
     dailyDropDate: '',
     dailyDropCount: 0,
+    platinumClaimedAges: [],
+    perfectMilestonesClaimed: 0,
   };
 }
 
@@ -152,6 +158,16 @@ function normalizeFactory(raw: unknown): FactoryProgress {
         ? src.dailyDropDate
         : '',
     dailyDropCount: clampInt(src.dailyDropCount, 0, 100),
+    platinumClaimedAges: Array.isArray(src.platinumClaimedAges)
+      ? Array.from(
+          new Set(
+            src.platinumClaimedAges
+              .map((a) => Math.floor(Number(a)))
+              .filter((a) => PLAYABLE_PREVIEW_AGES.has(a))
+          )
+        )
+      : [],
+    perfectMilestonesClaimed: clampInt(src.perfectMilestonesClaimed, 0, 100),
   };
 }
 
@@ -271,6 +287,72 @@ function normalizeContracts(raw: unknown): ContractProgress {
     completedCount: clampInt(src.completedCount),
     breachedCount: clampInt(src.breachedCount),
   };
+}
+
+function defaultPets(): PetProgress {
+  return { growth: {}, fused: [], treats: {} };
+}
+
+function normalizePets(raw: unknown): PetProgress {
+  const base = defaultPets();
+  if (!raw || typeof raw !== 'object') return base;
+  const src = raw as Partial<PetProgress>;
+  if (src.growth && typeof src.growth === 'object') {
+    let count = 0;
+    for (const [id, rec] of Object.entries(src.growth)) {
+      if (count >= 30) break;
+      if (!id || !rec || typeof rec !== 'object') continue;
+      const g = rec as Partial<PetGrowthRecord>;
+      base.growth[id] = {
+        xp: clampInt(g.xp),
+        fedToday: clampInt(g.fedToday, 0, 50),
+        bond: clampInt(g.bond, 0, 100),
+        lastFedDate: typeof g.lastFedDate === 'string' && DATE_RE.test(g.lastFedDate) ? g.lastFedDate : '',
+      };
+      count++;
+    }
+  }
+  if (Array.isArray(src.fused)) {
+    base.fused = src.fused
+      .filter(
+        (f): f is FusedPetDef =>
+          Boolean(f) &&
+          typeof f.id === 'string' &&
+          f.id.length > 0 &&
+          typeof f.name === 'string' &&
+          f.name.length > 0 &&
+          typeof f.emoji === 'string' &&
+          Array.isArray(f.parents) &&
+          f.parents.length === 2 &&
+          typeof f.parents[0] === 'string' &&
+          typeof f.parents[1] === 'string'
+      )
+      .slice(0, 12)
+      .map((f) => ({
+        id: f.id,
+        name: f.name.slice(0, 48),
+        emoji: f.emoji.slice(0, 12),
+        parents: [f.parents[0], f.parents[1]] as [string, string],
+        tier: 'mythic' as const,
+        createdAt: clampInt(f.createdAt, 0, Number.MAX_SAFE_INTEGER),
+        colorA: typeof f.colorA === 'string' && f.colorA ? f.colorA.slice(0, 24) : '#7dd3fc',
+        colorB: typeof f.colorB === 'string' && f.colorB ? f.colorB.slice(0, 24) : '#fde047',
+        blurb: typeof f.blurb === 'string' ? f.blurb.slice(0, 120) : '',
+      }));
+  }
+  if (src.treats && typeof src.treats === 'object') {
+    let count = 0;
+    for (const [k, v] of Object.entries(src.treats)) {
+      if (count >= 20) break;
+      if (!k) continue;
+      const amt = clampInt(v);
+      if (amt > 0) {
+        base.treats[k] = amt;
+        count++;
+      }
+    }
+  }
+  return base;
 }
 
 function defaultFx(): FxSettings {
@@ -616,6 +698,7 @@ function defaultProfile(): HeroProfile {
     factory: defaultFactory(),
     portfolio: defaultPortfolio(),
     contracts: defaultContracts(),
+    pets: defaultPets(),
   };
 }
 
@@ -662,6 +745,7 @@ function normalizeProfile(raw: Partial<HeroProfile> | undefined): HeroProfile {
     factory: normalizeFactory(raw.factory),
     portfolio: normalizePortfolio(raw.portfolio),
     contracts: normalizeContracts(raw.contracts),
+    pets: normalizePets(raw.pets),
   };
 }
 
@@ -1001,7 +1085,9 @@ function compactProfileForExport(p: HeroProfile): Partial<HeroProfile> {
     f.totalSalesCoins > 0 ||
     f.lastDailyGatherDate ||
     f.dailyDropDate ||
-    f.dailyDropCount > 0
+    f.dailyDropCount > 0 ||
+    f.platinumClaimedAges.length > 0 ||
+    f.perfectMilestonesClaimed > 0
   ) {
     out.factory = f;
   }
@@ -1023,6 +1109,14 @@ function compactProfileForExport(p: HeroProfile): Partial<HeroProfile> {
     ct.breachedCount > 0
   ) {
     out.contracts = ct;
+  }
+  const pt = p.pets;
+  if (
+    Object.keys(pt.growth).length > 0 ||
+    pt.fused.length > 0 ||
+    Object.keys(pt.treats).length > 0
+  ) {
+    out.pets = pt;
   }
   return out;
 }
