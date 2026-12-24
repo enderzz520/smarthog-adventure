@@ -11,6 +11,7 @@ import {
   getCurrentSaveSummary,
   loadHeroProfile,
   loadSave,
+  mergeImportedSave,
   parseSaveCode,
   recordStageResult,
   resetProgress,
@@ -184,7 +185,8 @@ type ScreenMode =
   | 'factory'
   | 'pets'
   | 'stocks'
-  | 'contracts';
+  | 'contracts'
+  | 'library';
 let screenMode: ScreenMode = 'world';
 let currentIsland: IslandData | null = null;
 let currentFilter: SubjectFilterId = 'mix';
@@ -347,6 +349,12 @@ function openSyncSave(initialCode?: string) {
       syncDocumentPreferences();
       playSfx('victory', save.muted);
       showWorld();
+    },
+    onMerge: (parsed) => {
+      save = mergeImportedSave(parsed);
+      playSfx('victory', save.muted);
+      rerenderCurrentMenu();
+      return getCurrentSaveSummary();
     },
   });
 }
@@ -525,6 +533,9 @@ function showWorld() {
     onOpenMiniGames: (initialGame) => showMiniGames(initialGame, 'world'),
     onOpenCoop: () => {
       void showCoop();
+    },
+    onOpenLibrary: () => {
+      void showLibrary();
     },
     breachedNotice: pendingBreachNotice || undefined,
     onDismissBreach: () => {
@@ -1251,6 +1262,33 @@ async function showCoop() {
       saveState(save);
       return save.coop;
     },
+    onBack: () => showWorld(),
+  });
+  activeCleanup = cleanup;
+  uiEl.append(element);
+}
+
+async function showLibrary() {
+  stopSpeech();
+  controller?.stop();
+  gameEl.classList.remove('is-active');
+  clearCurrentScreen();
+  const token = navToken;
+  screenMode = 'library';
+  const { renderLibrary } = await import('./library');
+  if (token !== navToken || screenMode !== 'library') return;
+  const { element, cleanup } = renderLibrary({
+    getSave: () => save,
+    update: (change) => {
+      save = { ...save, library: change(save.library) };
+      saveState(save);
+    },
+    heroEquipped: getAllHeroEquipped(),
+    onPickReader: (heroId) => {
+      save = switchHero(save, heroId);
+      syncDocumentPreferences();
+    },
+    onRequestParentPin: requestParentPin,
     onBack: () => showWorld(),
   });
   activeCleanup = cleanup;

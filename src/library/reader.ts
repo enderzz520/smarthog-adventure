@@ -1,0 +1,188 @@
+import { isVoiceSpeaking, playSfx, speakExplanation, stopSpeech } from '../audio';
+import { t } from '../i18n';
+import { localDateKey } from '../rewards';
+import type { LibraryProgress } from '../types';
+import { openNativeDialog, type DialogHandle } from '../ui/dialogs';
+import { el } from '../ui/dom';
+import type { BookText, LibraryBook } from './books';
+import { addReadingSeconds, savePage, secondsToday } from './progress';
+
+/** Reading time stops counting this long after the last touch, so a forgotten iPad earns no stamp. */
+const IDLE_LIMIT_MS = 3 * 60 * 1000;
+const SAVE_EVERY_SECONDS = 15;
+
+export function renderReader(opts: {
+  book: LibraryBook;
+  text: BookText;
+  getLibrary: () => LibraryProgress;
+  update: (change: (lib: LibraryProgress) => LibraryProgress) => void;
+  muted: boolean;
+  onClose: () => void;
+  onFinish: () => void;
+}): { element: HTMLElement; cleanup: () => void } {
+  const { book, text } = opts;
+  const pages = text.chapters.flatMap((c, chapter) =>
+    c.pages.map((pars, inChapter) => ({ pars, chapter, inChapter }))
+  );
+  const chapterStart = text.chapters.map((_, i) => pages.findIndex((p) => p.chapter === i));
+  let index = Math.min(opts.getLibrary().books[book.id]?.page ?? 0, pages.length - 1);
+  let contents: DialogHandle | null = null;
+  let lastTouch = Date.now();
+  let unsaved = 0;
+
+  const chapterTitle = el('h1', { className: 'library-reader-chapter' });
+  const body = el('div', { className: 'library-page-text', attrs: { tabindex: '0' } });
+  const place = el('p', { className: 'library-place' });
+  const minutes = el('p', { className: 'library-minutes', attrs: { 'aria-live': 'polite' } });
+  const button = (className: string, text: string, onClick: () => void) =>
+    el('button', { className, text, attrs: { type: 'button' }, onClick });
+
+  const prevBtn = button('btn btn-secondary', `◀ ${t('libraryPrevPage')}`, () => go(index - 1));
+  const nextBtn = button('btn btn-primary', '', () => {
+    if (index < pages.length - 1) go(index + 1);
+    else {
+      flush();
+      opts.onFinish();
+    }
+  });
+  const listenBtn = button('btn btn-accent', '', () => {
+    if (isVoiceSpeaking()) stopSpeech();
+    else speakExplanation(pages[index].pars.join('\n'), 7, opts.muted);
+    paintListen();
+  });
+  listenBtn.disabled = opts.muted;
+
+  function setText(node: HTMLElement, value: string) {
+    if (node.textContent !== value) node.textContent = value;
+  }
+
+  function paintListen() {
+    setText(
+      listenBtn,
+      opts.muted ? `🔇 ${t('soundOff')}` : isVoiceSpeaking() ? `⏹ ${t('libraryStopListening')}` : `🔊 ${t('libraryListen')}`
+    );
+  }
+
+  function paintMinutes() {
+    const today = localDateKey();
+    const lib = opts.getLibrary();
+    const min = Math.floor((secondsToday(lib, today) + unsaved) / 60);
+    const stamped = lib.readDays.includes(today) ? `✅ ${t('libraryStampedToday')} · ` : '';
+    setText(minutes, `${stamped}📖 ${t('libraryMinutesToday', { min })}`);
+  }
+
+  function paint() {
+    const page = pages[index];
+    const chapter = text.chapters[page.chapter];
+    chapterTitle.textContent = `${page.chapter + 1}. ${chapter.title}`;
+    body.replaceChildren(...page.pars.map((p) => el('p', { text: p })));
+    body.scrollTop = 0;
+    place.textContent =
+      text.chapters.length > 1
+        ? t('libraryChapterPlace', {
+            chapter: page.chapter + 1,
+            page: page.inChapter + 1,
+            total: chapter.pages.length,
+          })
+        : t('libraryPagePlace', { page: index + 1, total: pages.length });
+    prevBtn.disabled = index === 0;
+    nextBtn.textContent = index === pages.length - 1 ? `🎉 ${t('libraryFinishBook')}` : `${t('libraryNextPage')} ▶`;
+    paintListen();
+    paintMinutes();
+  }
+
+  function flush() {
+    const seconds = unsaved;
+    unsaved = 0;
+    if (seconds > 0) opts.update((lib) => addReadingSeconds(lib, seconds));
+  }
+
+  function go(next: number) {
+    if (next < 0 || next >= pages.length) return;
+    stopSpeech();
+    playSfx('click', opts.muted);
+    index = next;
+    flush();
+    opts.update((lib) => savePage(lib, book.id, index));
+    paint();
+  }
+
+  function openContents() {
+    contents = openNativeDialog({
+      titleId: 'dialog-library-contents',
+      titleText: t('libraryContents'),
+      body: text.chapters.map((c, i) => {
+        const btn = button('btn btn-secondary btn-block library-chapter-btn', `${i + 1}. ${c.title}`, () => {
+          contents?.close();
+          go(chapterStart[i]);
+        });
+        if (i === pages[index].chapter) btn.setAttribute('aria-current', 'true');
+        return btn;
+      }),
+      actions: [button('btn btn-primary', t('close'), () => contents?.close())],
+    });
+  }
+
+  const touch = () => {
+    lastTouch = Date.now();
+  };
+  const onKey = (e: KeyboardEvent) => {
+    touch();
+    if (document.querySelector('dialog[open]')) return;
+    if (e.key === 'ArrowRight') go(index + 1);
+    if (e.key === 'ArrowLeft') go(index - 1);
+  };
+  const onHide = () => {
+    if (document.hidden) {
+      stopSpeech();
+      flush();
+    }
+  };
+  window.addEventListener('pointerdown', touch, { passive: true });
+  window.addEventListener('keydown', onKey);
+  document.addEventListener('visibilitychange', onHide);
+  const timer = window.setInterval(() => {
+    paintListen();
+    if (isVoiceSpeaking()) touch();
+    if (document.hidden || Date.now() - lastTouch > IDLE_LIMIT_MS || document.querySelector('dialog[open]')) return;
+    unsaved += 1;
+    if (unsaved >= SAVE_EVERY_SECONDS) flush();
+    paintMinutes();
+  }, 1000);
+
+  opts.update((lib) => savePage(lib, book.id, index));
+  paint();
+
+  const element = el('main', {
+    className: 'library-screen library-reader',
+    children: [
+      el('header', {
+        className: 'library-topbar',
+        children: [
+          button('btn btn-secondary', `← ${t('libraryBackToShelves')}`, opts.onClose),
+          el(text.chapters.length > 1 ? 'p' : 'h1', { className: 'library-reader-book', text: book.title }),
+          text.chapters.length > 1 ? button('btn btn-secondary', `📑 ${t('libraryContents')}`, openContents) : null,
+        ],
+      }),
+      el('article', { className: 'library-page', children: [text.chapters.length > 1 ? chapterTitle : null, body] }),
+      el('footer', {
+        className: 'library-reader-controls',
+        children: [prevBtn, listenBtn, nextBtn],
+      }),
+      el('div', { className: 'library-reader-status', children: [place, minutes] }),
+    ],
+  });
+
+  return {
+    element,
+    cleanup: () => {
+      window.clearInterval(timer);
+      window.removeEventListener('pointerdown', touch);
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('visibilitychange', onHide);
+      contents?.close();
+      stopSpeech();
+      flush();
+    },
+  };
+}

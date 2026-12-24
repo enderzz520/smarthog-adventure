@@ -15,6 +15,7 @@ import type {
   JobKind,
   JobOffer,
   LearningLog,
+  LibraryBookRecord,
   LibraryProgress,
   LibraryShelf,
   MarketNewsItem,
@@ -1448,6 +1449,92 @@ export function applyImportedSave(parsed: SaveTransferSummary): SaveState {
     ...settings,
     parentPin: existingPin,
     deviceId: normalizeSettings(local).deviceId,
+    profiles,
+  });
+  return loadSave();
+}
+
+/** The record changed last; ties are settled the same way on both devices. */
+function newerRecord<T extends { at: number }>(a: T, b: T): T {
+  if (a.at !== b.at) return a.at > b.at ? a : b;
+  return JSON.stringify(a) >= JSON.stringify(b) ? a : b;
+}
+
+function mergeLearning(a: LearningLog, b: LearningLog): LearningLog {
+  const out = structuredClone(a);
+  for (const [device, days] of Object.entries(b.daily)) {
+    for (const [day, subjects] of Object.entries(days)) {
+      const mine = ((out.daily[device] ??= {})[day] ??= {});
+      for (const [subject, [ok, bad]] of Object.entries(subjects)) {
+        // Same device, same day: tallies only ever grow, so the larger one is the later copy
+        const [myOk, myBad] = mine[subject] ?? [0, 0];
+        mine[subject] = [Math.max(myOk, ok), Math.max(myBad, bad)];
+      }
+    }
+  }
+  for (const [id, theirs] of Object.entries(b.topics)) {
+    const mine = out.topics[id];
+    out.topics[id] = mine
+      ? {
+          ...newerRecord(mine, theirs),
+          okDays: [...mine.okDays, ...theirs.okDays],
+          badDays: [...mine.badDays, ...theirs.badDays],
+        }
+      : theirs;
+  }
+  // Sorts days, drops repeats and applies the size limits
+  return normalizeLearning(out);
+}
+
+function mergeLibrary(a: LibraryProgress, b: LibraryProgress): LibraryProgress {
+  const books: Record<string, LibraryBookRecord> = { ...a.books };
+  for (const [id, theirs] of Object.entries(b.books)) {
+    const mine = books[id];
+    if (!mine) {
+      books[id] = theirs;
+      continue;
+    }
+    const finishedOn = [mine.finishedOn, theirs.finishedOn].filter((d) => d !== undefined).sort()[0];
+    books[id] = { ...newerRecord(mine, theirs), ...(finishedOn ? { finishedOn } : {}) };
+  }
+  return { ...a, books, readDays: normalizeDays([...a.readDays, ...b.readDays]) };
+}
+
+/**
+ * Adds another device's learning, stars and library to this one. Nothing is removed, and coins, items,
+ * settings, PIN and device id stay as they are here. Merging the same save again changes nothing.
+ */
+export function mergeImportedSave(parsed: SaveTransferSummary): SaveState {
+  const stored = readStored();
+  const profiles = readProfiles(stored);
+  const incoming = readProfiles(parsed.stored);
+  for (const hero of HEROES) {
+    const mine = profiles[hero];
+    const theirs = incoming[hero];
+    const stageStars = { ...mine.stageStars };
+    for (const [stage, stars] of Object.entries(theirs.stageStars)) {
+      stageStars[stage] = Math.max(stageStars[stage] ?? 0, stars);
+    }
+    profiles[hero] = {
+      ...mine,
+      stageStars,
+      learning: mergeLearning(mine.learning, theirs.learning),
+      library: mergeLibrary(mine.library, theirs.library),
+      // Star gifts already given on the other device must not be paid again for the merged stars
+      factory: {
+        ...mine.factory,
+        platinumClaimedAges: [
+          ...new Set([...mine.factory.platinumClaimedAges, ...theirs.factory.platinumClaimedAges]),
+        ].sort((x, y) => x - y),
+        perfectMilestonesClaimed: Math.max(
+          mine.factory.perfectMilestonesClaimed,
+          theirs.factory.perfectMilestonesClaimed
+        ),
+      },
+    };
+  }
+  writeStored({
+    ...normalizeSettings(stored),
     profiles,
   });
   return loadSave();

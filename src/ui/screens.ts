@@ -217,6 +217,7 @@ export function renderWorldScreen(opts: {
   onOpenContracts: () => void;
   onOpenMiniGames: (initialGame?: MiniGameId) => void;
   onOpenCoop: () => void;
+  onOpenLibrary: () => void;
   onDismissCheers: () => void;
   breachedNotice?: string;
   onDismissBreach?: () => void;
@@ -516,6 +517,33 @@ export function renderWorldScreen(opts: {
               workshopDailyReady
                 ? el('span', { className: 'dock-pill is-ready', text: `● ${t('dockDailyDot')}` })
                 : null,
+            ],
+          }),
+        ],
+      }),
+      el('button', {
+        className: 'dock-card dock-library',
+        attrs: { type: 'button' },
+        onClick: () => {
+          playSfx('click', opts.save.muted);
+          opts.onOpenLibrary();
+        },
+        children: [
+          el('span', { className: 'dock-icon', text: '📚' }),
+          el('div', {
+            className: 'dock-copy',
+            children: [
+              el('strong', { className: 'dock-title', text: t('dockLibraryTitle') }),
+              el('span', { className: 'dock-sub', text: t('dockLibrarySub') }),
+            ],
+          }),
+          el('div', {
+            className: 'dock-badges',
+            children: [
+              el('span', {
+                className: 'dock-pill',
+                text: `🗓️ ${t('dockLibraryDays', { count: opts.save.library.readDays.length })}`,
+              }),
             ],
           }),
         ],
