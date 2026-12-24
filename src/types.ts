@@ -93,12 +93,20 @@ export interface SaveState {
   presets: OutfitPreset[];
   wishlistId?: string;
   miniGames: MiniGameProgress;
+  /** Per-hero factory, portfolio & contracts */
+  factory: FactoryProgress;
+  portfolio: PortfolioState;
+  contracts: ContractProgress;
   /** Shared family settings, custom coupons, co-op & daily summary */
   customCoupons: CustomCouponDef[];
   disabledCouponIds: string[];
   sessionGoalMin: number;
   coop: CoopProgress;
   todaySummary: SessionLog;
+  /** Shared family stall listings, market state & job board */
+  stallListings: StallListing[];
+  market: MarketState;
+  jobBoard: JobOffer[];
 }
 
 export type ChestRarity = 'wood' | 'silver' | 'gold';
@@ -184,4 +192,162 @@ export interface StageResult {
   bossHpLeftPct?: number;
   maxCombo?: number;
   monstersCleared?: number;
+  wrongCount?: number;
+  lossReason?: 'boss_contact' | 'hp_zero';
+}
+
+export type MaterialId = 'wood' | 'shell' | 'crystal' | 'silk' | 'honey' | 'spark';
+
+export interface StallListing {
+  id: string;
+  seller: HeroId;
+  recipeId: string;
+  askPrice: number;
+  fairPrice: number;
+  listedAt: number;
+  soldTo?: 'npc' | 'parent' | HeroId;
+  soldAt?: number;
+  soldPrice?: number;
+}
+
+export interface FactoryProgress {
+  materials: Partial<Record<MaterialId, number>>;
+  craftedBag: Record<string, number>;
+  totalCrafted: number;
+  totalSold: number;
+  totalSalesCoins: number;
+  lastDailyGatherDate: string;
+  dailyDropDate: string;
+  dailyDropCount: number;
+}
+
+export type StockId = 'AAPL' | 'DIS' | 'NTDOY' | 'LEGO' | 'TSLA' | 'GOOG' | 'MARS' | 'PIRATE';
+
+export interface StockQuote {
+  price: number;
+  prevPrice: number;
+  history: number[];
+  busted?: boolean;
+}
+
+export interface MarketNewsItem {
+  id: string;
+  stockId: StockId | 'FX';
+  headline: string;
+  deltaPct: number;
+  date: string;
+}
+
+export interface ParentOffer {
+  id: string;
+  title: string;
+  detail: string;
+  emoji: string;
+  minCoins: number;
+  maxCoins: number;
+  winChancePct: number;
+  winReturnPct: number;
+  loseReturnPct: number;
+  createdAt: number;
+  expiresAt: number;
+  active: boolean;
+}
+
+export type FxCurrency = 'AUD' | 'USD' | 'CNY';
+
+export interface FxSettings {
+  currency: FxCurrency;
+  baseCoinsPerUnit: number;
+  todayRate: number;
+  spreadPct: number;
+  lastFxDate: string;
+}
+
+export interface CashOutRecord {
+  id: string;
+  heroId: HeroId;
+  coinsSpent: number;
+  realAmount: number;
+  currency: FxCurrency;
+  rateUsed: number;
+  at: number;
+}
+
+export interface MarketState {
+  quotes: Record<StockId, StockQuote>;
+  news: MarketNewsItem[];
+  tickCount: number;
+  lastTickDate: string;
+  dailyTicksUsed: number;
+  fx: FxSettings;
+  parentOffers: ParentOffer[];
+  cashOuts: CashOutRecord[];
+}
+
+export interface StockHolding {
+  shares: number;
+  avgCost: number;
+}
+
+export interface OfferBet {
+  offerId: string;
+  title: string;
+  invested: number;
+  settledAt: number;
+  returned: number;
+  won: boolean;
+}
+
+export interface PortfolioState {
+  holdings: Partial<Record<StockId, StockHolding>>;
+  realizedPnl: number;
+  offerHistory: OfferBet[];
+  claimedOfferIds: string[];
+}
+
+export type JobKind = 'craft' | 'deliver_mat' | 'clear_stages' | 'workshop_levels' | 'real_chore';
+
+export interface JobOffer {
+  id: string;
+  title: string;
+  emoji: string;
+  standard: string;
+  kind: JobKind;
+  targetId?: string;
+  targetCount: number;
+  durationHours: number;
+  rewardCoins: number;
+  depositCoins: number;
+  penaltyCoins: number;
+  source: 'island' | 'parent';
+  scheduledDate: string;
+  active: boolean;
+}
+
+export interface ActiveContract {
+  contractId: string;
+  jobId: string;
+  title: string;
+  emoji: string;
+  standard: string;
+  kind: JobKind;
+  targetId?: string;
+  targetCount: number;
+  progress: number;
+  rewardCoins: number;
+  depositCoins: number;
+  penaltyCoins: number;
+  signedAt: number;
+  deadlineAt: number;
+  status: 'active' | 'completed' | 'breached';
+  resolvedAt?: number;
+  source: 'island' | 'parent';
+}
+
+export interface ContractProgress {
+  active: ActiveContract[];
+  history: ActiveContract[];
+  creditScore: number;
+  completedCount: number;
+  breachedCount: number;
 }

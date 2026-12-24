@@ -1,17 +1,35 @@
 import type {
+  ActiveContract,
+  CashOutRecord,
   ChestRarity,
+  ContractProgress,
   CoopProgress,
   CustomCouponDef,
   Equipped,
+  FactoryProgress,
+  FxCurrency,
+  FxSettings,
   HeroId,
+  JobKind,
+  JobOffer,
+  MarketNewsItem,
+  MarketState,
+  MaterialId,
   MiniGameId,
   MiniGameProgress,
+  OfferBet,
   OutfitPreset,
+  ParentOffer,
+  PortfolioState,
   SaveState,
   SessionLog,
   SisterCheer,
   SpeedMultiplier,
   StageResult,
+  StallListing,
+  StockHolding,
+  StockId,
+  StockQuote,
 } from './types';
 
 const STORAGE_KEY = 'marble_island_run_save_v1';
@@ -49,7 +67,10 @@ type ProfileKey =
   | 'coupons'
   | 'presets'
   | 'wishlistId'
-  | 'miniGames';
+  | 'miniGames'
+  | 'factory'
+  | 'portfolio'
+  | 'contracts';
 type HeroProfile = Pick<SaveState, ProfileKey>;
 type Settings = Omit<SaveState, ProfileKey>;
 interface StoredSave extends Partial<Settings> {
@@ -64,6 +85,375 @@ const HEROES: HeroId[] = ['smarthog', 'marble', 'rosebud'];
 const CHEST_RARITIES: ChestRarity[] = ['wood', 'silver', 'gold'];
 const MINI_GAME_IDS: MiniGameId[] = ['wordwheel', 'starstruck', 'sudoku', 'jigsaw', 'tangram', 'coder', 'balance', 'rhythm'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+export const MATERIAL_IDS: readonly MaterialId[] = ['wood', 'shell', 'crystal', 'silk', 'honey', 'spark'];
+export const STOCK_IDS: readonly StockId[] = ['AAPL', 'DIS', 'NTDOY', 'LEGO', 'TSLA', 'GOOG', 'MARS', 'PIRATE'];
+export const DEFAULT_STOCK_PRICES: Record<StockId, number> = {
+  AAPL: 48,
+  DIS: 36,
+  NTDOY: 42,
+  LEGO: 32,
+  TSLA: 54,
+  GOOG: 45,
+  MARS: 25,
+  PIRATE: 18,
+};
+const FX_CURRENCIES: FxCurrency[] = ['AUD', 'USD', 'CNY'];
+const JOB_KINDS: JobKind[] = ['craft', 'deliver_mat', 'clear_stages', 'workshop_levels', 'real_chore'];
+
+function clampInt(v: unknown, min = 0, max = 1_000_000): number {
+  const n = Math.floor(Number(v));
+  if (!Number.isFinite(n)) return min;
+  return Math.max(min, Math.min(max, n));
+}
+
+function defaultFactory(): FactoryProgress {
+  return {
+    materials: {},
+    craftedBag: {},
+    totalCrafted: 0,
+    totalSold: 0,
+    totalSalesCoins: 0,
+    lastDailyGatherDate: '',
+    dailyDropDate: '',
+    dailyDropCount: 0,
+  };
+}
+
+function normalizeFactory(raw: unknown): FactoryProgress {
+  const base = defaultFactory();
+  if (!raw || typeof raw !== 'object') return base;
+  const src = raw as Partial<FactoryProgress>;
+  if (src.materials && typeof src.materials === 'object') {
+    for (const id of MATERIAL_IDS) {
+      const amt = clampInt(src.materials[id]);
+      if (amt > 0) base.materials[id] = amt;
+    }
+  }
+  if (src.craftedBag && typeof src.craftedBag === 'object') {
+    for (const [k, v] of Object.entries(src.craftedBag)) {
+      if (typeof k === 'string' && k) {
+        const amt = clampInt(v);
+        if (amt > 0) base.craftedBag[k] = amt;
+      }
+    }
+  }
+  return {
+    ...base,
+    totalCrafted: clampInt(src.totalCrafted),
+    totalSold: clampInt(src.totalSold),
+    totalSalesCoins: clampInt(src.totalSalesCoins),
+    lastDailyGatherDate:
+      typeof src.lastDailyGatherDate === 'string' && DATE_RE.test(src.lastDailyGatherDate)
+        ? src.lastDailyGatherDate
+        : '',
+    dailyDropDate:
+      typeof src.dailyDropDate === 'string' && DATE_RE.test(src.dailyDropDate)
+        ? src.dailyDropDate
+        : '',
+    dailyDropCount: clampInt(src.dailyDropCount, 0, 100),
+  };
+}
+
+function defaultPortfolio(): PortfolioState {
+  return {
+    holdings: {},
+    realizedPnl: 0,
+    offerHistory: [],
+    claimedOfferIds: [],
+  };
+}
+
+function normalizePortfolio(raw: unknown): PortfolioState {
+  const base = defaultPortfolio();
+  if (!raw || typeof raw !== 'object') return base;
+  const src = raw as Partial<PortfolioState>;
+  if (src.holdings && typeof src.holdings === 'object') {
+    for (const id of STOCK_IDS) {
+      const h = src.holdings[id] as Partial<StockHolding> | undefined;
+      if (!h || typeof h !== 'object') continue;
+      const shares = clampInt(h.shares);
+      if (shares > 0) {
+        const avgCost = Math.max(0, Math.round((Number(h.avgCost) || 0) * 100) / 100);
+        base.holdings[id] = { shares, avgCost };
+      }
+    }
+  }
+  const pnl = Number(src.realizedPnl);
+  const offerHistory: OfferBet[] = Array.isArray(src.offerHistory)
+    ? src.offerHistory
+        .filter(
+          (o): o is OfferBet =>
+            Boolean(o) &&
+            typeof o.offerId === 'string' &&
+            typeof o.title === 'string' &&
+            Number.isFinite(Number(o.invested))
+        )
+        .slice(-10)
+        .map((o) => ({
+          offerId: o.offerId,
+          title: o.title.slice(0, 60),
+          invested: clampInt(o.invested),
+          settledAt: clampInt(o.settledAt, 0, Number.MAX_SAFE_INTEGER),
+          returned: clampInt(o.returned),
+          won: Boolean(o.won),
+        }))
+    : [];
+  const claimedOfferIds = Array.isArray(src.claimedOfferIds)
+    ? Array.from(new Set(src.claimedOfferIds.filter((x): x is string => typeof x === 'string' && x.length > 0))).slice(-30)
+    : [];
+  return {
+    holdings: base.holdings,
+    realizedPnl: Number.isFinite(pnl) ? Math.round(pnl) : 0,
+    offerHistory,
+    claimedOfferIds,
+  };
+}
+
+function defaultContracts(): ContractProgress {
+  return {
+    active: [],
+    history: [],
+    creditScore: 80,
+    completedCount: 0,
+    breachedCount: 0,
+  };
+}
+
+function normalizeActiveContract(raw: unknown): ActiveContract | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const c = raw as Partial<ActiveContract>;
+  if (
+    typeof c.contractId !== 'string' ||
+    typeof c.jobId !== 'string' ||
+    typeof c.title !== 'string' ||
+    !JOB_KINDS.includes(c.kind as JobKind)
+  ) {
+    return null;
+  }
+  const status = c.status === 'completed' || c.status === 'breached' ? c.status : 'active';
+  return {
+    contractId: c.contractId,
+    jobId: c.jobId,
+    title: c.title.slice(0, 80),
+    emoji: typeof c.emoji === 'string' ? c.emoji : '📜',
+    standard: typeof c.standard === 'string' ? c.standard.slice(0, 140) : '',
+    kind: c.kind as JobKind,
+    ...(typeof c.targetId === 'string' && c.targetId ? { targetId: c.targetId } : {}),
+    targetCount: clampInt(c.targetCount, 1, 999),
+    progress: clampInt(c.progress, 0, 999),
+    rewardCoins: clampInt(c.rewardCoins),
+    depositCoins: clampInt(c.depositCoins),
+    penaltyCoins: clampInt(c.penaltyCoins),
+    signedAt: clampInt(c.signedAt, 0, Number.MAX_SAFE_INTEGER),
+    deadlineAt: clampInt(c.deadlineAt, 0, Number.MAX_SAFE_INTEGER),
+    status,
+    ...(Number.isFinite(Number(c.resolvedAt)) ? { resolvedAt: clampInt(c.resolvedAt, 0, Number.MAX_SAFE_INTEGER) } : {}),
+    source: c.source === 'parent' ? 'parent' : 'island',
+  };
+}
+
+function normalizeContracts(raw: unknown): ContractProgress {
+  const base = defaultContracts();
+  if (!raw || typeof raw !== 'object') return base;
+  const src = raw as Partial<ContractProgress>;
+  const active = Array.isArray(src.active)
+    ? src.active.map(normalizeActiveContract).filter((c): c is ActiveContract => c !== null && c.status === 'active').slice(0, 3)
+    : [];
+  const history = Array.isArray(src.history)
+    ? src.history.map(normalizeActiveContract).filter((c): c is ActiveContract => c !== null).slice(-15)
+    : [];
+  const scoreRaw = Number(src.creditScore);
+  return {
+    active,
+    history,
+    creditScore: Number.isFinite(scoreRaw) ? Math.max(0, Math.min(100, Math.round(scoreRaw))) : 80,
+    completedCount: clampInt(src.completedCount),
+    breachedCount: clampInt(src.breachedCount),
+  };
+}
+
+function defaultFx(): FxSettings {
+  return {
+    currency: 'AUD',
+    baseCoinsPerUnit: 100,
+    todayRate: 100,
+    spreadPct: 8,
+    lastFxDate: '',
+  };
+}
+
+function defaultMarket(): MarketState {
+  const quotes = {} as Record<StockId, StockQuote>;
+  for (const id of STOCK_IDS) {
+    const p = DEFAULT_STOCK_PRICES[id];
+    quotes[id] = { price: p, prevPrice: p, history: [p] };
+  }
+  return {
+    quotes,
+    news: [],
+    tickCount: 0,
+    lastTickDate: '',
+    dailyTicksUsed: 0,
+    fx: defaultFx(),
+    parentOffers: [],
+    cashOuts: [],
+  };
+}
+
+function normalizeMarket(raw: unknown): MarketState {
+  const base = defaultMarket();
+  if (!raw || typeof raw !== 'object') return base;
+  const src = raw as Partial<MarketState>;
+  if (src.quotes && typeof src.quotes === 'object') {
+    for (const id of STOCK_IDS) {
+      const q = src.quotes[id] as Partial<StockQuote> | undefined;
+      if (!q || typeof q !== 'object') continue;
+      const fallback = DEFAULT_STOCK_PRICES[id];
+      const price = clampInt(q.price, 0, 100_000);
+      const prevPrice = Number.isFinite(Number(q.prevPrice)) ? clampInt(q.prevPrice, 0, 100_000) : fallback;
+      const history = Array.isArray(q.history)
+        ? q.history.map((n) => clampInt(n, 0, 100_000)).slice(-12)
+        : [price];
+      base.quotes[id] = {
+        price,
+        prevPrice,
+        history: history.length > 0 ? history : [price],
+        ...(q.busted ? { busted: true } : {}),
+      };
+    }
+  }
+  const fxSrc = src.fx;
+  const fx: FxSettings =
+    fxSrc && typeof fxSrc === 'object'
+      ? {
+          currency: FX_CURRENCIES.includes(fxSrc.currency as FxCurrency) ? (fxSrc.currency as FxCurrency) : 'AUD',
+          baseCoinsPerUnit: clampInt(fxSrc.baseCoinsPerUnit, 1, 10_000) || 100,
+          todayRate: clampInt(fxSrc.todayRate, 1, 10_000) || 100,
+          spreadPct: clampInt(fxSrc.spreadPct, 0, 30),
+          lastFxDate: typeof fxSrc.lastFxDate === 'string' && DATE_RE.test(fxSrc.lastFxDate) ? fxSrc.lastFxDate : '',
+        }
+      : defaultFx();
+  const news: MarketNewsItem[] = Array.isArray(src.news)
+    ? src.news
+        .filter((n): n is MarketNewsItem => Boolean(n) && typeof n.id === 'string' && typeof n.headline === 'string')
+        .slice(-8)
+        .map((n) => ({
+          id: n.id,
+          stockId: n.stockId === 'FX' || STOCK_IDS.includes(n.stockId as StockId) ? n.stockId : 'FX',
+          headline: n.headline.slice(0, 140),
+          deltaPct: Number.isFinite(Number(n.deltaPct)) ? Math.max(-100, Math.min(500, Math.round(Number(n.deltaPct)))) : 0,
+          date: typeof n.date === 'string' && DATE_RE.test(n.date) ? n.date : '',
+        }))
+    : [];
+  const parentOffers: ParentOffer[] = Array.isArray(src.parentOffers)
+    ? src.parentOffers
+        .filter((o): o is ParentOffer => Boolean(o) && typeof o.id === 'string' && typeof o.title === 'string')
+        .slice(-8)
+        .map((o) => {
+          const minCoins = clampInt(o.minCoins, 1, 100_000) || 10;
+          const maxCoins = Math.max(minCoins, clampInt(o.maxCoins, minCoins, 100_000));
+          return {
+            id: o.id,
+            title: o.title.slice(0, 60),
+            detail: typeof o.detail === 'string' ? o.detail.slice(0, 140) : '',
+            emoji: typeof o.emoji === 'string' ? o.emoji : '🎁',
+            minCoins,
+            maxCoins,
+            winChancePct: clampInt(o.winChancePct, 0, 100),
+            winReturnPct: clampInt(o.winReturnPct, 0, 1000),
+            loseReturnPct: clampInt(o.loseReturnPct, 0, 200),
+            createdAt: clampInt(o.createdAt, 0, Number.MAX_SAFE_INTEGER),
+            expiresAt: clampInt(o.expiresAt, 0, Number.MAX_SAFE_INTEGER),
+            active: Boolean(o.active),
+          };
+        })
+    : [];
+  const cashOuts: CashOutRecord[] = Array.isArray(src.cashOuts)
+    ? src.cashOuts
+        .filter((c): c is CashOutRecord => Boolean(c) && typeof c.id === 'string' && HEROES.includes(c.heroId))
+        .slice(-20)
+        .map((c) => ({
+          id: c.id,
+          heroId: c.heroId,
+          coinsSpent: clampInt(c.coinsSpent),
+          realAmount: Math.max(0, Math.round((Number(c.realAmount) || 0) * 100) / 100),
+          currency: FX_CURRENCIES.includes(c.currency as FxCurrency) ? (c.currency as FxCurrency) : 'AUD',
+          rateUsed: clampInt(c.rateUsed, 1, 10_000) || 100,
+          at: clampInt(c.at, 0, Number.MAX_SAFE_INTEGER),
+        }))
+    : [];
+  return {
+    quotes: base.quotes,
+    news,
+    tickCount: clampInt(src.tickCount),
+    lastTickDate: typeof src.lastTickDate === 'string' && DATE_RE.test(src.lastTickDate) ? src.lastTickDate : '',
+    dailyTicksUsed: clampInt(src.dailyTicksUsed, 0, 50),
+    fx,
+    parentOffers,
+    cashOuts,
+  };
+}
+
+function normalizeStallListings(raw: unknown): StallListing[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(
+      (l): l is StallListing =>
+        Boolean(l) &&
+        typeof l.id === 'string' &&
+        HEROES.includes(l.seller) &&
+        typeof l.recipeId === 'string' &&
+        l.recipeId.length > 0
+    )
+    .slice(-30)
+    .map((l) => {
+      const soldTo =
+        l.soldTo === 'npc' || l.soldTo === 'parent' || HEROES.includes(l.soldTo as HeroId)
+          ? l.soldTo
+          : undefined;
+      return {
+        id: l.id,
+        seller: l.seller,
+        recipeId: l.recipeId,
+        askPrice: clampInt(l.askPrice, 1, 100_000),
+        fairPrice: clampInt(l.fairPrice, 1, 100_000),
+        listedAt: clampInt(l.listedAt, 0, Number.MAX_SAFE_INTEGER),
+        ...(soldTo ? { soldTo } : {}),
+        ...(Number.isFinite(Number(l.soldAt)) ? { soldAt: clampInt(l.soldAt, 0, Number.MAX_SAFE_INTEGER) } : {}),
+        ...(Number.isFinite(Number(l.soldPrice)) ? { soldPrice: clampInt(l.soldPrice, 0, 100_000) } : {}),
+      };
+    });
+}
+
+function normalizeJobBoard(raw: unknown): JobOffer[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(
+      (j): j is JobOffer =>
+        Boolean(j) &&
+        typeof j.id === 'string' &&
+        typeof j.title === 'string' &&
+        JOB_KINDS.includes(j.kind as JobKind)
+    )
+    .slice(-16)
+    .map((j) => ({
+      id: j.id,
+      title: j.title.slice(0, 80),
+      emoji: typeof j.emoji === 'string' ? j.emoji : '📋',
+      standard: typeof j.standard === 'string' ? j.standard.slice(0, 140) : '',
+      kind: j.kind as JobKind,
+      ...(typeof j.targetId === 'string' && j.targetId ? { targetId: j.targetId } : {}),
+      targetCount: clampInt(j.targetCount, 1, 999),
+      durationHours: clampInt(j.durationHours, 1, 720) || 24,
+      rewardCoins: clampInt(j.rewardCoins),
+      depositCoins: clampInt(j.depositCoins),
+      penaltyCoins: clampInt(j.penaltyCoins),
+      source: j.source === 'parent' ? 'parent' : 'island',
+      scheduledDate: typeof j.scheduledDate === 'string' && DATE_RE.test(j.scheduledDate) ? j.scheduledDate : '',
+      active: Boolean(j.active),
+    }));
+}
 
 function defaultMiniGames(): MiniGameProgress {
   return { starsByGame: {}, levelsDone: {}, lastDailyCoins: {} };
@@ -223,6 +613,9 @@ function defaultProfile(): HeroProfile {
     presets: [],
     wishlistId: undefined,
     miniGames: defaultMiniGames(),
+    factory: defaultFactory(),
+    portfolio: defaultPortfolio(),
+    contracts: defaultContracts(),
   };
 }
 
@@ -266,6 +659,9 @@ function normalizeProfile(raw: Partial<HeroProfile> | undefined): HeroProfile {
     presets,
     wishlistId: typeof raw.wishlistId === 'string' && raw.wishlistId ? raw.wishlistId : undefined,
     miniGames: normalizeMiniGames(raw.miniGames),
+    factory: normalizeFactory(raw.factory),
+    portfolio: normalizePortfolio(raw.portfolio),
+    contracts: normalizeContracts(raw.contracts),
   };
 }
 
@@ -283,6 +679,9 @@ function defaultSettings(): Settings {
     sessionGoalMin: 25,
     coop: defaultCoop(),
     todaySummary: defaultTodaySummary(),
+    stallListings: [],
+    market: defaultMarket(),
+    jobBoard: [],
   };
 }
 
@@ -341,6 +740,9 @@ function normalizeSettings(stored: StoredSave): Settings {
     sessionGoalMin: Number.isFinite(goal) && goal >= 10 && goal <= 60 ? goal : 25,
     coop: normalizeCoop(stored.coop),
     todaySummary: normalizeTodaySummary(stored.todaySummary),
+    stallListings: normalizeStallListings(stored.stallListings),
+    market: normalizeMarket(stored.market),
+    jobBoard: normalizeJobBoard(stored.jobBoard),
   };
 }
 
@@ -375,6 +777,9 @@ export function saveState(s: SaveState): void {
         : 25,
     coop: normalizeCoop(s.coop),
     todaySummary: normalizeTodaySummary(s.todaySummary),
+    stallListings: normalizeStallListings(s.stallListings),
+    market: normalizeMarket(s.market),
+    jobBoard: normalizeJobBoard(s.jobBoard),
     profiles,
   };
   writeStored(next);
@@ -587,6 +992,38 @@ function compactProfileForExport(p: HeroProfile): Partial<HeroProfile> {
   ) {
     out.miniGames = mg;
   }
+  const f = p.factory;
+  if (
+    Object.keys(f.materials).length > 0 ||
+    Object.keys(f.craftedBag).length > 0 ||
+    f.totalCrafted > 0 ||
+    f.totalSold > 0 ||
+    f.totalSalesCoins > 0 ||
+    f.lastDailyGatherDate ||
+    f.dailyDropDate ||
+    f.dailyDropCount > 0
+  ) {
+    out.factory = f;
+  }
+  const pf = p.portfolio;
+  if (
+    Object.keys(pf.holdings).length > 0 ||
+    pf.realizedPnl !== 0 ||
+    pf.offerHistory.length > 0 ||
+    pf.claimedOfferIds.length > 0
+  ) {
+    out.portfolio = pf;
+  }
+  const ct = p.contracts;
+  if (
+    ct.active.length > 0 ||
+    ct.history.length > 0 ||
+    ct.creditScore !== 80 ||
+    ct.completedCount > 0 ||
+    ct.breachedCount > 0
+  ) {
+    out.contracts = ct;
+  }
   return out;
 }
 
@@ -633,6 +1070,33 @@ function compactStoredForExport(normalized: StoredSave): StoredSave {
     ) {
       out.todaySummary = ts;
     }
+  }
+  if (normalized.stallListings && normalized.stallListings.length > 0) {
+    out.stallListings = normalized.stallListings;
+  }
+  if (normalized.market) {
+    const m = normalized.market;
+    const fx = m.fx;
+    const hasCustomFx =
+      fx.currency !== 'AUD' ||
+      fx.baseCoinsPerUnit !== 100 ||
+      fx.todayRate !== 100 ||
+      fx.spreadPct !== 8 ||
+      Boolean(fx.lastFxDate);
+    if (
+      m.tickCount > 0 ||
+      m.news.length > 0 ||
+      m.parentOffers.length > 0 ||
+      m.cashOuts.length > 0 ||
+      m.lastTickDate ||
+      m.dailyTicksUsed > 0 ||
+      hasCustomFx
+    ) {
+      out.market = m;
+    }
+  }
+  if (normalized.jobBoard && normalized.jobBoard.length > 0) {
+    out.jobBoard = normalized.jobBoard;
   }
   const profiles: Partial<Record<HeroId, HeroProfile>> = {};
   for (const h of HEROES) {

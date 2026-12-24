@@ -43,6 +43,9 @@ export interface HudState {
   bossName: string;
   bossEnraged: boolean;
   bossWarning: boolean;
+  bossZ?: number;
+  bossDanger?: number;
+  wrongCount?: number;
   lastUpgrade?: UpgradeNotice;
   speedMultiplier: SpeedMultiplier;
   heroId: HeroId;
