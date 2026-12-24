@@ -1,0 +1,334 @@
+import './starstruck.css';
+import { playNote, playSfx } from '../audio';
+import { el } from '../ui/dom';
+import { celebrate, createScope, gameShell, levelChips, starText, type GameCtx, type GameView } from './types';
+
+export interface StarstruckPuzzle {
+  title: string;
+  regions: string[];
+  sol: number[];
+}
+
+/** Place exactly 1 ⭐ per row, column and color patch. Stars may never touch, even diagonally. */
+export const STARSTRUCK_PUZZLES: StarstruckPuzzle[] = [
+  { title: 'Meadow Patch', regions: ['0001', '0001', '2201', '2333'], sol: [1, 3, 0, 2] },
+  { title: 'Sunny Corner', regions: ['0000', '1322', '3322', '3332'], sol: [2, 0, 3, 1] },
+  { title: 'Berry Trail', regions: ['2001', '2031', '2333', '2333'], sol: [1, 3, 0, 2] },
+  { title: 'Twin Ponds', regions: ['0000', '1100', '1122', '3322'], sol: [2, 0, 3, 1] },
+  { title: 'Star Reef', regions: ['00000', '00001', '32241', '32444', '44444'], sol: [1, 4, 2, 0, 3] },
+  { title: 'Clover Cove', regions: ['11000', '11120', '44223', '44433', '44444'], sol: [3, 0, 2, 4, 1] },
+  { title: 'Wave Meadow', regions: ['11000', '11122', '33322', '43333', '44433'], sol: [3, 1, 4, 2, 0] },
+  { title: 'Garden King', regions: ['11000', '11344', '33342', '33342', '33344'], sol: [2, 0, 4, 1, 3] },
+];
+
+type Mark = 0 | 1 | 2;
+const PATCH = [
+  { fill: '#fbcfe8', icon: '🌸', name: 'blossom' },
+  { fill: '#bbf7d0', icon: '🍀', name: 'clover' },
+  { fill: '#bae6fd', icon: '🌊', name: 'wave' },
+  { fill: '#fef08a', icon: '☀️', name: 'sun' },
+  { fill: '#ddd6fe', icon: '🍄', name: 'mushroom' },
+] as const;
+const RULE = "1 ⭐ per row, column & patch — stars can't touch corners!";
+const NOTES = [523.25, 587.33, 659.25, 783.99, 880];
+
+const sizeOf = (p: StarstruckPuzzle) => p.regions.length;
+const regionAt = (p: StarstruckPuzzle, r: number, c: number) => Number(p.regions[r][c]);
+const cloneBoard = (board: Mark[][]) => board.map((row) => row.slice()) as Mark[][];
+const emptyBoard = (n: number): Mark[][] => Array.from({ length: n }, () => Array<Mark>(n).fill(0));
+
+function originOf(p: StarstruckPuzzle, id: number): [number, number] {
+  const n = sizeOf(p);
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (regionAt(p, r, c) === id) return [r, c];
+  return [0, 0];
+}
+
+function starsOf(board: Mark[][]): Array<[number, number]> {
+  const stars: Array<[number, number]> = [];
+  board.forEach((row, r) => row.forEach((cell, c) => cell === 1 && stars.push([r, c])));
+  return stars;
+}
+
+interface Conflict {
+  cells: Set<string>;
+  tip: string;
+}
+
+function findConflicts(p: StarstruckPuzzle, board: Mark[][]): Conflict | null {
+  const stars = starsOf(board);
+  const cells = new Set<string>();
+  let tip = '';
+  const mark = (r: number, c: number, msg: string) => {
+    cells.add(`${r},${c}`);
+    if (!tip) tip = msg;
+  };
+  for (let i = 0; i < stars.length; i++) {
+    for (let j = i + 1; j < stars.length; j++) {
+      const [r1, c1] = stars[i];
+      const [r2, c2] = stars[j];
+      if (Math.max(Math.abs(r1 - r2), Math.abs(c1 - c2)) === 1) {
+        mark(r1, c1, 'Oops! Two stars are touching corners!');
+        mark(r2, c2, 'Oops! Two stars are touching corners!');
+      }
+    }
+  }
+  for (let i = 0; i < stars.length; i++) {
+    for (let j = i + 1; j < stars.length; j++) {
+      const [r1, c1] = stars[i];
+      const [r2, c2] = stars[j];
+      if (r1 === r2) {
+        mark(r1, c1, 'Two stars in the same row!');
+        mark(r2, c2, 'Two stars in the same row!');
+      }
+      if (c1 === c2) {
+        mark(r1, c1, 'Two stars in the same column!');
+        mark(r2, c2, 'Two stars in the same column!');
+      }
+      if (regionAt(p, r1, c1) === regionAt(p, r2, c2)) {
+        mark(r1, c1, 'Two stars in the same patch!');
+        mark(r2, c2, 'Two stars in the same patch!');
+      }
+    }
+  }
+  return cells.size ? { cells, tip } : null;
+}
+
+function isWin(p: StarstruckPuzzle, board: Mark[][]): boolean {
+  return starsOf(board).length === sizeOf(p) && !findConflicts(p, board);
+}
+
+export function renderStarstruck(ctx: GameCtx): GameView {
+  const scope = createScope();
+  const shell = gameShell('🌟', 'Star Garden', ctx.back);
+  if (ctx.reducedMotion) shell.root.classList.add('ss-calm');
+  let level = Math.min(ctx.levelsDone().length, STARSTRUCK_PUZZLES.length - 1);
+  let board = emptyBoard(4);
+  let history: Mark[][][] = [];
+  let starFirst = true;
+  let focusR = 0;
+  let focusC = 0;
+  let awarded = false;
+  let hintAt: string | null = null;
+
+  const rule = el('p', { className: 'ss-rule', text: RULE });
+  const counter = el('span', { className: 'mg-pill ss-count' });
+  const modeBtn = el('button', { className: 'btn btn-accent ss-mode' });
+  const grid = el('div', { className: 'ss-board', attrs: { role: 'grid', 'aria-label': 'Star Garden board' } });
+  shell.body.append(
+    el('div', { className: 'ss-strip', children: [rule, counter] }),
+    modeBtn,
+    grid
+  );
+
+  const puzzle = () => STARSTRUCK_PUZZLES[level];
+
+  function snapshot(): void {
+    history.push(cloneBoard(board));
+  }
+
+  function cycle(cur: Mark): Mark {
+    if (starFirst) return cur === 0 ? 1 : cur === 1 ? 2 : 0;
+    return cur === 0 ? 2 : cur === 2 ? 1 : 0;
+  }
+
+  function paint(): void {
+    const p = puzzle();
+    const n = sizeOf(p);
+    const stars = starsOf(board);
+    const conflict = findConflicts(p, board);
+    grid.style.setProperty('--n', String(n));
+    counter.textContent = `⭐ ${stars.length} / ${n}`;
+    modeBtn.textContent = starFirst ? 'Tap: ⭐ → ✕' : 'Tap: ✕ → ⭐';
+    modeBtn.setAttribute('aria-label', starFirst ? 'Tap cycle starts with a star' : 'Tap cycle starts with a grass mark');
+    grid.replaceChildren(
+      ...board.flatMap((row, r) =>
+        row.map((cell, c) => {
+          const id = regionAt(p, r, c);
+          const patch = PATCH[id] ?? PATCH[0];
+          const [or, oc] = originOf(p, id);
+          const north = r === 0 || regionAt(p, r - 1, c) !== id;
+          const south = r === n - 1 || regionAt(p, r + 1, c) !== id;
+          const west = c === 0 || regionAt(p, r, c - 1) !== id;
+          const east = c === n - 1 || regionAt(p, r, c + 1) !== id;
+          const key = `${r},${c}`;
+          const shown = cell === 1 ? '⭐' : cell === 2 ? '✕' : '';
+          const label = `Row ${r + 1}, column ${c + 1}, ${patch.name} patch, ${cell === 1 ? 'star' : cell === 2 ? 'grass mark' : 'empty'}`;
+          return el('button', {
+            className: [
+              'ss-cell',
+              north ? 'edge-n' : '',
+              south ? 'edge-s' : '',
+              west ? 'edge-w' : '',
+              east ? 'edge-e' : '',
+              conflict?.cells.has(key) ? 'is-conflict' : '',
+              hintAt === key ? 'is-hinted' : '',
+              r === focusR && c === focusC ? 'is-focus' : '',
+            ]
+              .filter(Boolean)
+              .join(' '),
+            attrs: {
+              type: 'button',
+              role: 'gridcell',
+              'aria-label': label,
+              style: `--ss-fill:${patch.fill}`,
+            },
+            onClick: () => tap(r, c),
+            children: [
+              or === r && oc === c ? el('span', { className: 'ss-icon', text: patch.icon, attrs: { 'aria-hidden': 'true' } }) : null,
+              el('span', { className: 'ss-mark', text: shown }),
+            ],
+          });
+        })
+      )
+    );
+    const active = document.activeElement;
+    if (!active || active === document.body || grid.contains(active)) {
+      const focusBtn = grid.children[focusR * n + focusC] as HTMLButtonElement | undefined;
+      focusBtn?.focus({ preventScroll: true });
+    }
+  }
+
+  function afterMove(played: 'star' | 'mark' | 'clear'): void {
+    const p = puzzle();
+    const conflict = findConflicts(p, board);
+    paint();
+    drawChips();
+    if (isWin(p, board)) {
+      shell.status.textContent = `Garden glowing! ${starText(3)}`;
+      if (!awarded) {
+        awarded = true;
+        const coins = ctx.complete(level, 3, p.title);
+        playSfx('victory', ctx.muted);
+        celebrate(shell.root, scope, `${p.title} solved!`, coins);
+        drawChips();
+      }
+      return;
+    }
+    if (conflict) {
+      shell.status.textContent = conflict.tip;
+      playSfx('gentle', ctx.muted);
+      return;
+    }
+    if (played === 'star') playNote(NOTES[starsOf(board).length % NOTES.length], 0.14, 'triangle', ctx.muted);
+    else playSfx('click', ctx.muted);
+    const n = sizeOf(p);
+    const left = n - starsOf(board).length;
+    shell.status.textContent = left
+      ? `${p.title}: plant ${left} more star${left === 1 ? '' : 's'}. ${RULE}`
+      : RULE;
+  }
+
+  function tap(r: number, c: number): void {
+    focusR = r;
+    focusC = c;
+    hintAt = null;
+    snapshot();
+    const next = cycle(board[r][c]);
+    board[r][c] = next;
+    afterMove(next === 1 ? 'star' : next === 2 ? 'mark' : 'clear');
+  }
+
+  function hint(): void {
+    const p = puzzle();
+    const n = sizeOf(p);
+    const conflict = findConflicts(p, board);
+    const wrong = starsOf(board).find(([r, c]) => p.sol[r] !== c);
+    if (conflict || wrong) {
+      const [r, c] = wrong ?? starsOf(board).find(([sr, sc]) => conflict?.cells.has(`${sr},${sc}`)) ?? [0, 0];
+      hintAt = `${r},${c}`;
+      focusR = r;
+      focusC = c;
+      paint();
+      shell.status.textContent = conflict
+        ? `💡 ${conflict.tip} Move the glowing star.`
+        : '💡 This star is not in a safe garden spot. Try another square in this row.';
+      playSfx('gentle', ctx.muted);
+      return;
+    }
+    for (let r = 0; r < n; r++) {
+      const c = p.sol[r];
+      if (board[r][c] === 1) continue;
+      snapshot();
+      board[r][c] = 1;
+      hintAt = `${r},${c}`;
+      focusR = r;
+      focusC = c;
+      const patch = PATCH[regionAt(p, r, c)] ?? PATCH[0];
+      afterMove('star');
+      if (!isWin(p, board)) {
+        shell.status.textContent = `💡 A star fits in row ${r + 1} on the ${patch.icon} patch — it has space around it.`;
+      }
+      return;
+    }
+    shell.status.textContent = '💡 Every garden star is already home!';
+  }
+
+  function undo(): void {
+    const prev = history.pop();
+    if (!prev) {
+      shell.status.textContent = 'Nothing to undo yet.';
+      return;
+    }
+    board = prev;
+    hintAt = null;
+    playSfx('click', ctx.muted);
+    paint();
+    const conflict = findConflicts(puzzle(), board);
+    shell.status.textContent = conflict ? conflict.tip : RULE;
+  }
+
+  function clearBoard(): void {
+    if (board.every((row) => row.every((cell) => cell === 0))) return;
+    snapshot();
+    board = emptyBoard(sizeOf(puzzle()));
+    hintAt = null;
+    playSfx('click', ctx.muted);
+    paint();
+    shell.status.textContent = RULE;
+  }
+
+  function load(i: number): void {
+    scope.clearTimers();
+    shell.root.querySelector('.mg-celebrate')?.remove();
+    level = i;
+    const n = sizeOf(puzzle());
+    board = emptyBoard(n);
+    history = [];
+    awarded = false;
+    hintAt = null;
+    focusR = 0;
+    focusC = 0;
+    shell.status.textContent = `${puzzle().title}: ${RULE}`;
+    paint();
+    drawChips();
+  }
+
+  const drawChips = () => levelChips(shell.levels, STARSTRUCK_PUZZLES.length, level, ctx.levelsDone(), load);
+
+  modeBtn.addEventListener('click', () => {
+    starFirst = !starFirst;
+    playSfx('click', ctx.muted);
+    paint();
+  });
+
+  scope.on(window, 'keydown', (e) => {
+    if (!shell.root.isConnected) return;
+    const n = sizeOf(puzzle());
+    if (e.key === 'ArrowUp') focusR = Math.max(0, focusR - 1);
+    else if (e.key === 'ArrowDown') focusR = Math.min(n - 1, focusR + 1);
+    else if (e.key === 'ArrowLeft') focusC = Math.max(0, focusC - 1);
+    else if (e.key === 'ArrowRight') focusC = Math.min(n - 1, focusC + 1);
+    else return;
+    e.preventDefault();
+    paint();
+  });
+
+  shell.tools.append(
+    el('button', { className: 'btn btn-accent', text: '💡 Hint', onClick: hint }),
+    el('button', { className: 'btn btn-ghost', text: '↩ Undo', onClick: undo }),
+    el('button', { className: 'btn btn-ghost', text: '🧹 Clear', onClick: clearBoard })
+  );
+  load(level);
+
+  return { element: shell.root, cleanup: () => scope.dispose() };
+}

@@ -1,0 +1,117 @@
+/* Star Garden — colored-pencil paper-cutout patches, color-blind-safe icons + ink borders */
+.ss-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  width: min(100%, 440px);
+}
+.ss-rule {
+  margin: 0;
+  flex: 1 1 220px;
+  padding: 8px 12px;
+  border: 3px solid #2b2d42;
+  border-radius: 16px;
+  background: #fffdf6;
+  font-weight: 800;
+  font-size: 1rem;
+  text-align: center;
+}
+.ss-count { background: #fef08a; }
+.ss-mode {
+  min-height: 64px;
+  min-width: 160px;
+  font-weight: 800;
+}
+.ss-board {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr));
+  width: min(100%, 440px);
+  max-width: 440px;
+  padding: 0;
+  border: 3.5px solid #2b2d42;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #fffdf6;
+  touch-action: manipulation;
+}
+.ss-cell {
+  position: relative;
+  aspect-ratio: 1;
+  min-width: 0;
+  min-height: 52px;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-style: dashed;
+  border-color: rgba(43, 45, 66, 0.28);
+  border-width: 1.5px;
+  background: var(--ss-fill, #fffdf6);
+  color: #2b2d42;
+  font-size: clamp(1.35rem, 5.4vw, 2.1rem);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ss-cell.edge-n { border-top: 3.5px solid #2b2d42; border-top-style: solid; }
+.ss-cell.edge-s { border-bottom: 3.5px solid #2b2d42; border-bottom-style: solid; }
+.ss-cell.edge-w { border-left: 3.5px solid #2b2d42; border-left-style: solid; }
+.ss-cell.edge-e { border-right: 3.5px solid #2b2d42; border-right-style: solid; }
+.ss-icon {
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  font-size: 0.78rem;
+  line-height: 1;
+  pointer-events: none;
+}
+.ss-mark { line-height: 1; font-weight: 900; }
+.ss-cell.is-focus,
+.ss-cell:focus-visible {
+  outline: 4px solid #f59e0b;
+  outline-offset: -4px;
+  z-index: 1;
+}
+.ss-cell.is-conflict {
+  outline: 4px solid #fb7185;
+  outline-offset: -4px;
+  box-shadow: inset 0 0 0 3px #f59e0b;
+  z-index: 2;
+}
+.ss-cell.is-hinted {
+  outline: 4px dashed #ca8a04;
+  outline-offset: -4px;
+  z-index: 2;
+}
+.ss-cell .ss-mark:empty { display: none; }
+
+@media (max-width: 540px) {
+  .ss-strip,
+  .ss-board { width: min(100%, 360px); max-width: 360px; }
+  .ss-cell { min-height: 52px; }
+}
+@media (min-width: 768px) {
+  .ss-cell { min-height: 64px; }
+}
+
+.ss-calm .ss-cell.is-conflict,
+.ss-calm .ss-cell.is-hinted { animation: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mg-root:not(.mg-calm) .mg-game:not(.ss-calm) .ss-cell.is-conflict { animation: ss-wobble 0.55s ease-in-out 2; }
+  .mg-root:not(.mg-calm) .mg-game:not(.ss-calm) .ss-cell.is-hinted { animation: ss-twinkle 0.8s ease-in-out 3; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ss-cell.is-conflict,
+  .ss-cell.is-hinted { animation: none; }
+}
+@keyframes ss-wobble {
+  0%, 100% { transform: rotate(0); }
+  30% { transform: rotate(-4deg); }
+  60% { transform: rotate(4deg); }
+}
+@keyframes ss-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
