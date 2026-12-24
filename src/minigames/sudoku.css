@@ -1,0 +1,115 @@
+/* Mini Sudoku — colored-pencil paper cutout. Boxes: 4×4 is 2×2, 6×6 is 2 rows × 3 cols. */
+.mg-sudoku {
+  width: min(100%, 440px);
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.mg-sudoku-toggle {
+  width: 100%;
+  max-width: 100%;
+}
+
+.mg-sudoku-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr));
+  background: #fffdf6;
+  touch-action: manipulation;
+}
+
+.mg-sudoku-cell {
+  appearance: none;
+  -webkit-appearance: none;
+  aspect-ratio: 1;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0 solid #2b2d42;
+  border-right-width: 1px;
+  border-bottom-width: 1px;
+  background: #fffdf6;
+  color: #2b2d42;
+  font-family: inherit;
+  font-weight: 800;
+  font-size: clamp(1.05rem, 5.4vw, 1.8rem);
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.mg-sudoku-cell.is-edge-l { border-left-width: 3.5px; }
+.mg-sudoku-cell.is-edge-t { border-top-width: 3.5px; }
+.mg-sudoku-cell.is-box-r { border-right-width: 3.5px; }
+.mg-sudoku-cell.is-box-b { border-bottom-width: 3.5px; }
+
+.mg-sudoku-cell.is-given {
+  background: #fef3c7;
+  font-weight: 900;
+}
+
+.mg-sudoku-cell.is-peer { background: #e0f2fe; }
+.mg-sudoku-cell.is-match { background: #fde68a; }
+
+.mg-sudoku-cell.is-selected {
+  outline: 3px solid #0284c7;
+  outline-offset: -4px;
+  z-index: 1;
+}
+
+.mg-sudoku-cell.is-conflict {
+  box-shadow: inset 0 0 0 3px #f97316;
+  z-index: 2;
+}
+
+.mg-sudoku-cell:focus-visible {
+  outline: 3px solid #f59e0b;
+  outline-offset: -4px;
+  z-index: 3;
+}
+
+.mg-sudoku-keys {
+  width: min(100%, 440px);
+  max-width: 100%;
+  display: grid;
+  grid-template-columns: repeat(var(--k, 4), minmax(48px, 1fr));
+  gap: 8px;
+}
+
+.mg-sudoku [hidden] { display: none !important; }
+
+.mg-sudoku .mg-sudoku-key {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 6px 4px;
+  font-size: clamp(1.15rem, 4vw, 1.6rem);
+  touch-action: manipulation;
+}
+
+.mg-sudoku .mg-sudoku-key.is-erase {
+  grid-column: 1 / -1;
+  font-size: 1.05rem;
+}
+
+@media (min-width: 541px) {
+  .mg-sudoku-keys {
+    grid-template-columns: repeat(var(--k, 4), minmax(64px, 1fr));
+  }
+  .mg-sudoku .mg-sudoku-key {
+    min-height: 64px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mg-root:not(.mg-calm) .mg-game:not(.mg-calm) .mg-sudoku-cell,
+  .mg-root:not(.mg-calm) .mg-game:not(.mg-calm) .mg-sudoku-key {
+    transition: background-color 0.16s ease;
+  }
+}
