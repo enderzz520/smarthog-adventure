@@ -1022,14 +1022,20 @@ scheduleBreakReminder();
 showWorld();
 
 function checkIncomingSaveHash() {
-  if (!window.location.hash.startsWith('#save=')) return;
-  let incoming = '';
+  const params = new URLSearchParams(window.location.search);
+  const fromQuery = params.get('save');
+  const fromHash = window.location.hash.startsWith('#save=')
+    ? window.location.hash.slice(6)
+    : null;
+  const raw = fromHash ?? fromQuery;
+  if (!raw) return;
+  let incoming = raw;
   try {
-    incoming = decodeURIComponent(window.location.hash.slice(6));
+    incoming = decodeURIComponent(raw);
   } catch {
-    incoming = window.location.hash.slice(6);
+    incoming = raw;
   }
-  window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  window.history.replaceState(null, '', window.location.pathname);
   if (incoming) openSyncSave(incoming);
 }
 

@@ -522,30 +522,137 @@ function base64UrlToBytes(b64: string): Uint8Array {
   return out;
 }
 
-async function gzipBytes(bytes: Uint8Array): Promise<Uint8Array | null> {
-  const Ctor = (globalThis as { CompressionStream?: StreamCtor }).CompressionStream;
-  if (!Ctor) return null;
-  try {
-    const cs = new Ctor('gzip');
-    const copy = new Uint8Array(bytes);
-    const stream = new Blob([copy]).stream().pipeThrough(cs);
-    const buf = await new Response(stream).arrayBuffer();
-    return new Uint8Array(buf);
-  } catch {
-    return null;
-  }
-}
-
 async function gunzipBytes(bytes: Uint8Array): Promise<Uint8Array> {
   const Ctor = (globalThis as { DecompressionStream?: StreamCtor }).DecompressionStream;
   if (!Ctor) {
     throw new Error('DecompressionStream unavailable');
   }
   const ds = new Ctor('gzip');
-  const copy = new Uint8Array(bytes);
-  const stream = new Blob([copy]).stream().pipeThrough(ds);
-  const buf = await new Response(stream).arrayBuffer();
-  return new Uint8Array(buf);
+  const writer = ds.writable.getWriter();
+  const reader = ds.readable.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  const writePromise = (async () => {
+    await writer.write(new Uint8Array(bytes));
+    await writer.close();
+  })();
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (value) {
+      chunks.push(value);
+      total += value.byteLength;
+    }
+  }
+  await writePromise;
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out;
+}
+
+function compactProfileForExport(p: HeroProfile): Partial<HeroProfile> {
+  const out: Partial<HeroProfile> = {};
+  if (Object.keys(p.stageStars).length > 0) out.stageStars = p.stageStars;
+  if (p.stickers.length > 0) out.stickers = p.stickers;
+  const missed = Object.fromEntries(
+    Object.entries(p.missedByIsland).filter(([, ids]) => ids.length > 0)
+  );
+  if (Object.keys(missed).length > 0) out.missedByIsland = missed;
+  if (p.coins > 0) out.coins = p.coins;
+  if (p.xp > 0) out.xp = p.xp;
+  if (p.streakDays > 0) out.streakDays = p.streakDays;
+  if (p.lastCheckIn) out.lastCheckIn = p.lastCheckIn;
+  if (p.chests.length > 0) out.chests = p.chests;
+  const extraOwned = p.owned.filter((id) => id !== 'wand_star' && id !== 'skin_classic');
+  if (extraOwned.length > 0) out.owned = extraOwned;
+  const eqEntries = Object.entries(p.equipped).filter(
+    ([slot, id]) => id && !(slot === 'wand' && id === 'wand_star') && !(slot === 'skin' && id === 'skin_classic')
+  );
+  if (eqEntries.length > 0) {
+    out.equipped = Object.fromEntries(eqEntries) as HeroProfile['equipped'];
+  }
+  if (p.training.power > 0 || p.training.heart > 0) out.training = p.training;
+  if (p.coupons.length > 0) out.coupons = p.coupons;
+  if (p.presets.length > 0) out.presets = p.presets;
+  if (p.wishlistId) out.wishlistId = p.wishlistId;
+  const mg = p.miniGames;
+  if (
+    Object.keys(mg.starsByGame).length > 0 ||
+    Object.keys(mg.levelsDone).length > 0 ||
+    Object.keys(mg.lastDailyCoins).length > 0
+  ) {
+    out.miniGames = mg;
+  }
+  return out;
+}
+
+function compactStoredForExport(normalized: StoredSave): StoredSave {
+  const out: StoredSave = {
+    heroId: normalized.heroId,
+  };
+  if (normalized.teacherUnlockAll) out.teacherUnlockAll = true;
+  if (normalized.muted) out.muted = true;
+  if (normalized.reducedMotion) out.reducedMotion = true;
+  if (normalized.speedMultiplier !== undefined && normalized.speedMultiplier !== 1) {
+    out.speedMultiplier = normalized.speedMultiplier;
+  }
+  if (normalized.customCoupons && normalized.customCoupons.length > 0) {
+    out.customCoupons = normalized.customCoupons;
+  }
+  if (normalized.disabledCouponIds && normalized.disabledCouponIds.length > 0) {
+    out.disabledCouponIds = normalized.disabledCouponIds;
+  }
+  if (normalized.sessionGoalMin && normalized.sessionGoalMin !== 25) {
+    out.sessionGoalMin = normalized.sessionGoalMin;
+  }
+  if (normalized.coop) {
+    const c = normalized.coop;
+    if (
+      c.sisterStars > 0 ||
+      c.twinDashClears > 0 ||
+      c.picnicClears > 0 ||
+      c.teamChestCount > 0 ||
+      c.lastDailyCoopDate ||
+      c.lastTeamChestDate ||
+      c.cheers.length > 0
+    ) {
+      out.coop = c;
+    }
+  }
+  if (normalized.todaySummary) {
+    const ts = normalized.todaySummary;
+    if (
+      ts.stagesCleared > 0 ||
+      ts.miniGamesPlayed > 0 ||
+      ts.coopPlayed > 0 ||
+      ts.factsLearned.length > 0
+    ) {
+      out.todaySummary = ts;
+    }
+  }
+  const profiles: Partial<Record<HeroId, HeroProfile>> = {};
+  for (const h of HEROES) {
+    const raw = normalized.profiles?.[h];
+    if (!raw) continue;
+    const p = normalizeProfile(raw);
+    const isEmptyRosebud =
+      h === 'rosebud' &&
+      p.xp === 0 &&
+      p.coins === 0 &&
+      Object.keys(p.stageStars).length === 0 &&
+      p.stickers.length === 0;
+    if (isEmptyRosebud) continue;
+    const compact = compactProfileForExport(p);
+    if (Object.keys(compact).length > 0) {
+      profiles[h] = compact as HeroProfile;
+    }
+  }
+  if (Object.keys(profiles).length > 0) out.profiles = profiles;
+  return out;
 }
 
 function sumValues(record: Record<string, number>): number {
@@ -588,13 +695,12 @@ export function getCurrentSaveSummary(): SaveTransferSummary {
 
 export async function exportSaveCode(): Promise<string> {
   const summary = summarizeStored(readStored());
-  const json = JSON.stringify(summary.stored);
+  const compact = compactStoredForExport(summary.stored);
+  const json = JSON.stringify(compact);
   const bytes = new TextEncoder().encode(json);
-  const gz = await gzipBytes(bytes);
-  if (gz && gz.length < bytes.length) {
-    return `SMARTHOG1Z:${bytesToBase64Url(gz)}`;
-  }
-  return `SMARTHOG1:${bytesToBase64Url(bytes)}`;
+  // Plain UTF-8 base64url with a dot separator avoids colon link-breaking and
+  // Safari/iPadOS DecompressionStream failures.
+  return `SMARTHOG1.${bytesToBase64Url(bytes)}`;
 }
 
 export async function parseSaveCode(input: string): Promise<SaveTransferSummary> {
@@ -602,13 +708,22 @@ export async function parseSaveCode(input: string): Promise<SaveTransferSummary>
   if (!trimmed || trimmed.length > 120_000) {
     throw new Error('Invalid save code length');
   }
-  const match = trimmed.match(/SMARTHOG1Z?:[A-Za-z0-9_-]+/);
+  let decoded = trimmed;
+  try {
+    decoded = decodeURIComponent(trimmed);
+  } catch {
+    decoded = trimmed;
+  }
+  const cleaned = decoded
+    .replace(/\u2014/g, '--')
+    .replace(/\u2013/g, '-')
+    .replace(/\s+/g, '');
+  const match = cleaned.match(/SMARTHOG1(Z)?[:.]([A-Za-z0-9_-]+)/);
   if (!match) {
     throw new Error('Save code prefix not found');
   }
-  const token = match[0];
-  const isGz = token.startsWith('SMARTHOG1Z:');
-  const payloadB64 = token.slice(isGz ? 'SMARTHOG1Z:'.length : 'SMARTHOG1:'.length);
+  const isGz = match[1] === 'Z';
+  const payloadB64 = match[2];
   if (!payloadB64) {
     throw new Error('Empty save payload');
   }

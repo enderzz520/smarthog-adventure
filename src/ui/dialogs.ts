@@ -1057,7 +1057,8 @@ export function openSaveTransferDialog(opts: {
             attrs: { type: 'button' },
             onClick: async () => {
               const code = await opts.onExportCode();
-              await copyText(`${getShareBaseUrl()}#save=${code}`, 'syncSaveLinkCopied');
+              const stamp = Date.now().toString(36);
+              await copyText(`${getShareBaseUrl()}?sync=${stamp}#save=${code}`, 'syncSaveLinkCopied');
             },
           }),
           el('button', {
@@ -1153,8 +1154,16 @@ export function openSaveTransferDialog(opts: {
     }
   };
 
+  let inputTimer: number | null = null;
   importArea.addEventListener('paste', () => {
     window.setTimeout(() => void runPreview(), 0);
+  });
+  importArea.addEventListener('input', () => {
+    if (inputTimer !== null) window.clearTimeout(inputTimer);
+    inputTimer = window.setTimeout(() => {
+      inputTimer = null;
+      void runPreview();
+    }, 220);
   });
 
   const importSection = el('section', {
@@ -1182,7 +1191,7 @@ export function openSaveTransferDialog(opts: {
     titleId: 'dialog-sync-save-title',
     titleText: `💾 ${t('syncSaveTitle')}`,
     className: 'dialog-sync',
-    body: [exportSection, importSection],
+    body: opts.initialCode ? [importSection, exportSection] : [exportSection, importSection],
     actions: [
       el('button', {
         className: 'btn btn-secondary',
