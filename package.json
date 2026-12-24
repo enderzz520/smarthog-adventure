@@ -9,6 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "check:phase1": "node scripts/check-coverage.mjs --islands 4,6",
+    "check:save": "node --experimental-strip-types --no-warnings scripts/check-save.mjs",
     "check": "node scripts/check-coverage.mjs"
   },
   "keywords": [],

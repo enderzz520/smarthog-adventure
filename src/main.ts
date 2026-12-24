@@ -198,6 +198,8 @@ let lastStageExtras: StagePostExtras | undefined;
 let pendingBreachNotice = '';
 let breakTimerId: number | null = null;
 let navToken = 0;
+/** True once the runner has drawn its first frame; until then a stage start shows a loading card. */
+let runnerReady = false;
 
 function requestParentPin(title: string, onOk: () => void): void {
   const fresh = loadSave();
@@ -359,6 +361,11 @@ async function ensureController(): Promise<GameController> {
   const { createGameController } = await import('./game/GameController');
   controller = createGameController(gameEl, {
     onHudUpdate: (hud: HudState) => {
+      if (!runnerReady) {
+        runnerReady = true;
+        uiEl.querySelector('.loading-card')?.remove();
+        activeHud?.root.classList.remove('is-hidden');
+      }
       activeHud?.updateHud(hud, getIslandRewardCount(hud.age));
     },
     onGateFeedback: (fb) => {
@@ -371,7 +378,11 @@ async function ensureController(): Promise<GameController> {
       const prevStars = recorded.isReview
         ? 0
         : (loadSave().stageStars[`${recorded.age}-${recorded.stageIndex}`] ?? 0);
-      const awarded = awardStage(recordStageResult(recorded), recorded, prevStars);
+      const awarded = awardStage(
+        recordStageResult(recorded, currentStage?.questions ?? []),
+        recorded,
+        prevStars
+      );
       save = awarded.save;
       let stageExtras: StagePostExtras | undefined;
       if (res.won !== false) {
@@ -587,18 +598,38 @@ function showWorld() {
   uiEl.append(element);
 }
 
-async function navigateToIsland(age: number) {
-  clearCurrentScreen();
-  const token = navToken;
+function createLoadingCard(message: string): HTMLElement {
+  return el('div', {
+    className: 'loading-card',
+    attrs: { role: 'status' },
+    children: [
+      createHeroAvatar(save.heroId, 84, 'marble-art-img', save.equipped),
+      el('p', { text: message }),
+    ],
+  });
+}
+
+function showLoadError(message: string) {
   uiEl.append(
     el('div', {
       className: 'loading-card',
       children: [
-        createHeroAvatar(save.heroId, 84, 'marble-art-img', save.equipped),
-        el('p', { text: t('loadingIsland', { age }) }),
+        el('p', { text: message }),
+        el('button', {
+          className: 'btn btn-primary',
+          text: t('backToMap'),
+          attrs: { type: 'button' },
+          onClick: () => showWorld(),
+        }),
       ],
     })
   );
+}
+
+async function navigateToIsland(age: number) {
+  clearCurrentScreen();
+  const token = navToken;
+  uiEl.append(createLoadingCard(t('loadingIsland', { age })));
 
   try {
     const island = await loadIslandData(age);
@@ -608,20 +639,7 @@ async function navigateToIsland(age: number) {
     console.error(err);
     if (token !== navToken) return;
     clearCurrentScreen();
-    uiEl.append(
-      el('div', {
-        className: 'loading-card',
-        children: [
-          el('p', { text: t('loadError') }),
-          el('button', {
-            className: 'btn btn-primary',
-            text: t('backToMap'),
-            attrs: { type: 'button' },
-            onClick: () => showWorld(),
-          }),
-        ],
-      })
-    );
+    showLoadError(t('loadError'));
   }
 }
 
@@ -716,8 +734,23 @@ async function startRun(
     onPause: () => openInRunPause(),
   });
   uiEl.append(activeHud.root);
+  if (!runnerReady) {
+    activeHud.root.classList.add('is-hidden');
+    uiEl.append(createLoadingCard(t('loadingStage')));
+  }
 
-  const ctrl = await ensureController();
+  let ctrl: GameController;
+  try {
+    ctrl = await ensureController();
+  } catch (err) {
+    console.error(err);
+    if (token !== navToken) return;
+    gameEl.classList.remove('is-active');
+    clearCurrentScreen();
+    screenMode = 'world';
+    showLoadError(t('loadStageError'));
+    return;
+  }
   if (token !== navToken || screenMode !== 'playing') return;
   ctrl.startStage({
     age,

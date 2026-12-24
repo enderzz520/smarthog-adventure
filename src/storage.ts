@@ -1,5 +1,6 @@
 import type {
   ActiveContract,
+  AnswerTally,
   CashOutRecord,
   ChestRarity,
   ContractProgress,
@@ -13,6 +14,9 @@ import type {
   HeroId,
   JobKind,
   JobOffer,
+  LearningLog,
+  LibraryProgress,
+  LibraryShelf,
   MarketNewsItem,
   MarketState,
   MaterialId,
@@ -24,6 +28,7 @@ import type {
   PetGrowthRecord,
   PetProgress,
   PortfolioState,
+  QuestionItem,
   SaveState,
   SessionLog,
   SisterCheer,
@@ -33,7 +38,9 @@ import type {
   StockHolding,
   StockId,
   StockQuote,
+  TopicRecord,
 } from './types';
+import { localDateKey } from './rewards';
 
 const STORAGE_KEY = 'marble_island_run_save_v1';
 const PLAYABLE_PREVIEW_AGES = new Set([6, 7, 8, 9]);
@@ -74,7 +81,9 @@ type ProfileKey =
   | 'factory'
   | 'portfolio'
   | 'contracts'
-  | 'pets';
+  | 'pets'
+  | 'learning'
+  | 'library';
 type HeroProfile = Pick<SaveState, ProfileKey>;
 type Settings = Omit<SaveState, ProfileKey>;
 interface StoredSave extends Partial<Settings> {
@@ -351,6 +360,93 @@ function normalizePets(raw: unknown): PetProgress {
         count++;
       }
     }
+  }
+  return base;
+}
+
+const DEVICE_ID_RE = /^[0-9a-f]{8}$/;
+const LIBRARY_SHELVES: LibraryShelf[] = ['want', 'reading', 'done'];
+const MAX_TOPIC_DAYS = 5;
+/** Days of answer tallies kept per device (about two years) */
+const MAX_DAILY_DAYS = 730;
+
+/** Used until the first save persists it; getRandomValues also works on plain-http LAN previews. */
+const NEW_DEVICE_ID = Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) =>
+  b.toString(16).padStart(2, '0')
+).join('');
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+}
+
+function normalizeDays(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return Array.from(new Set(raw.filter((d): d is string => typeof d === 'string' && DATE_RE.test(d)))).sort();
+}
+
+function defaultLearning(): LearningLog {
+  return { daily: {}, topics: {} };
+}
+
+function normalizeLearning(raw: unknown): LearningLog {
+  const base = defaultLearning();
+  if (!isRecord(raw)) return base;
+  if (isRecord(raw.daily)) {
+    for (const [deviceId, days] of Object.entries(raw.daily)) {
+      if (!DEVICE_ID_RE.test(deviceId) || !isRecord(days)) continue;
+      const kept: Record<string, Record<string, AnswerTally>> = {};
+      for (const day of normalizeDays(Object.keys(days)).slice(-MAX_DAILY_DAYS)) {
+        const subjects = days[day];
+        if (!isRecord(subjects)) continue;
+        const tallies: Record<string, AnswerTally> = {};
+        for (const [subject, tally] of Object.entries(subjects)) {
+          if (!Array.isArray(tally)) continue;
+          const ok = clampInt(tally[0]);
+          const bad = clampInt(tally[1]);
+          if (ok + bad > 0) tallies[subject.slice(0, 40)] = [ok, bad];
+        }
+        if (Object.keys(tallies).length > 0) kept[day] = tallies;
+      }
+      if (Object.keys(kept).length > 0) base.daily[deviceId] = kept;
+    }
+  }
+  if (isRecord(raw.topics)) {
+    for (const [topicId, rec] of Object.entries(raw.topics)) {
+      if (!isRecord(rec)) continue;
+      const r = rec as Partial<TopicRecord>;
+      base.topics[topicId] = {
+        age: clampInt(r.age, 0, 99),
+        at: clampInt(r.at, 0, Number.MAX_SAFE_INTEGER),
+        ok: r.ok === true,
+        okDays: normalizeDays(r.okDays).slice(-MAX_TOPIC_DAYS),
+        badDays: normalizeDays(r.badDays).slice(-MAX_TOPIC_DAYS),
+      };
+    }
+  }
+  return base;
+}
+
+function defaultLibrary(): LibraryProgress {
+  return { books: {}, readDays: [], timer: { date: '', seconds: 0 } };
+}
+
+function normalizeLibrary(raw: unknown): LibraryProgress {
+  const base = defaultLibrary();
+  if (!isRecord(raw)) return base;
+  if (isRecord(raw.books)) {
+    for (const [bookId, b] of Object.entries(raw.books)) {
+      if (!isRecord(b) || !LIBRARY_SHELVES.includes(b.shelf as LibraryShelf)) continue;
+      base.books[bookId] = {
+        shelf: b.shelf as LibraryShelf,
+        ...(b.page !== undefined ? { page: clampInt(b.page, 0, 100_000) } : {}),
+        ...(typeof b.finishedOn === 'string' && DATE_RE.test(b.finishedOn) ? { finishedOn: b.finishedOn } : {}),
+        at: clampInt(b.at, 0, Number.MAX_SAFE_INTEGER),
+      };
+    }
+  }
+  base.readDays = normalizeDays(raw.readDays);
+  if (isRecord(raw.timer) && typeof raw.timer.date === 'string' && DATE_RE.test(raw.timer.date)) {
+    base.timer = { date: raw.timer.date, seconds: clampInt(raw.timer.seconds, 0, 86_400) };
   }
   return base;
 }
@@ -699,6 +795,8 @@ function defaultProfile(): HeroProfile {
     portfolio: defaultPortfolio(),
     contracts: defaultContracts(),
     pets: defaultPets(),
+    learning: defaultLearning(),
+    library: defaultLibrary(),
   };
 }
 
@@ -746,6 +844,8 @@ function normalizeProfile(raw: Partial<HeroProfile> | undefined): HeroProfile {
     portfolio: normalizePortfolio(raw.portfolio),
     contracts: normalizeContracts(raw.contracts),
     pets: normalizePets(raw.pets),
+    learning: normalizeLearning(raw.learning),
+    library: normalizeLibrary(raw.library),
   };
 }
 
@@ -758,6 +858,7 @@ function defaultSettings(): Settings {
     speedMultiplier: 1,
     heroId: 'smarthog',
     parentPin: '',
+    deviceId: NEW_DEVICE_ID,
     customCoupons: [],
     disabledCouponIds: [],
     sessionGoalMin: 25,
@@ -817,6 +918,8 @@ function normalizeSettings(stored: StoredSave): Settings {
     slowPace: speedMultiplier === 1,
     heroId,
     parentPin: typeof stored.parentPin === 'string' ? stored.parentPin : '',
+    deviceId:
+      typeof stored.deviceId === 'string' && DEVICE_ID_RE.test(stored.deviceId) ? stored.deviceId : base.deviceId,
     customCoupons: normalizeCustomCoupons(stored.customCoupons),
     disabledCouponIds: Array.isArray(stored.disabledCouponIds)
       ? stored.disabledCouponIds.filter((id): id is string => typeof id === 'string')
@@ -851,6 +954,7 @@ export function saveState(s: SaveState): void {
     slowPace: speedMultiplier === 1,
     heroId,
     parentPin: s.parentPin,
+    deviceId: s.deviceId,
     customCoupons: normalizeCustomCoupons(s.customCoupons),
     disabledCouponIds: Array.isArray(s.disabledCouponIds)
       ? s.disabledCouponIds.filter((id): id is string => typeof id === 'string')
@@ -915,8 +1019,30 @@ export function switchHero(current: SaveState, heroId: HeroId): SaveState {
   return loadSave();
 }
 
-export function recordStageResult(res: StageResult): SaveState {
+/** Adds one finished run to the active hero's answer history. Quit runs and Island 4 are not recorded. */
+function recordAnswers(save: SaveState, res: StageResult, questions: QuestionItem[]): void {
+  if (res.age === 4) return;
+  const now = new Date();
+  const day = localDateKey(now);
+  const at = Math.floor(now.getTime() / 1000);
+  const { daily, topics } = save.learning;
+  const today = ((daily[save.deviceId] ??= {})[day] ??= {});
+  for (const q of questions) {
+    const ok = res.clearedTopicIds.includes(q.topicId);
+    if (!ok && !res.missedTopicIds.includes(q.topicId)) continue;
+    const tally = (today[q.subject ?? 'Mixed'] ??= [0, 0]);
+    tally[ok ? 0 : 1] += 1;
+    const rec = (topics[q.topicId] ??= { age: res.age, at, ok, okDays: [], badDays: [] });
+    rec.at = at;
+    rec.ok = ok;
+    const days = ok ? rec.okDays : rec.badDays;
+    if (!days.includes(day)) days.push(day);
+  }
+}
+
+export function recordStageResult(res: StageResult, questions: QuestionItem[]): SaveState {
   const save = loadSave();
+  recordAnswers(save, res, questions);
   const ageKey = String(res.age);
 
   if (!res.isReview && res.won !== false) {
@@ -1118,6 +1244,13 @@ function compactProfileForExport(p: HeroProfile): Partial<HeroProfile> {
   ) {
     out.pets = pt;
   }
+  if (Object.keys(p.learning.topics).length > 0 || Object.keys(p.learning.daily).length > 0) {
+    out.learning = p.learning;
+  }
+  const lib = p.library;
+  if (Object.keys(lib.books).length > 0 || lib.readDays.length > 0 || lib.timer.seconds > 0) {
+    out.library = lib;
+  }
   return out;
 }
 
@@ -1202,7 +1335,10 @@ function compactStoredForExport(normalized: StoredSave): StoredSave {
       p.xp === 0 &&
       p.coins === 0 &&
       Object.keys(p.stageStars).length === 0 &&
-      p.stickers.length === 0;
+      p.stickers.length === 0 &&
+      Object.keys(p.learning.topics).length === 0 &&
+      Object.keys(p.library.books).length === 0 &&
+      p.library.readDays.length === 0;
     if (isEmptyRosebud) continue;
     const compact = compactProfileForExport(p);
     if (Object.keys(compact).length > 0) {
@@ -1261,9 +1397,12 @@ export async function exportSaveCode(): Promise<string> {
   return `SMARTHOG1.${bytesToBase64Url(bytes)}`;
 }
 
+/** Two heroes with every topic answered plus two years of daily tallies stay below this. */
+const MAX_SAVE_CODE_CHARS = 2_000_000;
+
 export async function parseSaveCode(input: string): Promise<SaveTransferSummary> {
   const trimmed = input.trim();
-  if (!trimmed || trimmed.length > 120_000) {
+  if (!trimmed || trimmed.length > MAX_SAVE_CODE_CHARS) {
     throw new Error('Invalid save code length');
   }
   let decoded = trimmed;
@@ -1308,6 +1447,7 @@ export function applyImportedSave(parsed: SaveTransferSummary): SaveState {
   writeStored({
     ...settings,
     parentPin: existingPin,
+    deviceId: normalizeSettings(local).deviceId,
     profiles,
   });
   return loadSave();
