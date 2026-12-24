@@ -126,6 +126,15 @@ export const ITEMS: ItemDef[] = [
   { id: 'hat_platinum_tiara', slot: 'hat', name: 'Platinum Starlight Crown', blurb: 'Forged from an Island Platinum Pack!', emoji: '💠', price: 0, rarity: 'epic', craftOnly: true },
   { id: 'cape_nebula_wings', slot: 'cape', name: 'Nebula Prism Wings', blurb: 'One-of-a-kind shimmering starlight wings!', emoji: '🌌', price: 0, rarity: 'epic', craftOnly: true },
   { id: 'wand_platinum_nova', slot: 'wand', name: 'Platinum Nova Scepter', blurb: 'Unique mythic wand with supernova sparks!', emoji: '🌠', price: 0, rarity: 'epic', effect: '+10% Power', power: 10, sparkColors: [0xe0f2fe, 0xfde047, 0xf472b6, 0xa78bfa], craftOnly: true },
+  // Tameable monster & boss pets (earned only by winning stages)
+  { id: 'pet_mon_puff', slot: 'pet', name: 'Fog Puff', blurb: 'A cloudy puff who floats beside you!', emoji: '☁️', price: 0, rarity: 'common', effect: '+1 Buddy', buddies: 1, craftOnly: true },
+  { id: 'pet_mon_sparkling', slot: 'pet', name: 'Mist Cub', blurb: 'A misty cub with a tiny spark!', emoji: '⚡', price: 0, rarity: 'rare', effect: '+1 Buddy', buddies: 1, craftOnly: true },
+  { id: 'pet_mon_ember', slot: 'pet', name: 'Ember Imp', blurb: 'A warm little imp from the volcano trail.', emoji: '🔥', price: 0, rarity: 'rare', effect: '+1 Buddy', buddies: 1, craftOnly: true },
+  { id: 'pet_mon_frost', slot: 'pet', name: 'Crystal Golem', blurb: 'A gentle crystal friend from the frost caves.', emoji: '❄️', price: 0, rarity: 'rare', effect: '+1 Buddy', buddies: 1, craftOnly: true },
+  { id: 'pet_boss_cloud_dragon', slot: 'pet', name: 'Cloud-Dragon', blurb: 'A sky dragon who now flies with you!', emoji: '🐲', price: 0, rarity: 'epic', effect: '+1 Buddy', buddies: 1, craftOnly: true },
+  { id: 'pet_boss_storm_king', slot: 'pet', name: 'Storm King', blurb: 'The storm crown now cheers for your team.', emoji: '👑', price: 0, rarity: 'epic', effect: '+1 Buddy', buddies: 1, craftOnly: true },
+  { id: 'pet_boss_reef_titan', slot: 'pet', name: 'Reef Leviathan', blurb: 'A reef giant who swims along the path.', emoji: '🌊', price: 0, rarity: 'epic', effect: '+1 Buddy', buddies: 1, craftOnly: true },
+  { id: 'pet_boss_star_emperor', slot: 'pet', name: 'Nebula Sovereign', blurb: 'A starry sovereign from the night island.', emoji: '🌟', price: 0, rarity: 'epic', effect: '+1 Buddy', buddies: 1, craftOnly: true },
 ];
 
 export const SKINS: SkinDef[] = [
@@ -242,18 +251,66 @@ export interface Loadout {
   capeId?: string;
 }
 
+/** Pet XP needed to reach Lv.1..Lv.5. Lv.5 is MAX at 320 XP. */
+export const PET_LEVEL_THRESHOLDS = [0, 40, 100, 190, 320] as const;
+
+export function petLevelFromXp(xp: number): { level: number; into: number; need: number; isMax: boolean } {
+  const x = Math.max(0, Math.floor(Number(xp) || 0));
+  if (x >= PET_LEVEL_THRESHOLDS[4]) {
+    return { level: 5, into: x - PET_LEVEL_THRESHOLDS[4], need: 0, isMax: true };
+  }
+  let level = 1;
+  for (let i = 1; i < PET_LEVEL_THRESHOLDS.length; i++) {
+    if (x >= PET_LEVEL_THRESHOLDS[i]) level = i + 1;
+    else break;
+  }
+  const start = PET_LEVEL_THRESHOLDS[level - 1];
+  const next = PET_LEVEL_THRESHOLDS[level];
+  return { level, into: x - start, need: next - start, isMax: false };
+}
+
+const PET_BONUS_STD = [
+  { buddies: 0, power: 0, hp: 0 },
+  { buddies: 1, power: 0, hp: 0 },
+  { buddies: 1, power: 4, hp: 0 },
+  { buddies: 1, power: 7, hp: 6 },
+  { buddies: 2, power: 10, hp: 10 },
+  { buddies: 2, power: 14, hp: 14 },
+] as const;
+
+const PET_BONUS_FUSED = [
+  { buddies: 0, power: 0, hp: 0 },
+  { buddies: 2, power: 4, hp: 4 },
+  { buddies: 2, power: 8, hp: 8 },
+  { buddies: 2, power: 12, hp: 12 },
+  { buddies: 3, power: 15, hp: 15 },
+  { buddies: 3, power: 18, hp: 18 },
+] as const;
+
+export function computePetBonus(
+  petId: string,
+  save: SaveState
+): { level: number; buddies: number; power: number; hp: number; isFused: boolean } {
+  if (!petId) return { level: 1, buddies: 0, power: 0, hp: 0, isFused: false };
+  const isFused = petId.startsWith('pet_fuse_');
+  const xp = save.pets?.growth?.[petId]?.xp ?? 0;
+  const { level } = petLevelFromXp(xp);
+  const row = (isFused ? PET_BONUS_FUSED : PET_BONUS_STD)[level] ?? PET_BONUS_STD[1];
+  return { level, buddies: row.buddies, power: row.power, hp: row.hp, isFused };
+}
+
 export function computeLoadout(save: SaveState): Loadout {
   const eq = save.equipped;
   const wand = ITEM_BY_ID.get(eq.wand);
   const shield = eq.shield ? ITEM_BY_ID.get(eq.shield) : undefined;
-  const pet = eq.pet ? ITEM_BY_ID.get(eq.pet) : undefined;
-  const power = (wand?.power ?? 0) + save.training.power * TRAINING.power.perLevel;
-  const hp = (shield?.hp ?? 0) + save.training.heart * TRAINING.heart.perLevel;
+  const petBonus = eq.pet ? computePetBonus(eq.pet, save) : { buddies: 0, power: 0, hp: 0 };
+  const power = (wand?.power ?? 0) + save.training.power * TRAINING.power.perLevel + petBonus.power;
+  const hp = (shield?.hp ?? 0) + save.training.heart * TRAINING.heart.perLevel + petBonus.hp;
   return {
     startWand: Math.min(2, wand?.startWand ?? 1),
     bonusPower: Math.min(CAP_POWER, power),
     bonusHp: Math.min(CAP_HP, hp),
-    bonusBuddies: Math.min(1, pet?.buddies ?? 0),
+    bonusBuddies: petBonus.buddies,
     tint: SKIN_BY_ID.get(eq.skin)?.tint ?? 0xffffff,
     sparkColors: wand?.sparkColors,
     hatId: eq.hat,

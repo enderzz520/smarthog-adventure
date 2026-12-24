@@ -1,5 +1,5 @@
 import type { Scene } from 'phaser';
-import type { HeroId, ItemSlot } from './types';
+import type { FusedPetDef, HeroId, ItemSlot } from './types';
 
 export type CosmeticSlot = Extract<ItemSlot, 'hat' | 'hair' | 'glasses' | 'makeup' | 'cape' | 'wand' | 'shield' | 'pet'>;
 
@@ -349,13 +349,186 @@ const COSMETIC_SVG: Record<string, string> = {
     ${spark(34, 18, 5)}
     ${spark(94, 18, 5)}
   `),
+  // Tameable monster & boss pets without bundled PNG art
+  pet_mon_ember: svg(`
+    <ellipse cx="64" cy="86" rx="30" ry="26" fill="#fb923c" stroke="${INK}" stroke-width="4"/>
+    <circle cx="64" cy="58" r="26" fill="#f97316" stroke="${INK}" stroke-width="4"/>
+    <path d="M48 36 L42 16 L58 30 Z" fill="#fde047" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M80 36 L86 16 L70 30 Z" fill="#fde047" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="54" cy="56" r="4.5" fill="${INK}"/>
+    <circle cx="74" cy="56" r="4.5" fill="${INK}"/>
+    <path d="M54 68 Q64 76 74 68" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M64 28 C58 18 70 10 64 4 C78 14 74 26 64 28 Z" fill="#facc15" stroke="${INK}" stroke-width="2.5"/>
+    ${spark(92, 40, 5)}
+  `),
+  pet_mon_frost: svg(`
+    <polygon points="64,18 98,40 90,92 38,92 30,40" fill="#7dd3fc" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+    <polygon points="64,30 88,46 82,84 46,84 40,46" fill="#e0f2fe" stroke="${INK}" stroke-width="3"/>
+    <circle cx="54" cy="56" r="4.5" fill="${INK}"/>
+    <circle cx="74" cy="56" r="4.5" fill="${INK}"/>
+    <path d="M54 70 H74" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M40 40 L28 28 M88 40 L100 28" stroke="#38bdf8" stroke-width="5" stroke-linecap="round"/>
+    ${spark(64, 22, 6)}
+  `),
+  pet_boss_reef_titan: svg(`
+    <ellipse cx="64" cy="78" rx="42" ry="28" fill="#0ea5e9" stroke="${INK}" stroke-width="4"/>
+    <ellipse cx="64" cy="82" rx="28" ry="16" fill="#7dd3fc"/>
+    <path d="M22 70 C8 58 10 40 28 46" fill="#38bdf8" stroke="${INK}" stroke-width="3.5"/>
+    <path d="M106 70 C120 58 118 40 100 46" fill="#38bdf8" stroke="${INK}" stroke-width="3.5"/>
+    <circle cx="50" cy="70" r="5" fill="${INK}"/>
+    <circle cx="78" cy="70" r="5" fill="${INK}"/>
+    <path d="M52 86 Q64 94 76 86" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="40" cy="58" r="6" fill="#67e8f9" stroke="${INK}" stroke-width="2.5"/>
+    <circle cx="90" cy="56" r="5" fill="#a5f3fc" stroke="${INK}" stroke-width="2.5"/>
+    ${spark(64, 42, 6)}
+  `),
+  pet_boss_star_emperor: svg(`
+    <circle cx="64" cy="68" r="36" fill="#312e81" stroke="${INK}" stroke-width="4"/>
+    <circle cx="64" cy="68" r="26" fill="#6366f1"/>
+    <path d="M64 28 L70 48 L92 48 L74 60 L80 82 L64 70 L48 82 L54 60 L36 48 L58 48 Z" fill="#fde047" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>
+    <circle cx="54" cy="64" r="3.5" fill="#fff"/>
+    <circle cx="74" cy="64" r="3.5" fill="#fff"/>
+    ${spark(28, 36, 5)}${spark(100, 36, 5)}${spark(64, 18, 6)}
+  `),
+  // Named legendary fusion pets
+  pet_fuse_wombala: svg(`
+    <ellipse cx="64" cy="84" rx="34" ry="28" fill="#a8a29e" stroke="${INK}" stroke-width="4"/>
+    <circle cx="64" cy="54" r="26" fill="#d6d3d1" stroke="${INK}" stroke-width="4"/>
+    <circle cx="42" cy="38" r="12" fill="#e7e5e4" stroke="${INK}" stroke-width="3.5"/>
+    <circle cx="86" cy="38" r="12" fill="#e7e5e4" stroke="${INK}" stroke-width="3.5"/>
+    <circle cx="54" cy="52" r="4" fill="${INK}"/>
+    <circle cx="74" cy="52" r="4" fill="${INK}"/>
+    <ellipse cx="64" cy="62" rx="7" ry="5" fill="#78716c" stroke="${INK}" stroke-width="2.5"/>
+    ${spark(64, 22, 6)}${spark(96, 70, 5)}
+  `),
+  pet_fuse_skyhopper: svg(`
+    <ellipse cx="64" cy="86" rx="28" ry="24" fill="#d97706" stroke="${INK}" stroke-width="4"/>
+    <circle cx="64" cy="56" r="22" fill="#f59e0b" stroke="${INK}" stroke-width="4"/>
+    <path d="M40 50 C18 36 16 70 38 68 Z" fill="#fde68a" stroke="${INK}" stroke-width="3.5"/>
+    <path d="M88 50 C110 36 112 70 90 68 Z" fill="#fde68a" stroke="${INK}" stroke-width="3.5"/>
+    <path d="M50 28 L46 12 L60 24 Z" fill="#b45309" stroke="${INK}" stroke-width="3"/>
+    <path d="M78 28 L82 12 L68 24 Z" fill="#b45309" stroke="${INK}" stroke-width="3"/>
+    <circle cx="56" cy="54" r="4" fill="${INK}"/>
+    <circle cx="72" cy="54" r="4" fill="${INK}"/>
+    <path d="M56 66 Q64 72 72 66" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
+    ${spark(64, 20, 5)}
+  `),
+  pet_fuse_riverowl: svg(`
+    <ellipse cx="64" cy="76" rx="32" ry="36" fill="#0f766e" stroke="${INK}" stroke-width="4"/>
+    <ellipse cx="64" cy="84" rx="20" ry="22" fill="#99f6e4" stroke="${INK}" stroke-width="3"/>
+    <path d="M38 46 L30 26 L52 38 Z" fill="#115e59" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M90 46 L98 26 L76 38 Z" fill="#115e59" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+    <circle cx="50" cy="58" r="11" fill="#fffdf6" stroke="${INK}" stroke-width="3"/>
+    <circle cx="78" cy="58" r="11" fill="#fffdf6" stroke="${INK}" stroke-width="3"/>
+    <circle cx="51" cy="58" r="4.5" fill="${INK}"/>
+    <circle cx="77" cy="58" r="4.5" fill="${INK}"/>
+    <polygon points="64,62 58,72 70,72" fill="#f59e0b" stroke="${INK}" stroke-width="2.5"/>
+    <path d="M28 96 Q40 108 52 96" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+    ${spark(64, 24, 5)}
+  `),
+  pet_fuse_pebbleguard: svg(`
+    <ellipse cx="64" cy="86" rx="32" ry="26" fill="#a16207" stroke="${INK}" stroke-width="4"/>
+    <circle cx="64" cy="54" r="24" fill="#ca8a04" stroke="${INK}" stroke-width="4"/>
+    <ellipse cx="64" cy="62" rx="12" ry="8" fill="#fde68a" stroke="${INK}" stroke-width="3"/>
+    <circle cx="54" cy="50" r="4" fill="${INK}"/>
+    <circle cx="74" cy="50" r="4" fill="${INK}"/>
+    <path d="M40 78 L64 70 L88 78 L84 104 L44 104 Z" fill="#94a3b8" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+    <circle cx="64" cy="88" r="6" fill="#fde047" stroke="${INK}" stroke-width="2.5"/>
+    ${spark(96, 40, 5)}
+  `),
+  pet_fuse_sunbird: svg(`
+    <ellipse cx="64" cy="84" rx="30" ry="26" fill="#f59e0b" stroke="${INK}" stroke-width="4"/>
+    <circle cx="64" cy="54" r="24" fill="#fbbf24" stroke="${INK}" stroke-width="4"/>
+    <circle cx="42" cy="38" r="11" fill="#fde68a" stroke="${INK}" stroke-width="3.5"/>
+    <circle cx="86" cy="38" r="11" fill="#fde68a" stroke="${INK}" stroke-width="3.5"/>
+    <path d="M86 58 C112 50 118 78 92 74 Z" fill="#38bdf8" stroke="${INK}" stroke-width="3.5"/>
+    <circle cx="54" cy="52" r="4" fill="${INK}"/>
+    <circle cx="72" cy="52" r="4" fill="${INK}"/>
+    <path d="M70 60 L84 64 L70 68 Z" fill="#fb923c" stroke="${INK}" stroke-width="2.5"/>
+    ${spark(64, 20, 6)}
+  `),
+  pet_fuse_starhop: svg(`
+    <ellipse cx="64" cy="86" rx="30" ry="24" fill="#d97706" stroke="${INK}" stroke-width="4"/>
+    <circle cx="64" cy="56" r="24" fill="#f59e0b" stroke="${INK}" stroke-width="4"/>
+    <circle cx="42" cy="40" r="11" fill="#b45309" stroke="${INK}" stroke-width="3.5"/>
+    <circle cx="86" cy="40" r="11" fill="#b45309" stroke="${INK}" stroke-width="3.5"/>
+    <circle cx="54" cy="54" r="4" fill="${INK}"/>
+    <circle cx="74" cy="54" r="4" fill="${INK}"/>
+    <path d="M54 66 Q64 76 74 66" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M64 18 L68 30 L80 30 L70 38 L74 50 L64 42 L54 50 L58 38 L48 30 L60 30 Z" fill="#fde047" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"/>
+    ${spark(96, 72, 5)}
+  `),
+  pet_fuse_sky_emperor: svg(`
+    <ellipse cx="64" cy="80" rx="36" ry="28" fill="#4f46e5" stroke="${INK}" stroke-width="4"/>
+    <circle cx="64" cy="54" r="26" fill="#6366f1" stroke="${INK}" stroke-width="4"/>
+    <path d="M40 40 L28 18 L52 34 Z" fill="#fde047" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M88 40 L100 18 L76 34 Z" fill="#fde047" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M36 70 C14 62 16 92 40 86 Z" fill="#818cf8" stroke="${INK}" stroke-width="3.5"/>
+    <path d="M92 70 C114 62 112 92 88 86 Z" fill="#818cf8" stroke="${INK}" stroke-width="3.5"/>
+    <circle cx="54" cy="52" r="4.5" fill="${INK}"/>
+    <circle cx="74" cy="52" r="4.5" fill="${INK}"/>
+    <path d="M68 34 L48 66 H64 L58 96 L82 60 H66 Z" fill="#fde047" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"/>
+    ${spark(64, 16, 6)}
+  `),
+  pet_fuse_cloud_koala: svg(`
+    <ellipse cx="64" cy="86" rx="32" ry="26" fill="#cbd5e1" stroke="${INK}" stroke-width="4"/>
+    <circle cx="64" cy="56" r="26" fill="#e2e8f0" stroke="${INK}" stroke-width="4"/>
+    <circle cx="40" cy="40" r="13" fill="#f8fafc" stroke="${INK}" stroke-width="3.5"/>
+    <circle cx="88" cy="40" r="13" fill="#f8fafc" stroke="${INK}" stroke-width="3.5"/>
+    <path d="M86 70 C112 62 118 90 92 88 Z" fill="#7dd3fc" stroke="${INK}" stroke-width="3.5"/>
+    <circle cx="54" cy="54" r="4" fill="${INK}"/>
+    <circle cx="74" cy="54" r="4" fill="${INK}"/>
+    <ellipse cx="64" cy="64" rx="7" ry="5" fill="#94a3b8" stroke="${INK}" stroke-width="2.5"/>
+    <path d="M28 78 Q40 66 52 78 Q40 86 28 78 Z" fill="#f8fafc" stroke="${INK}" stroke-width="3"/>
+    ${spark(64, 20, 6)}
+  `),
 };
+
+const LOCAL_COSMETIC_ART: Record<string, string> = {
+  pet_mon_puff: './assets/art/monster-t1.png',
+  pet_mon_sparkling: './assets/art/monster-t2.png',
+  pet_boss_cloud_dragon: './assets/art/monster-t3.png',
+  pet_boss_storm_king: './assets/art/boss-storm-king.png',
+};
+
+function safeCssColor(raw: string, fallback: string): string {
+  return /^#[0-9a-fA-F]{3,8}$/.test(raw) ? raw : fallback;
+}
+
+function escapeXml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function mythicBadgeSvg(colorA: string, colorB: string, emoji: string): string {
+  const a = safeCssColor(colorA, '#7dd3fc');
+  const b = safeCssColor(colorB, '#fde047');
+  const mark = escapeXml(emoji || '✨');
+  return svg(`
+    <circle cx="64" cy="64" r="52" fill="${a}" stroke="${INK}" stroke-width="5"/>
+    <path d="M64 12 A52 52 0 0 1 64 116 Z" fill="${b}"/>
+    <circle cx="64" cy="64" r="52" fill="none" stroke="${INK}" stroke-width="5"/>
+    <circle cx="64" cy="64" r="34" fill="#fffdf6" stroke="${INK}" stroke-width="4"/>
+    <text x="64" y="76" text-anchor="middle" font-size="36">${mark}</text>
+    ${spark(28, 28, 6)}${spark(100, 28, 6)}
+  `);
+}
 
 export const COSMETIC_IDS = Object.keys(COSMETIC_SVG);
 
 export function cosmeticArtUrl(id: string): string | null {
+  const local = LOCAL_COSMETIC_ART[id];
+  if (local) return local;
   const raw = COSMETIC_SVG[id];
   return raw ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(raw)}` : null;
+}
+
+/** Named fusion art when present; otherwise a local colored-pencil mythic badge. */
+export function fusedPetArtUrl(fused: Pick<FusedPetDef, 'id' | 'colorA' | 'colorB' | 'emoji'>): string {
+  return cosmeticArtUrl(fused.id) ?? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(mythicBadgeSvg(fused.colorA, fused.colorB, fused.emoji))}`;
 }
 
 const pending = new Map<string, Promise<boolean>>();

@@ -1,0 +1,333 @@
+/* Pet Sanctuary — colored-pencil paper-cutout, touch-first (>= 64px) */
+
+.pets-screen {
+  --pets-ink: var(--ink, #2b2d42);
+  --pets-soft: var(--ink-soft, #4c566a);
+  --pets-cream: var(--cream, #fffdf6);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-height: 100dvh;
+  padding: 16px;
+  color: var(--pets-ink);
+  overflow-x: hidden;
+  background: linear-gradient(180deg, #bae6fd 0%, #fef3c7 58%, #fffdf6 100%);
+  touch-action: manipulation;
+}
+
+.pets-screen *,
+.pets-screen *::before,
+.pets-screen *::after {
+  box-sizing: border-box;
+}
+
+.pets-shell,
+.pets-home,
+.pets-fusion {
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pets-screen h1,
+.pets-screen h2,
+.pets-screen h3,
+.pets-screen p {
+  margin: 0;
+}
+
+.pets-muted {
+  color: var(--pets-soft);
+  font-weight: 600;
+}
+
+.pets-small {
+  font-size: 0.92rem;
+  line-height: 1.35;
+}
+
+.pets-topbar,
+.pets-card,
+.pets-spot,
+.pets-empty,
+.pets-banner {
+  width: 100%;
+  max-width: 100%;
+  background: var(--pets-cream);
+  border: 3.5px solid var(--pets-ink);
+  border-radius: 22px;
+  box-shadow: 4px 5px 0 var(--pets-ink);
+}
+
+.pets-topbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+.pets-title-wrap {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.pets-title-wrap h1 {
+  font-size: clamp(1.2rem, 2.8vw, 1.6rem);
+  line-height: 1.15;
+}
+
+.pets-stats-row,
+.pets-filter-row,
+.pets-pay-row,
+.pets-parent-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.pets-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 3px solid var(--pets-ink);
+  border-radius: 999px;
+  background: #fef9c3;
+  font-weight: 800;
+  font-size: 0.96rem;
+}
+
+.pets-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pets-tab-btn,
+.pets-btn,
+.pets-filter-btn,
+.pets-feed-btn,
+.pets-pet-card,
+.pets-recipe {
+  font: inherit;
+  color: var(--pets-ink);
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+  border: 3.5px solid var(--pets-ink);
+  border-radius: 18px;
+  min-height: 64px;
+  min-width: 64px;
+  padding: 10px 14px;
+  background: var(--pets-cream);
+  box-shadow: 0 4px 0 var(--pets-ink);
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+}
+
+.pets-tab-btn:active:not(:disabled),
+.pets-btn:active:not(:disabled),
+.pets-filter-btn:active:not(:disabled),
+.pets-feed-btn:active:not(:disabled),
+.pets-pet-card:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--pets-ink);
+}
+
+.pets-tab-btn:focus-visible,
+.pets-btn:focus-visible,
+.pets-filter-btn:focus-visible,
+.pets-feed-btn:focus-visible,
+.pets-pet-card:focus-visible {
+  outline: 4px solid #facc15;
+  outline-offset: 2px;
+}
+
+.pets-tab-btn.is-selected,
+.pets-filter-btn.is-selected,
+.pets-btn.is-selected {
+  background: #fde047;
+}
+
+.pets-btn:disabled,
+.pets-feed-btn:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+  box-shadow: 0 2px 0 var(--pets-ink);
+}
+
+.pets-btn-back { background: #e0f2fe; }
+.pets-btn-primary { background: #86efac; }
+.pets-btn-accent { background: #fde047; }
+
+.pets-spot,
+.pets-card,
+.pets-empty,
+.pets-banner {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pets-spot-main,
+.pets-preview-main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+}
+
+.pets-art {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+
+.pets-art-lg {
+  width: 120px;
+  height: 120px;
+}
+
+.pets-emoji-fallback {
+  width: 96px;
+  height: 96px;
+  display: grid;
+  place-items: center;
+  font-size: 3rem;
+}
+
+.pets-level-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 3px solid var(--pets-ink);
+  border-radius: 999px;
+  background: #fde047;
+  font-weight: 900;
+}
+
+.pets-meter {
+  width: 100%;
+  height: 18px;
+  border: 3px solid var(--pets-ink);
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.pets-meter-fill {
+  height: 100%;
+  background: #38bdf8;
+  transition: width 0.2s ease;
+}
+
+.pets-meter-fill.is-bond {
+  background: #fb7185;
+}
+
+.pets-grid,
+.pets-feed-grid,
+.pets-recipe-grid,
+.pets-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 10px;
+}
+
+.pets-pet-card,
+.pets-recipe,
+.pets-feed-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  min-height: 120px;
+}
+
+.pets-pet-card.is-selected,
+.pets-recipe.is-found {
+  background: #fef9c3;
+}
+
+.pets-feed-btn {
+  min-height: 88px;
+}
+
+.pets-toast {
+  padding: 12px 14px;
+  border: 3px solid var(--pets-ink);
+  border-radius: 16px;
+  background: #dcfce7;
+  font-weight: 800;
+}
+
+.pets-toast.is-warn { background: #fee2e2; }
+.pets-toast.is-info { background: #e0f2fe; }
+
+.pets-banner {
+  background: #fef9c3;
+}
+
+.pets-empty {
+  text-align: center;
+}
+
+/* Calm motion */
+:root.reduced-motion .pets-tab-btn,
+:root.reduced-motion .pets-btn,
+:root.reduced-motion .pets-filter-btn,
+:root.reduced-motion .pets-feed-btn,
+:root.reduced-motion .pets-pet-card,
+:root.reduced-motion .pets-meter-fill,
+.pets-screen.is-calm .pets-tab-btn,
+.pets-screen.is-calm .pets-btn,
+.pets-screen.is-calm .pets-filter-btn,
+.pets-screen.is-calm .pets-feed-btn,
+.pets-screen.is-calm .pets-pet-card,
+.pets-screen.is-calm .pets-meter-fill {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pets-tab-btn,
+  .pets-btn,
+  .pets-filter-btn,
+  .pets-feed-btn,
+  .pets-pet-card,
+  .pets-meter-fill {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .pets-screen { padding: 10px; }
+  .pets-tabs { grid-template-columns: 1fr; }
+  .pets-grid,
+  .pets-feed-grid,
+  .pets-recipe-grid,
+  .pets-pick-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pets-topbar { padding: 10px 12px; }
+}
+
+@media (max-width: 390px) {
+  .pets-grid,
+  .pets-feed-grid,
+  .pets-recipe-grid,
+  .pets-pick-grid {
+    grid-template-columns: 1fr;
+  }
+}
