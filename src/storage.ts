@@ -1,5 +1,7 @@
 import type {
   ActiveContract,
+  AdventureLog,
+  AdventureStep,
   AnswerTally,
   CashOutRecord,
   ChestRarity,
@@ -41,6 +43,7 @@ import type {
   StockQuote,
   TopicRecord,
 } from './types';
+import { isMastered } from './learning';
 import { localDateKey } from './rewards';
 
 const STORAGE_KEY = 'marble_island_run_save_v1';
@@ -84,7 +87,8 @@ type ProfileKey =
   | 'contracts'
   | 'pets'
   | 'learning'
-  | 'library';
+  | 'library'
+  | 'adventure';
 type HeroProfile = Pick<SaveState, ProfileKey>;
 type Settings = Omit<SaveState, ProfileKey>;
 interface StoredSave extends Partial<Settings> {
@@ -452,6 +456,14 @@ function normalizeLibrary(raw: unknown): LibraryProgress {
   return base;
 }
 
+const ADVENTURE_STEPS: AdventureStep[] = ['run', 'read', 'share'];
+
+function normalizeAdventure(raw: unknown): AdventureLog {
+  if (!isRecord(raw) || typeof raw.date !== 'string' || !DATE_RE.test(raw.date)) return { date: '', done: [] };
+  const done = Array.isArray(raw.done) ? raw.done : [];
+  return { date: raw.date, done: ADVENTURE_STEPS.filter((step) => done.includes(step)) };
+}
+
 function defaultFx(): FxSettings {
   return {
     currency: 'AUD',
@@ -798,6 +810,7 @@ function defaultProfile(): HeroProfile {
     pets: defaultPets(),
     learning: defaultLearning(),
     library: defaultLibrary(),
+    adventure: normalizeAdventure(undefined),
   };
 }
 
@@ -847,6 +860,7 @@ function normalizeProfile(raw: Partial<HeroProfile> | undefined): HeroProfile {
     pets: normalizePets(raw.pets),
     learning: normalizeLearning(raw.learning),
     library: normalizeLibrary(raw.library),
+    adventure: normalizeAdventure(raw.adventure),
   };
 }
 
@@ -860,6 +874,7 @@ function defaultSettings(): Settings {
     heroId: 'smarthog',
     parentPin: '',
     deviceId: NEW_DEVICE_ID,
+    lastMergedOn: '',
     customCoupons: [],
     disabledCouponIds: [],
     sessionGoalMin: 25,
@@ -921,6 +936,8 @@ function normalizeSettings(stored: StoredSave): Settings {
     parentPin: typeof stored.parentPin === 'string' ? stored.parentPin : '',
     deviceId:
       typeof stored.deviceId === 'string' && DEVICE_ID_RE.test(stored.deviceId) ? stored.deviceId : base.deviceId,
+    lastMergedOn:
+      typeof stored.lastMergedOn === 'string' && DATE_RE.test(stored.lastMergedOn) ? stored.lastMergedOn : '',
     customCoupons: normalizeCustomCoupons(stored.customCoupons),
     disabledCouponIds: Array.isArray(stored.disabledCouponIds)
       ? stored.disabledCouponIds.filter((id): id is string => typeof id === 'string')
@@ -956,6 +973,7 @@ export function saveState(s: SaveState): void {
     heroId,
     parentPin: s.parentPin,
     deviceId: s.deviceId,
+    lastMergedOn: s.lastMergedOn,
     customCoupons: normalizeCustomCoupons(s.customCoupons),
     disabledCouponIds: Array.isArray(s.disabledCouponIds)
       ? s.disabledCouponIds.filter((id): id is string => typeof id === 'string')
@@ -977,7 +995,7 @@ export function saveState(s: SaveState): void {
 /** Loads a specific hero's snapshot without switching the active hero. */
 export function loadHeroProfile(
   heroId: HeroId
-): Pick<SaveState, 'heroId' | 'equipped' | 'xp' | 'coins' | 'owned' | 'streakDays' | 'lastCheckIn' | 'chests'> {
+): Pick<SaveState, 'heroId' | 'equipped' | 'xp' | 'coins' | 'owned' | 'streakDays' | 'lastCheckIn' | 'chests' | 'learning' | 'library'> {
   const safeHero = normalizeHero(heroId);
   const p = readProfiles(readStored())[safeHero];
   return {
@@ -989,6 +1007,8 @@ export function loadHeroProfile(
     streakDays: p.streakDays,
     lastCheckIn: p.lastCheckIn,
     chests: p.chests,
+    learning: p.learning,
+    library: p.library,
   };
 }
 
@@ -1039,23 +1059,14 @@ function recordAnswers(save: SaveState, res: StageResult, questions: QuestionIte
   };
   for (const q of questions) {
     const ok = res.clearedTopicIds.includes(q.topicId);
-    if (ok || res.missedTopicIds.includes(q.topicId)) record(q.topicId, q.subject, res.age, ok);
+    if (ok || res.missedTopicIds.includes(q.topicId)) record(q.topicId, q.subject, q.age ?? res.age, ok);
   }
   for (const b of res.bonusAnswers ?? []) record(b.topicId, b.subject, b.age, b.ok);
-}
-
-/** A topic leaves the Review Cove once it was right on two different days since the last miss. */
-function isReviewDone(rec: TopicRecord | undefined): boolean {
-  if (!rec?.ok) return false;
-  const lastMiss = rec.badDays.at(-1) ?? '';
-  return rec.okDays.filter((d) => d >= lastMiss).length >= 2;
 }
 
 export function recordStageResult(res: StageResult, questions: QuestionItem[]): SaveState {
   const save = loadSave();
   recordAnswers(save, res, questions);
-  const ageKey = String(res.age);
-
   if (!res.isReview && res.won !== false) {
     const stageKey = `${res.age}-${res.stageIndex}`;
     const prevStars = save.stageStars[stageKey] ?? 0;
@@ -1063,16 +1074,21 @@ export function recordStageResult(res: StageResult, questions: QuestionItem[]): 
     save.stageStars[stageKey] = Math.max(prevStars, earned);
   }
 
-  const missedSet = new Set<string>(save.missedByIsland[ageKey] ?? []);
+  // Today's Adventure mixes islands: each topic goes to the Review Cove of its own island
+  const ownAge = new Map(questions.map((q) => [q.topicId, q.age]));
+  const updateMissed = (id: string, change: (list: Set<string>) => void) => {
+    const key = String(ownAge.get(id) ?? res.age);
+    const list = new Set(save.missedByIsland[key] ?? []);
+    change(list);
+    save.missedByIsland[key] = Array.from(list);
+  };
   for (const id of res.clearedTopicIds) {
-    if (res.age === 4 || isReviewDone(save.learning.topics[id])) missedSet.delete(id);
+    // A topic leaves the Review Cove once it was right on two different days since the last miss
+    if (res.age === 4 || isMastered(save.learning.topics[id])) updateMissed(id, (list) => list.delete(id));
   }
   if (res.age !== 4) {
-    for (const id of res.missedTopicIds) {
-      missedSet.add(id);
-    }
+    for (const id of res.missedTopicIds) updateMissed(id, (list) => list.add(id));
   }
-  save.missedByIsland[ageKey] = Array.from(missedSet);
 
   saveState(save);
   return save;
@@ -1093,6 +1109,7 @@ export function resetProgress(): SaveState {
   writeStored({
     ...stored,
     profiles: {},
+    lastMergedOn: '',
     coop: defaultCoop(),
     todaySummary: defaultTodaySummary(),
     stageStars: undefined,
@@ -1262,6 +1279,7 @@ function compactProfileForExport(p: HeroProfile): Partial<HeroProfile> {
   if (Object.keys(lib.books).length > 0 || lib.readDays.length > 0 || lib.timer.seconds > 0) {
     out.library = lib;
   }
+  if (p.adventure.done.length > 0) out.adventure = p.adventure;
   return out;
 }
 
@@ -1270,6 +1288,7 @@ function compactStoredForExport(normalized: StoredSave): StoredSave {
     heroId: normalized.heroId,
   };
   if (normalized.teacherUnlockAll) out.teacherUnlockAll = true;
+  if (normalized.lastMergedOn) out.lastMergedOn = normalized.lastMergedOn;
   if (normalized.muted) out.muted = true;
   if (normalized.reducedMotion) out.reducedMotion = true;
   if (normalized.speedMultiplier !== undefined && normalized.speedMultiplier !== 1) {
@@ -1545,6 +1564,7 @@ export function mergeImportedSave(parsed: SaveTransferSummary): SaveState {
   }
   writeStored({
     ...normalizeSettings(stored),
+    lastMergedOn: localDateKey(),
     profiles,
   });
   return loadSave();

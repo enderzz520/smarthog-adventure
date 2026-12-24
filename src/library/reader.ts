@@ -1,3 +1,4 @@
+import './library.css';
 import { isVoiceSpeaking, playSfx, speakExplanation, stopSpeech } from '../audio';
 import { t } from '../i18n';
 import { localDateKey } from '../rewards';
@@ -17,6 +18,8 @@ export function renderReader(opts: {
   getLibrary: () => LibraryProgress;
   update: (change: (lib: LibraryProgress) => LibraryProgress) => void;
   muted: boolean;
+  /** Text of the close button; gets the seconds read here today */
+  closeLabel?: (seconds: number) => string;
   onClose: () => void;
   onFinish: () => void;
 }): { element: HTMLElement; cleanup: () => void } {
@@ -37,6 +40,7 @@ export function renderReader(opts: {
   const button = (className: string, text: string, onClick: () => void) =>
     el('button', { className, text, attrs: { type: 'button' }, onClick });
 
+  const closeBtn = button('btn btn-secondary', '', opts.onClose);
   const prevBtn = button('btn btn-secondary', `◀ ${t('libraryPrevPage')}`, () => go(index - 1));
   const nextBtn = button('btn btn-primary', '', () => {
     if (index < pages.length - 1) go(index + 1);
@@ -66,7 +70,9 @@ export function renderReader(opts: {
   function paintMinutes() {
     const today = localDateKey();
     const lib = opts.getLibrary();
-    const min = Math.floor((secondsToday(lib, today) + unsaved) / 60);
+    const seconds = secondsToday(lib, today) + unsaved;
+    const min = Math.floor(seconds / 60);
+    setText(closeBtn, opts.closeLabel?.(seconds) ?? `← ${t('libraryBackToShelves')}`);
     const stamped = lib.readDays.includes(today) ? `✅ ${t('libraryStampedToday')} · ` : '';
     setText(minutes, `${stamped}📖 ${t('libraryMinutesToday', { min })}`);
   }
@@ -159,7 +165,7 @@ export function renderReader(opts: {
       el('header', {
         className: 'library-topbar',
         children: [
-          button('btn btn-secondary', `← ${t('libraryBackToShelves')}`, opts.onClose),
+          closeBtn,
           el(text.chapters.length > 1 ? 'p' : 'h1', { className: 'library-reader-book', text: book.title }),
           text.chapters.length > 1 ? button('btn btn-secondary', `📑 ${t('libraryContents')}`, openContents) : null,
         ],

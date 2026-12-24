@@ -11,6 +11,7 @@
     "check:phase1": "node scripts/check-coverage.mjs --islands 4,6",
     "check:save": "node --experimental-strip-types --no-warnings scripts/check-save.mjs",
     "check:adaptive": "node --experimental-strip-types --no-warnings scripts/check-adaptive.mjs",
+    "check:today": "node --experimental-strip-types --no-warnings scripts/check-today.mjs",
     "check": "node scripts/check-coverage.mjs"
   },
   "keywords": [],

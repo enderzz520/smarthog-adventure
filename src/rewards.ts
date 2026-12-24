@@ -349,7 +349,7 @@ export function xpForResult(res: StageResult, prevStars = 0): number {
 }
 
 export interface CheckInAward {
-  streak: number;
+  days: number;
   coins: number;
   chest: ChestRarity | null;
 }
@@ -378,39 +378,32 @@ export function shiftDateKey(key: string, days: number): string {
   return localDateKey(dt);
 }
 
-/** Streak still alive today: checked in today, or yesterday and still waiting. */
-export function liveStreak(save: Pick<SaveState, 'streakDays' | 'lastCheckIn'>, today = localDateKey()): number {
-  if (!save.lastCheckIn || save.streakDays <= 0) return 0;
-  if (save.lastCheckIn === today || save.lastCheckIn === shiftDateKey(today, -1)) return save.streakDays;
-  return 0;
-}
-
 export function checkedInToday(save: Pick<SaveState, 'lastCheckIn'>, today = localDateKey()): boolean {
   return save.lastCheckIn === today;
 }
 
-/** First finished stage of the local day: grow the streak and give a small gift. */
+/** First finished run of the local day: add one adventure day (a total, gaps do not matter) and give a small gift. */
 export function applyCheckIn(
   save: SaveState,
   today = localDateKey()
 ): { save: SaveState; checkIn: CheckInAward | null } {
   if (save.lastCheckIn === today) return { save, checkIn: null };
-  const streak = save.lastCheckIn === shiftDateKey(today, -1) ? save.streakDays + 1 : 1;
+  const days = save.streakDays + 1;
   let coins = 8;
   let chest: ChestRarity | null = null;
-  if (streak % 14 === 0) {
+  if (days % 14 === 0) {
     coins += 40;
     chest = 'gold';
-  } else if (streak % 7 === 0) {
+  } else if (days % 7 === 0) {
     coins += 20;
     chest = 'silver';
-  } else if (streak % 3 === 0) {
+  } else if (days % 3 === 0) {
     coins += 12;
   }
   const chests = chest ? [...save.chests, chest] : save.chests;
   return {
-    save: { ...save, lastCheckIn: today, streakDays: streak, coins: save.coins + coins, chests },
-    checkIn: { streak, coins, chest },
+    save: { ...save, lastCheckIn: today, streakDays: days, coins: save.coins + coins, chests },
+    checkIn: { days, coins, chest },
   };
 }
 

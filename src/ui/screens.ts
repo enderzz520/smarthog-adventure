@@ -1,7 +1,8 @@
-import { ITEM_BY_ID, SKIN_BY_ID, checkedInToday, liveStreak, levelFromXp, localDateKey, petLevelFromXp, type StageAward } from '../rewards';
-import { getFxQuote } from '../economy/stocks';
+import { ITEM_BY_ID, SKIN_BY_ID, checkedInToday, levelFromXp, type StageAward } from '../rewards';
 import { MATERIALS, type IslandPlatinumStatus } from '../economy/factory';
+import { dockCard } from './menu';
 import { chestName } from './rewards';
+import { createTodayCard } from './today';
 import { playSfx } from '../audio';
 import { t } from '../i18n';
 import { isStageUnlocked } from '../storage';
@@ -10,7 +11,6 @@ import type {
   HeroId,
   IslandData,
   MaterialId,
-  MiniGameId,
   MissedAnswerRecord,
   SaveState,
   SpeedMultiplier,
@@ -32,6 +32,7 @@ import {
   getSpeedVisual,
   getStageSubjectSummary,
   getSubjectVisual,
+  kidName,
   type SubjectFilterId,
 } from './dom';
 
@@ -48,9 +49,7 @@ export interface UtilityHandlers {
   onSelectHero?: (heroId: HeroId) => void;
   onToggleReducedMotion: () => void;
   onOpenCredits: () => void;
-  onOpenTodaySummary?: () => void;
   onOpenSaveTransfer?: () => void;
-  onOpenParentMenu?: () => void;
 }
 
 function createSpeedGroup(
@@ -75,7 +74,7 @@ function createSpeedGroup(
   });
 }
 
-function createHeroPicker(
+export function createHeroPicker(
   current: HeroId,
   onSelect: (heroId: HeroId) => void
 ): HTMLElement {
@@ -143,28 +142,12 @@ function createUtilityBar(handlers: UtilityHandlers, showHeroSwitch = false): HT
         },
         onClick: () => handlers.onToggleReducedMotion(),
       }),
-      handlers.onOpenTodaySummary
-        ? el('button', {
-            className: 'btn-utility',
-            text: `🌞 ${t('todaySummaryBtn')}`,
-            attrs: { type: 'button' },
-            onClick: () => handlers.onOpenTodaySummary?.(),
-          })
-        : null,
       handlers.onOpenSaveTransfer
         ? el('button', {
             className: 'btn-utility',
             text: `💾 ${t('syncSaveBtn')}`,
             attrs: { type: 'button' },
             onClick: () => handlers.onOpenSaveTransfer?.(),
-          })
-        : null,
-      handlers.onOpenParentMenu
-        ? el('button', {
-            className: 'btn-utility',
-            text: `🔑 ${t('parentBtn')}`,
-            attrs: { type: 'button' },
-            onClick: () => handlers.onOpenParentMenu?.(),
           })
         : null,
       el('button', {
@@ -195,8 +178,6 @@ function getIslandTag(age: number): string {
   return t('comingSoon');
 }
 
-const MINI_GAME_IDS: readonly MiniGameId[] = ['wordwheel', 'starstruck', 'sudoku', 'jigsaw', 'tangram', 'coder', 'balance', 'rhythm'];
-
 export interface StagePostExtras {
   materialsGained?: Partial<Record<MaterialId, number>>;
   capturedPets?: Array<{ id: string; name: string; emoji: string; kind: 'monster' | 'boss'; isNew: boolean }>;
@@ -211,13 +192,8 @@ export function renderWorldScreen(opts: {
   onSelectIsland: (age: number) => void;
   onOpenTeacherMenu: () => void;
   onOpenRewards: () => void;
-  onOpenFactory: () => void;
-  onOpenPets: () => void;
-  onOpenStocks: () => void;
-  onOpenContracts: () => void;
-  onOpenMiniGames: (initialGame?: MiniGameId) => void;
-  onOpenCoop: () => void;
-  onOpenLibrary: () => void;
+  onOpenTown: () => void;
+  onStartToday: () => void;
   onDismissCheers: () => void;
   breachedNotice?: string;
   onDismissBreach?: () => void;
@@ -262,9 +238,7 @@ export function renderWorldScreen(opts: {
               }),
             ],
           }),
-          createUtilityBar({ ...opts.utilities, onOpenParentMenu: openParentMenu }, true),
-          createLevelBoard(opts.heroXp, opts.heroEquipped, opts.save.heroId),
-          createStreakCard(opts.save),
+          createUtilityBar(opts.utilities, true),
         ],
       }),
       el('div', {
@@ -317,26 +291,6 @@ export function renderWorldScreen(opts: {
     wishId && wishPrice !== undefined && !opts.save.owned.includes(wishId) && opts.save.coins >= wishPrice
   );
 
-  const workshopStars = Object.values(opts.save.miniGames.starsByGame).reduce(
-    (sum, n) => sum + (Number.isFinite(Number(n)) ? Number(n) : 0),
-    0
-  );
-  const today = localDateKey();
-  const workshopDailyReady = MINI_GAME_IDS.some(
-    (id) => opts.save.miniGames.lastDailyCoins[id] !== today
-  );
-  const sisterHave = opts.save.coop.sisterStars % 5;
-  const basketReady = opts.save.factory.lastDailyGatherDate !== today;
-  const stallCount = opts.save.stallListings.filter((l) => !l.soldTo).length;
-  const petCount =
-    opts.save.owned.filter((id) => ITEM_BY_ID.get(id)?.slot === 'pet').length +
-    opts.save.pets.fused.length;
-  const eqPetLv = opts.save.equipped.pet
-    ? petLevelFromXp(opts.save.pets.growth[opts.save.equipped.pet]?.xp ?? 0).level
-    : 0;
-  const fx = getFxQuote(opts.save.market.fx);
-  const activeContractsCount = opts.save.contracts.active.length;
-
   const breachBanner = opts.breachedNotice
     ? el('section', {
         className: 'breach-banner',
@@ -359,221 +313,28 @@ export function renderWorldScreen(opts: {
   const activityDock = el('section', {
     className: 'activity-dock',
     children: [
-      el('button', {
-        className: 'dock-card dock-shop',
-        attrs: { type: 'button' },
-        onClick: () => {
-          playSfx('click', opts.save.muted);
-          opts.onOpenRewards();
-        },
-        children: [
-          el('span', { className: 'dock-icon', text: '🎨' }),
-          el('div', {
-            className: 'dock-copy',
-            children: [
-              el('strong', { className: 'dock-title', text: t('dockShopTitle') }),
-              el('span', { className: 'dock-sub', text: t('dockShopSub') }),
-            ],
-          }),
-          el('div', {
-            className: 'dock-badges',
-            children: [
-              el('span', { className: 'coin-pill', text: `🪙 ${opts.save.coins}` }),
-              opts.save.chests.length
-                ? el('span', { className: 'chest-badge', text: `🎁 ${opts.save.chests.length}` })
-                : null,
-              wishReady ? el('span', { className: 'dock-pill is-ready', text: t('dockWishlistReady') }) : null,
-            ],
-          }),
+      dockCard({
+        id: 'shop',
+        icon: '🎨',
+        title: t('dockShopTitle'),
+        sub: t('dockShopSub'),
+        badges: [
+          el('span', { className: 'coin-pill', text: `🪙 ${opts.save.coins}` }),
+          opts.save.chests.length
+            ? el('span', { className: 'chest-badge', text: `🎁 ${opts.save.chests.length}` })
+            : null,
+          wishReady ? el('span', { className: 'dock-pill is-ready', text: t('dockWishlistReady') }) : null,
         ],
+        muted: opts.save.muted,
+        onClick: opts.onOpenRewards,
       }),
-      el('button', {
-        className: 'dock-card dock-factory',
-        attrs: { type: 'button' },
-        onClick: () => {
-          playSfx('click', opts.save.muted);
-          opts.onOpenFactory();
-        },
-        children: [
-          el('span', { className: 'dock-icon', text: '🏭' }),
-          el('div', {
-            className: 'dock-copy',
-            children: [
-              el('strong', { className: 'dock-title', text: t('dockFactoryTitle') }),
-              el('span', { className: 'dock-sub', text: t('dockFactorySub') }),
-            ],
-          }),
-          el('div', {
-            className: 'dock-badges',
-            children: [
-              basketReady
-                ? el('span', { className: 'dock-pill is-ready', text: `🧺 ${t('dockBasketReady')}` })
-                : null,
-              stallCount > 0
-                ? el('span', { className: 'dock-pill', text: `🏪 ${t('dockStallCount', { count: stallCount })}` })
-                : null,
-            ],
-          }),
-        ],
-      }),
-      el('button', {
-        className: 'dock-card dock-pets',
-        attrs: { type: 'button' },
-        onClick: () => {
-          playSfx('click', opts.save.muted);
-          opts.onOpenPets();
-        },
-        children: [
-          el('span', { className: 'dock-icon', text: '🐾' }),
-          el('div', {
-            className: 'dock-copy',
-            children: [
-              el('strong', { className: 'dock-title', text: t('dockPetsTitle') }),
-              el('span', { className: 'dock-sub', text: t('dockPetsSub') }),
-            ],
-          }),
-          el('div', {
-            className: 'dock-badges',
-            children: [
-              el('span', { className: 'dock-pill', text: `🐾 ${t('dockPetCount', { count: petCount })}` }),
-              eqPetLv > 0
-                ? el('span', { className: 'dock-pill is-ready', text: t('dockPetLv', { lv: eqPetLv }) })
-                : null,
-            ],
-          }),
-        ],
-      }),
-      el('button', {
-        className: 'dock-card dock-stocks',
-        attrs: { type: 'button' },
-        onClick: () => {
-          playSfx('click', opts.save.muted);
-          opts.onOpenStocks();
-        },
-        children: [
-          el('span', { className: 'dock-icon', text: '📈' }),
-          el('div', {
-            className: 'dock-copy',
-            children: [
-              el('strong', { className: 'dock-title', text: t('dockStocksTitle') }),
-              el('span', { className: 'dock-sub', text: t('dockStocksSub') }),
-            ],
-          }),
-          el('div', {
-            className: 'dock-badges',
-            children: [
-              el('span', { className: 'dock-pill', text: `💱 ${t('dockFxBadge', { sym: fx.symbol, rate: fx.cashOutRate })}` }),
-            ],
-          }),
-        ],
-      }),
-      el('button', {
-        className: 'dock-card dock-contracts',
-        attrs: { type: 'button' },
-        onClick: () => {
-          playSfx('click', opts.save.muted);
-          opts.onOpenContracts();
-        },
-        children: [
-          el('span', { className: 'dock-icon', text: '📜' }),
-          el('div', {
-            className: 'dock-copy',
-            children: [
-              el('strong', { className: 'dock-title', text: t('dockContractsTitle') }),
-              el('span', { className: 'dock-sub', text: t('dockContractsSub') }),
-            ],
-          }),
-          el('div', {
-            className: 'dock-badges',
-            children: [
-              el('span', { className: 'dock-pill', text: `⭐ ${t('dockTrustScore', { score: opts.save.contracts.creditScore })}` }),
-              activeContractsCount > 0
-                ? el('span', { className: 'dock-pill is-ready', text: t('dockActiveContracts', { count: activeContractsCount }) })
-                : null,
-            ],
-          }),
-        ],
-      }),
-      el('button', {
-        className: 'dock-card dock-workshop',
-        attrs: { type: 'button' },
-        onClick: () => {
-          playSfx('click', opts.save.muted);
-          opts.onOpenMiniGames();
-        },
-        children: [
-          el('span', { className: 'dock-icon', text: '🧩' }),
-          el('div', {
-            className: 'dock-copy',
-            children: [
-              el('strong', { className: 'dock-title', text: t('dockWorkshopTitle') }),
-              el('span', { className: 'dock-sub', text: t('dockWorkshopSub') }),
-            ],
-          }),
-          el('div', {
-            className: 'dock-badges',
-            children: [
-              el('span', { className: 'dock-pill', text: t('dockWorkshopStars', { stars: workshopStars }) }),
-              workshopDailyReady
-                ? el('span', { className: 'dock-pill is-ready', text: `● ${t('dockDailyDot')}` })
-                : null,
-            ],
-          }),
-        ],
-      }),
-      el('button', {
-        className: 'dock-card dock-library',
-        attrs: { type: 'button' },
-        onClick: () => {
-          playSfx('click', opts.save.muted);
-          opts.onOpenLibrary();
-        },
-        children: [
-          el('span', { className: 'dock-icon', text: '📚' }),
-          el('div', {
-            className: 'dock-copy',
-            children: [
-              el('strong', { className: 'dock-title', text: t('dockLibraryTitle') }),
-              el('span', { className: 'dock-sub', text: t('dockLibrarySub') }),
-            ],
-          }),
-          el('div', {
-            className: 'dock-badges',
-            children: [
-              el('span', {
-                className: 'dock-pill',
-                text: `🗓️ ${t('dockLibraryDays', { count: opts.save.library.readDays.length })}`,
-              }),
-            ],
-          }),
-        ],
-      }),
-      el('button', {
-        className: 'dock-card dock-coop',
-        attrs: { type: 'button' },
-        onClick: () => {
-          playSfx('click', opts.save.muted);
-          opts.onOpenCoop();
-        },
-        children: [
-          el('span', { className: 'dock-icon', text: '👯' }),
-          el('div', {
-            className: 'dock-copy',
-            children: [
-              el('strong', { className: 'dock-title', text: t('dockCoopTitle') }),
-              el('span', { className: 'dock-sub', text: t('dockCoopSub') }),
-            ],
-          }),
-          el('div', {
-            className: 'dock-badges',
-            children: [
-              el('span', { className: 'dock-pill', text: t('dockSisterStars', { have: sisterHave }) }),
-              opts.save.coop.teamChestCount > 0
-                ? el('span', { className: 'dock-pill is-ready', text: t('dockTeamChestReady') })
-                : null,
-            ],
-          }),
-        ],
+      dockCard({
+        id: 'town',
+        icon: '🏘️',
+        title: t('townTitle'),
+        sub: t('townSub'),
+        muted: opts.save.muted,
+        onClick: opts.onOpenTown,
       }),
     ],
   });
@@ -679,6 +440,7 @@ export function renderWorldScreen(opts: {
   const main = el('main', {
     className: 'screen screen-world',
     children: [
+      createTodayCard(opts.save, opts.onStartToday),
       hero,
       cheerBanner,
       breachBanner,
@@ -691,6 +453,13 @@ export function renderWorldScreen(opts: {
         ],
       }),
       soonSection,
+      el('section', {
+        className: 'world-section world-progress',
+        children: [
+          createDaysCard(opts.save),
+          createLevelBoard(opts.heroXp, opts.heroEquipped, opts.save.heroId),
+        ],
+      }),
     ],
   });
 
@@ -1013,31 +782,26 @@ const BOARD_HEROES: Array<{ id: HeroId; name: string }> = [
   { id: 'rosebud', name: 'Guest' },
 ];
 
-function nextStreakGiftDay(streak: number): number {
-  if (streak < 3) return 3;
-  if (streak < 7) return 7;
-  if (streak < 14) return 14;
-  return Math.ceil((streak + 1) / 7) * 7;
+function nextGiftDay(days: number): number {
+  if (days < 3) return 3;
+  if (days < 7) return 7;
+  if (days < 14) return 14;
+  return Math.ceil((days + 1) / 7) * 7;
 }
 
-function createStreakCard(save: SaveState): HTMLElement {
-  const streak = liveStreak(save);
+/** Total adventure days. A day off changes nothing, so there is nothing to warn about. */
+function createDaysCard(save: SaveState): HTMLElement {
   const today = checkedInToday(save);
-  const heroName = BOARD_HEROES.find((h) => h.id === save.heroId)?.name ?? 'You';
-  const title = streak > 0 ? t('streakDays', { days: streak }) : t('streakStart');
-  const detail = today ? t('streakDone') : streak > 0 ? t('streakKeep', { days: streak }) : '';
   return el('section', {
     className: `streak-card${today ? ' is-done' : ''}`,
-    attrs: { 'aria-label': t('streakNamed', { name: heroName }) },
     children: [
-      el('span', { className: 'streak-flame', text: streak > 0 ? '🔥' : '📅' }),
+      el('span', { className: 'streak-flame', text: '📅' }),
       el('div', {
         className: 'streak-copy',
         children: [
-          el('strong', { text: t('streakNamed', { name: heroName }) }),
-          el('span', { text: title }),
-          detail ? el('span', { text: detail }) : null,
-          el('span', { className: 'streak-next', text: t('streakNext', { day: nextStreakGiftDay(streak) }) }),
+          el('strong', { text: t('adventureDaysNamed', { name: kidName(save.heroId), days: save.streakDays }) }),
+          el('span', { text: t(today ? 'adventureDaysDone' : 'adventureDaysHint') }),
+          el('span', { className: 'streak-next', text: t('adventureDaysNext', { day: nextGiftDay(save.streakDays) }) }),
         ],
       }),
     ],
@@ -1103,13 +867,13 @@ function createRewardStrip(award: StageAward, chestCount: number, onOpenChest: (
       award.checkIn
         ? el('p', {
             className: 'checkin-banner',
-            text: `🔥 ${t('checkInBanner', { days: award.checkIn.streak, coins: award.checkIn.coins })}`,
+            text: `📅 ${t('checkInBanner', { days: award.checkIn.days, coins: award.checkIn.coins })}`,
           })
         : null,
       award.checkIn?.chest
         ? el('p', {
             className: 'checkin-banner',
-            text: t('checkInChest', { days: award.checkIn.streak, chest: chestName(award.checkIn.chest) }),
+            text: t('checkInChest', { days: award.checkIn.days, chest: chestName(award.checkIn.chest) }),
           })
         : null,
       el('span', { className: 'coin-pill coin-pill-lg', text: `🪙 ${t('postCoins', { coins: award.coins })}` }),

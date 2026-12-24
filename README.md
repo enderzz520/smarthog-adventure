@@ -15,7 +15,10 @@ A bright, hand-drawn colored-pencil paper-cutout educational gate-runner built w
 - **High-Stakes Boss Battles & Click-to-Explain**: Answer gates accurately to maximize Weapon, Squad, Giant size, Power %, and HP, then dodge telegraphed red danger lanes and tap/hold to defeat the Cloud-Dragon or Storm King! Tap any missed question on Victory, "So Close!" Retry, or Review Cove to open a warm explanation dialog (with inline SVG Soroban Abacus diagrams and `🔊 Listen to Explanation`).
 - **Teach, Explain, Review**: A wrong answer stops the run and explains why until the child taps "Got it". Two open misses, in a row or not, bring a Helper question (a right answer cancels one miss for the Boss); three right in a row bring a free Challenge. Review Cove shows the answer first, swaps the sides, and clears a topic after right answers on two days. The 10-second teach cards live in `questions/teach-cards.json`; run `node scripts/build-islands.mjs` after editing them.
 - **Mia & Zoe's Library**: Four public-domain books to read in full (saved page, read-aloud), borrow cards for Libby / BorrowBox behind the parent PIN, reading-day stamps and librarian badges. Sources and rights check: `LIBRARY-BOOKS.md`. Two iPads can be joined with **Sync Save → Merge**.
-- **Accessibility & Zero Runtime Network Calls**: Touch-first (`>=64px` targets), drag/swipe/tap or `←`/`→`/`A`/`D` + `Space`, color-blind-safe icon+color cues, Calm Motion (`reduced-motion`) toggle, hidden Teacher Menu (long-press the hero logo for ~1.2s, PIN `1234`), and 25-minute break reminder.
+- **Today's Adventure**: One tap on the home card starts a 5-question run (3 weak topics + 2 known ones from that girl's own record, no Storm Armor, no stars), then a short read and a look back or a message to her sister. The logic is in `src/today.ts`. Adventure days are a running total that never resets.
+- **Weekly Report** (Parent tab): the last 7 days for Mia or Zoe: mastered, practising, stuck, right answers by subject, reading days. The rules are in `src/learning.ts`.
+- **Bottom Bar**: Today / Islands / Library / Play / Parent on every menu; hidden during runs and inside Workshop and co-op games. Factory, pets, stocks and contracts are under **Town** on the home screen.
+- **Accessibility & Zero Runtime Network Calls**: Touch-first (`>=64px` targets), drag/swipe/tap or `←`/`→`/`A`/`D` + `Space`, color-blind-safe icon+color cues, Calm Motion (`reduced-motion`) toggle, Parent Menu (Parent tab or long-press the hero logo for ~1.2s, PIN `1234`), and 25-minute break reminder.
 
 ## Local Development
 
@@ -29,6 +32,9 @@ npm run dev
 ```bash
 # Islands 6, 7, 8, 9 taxonomy coverage check (993/993 topics)
 node scripts/check-coverage.mjs --islands 6,7,8,9
+
+# Saves, adaptive gates, Today's Adventure and the weekly report
+npm run check:save && npm run check:adaptive && npm run check:today
 ```
 
 ## Production Static Build (Cloudflare Pages)

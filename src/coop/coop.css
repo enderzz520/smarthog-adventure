@@ -114,7 +114,7 @@
 .coop-cheer-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
 
 .coop-toast {
-  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+  position: fixed; left: 50%; bottom: calc(24px + var(--nav-h, 0px)); transform: translateX(-50%);
   padding: 12px 22px;
   background: var(--coop-cream);
   border: 4px solid var(--coop-ink);
