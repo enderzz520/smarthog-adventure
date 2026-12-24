@@ -368,7 +368,7 @@ export function createHudOverlay(opts: {
 
   function updateHud(hud: HudState, progressCount: number) {
     lastVoicePayload = {
-      age: hud.age,
+      age: hud.questionAge ?? hud.age,
       topicId: hud.topicId,
       prompt: hud.prompt,
       left: hud.leftOption,
@@ -485,6 +485,12 @@ export function createHudOverlay(opts: {
           subjectChip.className = `hud-subject-chip is-${subj.bucket}`;
         } else {
           subjectChip.className = 'hud-subject-chip is-hidden';
+        }
+
+        if (hud.bonusKind) {
+          subjectChip.textContent =
+            hud.bonusKind === 'easier' ? `🛟 ${t('helperGate')}` : `🚀 ${t('challengeGate')}`;
+          subjectChip.className = 'hud-subject-chip is-math-bonus';
         }
 
         const kind = hud.nextRewardKind;

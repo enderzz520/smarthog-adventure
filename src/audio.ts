@@ -398,6 +398,21 @@ function speakWithWebSpeech(
   }
 }
 
+/**
+ * iPad Safari only lets the built-in voice talk later on if it was first used inside a tap.
+ * Call this from the tap that starts a run.
+ */
+export function primeSpeech(muted = false): void {
+  if (muted || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  try {
+    const silent = new SpeechSynthesisUtterance(' ');
+    silent.volume = 0;
+    window.speechSynthesis.speak(silent);
+  } catch {
+    // Ignore speech synthesis errors on restricted browsers
+  }
+}
+
 function clampPlaybackRate(rateMultiplier?: number): number {
   if (typeof rateMultiplier !== 'number' || !Number.isFinite(rateMultiplier)) {
     return 1.0;

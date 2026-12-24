@@ -3361,3 +3361,13 @@ dialog.app-dialog[open] {
   display: grid;
   gap: 6px;
 }
+
+/* 10-second teach card: one idea, big enough to read from the couch */
+.teach-card-text {
+  font-size: 1.3rem;
+}
+
+.review-item-cue.is-resting {
+  font-size: 0.9rem;
+  font-weight: 800;
+}

@@ -5,6 +5,8 @@
  * src/data/islands/<age>.json for every island with a questions/<age>.json file.
  * Also interleaves optional bonus packs (questions/bonus-*.json) into matching
  * islands without modifying questions/<age>.json.
+ * Adds same-subject prerequisite links (easier / harder) for adaptive gates, and
+ * the 10-second teach cards from questions/teach-cards.json.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,6 +15,7 @@ const ROOT = process.cwd();
 const TOPICS_PATH = path.join(ROOT, 'os-taxonomy/data/topics.json');
 const DEPS_PATH = path.join(ROOT, 'os-taxonomy/data/dependencies.json');
 const QUESTIONS_DIR = path.join(ROOT, 'questions');
+const TEACH_PATH = path.join(QUESTIONS_DIR, 'teach-cards.json');
 const OUT_DIR = path.join(ROOT, 'src/data/islands');
 
 const BONUS_FILES = [
@@ -63,6 +66,53 @@ function loadBonusByAge() {
     }
   }
   return byAge;
+}
+
+/** Every question on the playable islands, with its own island and subject. */
+function loadPlayableQuestions(bonus) {
+  const subjectById = new Map(topics.map((t) => [t.id, t.subject]));
+  const byId = new Map();
+  for (const age of [6, 7, 8, 9]) {
+    const list = JSON.parse(fs.readFileSync(path.join(QUESTIONS_DIR, `${age}.json`), 'utf8'));
+    for (const q of [...list, ...(bonus.get(age) || [])]) {
+      byId.set(q.topicId, { ...q, age, subject: subjectById.get(q.topicId) ?? q.subject });
+    }
+  }
+  return byId;
+}
+
+/** topicId -> [age, topicId][] of direct same-subject prerequisites / follow-ups, nearest age first */
+function buildLinks(playable, deps) {
+  const easier = new Map();
+  const harder = new Map();
+  const add = (map, from, to) => map.set(from, [...(map.get(from) || []), [to.age, to.topicId]]);
+  for (const d of deps) {
+    const low = playable.get(d.prerequisiteId);
+    const high = playable.get(d.topicId);
+    if (!low || !high || low === high || low.subject !== high.subject || low.age > high.age) continue;
+    add(easier, high.topicId, low);
+    add(harder, low.topicId, high);
+  }
+  for (const map of [easier, harder]) for (const list of map.values()) list.sort((a, b) => a[0] - b[0]);
+  return { easier, harder };
+}
+
+/** Teach cards must take about 10 seconds to read aloud and must not say the answer. */
+function loadTeachCards(playable) {
+  const cards = new Map();
+  for (const { topicId, emoji, title, text } of JSON.parse(fs.readFileSync(TEACH_PATH, 'utf8'))) {
+    const q = playable.get(topicId);
+    if (!q) throw new Error(`Teach card for unknown topic ${topicId}`);
+    if (cards.has(topicId)) throw new Error(`Duplicate teach card for ${topicId}`);
+    const words = text.split(/\s+/).length;
+    if (words > 28) throw new Error(`Teach card ${topicId} is too long (${words} words)`);
+    const answer = q[q.correct].toLowerCase();
+    if (` ${text.toLowerCase().replace(/[.,?!:]/g, ' ')} `.includes(` ${answer} `)) {
+      throw new Error(`Teach card ${topicId} gives away the answer "${answer}"`);
+    }
+    cards.set(topicId, { emoji, title, text });
+  }
+  return cards;
 }
 
 function topoSortInterleaved(islandTopics, deps) {
@@ -153,6 +203,9 @@ function topoSortInterleaved(islandTopics, deps) {
 const { topics } = JSON.parse(fs.readFileSync(TOPICS_PATH, 'utf8'));
 const { dependencies } = JSON.parse(fs.readFileSync(DEPS_PATH, 'utf8'));
 const bonusByAge = loadBonusByAge();
+const playable = loadPlayableQuestions(bonusByAge);
+const links = buildLinks(playable, dependencies);
+const teachCards = loadTeachCards(playable);
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
@@ -235,6 +288,9 @@ for (let age = 4; age <= 12; age++) {
         if (typeof q.fact === 'string' && q.fact.trim()) item.fact = q.fact.trim();
         if (typeof q.explain === 'string' && q.explain.trim()) item.explain = q.explain.trim();
         if (Array.isArray(q.abacus) && q.abacus.length > 0) item.abacus = q.abacus;
+        if (teachCards.has(t.id)) item.teach = teachCards.get(t.id);
+        if (links.easier.has(t.id)) item.easier = links.easier.get(t.id);
+        if (links.harder.has(t.id)) item.harder = links.harder.get(t.id);
         return item;
       }),
     });

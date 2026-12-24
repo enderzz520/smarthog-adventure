@@ -45,11 +45,13 @@ import {
   type MathBoostGate,
   type MathBoostSide,
 } from './mathBoost';
+import { AdaptiveTracker, type BonusKind } from './adaptive';
 import type {
   GameCallbacks,
   GateFeedback,
   HudState,
   RewardKind,
+  RunCard,
   StartStageOptions,
   UpgradeNotice,
 } from './GameController';
@@ -129,6 +131,8 @@ interface FloatCallout {
 
 interface ActiveGate {
   isMathBonus: boolean;
+  /** Set on Helper / Challenge gates, which are not part of the stage's own questions */
+  bonus?: BonusKind;
   index: number;
   question?: QuestionItem;
   mathGate?: MathBoostGate;
@@ -277,6 +281,14 @@ export class RunnerScene extends Phaser.Scene {
   private missedTopicIds: string[] = [];
   private clearedTopicIds: string[] = [];
   private missedDetails: MissedAnswerRecord[] = [];
+  private bonusAnswers: NonNullable<StageResult['bonusAnswers']> = [];
+  /** Misses cancelled by a correct Helper question */
+  private forgivenCount = 0;
+  private adaptive = new AdaptiveTracker(null);
+  private nextBonus: ReturnType<AdaptiveTracker['take']> = null;
+  private teachTopicIds = new Set<string>();
+  /** The open card; the run stands still until it is closed */
+  private card: RunCard | null = null;
 
   // Hero, 5-Stat Progression, Upgrade VFX & Combo
   private marbleX = -0.52;
@@ -681,7 +693,7 @@ export class RunnerScene extends Phaser.Scene {
       'pointerdown',
       (e: PointerEvent) => {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
-        if (this.paused) return;
+        if (this.paused || this.card) return;
         if (this.phase !== 'running' && this.phase !== 'boss') return;
         e.preventDefault();
         try {
@@ -715,7 +727,7 @@ export class RunnerScene extends Phaser.Scene {
     canvas.addEventListener(
       'pointermove',
       (e: PointerEvent) => {
-        if (!this.pointerActive || this.paused) return;
+        if (!this.pointerActive || this.paused || this.card) return;
         if (this.activePointerId !== null && e.pointerId !== this.activePointerId) return;
         if (this.phase !== 'running' && this.phase !== 'boss') return;
         e.preventDefault();
@@ -748,7 +760,7 @@ export class RunnerScene extends Phaser.Scene {
     this.keyDownHandler = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-      if (this.paused || (this.phase !== 'running' && this.phase !== 'boss')) return;
+      if (this.paused || this.card || (this.phase !== 'running' && this.phase !== 'boss')) return;
 
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
         e.preventDefault();
@@ -833,6 +845,12 @@ export class RunnerScene extends Phaser.Scene {
     this.missedTopicIds = [];
     this.clearedTopicIds = [];
     this.missedDetails = [];
+    this.bonusAnswers = [];
+    this.forgivenCount = 0;
+    this.adaptive = new AdaptiveTracker(opts.adaptive ?? null);
+    this.nextBonus = null;
+    this.teachTopicIds = new Set(opts.teachTopicIds);
+    this.card = null;
 
     const lo = this.loadout;
     this.squadCount = 1 + (lo?.bonusBuddies ?? 0);
@@ -894,7 +912,7 @@ export class RunnerScene extends Phaser.Scene {
       this.enterBossPhase();
     } else {
       this.phase = 'running';
-      this.spawnKnowledgeGate(0);
+      this.startKnowledgeGate(0);
     }
 
     this.emitHud();
@@ -903,12 +921,29 @@ export class RunnerScene extends Phaser.Scene {
   public setPaused(paused: boolean): void {
     this.paused = paused;
     if (paused) {
-      this.activePointerId = null;
-      this.pointerActive = false;
-      this.pointerDragged = false;
-      this.keys = { left: false, right: false, fire: false };
+      this.releaseInputs();
       stopSpeech();
     }
+  }
+
+  private releaseInputs(): void {
+    this.activePointerId = null;
+    this.pointerActive = false;
+    this.pointerDragged = false;
+    this.keys = { left: false, right: false, fire: false };
+  }
+
+  /** Stops the run until the child closes the card, then continues with `then`. */
+  private showCard(card: RunCard, then?: () => void): void {
+    this.card = card;
+    this.releaseInputs();
+    stopSpeech();
+    this.renderFrame();
+    this.callbacks.onCard(card, () => {
+      if (this.card !== card) return; // the run was left or restarted meanwhile
+      this.card = null;
+      then?.();
+    });
   }
 
   public setSettings(opts: {
@@ -954,6 +989,7 @@ export class RunnerScene extends Phaser.Scene {
     stopSpeech();
     this.phase = 'idle';
     this.paused = false;
+    this.card = null;
     this.activePointerId = null;
     this.pointerActive = false;
     this.pointerDragged = false;
@@ -1018,7 +1054,9 @@ export class RunnerScene extends Phaser.Scene {
       questionSubject: this.phase === 'running' && !isMathBonus ? q?.subject : undefined,
       leftOption: this.phase === 'running' && !isMathBonus ? q?.left : undefined,
       rightOption: this.phase === 'running' && !isMathBonus ? q?.right : undefined,
-      topicId: this.phase === 'running' && !isMathBonus ? q?.topicId : undefined,
+      topicId: this.phase === 'running' && !isMathBonus && !q?.swapped ? q?.topicId : undefined,
+      questionAge: q?.age ?? this.age,
+      bonusKind: this.phase === 'running' ? this.activeGate?.bonus : undefined,
       sparkPower: this.wandLevel,
       squadCount: this.squadCount,
       wandLevel: this.wandLevel,
@@ -1039,7 +1077,7 @@ export class RunnerScene extends Phaser.Scene {
       bossWarning: this.bossWarning,
       bossZ: this.bossZ,
       bossDanger: this.getBossDanger(),
-      wrongCount: this.wrongCount,
+      wrongCount: this.bossWrongs(),
       lastUpgrade: this.lastUpgrade,
       speedMultiplier: this.speedMultiplier,
       heroId: this.heroId,
@@ -1137,19 +1175,37 @@ export class RunnerScene extends Phaser.Scene {
     }
   }
 
-  private spawnKnowledgeGate(index: number): void {
-    if (!this.stage) return;
-    const q = this.stage.questions[index];
+  /** Next stage question, after its teach card (first meeting) or solution card (Review Cove). */
+  private startKnowledgeGate(index: number): void {
+    const q = this.stage?.questions[index];
     if (!q) {
       this.enterBossPhase();
       return;
     }
     this.gateIndex = index;
-    const reward = this.pickKnowledgeReward(index);
+    const spawn = () => this.spawnKnowledgeGate(q, index);
+    if (this.isReview) {
+      this.showCard({ kind: 'solution', record: this.answerRecord(q) }, spawn);
+    } else if (this.teachTopicIds.has(q.topicId)) {
+      this.showCard({ kind: 'teach', question: q }, spawn);
+    } else {
+      spawn();
+    }
+  }
+
+  /** Misses the Boss counts: each right Helper cancels one, and Review Cove never gets Storm Armor. */
+  private bossWrongs(): number {
+    if (this.isReview) return Math.min(this.wrongCount, STORM_ARMOR_WRONGS - 1);
+    return Math.max(0, this.wrongCount - this.forgivenCount);
+  }
+
+  private spawnKnowledgeGate(q: QuestionItem, index: number, bonus?: BonusKind): void {
+    const reward = this.pickKnowledgeReward(bonus ? index + 1 : index);
 
     const sp = this.getSpeedProfile();
     this.activeGate = {
       isMathBonus: false,
+      bonus,
       index,
       question: q,
       z: 0.04,
@@ -1174,8 +1230,8 @@ export class RunnerScene extends Phaser.Scene {
     if (this.age <= 9) {
       const gateRef = this.activeGate;
       speakQuestion({
-        age: this.age,
-        topicId: q.topicId,
+        age: q.age ?? this.age,
+        topicId: q.swapped ? undefined : q.topicId,
         prompt: q.prompt,
         left: q.left,
         right: q.right,
@@ -1275,12 +1331,13 @@ export class RunnerScene extends Phaser.Scene {
         sizeLevel: this.sizeLevel,
         powerPercent: this.powerPercent,
       });
-      const extraWrongs = this.wrongCount - STORM_ARMOR_WRONGS;
+      const wrongs = this.bossWrongs();
+      const extraWrongs = wrongs - STORM_ARMOR_WRONGS;
       let hpSeconds: number;
       if (extraWrongs >= 0) {
         this.bossMarchDuration = Math.max(11, 16 - extraWrongs * 1.5);
         hpSeconds = 26 + extraWrongs * 8;
-      } else if (this.wrongCount === 1) {
+      } else if (wrongs === 1) {
         this.bossMarchDuration = 19;
         hpSeconds = 16.5;
       } else {
@@ -1310,7 +1367,7 @@ export class RunnerScene extends Phaser.Scene {
   }
 
   update(_time: number, deltaMs: number): void {
-    if (!this.ready || this.paused) return;
+    if (!this.ready || this.paused || this.card) return;
     const dt = Math.min(0.05, deltaMs / 1000);
 
     if (this.phase === 'idle') {
@@ -1505,20 +1562,25 @@ export class RunnerScene extends Phaser.Scene {
         this.activeGate.fadeTimer -= dt * Math.min(1.6, sp.worldSpeed);
         this.activeGate.z += dt * 0.35 * sp.worldSpeed;
         if (this.activeGate.fadeTimer <= 0) {
-          const wasMath = this.activeGate.isMathBonus;
+          const wasExtra = this.activeGate.isMathBonus || Boolean(this.activeGate.bonus);
           const finishedIdx = this.activeGate.index;
           this.activeGate = null;
           this.hideGateText();
 
-          if (wasMath) {
+          if (wasExtra) {
             this.gateCooldown = 0.25;
           } else {
             const nextIdx = finishedIdx + 1;
             const hasMore = Boolean(this.stage && nextIdx < this.stage.questions.length);
-            if (!hasMore) {
+            const extraSlot = (finishedIdx + 1) % 2 === 0;
+            // A waiting Helper still gets its turn after the last question, before the Boss
+            if (hasMore ? extraSlot : this.adaptive.pending === 'easier') {
+              this.nextBonus = this.adaptive.take();
+            }
+            if (!hasMore && !this.nextBonus) {
               this.enterBossPhase();
             } else {
-              this.pendingMathBonus = (finishedIdx + 1) % 2 === 0;
+              this.pendingMathBonus = hasMore && extraSlot && !this.nextBonus;
               this.gateCooldown = 0.25;
             }
           }
@@ -1527,11 +1589,15 @@ export class RunnerScene extends Phaser.Scene {
     } else if (this.gateCooldown > 0) {
       this.gateCooldown -= dt;
       if (this.gateCooldown <= 0) {
-        if (this.pendingMathBonus) {
+        if (this.nextBonus) {
+          const { kind, question } = this.nextBonus;
+          this.nextBonus = null;
+          this.spawnKnowledgeGate(question, this.gateIndex, kind);
+        } else if (this.pendingMathBonus) {
           this.pendingMathBonus = false;
           this.spawnMathBonusGate();
         } else {
-          this.spawnKnowledgeGate(this.gateIndex + 1);
+          this.startKnowledgeGate(this.gateIndex + 1);
         }
       }
     }
@@ -1590,7 +1656,7 @@ export class RunnerScene extends Phaser.Scene {
           kind: 'wrong',
           badge: '💥 Caught!',
           message:
-            this.wrongCount >= STORM_ARMOR_WRONGS
+            this.bossWrongs() >= STORM_ARMOR_WRONGS
               ? 'The Boss reached the bridge! Answer more gates to break its Storm Armor!'
               : 'The Boss reached the bridge! Keep dodging & blasting sparks to stop it!',
         },
@@ -1809,19 +1875,52 @@ export class RunnerScene extends Phaser.Scene {
     this.emitHud();
   }
 
-  private recordMissedDetail(q: QuestionItem, chosenSide: 'left' | 'right'): void {
-    this.missedDetails.push({
+  private answerRecord(q: QuestionItem, chosenSide?: 'left' | 'right'): MissedAnswerRecord {
+    return {
       topicId: q.topicId,
       prompt: q.prompt,
-      pickedText: chosenSide === 'left' ? q.left : q.right,
-      pickedEmoji: chosenSide === 'left' ? q.emojiLeft : q.emojiRight,
+      pickedText: !chosenSide ? '' : chosenSide === 'left' ? q.left : q.right,
+      pickedEmoji: !chosenSide ? '' : chosenSide === 'left' ? q.emojiLeft : q.emojiRight,
       correctText: q.correct === 'left' ? q.left : q.right,
       correctEmoji: q.correct === 'left' ? q.emojiLeft : q.emojiRight,
       why: q.why,
       explain: q.explain,
       subject: q.subject,
       abacus: q.abacus ? [...q.abacus] : undefined,
-    });
+    };
+  }
+
+  /** Helper / Challenge gate: a right answer helps, a wrong one costs nothing and is explained. */
+  private resolveBonusGate(gate: ActiveGate, chosenSide: 'left' | 'right'): void {
+    const q = gate.question!;
+    const ok = chosenSide === q.correct;
+    this.bonusAnswers.push({ topicId: q.topicId, subject: q.subject, age: q.age ?? this.age, ok });
+    if (!ok) {
+      gate.outcome = 'gentle';
+      gate.fadeTimer = 0.4;
+      playSfx('gentle', this.muted);
+      this.showCard({ kind: 'missed', record: this.answerRecord(q, chosenSide) });
+      return;
+    }
+    gate.outcome = 'correct';
+    gate.fadeTimer = 1.0;
+    this.bumpCombo();
+    const helped = gate.bonus === 'easier' && this.wrongCount > this.forgivenCount;
+    if (helped) this.forgivenCount++;
+    const rewardText = this.applyReward(gate.rewardKind, 'add', gate.rewardAmount);
+    this.marbleMood = 'happy';
+    this.moodTimer = 1.0;
+    playSfx('levelUp', this.muted);
+    this.pushFeedback(
+      {
+        kind: 'correct',
+        badge: t('correctBadge'),
+        message: helped ? t('helperForgives') : t('challengeWon'),
+        rewardText,
+        targetSide: q.correct,
+      },
+      2.2
+    );
   }
 
   private resolveKnowledgeGate(gate: ActiveGate): void {
@@ -1829,7 +1928,13 @@ export class RunnerScene extends Phaser.Scene {
     const q = gate.question!;
     const chosenSide: 'left' | 'right' = this.marbleX < 0 ? 'left' : 'right';
     gate.chosenSide = chosenSide;
+    if (gate.bonus) {
+      this.resolveBonusGate(gate, chosenSide);
+      this.emitHud();
+      return;
+    }
     const isCorrect = chosenSide === q.correct;
+    this.adaptive.answer(q, isCorrect);
     const mPos = this.getMarbleScreenPos();
 
     if (this.age === 4) {
@@ -1859,7 +1964,7 @@ export class RunnerScene extends Phaser.Scene {
         gate.outcome = 'gentle';
         gate.fadeTimer = 1.75;
         this.gateResults[gate.index] = 'gentle';
-        this.recordMissedDetail(q, chosenSide);
+        this.missedDetails.push(this.answerRecord(q, chosenSide));
         this.marbleMood = q.correct === 'left' ? 'pointLeft' : 'pointRight';
         this.moodTimer = 1.7;
         playSfx('gentle', this.muted);
@@ -1904,11 +2009,12 @@ export class RunnerScene extends Phaser.Scene {
       );
     } else {
       gate.outcome = 'wrong';
-      gate.fadeTimer = 2.15;
+      gate.fadeTimer = 0.4; // the explanation card below holds the run, not this timer
       this.gateResults[gate.index] = 'wrong';
       this.wrongCount++;
       this.missedTopicIds.push(q.topicId);
-      this.recordMissedDetail(q, chosenSide);
+      const record = this.answerRecord(q, chosenSide);
+      this.missedDetails.push(record);
       this.combo = 0;
       const minSquad = 1 + (this.loadout?.bonusBuddies ?? 0);
       const minWand = this.loadout?.startWand ?? 1;
@@ -1922,15 +2028,7 @@ export class RunnerScene extends Phaser.Scene {
       playSfx('wrong', this.muted);
       this.spawnBurst(mPos.x, mPos.y - 16, 10, [0xfb923c, 0xfde047]);
       this.showCallout('✕', mPos.x, mPos.y - 56, '#fb923c');
-      this.pushFeedback(
-        {
-          kind: 'wrong',
-          badge: t('wrongBadge'),
-          message: q.why,
-          targetSide: q.correct,
-        },
-        2.2
-      );
+      this.showCard({ kind: 'missed', record });
     }
 
     this.emitHud();
@@ -2364,7 +2462,7 @@ export class RunnerScene extends Phaser.Scene {
   private hitBoss(dmg: number, splash: boolean): void {
     if (this.bossFriend || this.bossLost) return;
     const isCrit = this.combo >= 5 && Math.random() < 0.25;
-    const stormArmor = this.age !== 4 && this.wrongCount >= STORM_ARMOR_WRONGS;
+    const stormArmor = this.age !== 4 && this.bossWrongs() >= STORM_ARMOR_WRONGS;
     const armorMult = stormArmor ? STORM_ARMOR_DAMAGE_MULT : 1;
     const actual = Math.max(1, Math.round(dmg * (isCrit ? 1.4 : 1) * armorMult));
     this.bossHp = Math.max(0, this.bossHp - actual);
@@ -2492,7 +2590,8 @@ export class RunnerScene extends Phaser.Scene {
       bossHpLeftPct,
       maxCombo: this.maxCombo,
       monstersCleared: this.monstersCleared,
-      wrongCount: this.wrongCount,
+      ...(this.bonusAnswers.length ? { bonusAnswers: [...this.bonusAnswers] } : {}),
+      wrongCount: this.bossWrongs(),
       ...(this.lossReason ? { lossReason: this.lossReason } : {}),
     };
     this.callbacks.onStageComplete(result);

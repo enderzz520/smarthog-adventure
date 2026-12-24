@@ -1028,17 +1028,27 @@ function recordAnswers(save: SaveState, res: StageResult, questions: QuestionIte
   const at = Math.floor(now.getTime() / 1000);
   const { daily, topics } = save.learning;
   const today = ((daily[save.deviceId] ??= {})[day] ??= {});
-  for (const q of questions) {
-    const ok = res.clearedTopicIds.includes(q.topicId);
-    if (!ok && !res.missedTopicIds.includes(q.topicId)) continue;
-    const tally = (today[q.subject ?? 'Mixed'] ??= [0, 0]);
+  const record = (topicId: string, subject: string | undefined, age: number, ok: boolean) => {
+    const tally = (today[subject ?? 'Mixed'] ??= [0, 0]);
     tally[ok ? 0 : 1] += 1;
-    const rec = (topics[q.topicId] ??= { age: res.age, at, ok, okDays: [], badDays: [] });
+    const rec = (topics[topicId] ??= { age, at, ok, okDays: [], badDays: [] });
     rec.at = at;
     rec.ok = ok;
     const days = ok ? rec.okDays : rec.badDays;
     if (!days.includes(day)) days.push(day);
+  };
+  for (const q of questions) {
+    const ok = res.clearedTopicIds.includes(q.topicId);
+    if (ok || res.missedTopicIds.includes(q.topicId)) record(q.topicId, q.subject, res.age, ok);
   }
+  for (const b of res.bonusAnswers ?? []) record(b.topicId, b.subject, b.age, b.ok);
+}
+
+/** A topic leaves the Review Cove once it was right on two different days since the last miss. */
+function isReviewDone(rec: TopicRecord | undefined): boolean {
+  if (!rec?.ok) return false;
+  const lastMiss = rec.badDays.at(-1) ?? '';
+  return rec.okDays.filter((d) => d >= lastMiss).length >= 2;
 }
 
 export function recordStageResult(res: StageResult, questions: QuestionItem[]): SaveState {
@@ -1055,7 +1065,7 @@ export function recordStageResult(res: StageResult, questions: QuestionItem[]): 
 
   const missedSet = new Set<string>(save.missedByIsland[ageKey] ?? []);
   for (const id of res.clearedTopicIds) {
-    missedSet.delete(id);
+    if (res.age === 4 || isReviewDone(save.learning.topics[id])) missedSet.delete(id);
   }
   if (res.age !== 4) {
     for (const id of res.missedTopicIds) {

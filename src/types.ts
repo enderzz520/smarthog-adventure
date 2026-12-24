@@ -15,6 +15,21 @@ export interface QuestionItem {
   abacus?: number[];
   emojiLeft: string;
   emojiRight: string;
+  /** 10-second card shown before this topic is met for the first time */
+  teach?: TeachCard;
+  /** Same-subject prerequisites / follow-ups as [island age, topicId] */
+  easier?: Array<[number, string]>;
+  harder?: Array<[number, string]>;
+  /** Island the question comes from, when it is not the stage's own island */
+  age?: number;
+  /** Options are on the other sides than in the recorded voice clip */
+  swapped?: boolean;
+}
+
+export interface TeachCard {
+  emoji: string;
+  title: string;
+  text: string;
 }
 
 export interface MissedAnswerRecord {
@@ -239,9 +254,12 @@ export interface StageResult {
   missedTopicIds: string[];
   clearedTopicIds: string[];
   missedDetails: MissedAnswerRecord[];
+  /** Helper and Challenge questions; they never change stars or the Review Cove */
+  bonusAnswers?: Array<{ topicId: string; subject?: string; age: number; ok: boolean }>;
   bossHpLeftPct?: number;
   maxCombo?: number;
   monstersCleared?: number;
+  /** Misses the Boss counted: Helper questions cancel some, Review Cove caps them */
   wrongCount?: number;
   lossReason?: 'boss_contact' | 'hp_zero';
 }

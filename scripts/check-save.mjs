@@ -49,6 +49,22 @@ assert.deepEqual(smarthog.learning, { daily: {}, topics: {} });
 S.recordStageResult({ ...run, age: 4 }, questions);
 assert.deepEqual(raw().profiles.marble.learning, marble.learning, 'Island 4 is not recorded');
 
+// 2b. Review Cove: right today is not enough; right again on another day clears it. Helper answers keep their own island.
+const missed = () => S.loadSave().missedByIsland['7'];
+const review = { ...run, isReview: true, stageIndex: -1 };
+S.recordStageResult({ ...review, clearedTopicIds: [], missedTopicIds: ['c'] }, questions);
+S.recordStageResult({ ...review, clearedTopicIds: ['c'], missedTopicIds: [] }, questions);
+S.recordStageResult({ ...review, clearedTopicIds: ['c'], missedTopicIds: [] }, questions);
+assert.ok(missed().includes('c'), 'two right answers on one day do not clear a topic');
+const older = raw();
+for (const k of ['okDays', 'badDays']) older.profiles.marble.learning.topics.c[k] = ['2026-01-01'];
+store.set(KEY, JSON.stringify(older));
+S.recordStageResult({ ...review, clearedTopicIds: ['c'], missedTopicIds: [], bonusAnswers: [{ topicId: 'h', subject: 'Science', age: 6, ok: false }] }, questions);
+assert.ok(!missed().includes('c'), 'right on a second day clears it');
+assert.equal(raw().profiles.marble.learning.topics.h.age, 6);
+assert.ok(!missed().includes('h'), 'a missed Helper does not enter the Review Cove');
+marble.learning = raw().profiles.marble.learning;
+
 // 3. Library fields survive; junk is dropped
 save = S.loadSave();
 save.library = {
