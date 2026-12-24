@@ -109,6 +109,7 @@ export function openPauseDialog(opts: {
   onToggleMute: () => boolean;
   onToggleReducedMotion: () => boolean;
   onSelectSpeed: (speed: SpeedMultiplier) => void;
+  exitLabel?: string;
   onExit: () => void;
 }): DialogHandle {
   let resolvedByAction = false;
@@ -196,7 +197,7 @@ export function openPauseDialog(opts: {
           el('div', { className: 'dialog-toggle-row', children: [soundBtn, motionBtn] }),
           el('button', {
             className: 'btn btn-ghost btn-block',
-            text: `← ${t('exitToIsland')}`,
+            text: `← ${opts.exitLabel ?? t('exitToIsland')}`,
             attrs: { type: 'button' },
             onClick: () => {
               resolvedByAction = true;
@@ -391,6 +392,7 @@ export function openTeacherDialog(opts: {
   teacherUnlockAll: boolean;
   parentPin?: string;
   onUnlockAll: () => void;
+  onOpenWeekly: () => void;
   onResetProgress: () => void;
   onResetPin: () => void;
   onSetPin: () => void;
@@ -719,7 +721,22 @@ export function openTeacherDialog(opts: {
     titleId: 'dialog-teacher-title',
     titleText: `🔑 ${t('teacherTitle')}`,
     className: 'dialog-teacher',
-    body: [pinSection, teacherSection, parentGateForm, parentSection, statusEl],
+    body: [
+      el('button', {
+        className: 'btn btn-accent btn-block',
+        text: `📊 ${t('weeklyTitle')}`,
+        attrs: { type: 'button' },
+        onClick: () => {
+          handle.close();
+          opts.onOpenWeekly();
+        },
+      }),
+      pinSection,
+      teacherSection,
+      parentGateForm,
+      parentSection,
+      statusEl,
+    ],
     actions: [
       el('button', {
         className: 'btn btn-secondary',
@@ -776,7 +793,7 @@ export function openStickerBookDialog(stickers: string[]): DialogHandle {
   return handle;
 }
 
-function questionToRecord(q: QuestionItem): MissedAnswerRecord {
+export function questionToRecord(q: QuestionItem): MissedAnswerRecord {
   const isLeft = q.correct === 'left';
   return {
     topicId: q.topicId,

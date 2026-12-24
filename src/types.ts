@@ -91,7 +91,7 @@ export interface SaveState {
   coins: number;
   /** Experience from monsters and bosses; level is derived from it */
   xp: number;
-  /** Consecutive days with at least one finished stage (local calendar) */
+  /** Total days with at least one finished run (local calendar). Never goes back to zero. */
   streakDays: number;
   /** Last check-in date as YYYY-MM-DD in local time; empty if never */
   lastCheckIn: string;
@@ -116,6 +116,10 @@ export interface SaveState {
   /** Per-hero answer history & library reading record (see types below) */
   learning: LearningLog;
   library: LibraryProgress;
+  /** Per-hero steps ticked in Today's Adventure; only counts on `date` */
+  adventure: AdventureLog;
+  /** Last day another device's save was merged into this one; empty if never */
+  lastMergedOn: string;
   /** Random id of this browser's save. Never exported, never replaced by an import. */
   deviceId: string;
   /** Shared family settings, custom coupons, co-op & daily summary */
@@ -128,6 +132,13 @@ export interface SaveState {
   stallListings: StallListing[];
   market: MarketState;
   jobBoard: JobOffer[];
+}
+
+export type AdventureStep = 'run' | 'read' | 'share';
+
+export interface AdventureLog {
+  date: string;
+  done: AdventureStep[];
 }
 
 /** Latest state of one topic. Days are local YYYY-MM-DD, sorted, distinct, newest 5 kept. */

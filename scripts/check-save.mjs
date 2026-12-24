@@ -5,7 +5,7 @@ import { registerHooks } from 'node:module';
 
 registerHooks({
   resolve: (spec, ctx, next) =>
-    next(/^\.\.?\/(rewards|types)$/.test(spec) ? `${spec}.ts` : spec, ctx),
+    next(/^\.\.?\/(rewards|types|learning)$/.test(spec) ? `${spec}.ts` : spec, ctx),
 });
 
 const KEY = 'marble_island_run_save_v1';
@@ -32,6 +32,13 @@ for (const k of ['stageStars', 'missedByIsland', 'coins', 'xp', 'streakDays', 'l
 assert.equal(save.equipped.hat, 'hat_crown');
 assert.deepEqual(save.learning, { daily: {}, topics: {} });
 assert.match(save.deviceId, /^[0-9a-f]{8}$/);
+assert.deepEqual([save.adventure, save.lastMergedOn], [{ date: '', done: [] }, '']);
+
+// 1b. Adventure days are a total: a gap keeps the old number, a second run on one day adds nothing
+const { applyCheckIn } = await import('../src/rewards.ts');
+const back = applyCheckIn(save, '2027-01-20');
+assert.deepEqual([back.save.streakDays, back.checkIn.days, back.save.lastCheckIn], [5, 5, '2027-01-20']);
+assert.equal(applyCheckIn(back.save, '2027-01-20').checkIn, null);
 
 // 2. One run by Mia (two right, one wrong, one never reached) touches only Mia
 const q = (topicId, subject) => ({ topicId, subject });
@@ -71,6 +78,7 @@ save.library = {
   books: { rabbit: { shelf: 'done', page: 5, finishedOn: '2026-12-24', at: 10 }, junk: { shelf: 'nope' } },
   readDays: ['2026-12-24', '2026-12-22', '2026-12-24', 'x'], timer: { date: '2026-12-24', seconds: 300 },
 };
+save.adventure = { date: '2026-12-24', done: ['read', 'nope', 'run'] };
 S.saveState(save);
 const library = S.loadSave().library;
 assert.deepEqual(Object.keys(library.books), ['rabbit']);
@@ -85,6 +93,7 @@ assert.deepEqual(raw().profiles.marble.learning, marble.learning);
 assert.deepEqual(raw().profiles.marble.library, library);
 assert.equal(raw().deviceId, '0badcafe');
 assert.equal(raw().parentPin, '1111');
+assert.deepEqual(raw().profiles.marble.adventure, { date: '2026-12-24', done: ['run', 'read'] });
 S.resetProgress();
 assert.equal(S.loadSave().deviceId, '0badcafe');
 
@@ -160,6 +169,10 @@ for (const [before, after] of [[ipadA, mergedA], [ipadB, mergedB]]) {
   assert.deepEqual([after.deviceId, after.parentPin, after.heroId], [before.deviceId, before.parentPin, before.heroId]);
 }
 assert.equal(mergedA.muted, true);
+const { localDateKey } = await import('../src/rewards.ts');
+assert.equal(mergedA.lastMergedOn, localDateKey());
+store.set(KEY, JSON.stringify(mergedA));
+assert.equal((await S.parseSaveCode(await S.exportSaveCode())).stored.lastMergedOn, localDateKey());
 assert.equal(mergedA.profiles.smarthog.coins, 7);
 assert.deepEqual(await mergeInto(mergedA, await exportOf(ipadB)), mergedA, 'merging the same save again changes nothing');
 assert.deepEqual(await mergeInto(mergedA, await exportOf(mergedB)), mergedA, 'merging the synced save back changes nothing');

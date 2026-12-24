@@ -89,6 +89,8 @@ export interface StartStageOptions {
   age: number;
   stage: StageData;
   isReview: boolean;
+  /** The Boss never gets Storm Armor (Today's Adventure; Review Cove always has this) */
+  gentleBoss?: boolean;
   muted: boolean;
   reducedMotion: boolean;
   slowPace?: boolean;

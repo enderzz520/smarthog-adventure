@@ -269,6 +269,7 @@ export class RunnerScene extends Phaser.Scene {
   private heroId: HeroId = 'smarthog';
   private age = 4;
   private isReview = false;
+  private gentleBoss = false;
   private stage: StageData | null = null;
   private biome: BiomeTheme = BIOMES.meadow;
 
@@ -822,6 +823,7 @@ export class RunnerScene extends Phaser.Scene {
     this.age = opts.age;
     this.stage = opts.stage;
     this.isReview = opts.isReview;
+    this.gentleBoss = opts.isReview || Boolean(opts.gentleBoss);
     this.muted = opts.muted;
     this.reducedMotion = opts.reducedMotion;
     this.speedMultiplier =
@@ -1197,9 +1199,9 @@ export class RunnerScene extends Phaser.Scene {
     }
   }
 
-  /** Misses the Boss counts: each right Helper cancels one, and Review Cove never gets Storm Armor. */
+  /** Misses the Boss counts: each right Helper cancels one, and Review Cove and Today's Adventure never get Storm Armor. */
   private bossWrongs(): number {
-    if (this.isReview) return Math.min(this.wrongCount, STORM_ARMOR_WRONGS - 1);
+    if (this.gentleBoss) return Math.min(this.wrongCount, STORM_ARMOR_WRONGS - 1);
     return Math.max(0, this.wrongCount - this.forgivenCount);
   }
 

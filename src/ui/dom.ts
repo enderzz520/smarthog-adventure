@@ -216,6 +216,17 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
+const KID_NAMES: Record<HeroId, string> = { marble: 'Mia', smarthog: 'Zoe', rosebud: 'Guest' };
+
+export function kidName(heroId: HeroId): string {
+  return KID_NAMES[heroId];
+}
+
+/** Who gets this hero's messages. The guest writes to Mia. */
+export function sisterOf(heroId: HeroId): HeroId {
+  return heroId === 'marble' ? 'smarthog' : 'marble';
+}
+
 /**
  * Fallback inline SVG explorer illustration if studio PNG is unavailable.
  */
