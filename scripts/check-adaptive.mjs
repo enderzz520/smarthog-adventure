@@ -21,7 +21,10 @@ for (const age of [6, 7, 8, 9]) {
       assert.equal(kind, 'easier');
       if (own.has(q.topicId)) {
         assert.equal(q.swapped, true);
-        assert.equal(q[q.correct], stage.questions[i][stage.questions[i].correct]);
+        // Just explained, so it comes back with other numbers; topics without variants keep their answer
+        const asked = stage.questions[i];
+        if (asked.variants) assert.notEqual([q.prompt, q.right, q.left].join(), [asked.prompt, asked.left, asked.right].join());
+        else assert.equal(q[q.correct], asked[asked.correct]);
         count.reasked++;
       } else {
         assert.ok(q.age <= age);

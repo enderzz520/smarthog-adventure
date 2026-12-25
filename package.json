@@ -15,6 +15,7 @@
     "check:pets": "node --experimental-strip-types --no-warnings scripts/check-pets.mjs",
     "check:stocks": "node --experimental-strip-types --no-warnings scripts/check-stocks.mjs",
     "check:minigames": "node --experimental-strip-types --no-warnings scripts/check-minigames.mjs",
+    "check:variants": "node --experimental-transform-types --no-warnings scripts/check-variants.mjs",
     "check:ui": "node --experimental-strip-types --no-warnings scripts/check-ui.mjs",
     "check:town": "node --experimental-strip-types --no-warnings scripts/check-town.mjs",
     "check": "node scripts/check-coverage.mjs"

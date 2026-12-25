@@ -88,6 +88,8 @@ export interface GameCallbacks {
   /** The backdrop and the road can be drawn: take the loading card down. Comes before the first card. */
   onStageReady(): void;
   onHudUpdate(hud: HudState): void;
+  /** A question gate or Boss door came up */
+  onQuestionShown?(q: QuestionItem): void;
   onGateFeedback(fb: GateFeedback | null): void;
   onStageComplete(res: StageResult): void;
 }

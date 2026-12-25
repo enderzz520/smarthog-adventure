@@ -46,7 +46,7 @@ import type {
   TradeRecord,
 } from './types';
 import { GUEST_IDS, isGuest } from './guests';
-import { isMastered } from './learning';
+import { rightOnTwoDays, trimOkDays } from './learning';
 import { defaultHome, withCare } from './pets/care.ts';
 import { localDateKey } from './rewards';
 import { defaultTown, readTown } from './town/town.ts';
@@ -97,6 +97,7 @@ type ProfileKey =
   | 'pets'
   | 'town'
   | 'learning'
+  | 'variantsShown'
   | 'library'
   | 'adventure'
   | 'santa';
@@ -494,16 +495,44 @@ function normalizeLearning(raw: unknown): LearningLog {
     for (const [topicId, rec] of Object.entries(raw.topics)) {
       if (!isRecord(rec)) continue;
       const r = rec as Partial<TopicRecord>;
-      base.topics[topicId] = {
-        age: clampInt(r.age, 0, 99),
-        at: clampInt(r.at, 0, Number.MAX_SAFE_INTEGER),
-        ok: r.ok === true,
-        okDays: normalizeDays(r.okDays).slice(-MAX_TOPIC_DAYS),
-        badDays: normalizeDays(r.badDays).slice(-MAX_TOPIC_DAYS),
-      };
+      const okDays = normalizeDays(r.okDays);
+      const versions = isRecord(r.okVariants) ? r.okVariants : {};
+      const okVariants = Object.fromEntries(
+        okDays.flatMap((day) => {
+          const list = normalizeVersions(versions[day]);
+          return list.length > 0 ? [[day, list]] : [];
+        })
+      );
+      base.topics[topicId] = trimOkDays(
+        {
+          age: clampInt(r.age, 0, 99),
+          at: clampInt(r.at, 0, Number.MAX_SAFE_INTEGER),
+          ok: r.ok === true,
+          okDays,
+          badDays: normalizeDays(r.badDays).slice(-MAX_TOPIC_DAYS),
+          okVariants,
+        },
+        MAX_TOPIC_DAYS
+      );
     }
   }
   return base;
+}
+
+function normalizeVersions(raw: unknown): number[] {
+  if (!Array.isArray(raw)) return [];
+  return [...new Set(raw.filter((v): v is number => Number.isInteger(v) && v >= 0 && v < 100))].sort((a, b) => a - b);
+}
+
+function normalizeShown(raw: unknown): SaveState['variantsShown'] {
+  if (!isRecord(raw)) return {};
+  return Object.fromEntries(
+    Object.entries(raw).flatMap(([id, v]) =>
+      Array.isArray(v) && normalizeVersions([v[0]]).length > 0
+        ? [[id, [v[0], clampInt(v[1], 0, Number.MAX_SAFE_INTEGER)] as [number, number]]]
+        : []
+    )
+  );
 }
 
 function defaultLibrary(): LibraryProgress {
@@ -857,6 +886,7 @@ function defaultProfile(): HeroProfile {
     pets: defaultPets(),
     town: defaultTown(),
     learning: defaultLearning(),
+    variantsShown: {},
     library: defaultLibrary(),
     adventure: normalizeDayLog(undefined, ADVENTURE_STEPS),
     santa: normalizeDayLog(undefined, SANTA_STEPS),
@@ -909,6 +939,7 @@ function normalizeProfile(raw: Partial<HeroProfile> | undefined): HeroProfile {
     pets: withCare(normalizePets(raw.pets), raw.pets, ownedSet),
     town: readTown(raw.town),
     learning: normalizeLearning(raw.learning),
+    variantsShown: normalizeShown(raw.variantsShown),
     library: normalizeLibrary(raw.library),
     adventure: normalizeDayLog(raw.adventure, ADVENTURE_STEPS),
     santa: normalizeDayLog(raw.santa, SANTA_STEPS),
@@ -1247,7 +1278,7 @@ export function saveState(s: SaveState): boolean {
 /** Loads a specific hero's snapshot without switching the active hero. */
 export function loadHeroProfile(
   heroId: HeroId
-): Pick<SaveState, 'heroId' | 'equipped' | 'xp' | 'coins' | 'owned' | 'streakDays' | 'lastCheckIn' | 'chests' | 'stageStars' | 'missedByIsland' | 'learning' | 'library' | 'santa'> {
+): Pick<SaveState, 'heroId' | 'equipped' | 'xp' | 'coins' | 'owned' | 'streakDays' | 'lastCheckIn' | 'chests' | 'stageStars' | 'missedByIsland' | 'learning' | 'variantsShown' | 'library' | 'santa'> {
   const safeHero = normalizeHero(heroId);
   const p = readProfiles(readStored())[safeHero];
   return {
@@ -1262,6 +1293,7 @@ export function loadHeroProfile(
     stageStars: p.stageStars,
     missedByIsland: p.missedByIsland,
     learning: p.learning,
+    variantsShown: p.variantsShown,
     library: p.library,
     santa: p.santa,
   };
@@ -1302,20 +1334,26 @@ function recordAnswers(save: SaveState, res: StageResult, questions: QuestionIte
   const at = Math.floor(now.getTime() / 1000);
   const { daily, topics } = save.learning;
   const today = ((daily[save.deviceId] ??= {})[day] ??= {});
-  const record = (topicId: string, subject: string | undefined, age: number, ok: boolean) => {
+  const record = (topicId: string, subject: string | undefined, age: number, ok: boolean, variant?: number) => {
     const tally = (today[subject ?? 'Mixed'] ??= [0, 0]);
     tally[ok ? 0 : 1] += 1;
     const rec = (topics[topicId] ??= { age, at, ok, okDays: [], badDays: [] });
     rec.at = at;
     rec.ok = ok;
     const days = ok ? rec.okDays : rec.badDays;
-    if (!days.includes(day)) days.push(day);
+    const isNewDay = !days.includes(day);
+    if (isNewDay) days.push(day);
+    // A day without versions counts under the old rule, so it stays without
+    if (ok && variant !== undefined && (isNewDay || rec.okVariants?.[day])) {
+      const versions = ((rec.okVariants ??= {})[day] ??= []);
+      if (!versions.includes(variant)) versions.push(variant);
+    }
   };
   for (const q of questions) {
     const ok = res.clearedTopicIds.includes(q.topicId);
-    if (ok || res.missedTopicIds.includes(q.topicId)) record(q.topicId, q.subject, q.age ?? res.age, ok);
+    if (ok || res.missedTopicIds.includes(q.topicId)) record(q.topicId, q.subject, q.age ?? res.age, ok, q.variant);
   }
-  for (const b of res.bonusAnswers ?? []) record(b.topicId, b.subject, b.age, b.ok);
+  for (const b of res.bonusAnswers ?? []) record(b.topicId, b.subject, b.age, b.ok, b.variant);
 }
 
 export function recordStageResult(res: StageResult, questions: QuestionItem[]): SaveState {
@@ -1338,7 +1376,7 @@ export function recordStageResult(res: StageResult, questions: QuestionItem[]): 
   };
   for (const id of res.clearedTopicIds) {
     // A topic leaves the Review Cove once it was right on two different days since the last miss
-    if (res.age === 4 || isMastered(save.learning.topics[id])) updateMissed(id, (list) => list.delete(id));
+    if (res.age === 4 || rightOnTwoDays(save.learning.topics[id])) updateMissed(id, (list) => list.delete(id));
   }
   if (res.age !== 4) {
     for (const id of res.missedTopicIds) updateMissed(id, (list) => list.add(id));
@@ -1540,6 +1578,7 @@ function compactProfileForExport(p: HeroProfile): Partial<HeroProfile> {
   if (Object.keys(p.learning.topics).length > 0 || Object.keys(p.learning.daily).length > 0) {
     out.learning = p.learning;
   }
+  if (Object.keys(p.variantsShown).length > 0) out.variantsShown = p.variantsShown;
   const lib = p.library;
   if (Object.keys(lib.books).length > 0 || lib.readDays.length > 0 || lib.timer.seconds > 0) {
     out.library = lib;
@@ -1642,6 +1681,7 @@ function compactStoredForExport(normalized: StoredSave): StoredSave {
       Object.keys(p.stageStars).length === 0 &&
       p.stickers.length === 0 &&
       Object.keys(p.learning.topics).length === 0 &&
+      Object.keys(p.variantsShown).length === 0 &&
       Object.keys(p.library.books).length === 0 &&
       p.library.readDays.length === 0;
     if (isEmptyGuest) continue;
@@ -1774,6 +1814,26 @@ function newerRecord<T extends { at: number }>(a: T, b: T): T {
   return JSON.stringify(a) >= JSON.stringify(b) ? a : b;
 }
 
+/** Versions right on each day. A day one device recorded without versions stays without, so nothing learned is lost. */
+function mergeOkVariants(a: TopicRecord, b: TopicRecord): TopicRecord['okVariants'] {
+  const out: Record<string, number[]> = {};
+  for (const day of [...a.okDays, ...b.okDays]) {
+    if ([a, b].some((r) => r.okDays.includes(day) && !r.okVariants?.[day])) continue;
+    out[day] = [...(a.okVariants?.[day] ?? []), ...(b.okVariants?.[day] ?? [])];
+  }
+  return out;
+}
+
+/** The later of the two devices knows what she saw last. */
+function mergeShown(a: SaveState['variantsShown'], b: SaveState['variantsShown']): SaveState['variantsShown'] {
+  const out = { ...a };
+  for (const [id, theirs] of Object.entries(b)) {
+    const mine = out[id];
+    if (!mine || theirs[1] > mine[1] || (theirs[1] === mine[1] && theirs[0] > mine[0])) out[id] = theirs;
+  }
+  return out;
+}
+
 function mergeLearning(a: LearningLog, b: LearningLog): LearningLog {
   const out = structuredClone(a);
   for (const [device, days] of Object.entries(b.daily)) {
@@ -1793,6 +1853,7 @@ function mergeLearning(a: LearningLog, b: LearningLog): LearningLog {
           ...newerRecord(mine, theirs),
           okDays: [...mine.okDays, ...theirs.okDays],
           badDays: [...mine.badDays, ...theirs.badDays],
+          okVariants: mergeOkVariants(mine, theirs),
         }
       : theirs;
   }
@@ -1815,14 +1876,14 @@ function mergeLibrary(a: LibraryProgress, b: LibraryProgress): LibraryProgress {
 }
 
 /**
- * Works the Review Cove list out again from the merged answers: missed on either device and not mastered since.
+ * Works the Review Cove list out again from the merged answers: missed on either device and not right on two days since.
  * Starts from the two lists because the answer record also holds missed Helper questions, which never go there.
  */
 function mergeMissed(a: HeroProfile, b: HeroProfile, learning: LearningLog): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   for (const age of new Set([...Object.keys(a.missedByIsland), ...Object.keys(b.missedByIsland)])) {
     const ids = new Set([...(a.missedByIsland[age] ?? []), ...(b.missedByIsland[age] ?? [])]);
-    out[age] = [...ids].filter((id) => !isMastered(learning.topics[id]));
+    out[age] = [...ids].filter((id) => !rightOnTwoDays(learning.topics[id]));
   }
   return out;
 }
@@ -1886,6 +1947,7 @@ export function mergeImportedSave(parsed: SaveTransferSummary): SaveState {
       missedByIsland: mergeMissed(mine, theirs, learning),
       miniGames: mergeMiniGames(mine.miniGames, theirs.miniGames),
       learning,
+      variantsShown: mergeShown(mine.variantsShown, theirs.variantsShown),
       library: mergeLibrary(mine.library, theirs.library),
       santa: mergeSanta(mine.santa, theirs.santa),
       // Star gifts already given on the other device must not be paid again for the merged stars

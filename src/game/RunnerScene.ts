@@ -48,7 +48,7 @@ import {
   type MathBoostGate,
   type MathBoostSide,
 } from './mathBoost';
-import { AdaptiveTracker, swapSides, type BonusKind } from './adaptive';
+import { AdaptiveTracker, swapSides, voiceClip, type BonusKind } from './adaptive';
 import {
   BOSS_ART,
   BOSS_CONTACT_Z,
@@ -1205,7 +1205,7 @@ export class RunnerScene extends Phaser.Scene {
       questionSubject: asking ? q?.subject : undefined,
       leftOption: asking ? q?.left : undefined,
       rightOption: asking ? q?.right : undefined,
-      topicId: asking && !q?.swapped ? q?.topicId : undefined,
+      topicId: asking && q ? voiceClip(q) : undefined,
       cue: cue ? { icon: cue.icon, title: cue.title } : undefined,
       shieldBoss: Boolean(run?.fight),
       questionAge: q?.age ?? this.age,
@@ -1355,6 +1355,7 @@ export class RunnerScene extends Phaser.Scene {
 
   private spawnKnowledgeGate(q: QuestionItem, index: number, bonus?: BonusKind): void {
     const reward = this.pickKnowledgeReward(bonus ? index + 1 : index);
+    this.callbacks.onQuestionShown?.(q);
 
     this.activeGate = {
       isMathBonus: false,
@@ -1383,7 +1384,7 @@ export class RunnerScene extends Phaser.Scene {
       const gateRef = this.activeGate;
       speakQuestion({
         age: q.age ?? this.age,
-        topicId: q.swapped ? undefined : q.topicId,
+        topicId: voiceClip(q),
         prompt: q.prompt,
         left: q.left,
         right: q.right,
@@ -1401,6 +1402,7 @@ export class RunnerScene extends Phaser.Scene {
   /** Two doors in front of a shield Boss, read at the same pace as a question gate */
   private spawnBossDoors(q: QuestionItem): void {
     const swaps = Boolean(this.chapterRun?.fight?.move.door?.swap);
+    this.callbacks.onQuestionShown?.(q);
     this.activeGate = {
       isMathBonus: false,
       bossDoor: { swapAt: swaps ? 0.4 : null },
@@ -2308,7 +2310,7 @@ export class RunnerScene extends Phaser.Scene {
   private resolveBonusGate(gate: ActiveGate, chosenSide: 'left' | 'right'): void {
     const q = gate.question!;
     const ok = chosenSide === q.correct;
-    this.bonusAnswers.push({ topicId: q.topicId, subject: q.subject, age: q.age ?? this.age, ok });
+    this.bonusAnswers.push({ topicId: q.topicId, subject: q.subject, age: q.age ?? this.age, ok, variant: q.variant });
     if (!ok) {
       gate.outcome = 'gentle';
       gate.fadeTimer = 0.4;

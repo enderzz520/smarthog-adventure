@@ -6,10 +6,12 @@
  * Also interleaves optional bonus packs (questions/bonus-*.json) into matching
  * islands without modifying questions/<age>.json.
  * Adds same-subject prerequisite links (easier / harder) for adaptive gates, and
- * the 10-second teach cards from questions/teach-cards.json.
+ * the 10-second teach cards from questions/teach-cards.json, and the versions with other numbers
+ * from questions/variants.mjs.
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { variantsOf } from '../questions/variants.mjs';
 
 const ROOT = process.cwd();
 const TOPICS_PATH = path.join(ROOT, 'os-taxonomy/data/topics.json');
@@ -334,6 +336,8 @@ for (let age = 4; age <= 12; age++) {
         if (typeof q.fact === 'string' && q.fact.trim()) item.fact = q.fact.trim();
         if (typeof q.explain === 'string' && q.explain.trim()) item.explain = q.explain.trim();
         if (Array.isArray(q.abacus) && q.abacus.length > 0) item.abacus = q.abacus;
+        const variants = variantsOf(item);
+        if (variants) item.variants = variants;
         if (teachCards.has(t.id)) item.teach = teachCards.get(t.id);
         if (links.easier.has(t.id)) item.easier = links.easier.get(t.id);
         if (links.harder.has(t.id)) item.harder = links.harder.get(t.id);

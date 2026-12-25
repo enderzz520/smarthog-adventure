@@ -12,7 +12,7 @@ import {
 } from './today';
 import { fillShortStage, pickPracticeSheet } from './practice';
 import { answerWaitingBook, moveBook, waitingBooks } from './library/progress';
-import { buildAdaptivePool, swapSides } from './game/adaptive';
+import { buildAdaptivePool, freshNumbers, noteShown, randomSides } from './game/adaptive';
 import type { GameController, HudState } from './game/GameController';
 import { backdropFor } from './biomes';
 import { t } from './i18n';
@@ -516,6 +516,12 @@ async function ensureController(): Promise<GameController> {
     onHudUpdate: (hud: HudState) => {
       activeHud?.updateHud(hud, getIslandRewardCount(hud.age));
     },
+    onQuestionShown: (q) => {
+      const next = noteShown(save, [q]);
+      if (next === save) return;
+      save = next;
+      saveState(save);
+    },
     onGateFeedback: (fb) => {
       activeHud?.updateFeedback(fb);
     },
@@ -657,7 +663,7 @@ function openReviewCoveForCurrentIsland() {
         title: t('reviewStageTitle'),
         subject: 'Review',
         biome: 'reef',
-        questions: questions.map(swapSides),
+        questions,
       };
       startRun(island.age, reviewStage, true, false, null);
     },
@@ -924,6 +930,9 @@ async function startRun(
 ) {
   const isIslandStage = !isReview && !isSubjectPractice && !isAdventure && !santa;
   if (isIslandStage && currentIsland?.age === age) stage = fillShortStage(save, currentIsland, stage);
+  // Other numbers than last time, on random sides. A Boss retry keeps the questions she has just answered.
+  const fresh = (q: QuestionItem) => randomSides(freshNumbers(save, q));
+  if (age !== 4 && !bossOnly) stage = { ...stage, questions: stage.questions.map(fresh) };
   stopSpeech();
   primeSpeech(save.muted);
   const hadCard = Boolean(uiEl.querySelector('.loading-card'));
@@ -972,7 +981,7 @@ async function startRun(
   const adaptiveLoad =
     isReview || (isAdventure && !santa) || age === 4
       ? null
-      : withTimeout(buildAdaptivePool(stage, loadIslandData, (q) => !isNew(q)), 10_000).catch(() => null);
+      : withTimeout(buildAdaptivePool(stage, loadIslandData, (q) => !isNew(q), fresh), 10_000).catch(() => null);
 
   const failed = () => {
     if (token !== navToken) return;
@@ -1228,7 +1237,10 @@ async function showPets() {
     pickQuestions: async () => {
       const token = navToken;
       try {
-        return (await withTimeout(pickAdventureQuestions(save, loadIslandData))).slice(0, 3);
+        const questions = (await withTimeout(pickAdventureQuestions(save, loadIslandData))).slice(0, 3);
+        save = noteShown(save, questions);
+        saveState(save);
+        return questions;
       } catch (err) {
         if (token === navToken) showLoadError(() => void showPets(), () => void showTown(), t('townTitle'));
         throw err;
@@ -1535,10 +1547,12 @@ async function showWeekly(initialHero = save.heroId) {
   if (!loaded) return;
   const [{ renderWeeklyScreen }, islands] = loaded;
   const questions = islands.flatMap((island) => island.stages.flatMap((stage) => stage.questions));
+  const withVariants = new Set(questions.filter((q) => q.variants).map((q) => q.topicId));
   showMenuPage('weekly', () =>
     renderWeeklyScreen({
       profiles,
       topicNames: new Map(questions.map((q) => [q.topicId, q.topicName ?? q.prompt])),
+      hasVariants: (id) => withVariants.has(id),
       lastMergedOn: save.lastMergedOn,
       initialHero,
       muted: save.muted,
@@ -1585,6 +1599,10 @@ async function showPracticeSheet(heroId: HeroId, from: 'skills' | 'weekly') {
   );
   if (!loaded) return;
   const [{ renderWorksheet }, sheet] = loaded;
+  if (heroId === save.heroId) {
+    save = noteShown(save, sheet.questions);
+    saveState(save);
+  } else updateHeroProfile(heroId, (p) => noteShown(p, sheet.questions));
   showMenuPage(from, () => renderWorksheet({ name: kidName(heroId), sheet, muted: save.muted, onBack: back }));
 }
 
