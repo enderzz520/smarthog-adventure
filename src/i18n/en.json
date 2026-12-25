@@ -567,5 +567,17 @@
   "sheetHow": "Circle the right answer.",
   "sheetAnswers": "Answers for a grown-up",
   "sheetMissed": "Questions missed before: {count}, the latest first.",
-  "sheetFresh": "Other questions from Island {age}: {count}."
+  "sheetFresh": "Other questions from Island {age}: {count}.",
+  "libraryWaiting": "Ask a grown-up",
+  "libraryWaitingNote": "Great reading! Mum or Dad will check this one with you. Then your stars and certificate are ready.",
+  "libraryWaitingDone": "Great reading! Show {title} to Mum or Dad. Your stars and certificate come next.",
+  "confirmOpen": "Mum or Dad: confirm books",
+  "confirmTitle": "Books to confirm",
+  "confirmHint": "Stars and the certificate are given when you confirm.",
+  "confirmSince": "Marked as finished on {date}",
+  "confirmYes": "Yes, finished",
+  "confirmNotYet": "Still reading",
+  "confirmYesDone": "Confirmed. The stars and certificate are ready.",
+  "confirmNotYetDone": "Back on the Reading now shelf.",
+  "confirmNone": "No books waiting."
 }

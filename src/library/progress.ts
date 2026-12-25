@@ -1,6 +1,6 @@
 import { localDateKey, shiftDateKey } from '../rewards';
 import type { LibraryBookRecord, LibraryProgress, LibraryShelf } from '../types';
-import { BOOKS } from './books';
+import { BOOKS, type LibraryBook } from './books';
 
 export const STAMP_SECONDS = 15 * 60;
 
@@ -36,7 +36,26 @@ function withBook(lib: LibraryProgress, bookId: string, change: Partial<LibraryB
   return { ...lib, books: { ...lib.books, [bookId]: { ...prev, ...change, at: nowSec() } } };
 }
 
-/** The first finish date is kept for good, so rereading never takes a finished book away. */
+/** Borrowed books on the Finished shelf that no grown-up has confirmed yet; they earn nothing so far. */
+export function waitingBooks(lib: LibraryProgress): LibraryBook[] {
+  return BOOKS.filter((b) => !b.load && shelfOf(lib, b.id) === 'done' && !lib.books[b.id].finishedOn);
+}
+
+/** The day a waiting book was marked as finished: nothing else touches its record while it waits. */
+export function waitingSince(lib: LibraryProgress, bookId: string): string {
+  return localDateKey(new Date(lib.books[bookId].at * 1000));
+}
+
+/** A grown-up's answer. A book that is not waiting (any more) is left as it is. */
+export function answerWaitingBook(lib: LibraryProgress, bookId: string, finished: boolean): LibraryProgress {
+  if (!waitingBooks(lib).some((b) => b.id === bookId)) return lib;
+  return withBook(lib, bookId, finished ? { finishedOn: waitingSince(lib, bookId) } : { shelf: 'reading' });
+}
+
+/**
+ * The first finish date is kept for good, so rereading never takes a finished book away.
+ * A borrowed book gets its date from answerWaitingBook().
+ */
 export function moveBook(
   lib: LibraryProgress,
   bookId: string,
@@ -44,7 +63,9 @@ export function moveBook(
   today = localDateKey()
 ): LibraryProgress {
   if (shelf !== 'done') return withBook(lib, bookId, { shelf });
-  return withBook(lib, bookId, { shelf, page: 0, finishedOn: lib.books[bookId]?.finishedOn ?? today });
+  const borrowed = BOOKS.some((b) => b.id === bookId && !b.load);
+  const finishedOn = lib.books[bookId]?.finishedOn ?? (borrowed ? undefined : today);
+  return withBook(lib, bookId, { shelf, page: 0, ...(finishedOn ? { finishedOn } : {}) });
 }
 
 export function savePage(lib: LibraryProgress, bookId: string, page: number): LibraryProgress {

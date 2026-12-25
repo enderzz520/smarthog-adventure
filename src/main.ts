@@ -11,7 +11,7 @@ import {
   pickLookBack,
 } from './today';
 import { pickPracticeSheet } from './practice';
-import { moveBook } from './library/progress';
+import { answerWaitingBook, moveBook, waitingBooks } from './library/progress';
 import { buildAdaptivePool, swapSides } from './game/adaptive';
 import type { GameController, HudState } from './game/GameController';
 import { t } from './i18n';
@@ -645,6 +645,11 @@ function showWorld() {
 function openParentMenu() {
   activeDialog = openTeacherDialog({
     onOpenWeekly: () => void showWeekly(),
+    booksWaiting: READERS.map((id) => ({
+      name: kidName(id),
+      count: waitingBooks(loadHeroProfile(id).library).length,
+    })),
+    onConfirmBooks: () => confirmBooks(rerenderCurrentMenu),
     onPreviewSanta: () => {
       window.location.search = '?santa=preview';
     },
@@ -1649,6 +1654,26 @@ function updateLibrary(change: (lib: LibraryProgress) => LibraryProgress) {
   saveState(save);
 }
 
+const READERS = ['marble', 'smarthog'] as const;
+
+/** PIN first. The answers go to each girl's own record; `onClose` redraws the screen underneath. */
+function confirmBooks(onClose: () => void) {
+  requestParentPin(`🔑 ${t('confirmOpen')}`, () => {
+    const token = navToken;
+    void import('./library/confirm').then(({ openConfirmBooksDialog }) => {
+      if (token !== navToken) return;
+      activeDialog = openConfirmBooksDialog({
+        libraries: READERS.map((heroId) => ({ heroId, library: loadHeroProfile(heroId).library })),
+        onAnswer: (heroId, bookId, finished) => {
+          updateHeroProfile(heroId, (p) => ({ ...p, library: answerWaitingBook(p.library, bookId, finished) }));
+          save = loadSave();
+        },
+        onClose,
+      });
+    });
+  });
+}
+
 async function showLibrary() {
   stopSpeech();
   controller?.stop();
@@ -1667,6 +1692,7 @@ async function showLibrary() {
       syncDocumentPreferences();
     },
     onRequestParentPin: requestParentPin,
+    onConfirmBooks: confirmBooks,
     onBack: () => showWorld(),
   });
   activeCleanup = cleanup;
