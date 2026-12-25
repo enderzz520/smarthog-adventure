@@ -49,14 +49,6 @@ function spark(x: number, y: number, s = 5): string {
 }
 
 const COSMETIC_SVG: Record<string, string> = {
-  hair_pigtails: svg(`
-    <ellipse cx="28" cy="78" rx="16" ry="28" fill="#f9a8d4" stroke="${INK}" stroke-width="4"/>
-    <ellipse cx="100" cy="78" rx="16" ry="28" fill="#f9a8d4" stroke="${INK}" stroke-width="4"/>
-    <path d="M34 42 C40 18 88 18 94 42 C86 34 42 34 34 42 Z" fill="#fb7185" stroke="${INK}" stroke-width="4"/>
-    <circle cx="28" cy="52" r="7" fill="#fde047" stroke="${INK}" stroke-width="3"/>
-    <circle cx="100" cy="52" r="7" fill="#fde047" stroke="${INK}" stroke-width="3"/>
-    ${spark(64, 22, 6)}
-  `, 100, 12),
   hair_braids: svg(`
     <path d="M30 40 C34 18 94 18 98 40" fill="none" stroke="${INK}" stroke-width="4"/>
     <path d="M32 38 C40 22 88 22 96 38 C90 34 38 34 32 38 Z" fill="#d97706" stroke="${INK}" stroke-width="4"/>
@@ -93,69 +85,6 @@ const COSMETIC_SVG: Record<string, string> = {
     <path d="M40 44 C52 36 76 38 88 50" fill="none" stroke="#99f6e4" stroke-width="4"/>
     ${spark(96, 28, 6)}
   `, 104, 12),
-  glasses_round: svg(`
-    <circle cx="38" cy="64" r="21" fill="#e0f2fe" fill-opacity="0.52" stroke="${INK}" stroke-width="5"/>
-    <circle cx="90" cy="64" r="21" fill="#e0f2fe" fill-opacity="0.52" stroke="${INK}" stroke-width="5"/>
-    <path d="M59 64 H69" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>
-    <path d="M17 60 H10" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
-    <path d="M111 60 H118" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
-  `, 56, 36),
-  glasses_star: svg(`
-    <path d="M38 40 L45 55 L61 55 L48 66 L53 84 L38 73 L23 84 L28 66 L15 55 L31 55 Z" fill="#fde047" fill-opacity="0.72" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
-    <path d="M90 40 L97 55 L113 55 L100 66 L105 84 L90 73 L75 84 L80 66 L67 55 L83 55 Z" fill="#fde047" fill-opacity="0.72" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
-    <path d="M58 62 H70" stroke="${INK}" stroke-width="5"/>
-  `, 56, 36),
-  glasses_cat: svg(`
-    <path d="M14 70 L24 44 L58 51 L61 70 C48 84 26 84 14 70 Z" fill="#c4b5fd" fill-opacity="0.65" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
-    <path d="M114 70 L104 44 L70 51 L67 70 C80 84 102 84 114 70 Z" fill="#c4b5fd" fill-opacity="0.65" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
-    <path d="M60 62 H68" stroke="${INK}" stroke-width="5"/>
-  `, 56, 36),
-  glasses_aviator: svg(`
-    <path d="M14 48 H59 C61 81 24 88 14 63 Z" fill="#7dd3fc" fill-opacity="0.52" stroke="${INK}" stroke-width="4.5"/>
-    <path d="M114 48 H69 C67 81 104 88 114 63 Z" fill="#7dd3fc" fill-opacity="0.52" stroke="${INK}" stroke-width="4.5"/>
-    <path d="M14 48 H114" stroke="${INK}" stroke-width="5"/>
-    <path d="M59 58 H69" stroke="${INK}" stroke-width="5"/>
-  `, 56, 36),
-  glasses_pixel: svg(`
-    <rect x="14" y="48" width="42" height="30" fill="#86efac" fill-opacity="0.7" stroke="${INK}" stroke-width="4"/>
-    <rect x="72" y="48" width="42" height="30" fill="#86efac" fill-opacity="0.7" stroke="${INK}" stroke-width="4"/>
-    <rect x="56" y="59" width="16" height="8" fill="${INK}"/>
-    <rect x="22" y="54" width="9" height="9" fill="#fff"/>
-    <rect x="80" y="54" width="9" height="9" fill="#fff"/>
-  `, 56, 36),
-  makeup_blush: svg(`
-    <ellipse cx="32" cy="68" rx="18" ry="11" fill="#fb7185" opacity="0.75"/>
-    <ellipse cx="96" cy="68" rx="18" ry="11" fill="#fb7185" opacity="0.75"/>
-    ${spark(64, 48, 5)}
-  `, 56, 38),
-  makeup_stars: svg(`
-    ${spark(30, 62, 9)}${spark(98, 62, 9)}${spark(64, 48, 6)}
-    <circle cx="46" cy="78" r="3.5" fill="#fde047" stroke="${INK}" stroke-width="1.5"/>
-    <circle cx="82" cy="78" r="3.5" fill="#fde047" stroke="${INK}" stroke-width="1.5"/>
-  `, 56, 38),
-  makeup_rainbow: svg(`
-    <path d="M22 80 Q64 34 106 80" fill="none" stroke="#f43f5e" stroke-width="5"/>
-    <path d="M29 80 Q64 42 99 80" fill="none" stroke="#facc15" stroke-width="5"/>
-    <path d="M36 80 Q64 50 92 80" fill="none" stroke="#4ade80" stroke-width="5"/>
-    <path d="M43 80 Q64 58 85 80" fill="none" stroke="#38bdf8" stroke-width="5"/>
-  `, 56, 38),
-  makeup_whiskers: svg(`
-    <path d="M12 60 H44 M10 71 H44 M14 82 H42" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
-    <path d="M116 60 H84 M118 71 H84 M114 82 H86" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
-    <ellipse cx="64" cy="74" rx="8" ry="6" fill="#fb7185" stroke="${INK}" stroke-width="2.5"/>
-  `, 56, 38),
-  makeup_glitter: svg(`
-    ${spark(28, 54, 6)}${spark(48, 72, 5)}${spark(80, 50, 7)}${spark(100, 70, 6)}${spark(64, 62, 5)}
-    <circle cx="40" cy="80" r="2.8" fill="#f9a8d4"/>
-    <circle cx="88" cy="78" r="2.8" fill="#7dd3fc"/>
-    <circle cx="70" cy="84" r="2.5" fill="#fde047"/>
-  `, 56, 38),
-  cape_fairy: svg(`
-    <path d="M64 28 C28 36 18 78 30 112 C48 92 56 70 64 58 C72 70 80 92 98 112 C110 78 100 36 64 28 Z" fill="#a5f3fc" fill-opacity="0.9" stroke="${INK}" stroke-width="4"/>
-    <path d="M64 40 C42 50 38 78 46 100" fill="none" stroke="#67e8f9" stroke-width="3"/>
-    <path d="M64 40 C86 50 90 78 82 100" fill="none" stroke="#67e8f9" stroke-width="3"/>
-    ${spark(64, 48, 6)}
-  `),
   cape_butterfly: svg(`
     <path d="M64 36 C30 20 10 58 28 96 C46 78 56 58 64 52 Z" fill="#f9a8d4" stroke="${INK}" stroke-width="4"/>
     <path d="M64 36 C98 20 118 58 100 96 C82 78 72 58 64 52 Z" fill="#c084fc" stroke="${INK}" stroke-width="4"/>
@@ -185,26 +114,6 @@ const COSMETIC_SVG: Record<string, string> = {
     <circle cx="90" cy="33" r="6" fill="#fde047" stroke="${INK}" stroke-width="3"/>
     ${spark(42, 26, 5)}
   `, 104, 12),
-  glasses_sun_shades: svg(`
-    <rect x="14" y="44" width="44" height="32" rx="12" fill="#0ea5e9" fill-opacity="0.82" stroke="${INK}" stroke-width="4.5"/>
-    <rect x="70" y="44" width="44" height="32" rx="12" fill="#0ea5e9" fill-opacity="0.82" stroke="${INK}" stroke-width="4.5"/>
-    <path d="M58 56 H70" stroke="${INK}" stroke-width="5"/>
-    <path d="M22 52 L34 68" stroke="#e0f2fe" stroke-width="4" stroke-linecap="round"/>
-    <path d="M78 52 L90 68" stroke="#e0f2fe" stroke-width="4" stroke-linecap="round"/>
-  `, 56, 36),
-  makeup_cloud_stamps: svg(`
-    <g fill="#e0f2fe" stroke="${INK}" stroke-width="2.5">
-      <circle cx="24" cy="68" r="8"/><circle cx="34" cy="64" r="10"/><circle cx="44" cy="68" r="7"/>
-      <circle cx="84" cy="68" r="7"/><circle cx="94" cy="64" r="10"/><circle cx="104" cy="68" r="8"/>
-    </g>
-    ${spark(64, 52, 5)}
-  `, 56, 38),
-  cape_leaf_cloak: svg(`
-    <path d="M36 22 H92 L114 106 Q90 118 64 108 Q38 118 14 106 Z" fill="#4ade80" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
-    <path d="M46 28 H82 L94 94 Q64 104 34 94 Z" fill="#86efac"/>
-    <path d="M64 34 V96 M64 52 L44 68 M64 52 L84 68 M64 72 L42 86 M64 72 L86 86" stroke="#15803d" stroke-width="3.5" stroke-linecap="round"/>
-    <circle cx="64" cy="28" r="7" fill="#fde047" stroke="${INK}" stroke-width="3"/>
-  `),
   wand_coral_wand: svg(`
     <path d="M64 54 L64 118" stroke="#f59e0b" stroke-width="10" stroke-linecap="round"/>
     <path d="M64 54 L64 118" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
@@ -251,11 +160,6 @@ const COSMETIC_SVG: Record<string, string> = {
     <circle cx="64" cy="26" r="8" fill="#fef08a" stroke="${INK}" stroke-width="3"/>
     ${spark(44, 46, 5)}${spark(84, 72, 6)}
   `),
-  glasses_crystal_visor: svg(`
-    <path d="M12 46 L26 38 H102 L116 46 L108 78 L78 82 L64 68 L50 82 L20 78 Z" fill="#a5f3fc" fill-opacity="0.78" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/>
-    <path d="M28 46 L42 70 M50 44 L58 62 M86 44 L98 68" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
-    ${spark(102, 46, 6)}
-  `, 56, 34),
   wand_honey_scepter: svg(`
     <path d="M64 56 L64 118" stroke="#d97706" stroke-width="10" stroke-linecap="round"/>
     <path d="M64 56 L64 118" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
@@ -288,15 +192,6 @@ const COSMETIC_SVG: Record<string, string> = {
     <path d="M92 32 L97 44 L110 44 L100 52 L104 64 L92 56 L80 64 L84 52 L74 44 L87 44 Z" fill="#f472b6" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
     ${spark(64, 24, 7)}
   `, 100, 12),
-  makeup_pearl_freckles: svg(`
-    <circle cx="24" cy="64" r="5.5" fill="#fffdf6" stroke="${INK}" stroke-width="2.5"/>
-    <circle cx="38" cy="72" r="4.5" fill="#fbcfe8" stroke="${INK}" stroke-width="2.2"/>
-    <circle cx="48" cy="62" r="4" fill="#bae6fd" stroke="${INK}" stroke-width="2.2"/>
-    <circle cx="104" cy="64" r="5.5" fill="#fffdf6" stroke="${INK}" stroke-width="2.5"/>
-    <circle cx="90" cy="72" r="4.5" fill="#fbcfe8" stroke="${INK}" stroke-width="2.2"/>
-    <circle cx="80" cy="62" r="4" fill="#bae6fd" stroke="${INK}" stroke-width="2.2"/>
-    ${spark(64, 52, 6)}
-  `, 56, 38),
   // Unique Platinum Masterpiece items (3)
   hat_platinum_tiara: svg(`
     <path d="M16 74 L24 38 L46 58 L64 20 L82 58 L104 38 L112 74 Z" fill="#e0f2fe" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>

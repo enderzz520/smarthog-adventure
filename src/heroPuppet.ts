@@ -93,6 +93,8 @@ interface Parts {
   head?: HTMLCanvasElement;
   legs: HTMLCanvasElement[];
   fingers: HTMLCanvasElement;
+  /** No neck, so new hair or a helmet would hang over the body: the hero's own sprout and wand go back on top of it */
+  overHair?: HTMLCanvasElement;
 }
 
 /**
@@ -126,7 +128,14 @@ const NECK_HALF_W = 34;
 
 function cutParts(heroId: HeroId, img: HTMLImageElement, look: PuppetLook, skin?: SkinColour): Parts {
   const rig = HERO_RIGS[heroId];
-  const swaps = (['hat', 'wand', 'shield', 'cape'] as const).filter((s) => look[s] && look[s] !== 'wand_star' && rig.swap[s]);
+  const hatFit = look.hat ? GEAR_FITS[look.hat] : undefined;
+  const swaps = (['hat', 'hair', 'wand', 'shield', 'cape'] as const).filter((s) => {
+    if (!rig.swap[s]) return false;
+    if (s === 'hat' && hatFit?.keep) return false;
+    // Older hair pictures are too small to cover a head, so the drawn hair stays under them. A helmet hides hair.
+    if (s === 'hair') return hatFit?.face || (look.hair && GEAR_FITS[look.hair]);
+    return look[s] && look[s] !== 'wand_star';
+  });
   const key = [heroId, skin?.swatch, look.shoes ? 1 : 0, ...swaps].join('|');
   const cached = partsCache.get(key);
   if (cached) return cached;
@@ -165,6 +174,11 @@ function cutParts(heroId: HeroId, img: HTMLImageElement, look: PuppetLook, skin?
   const parts: Parts = {
     head: rig.head && cut(rig.head.poly),
     fingers: cut(rig.mounts.hand.fingers),
+    overHair: rig.head
+      ? undefined
+      : layer((ctx) => {
+          for (const poly of [...(rig.swap.hat ?? []), ...(rig.swap.wand ?? []), rig.mounts.hand.fingers]) ctx.drawImage(cut(poly), 0, 0);
+        }),
     legs: rig.legs.map((leg) => {
       const c = cut(leg.poly);
       // The drawn shoe would peek out around the new one
@@ -202,9 +216,6 @@ function cutParts(heroId: HeroId, img: HTMLImageElement, look: PuppetLook, skin?
   partsCache.set(key, parts);
   return parts;
 }
-
-/** No hair or shield has pencil art yet; `wear` still draws the older pictures */
-const noFit = () => {};
 
 function turn(ctx: CanvasRenderingContext2D, [x, y]: Pt, deg: number): void {
   ctx.translate(x, y);
@@ -276,7 +287,7 @@ export function drawHero(
   // 1. Behind everything: cape or wings, swinging from the collar
   ctx.save();
   turn(ctx, [m.back.x, m.back.y], pose.cape);
-  wear('cape', (art, fit) => pin(ctx, art, fit.pivot, m.back.x, m.back.y, m.back.w * fit.size, 0, false, m.back.len * (fit.tall ?? 1)));
+  wear('cape', (art, fit) => pin(ctx, art, fit.pivot, m.back.x, m.back.y, m.back.w * fit.size, 0, false, fit.tall && m.back.len * fit.tall));
   ctx.restore();
 
   // 2. Legs with their shoes, tucked behind the body
@@ -288,6 +299,21 @@ export function drawHero(
     wear('shoes', (art, fit) => pin(ctx, art, fit.pivot, leg.foot.x, leg.foot.y, leg.foot.w * fit.size, 0, leg.foot.flip));
     ctx.restore();
   });
+
+  // Ears stand up from behind the head
+  const hatBehind = look.hat && GEAR_FITS[look.hat]?.behind;
+  const hat = () =>
+    wear('hat', (art, fit) => {
+      const seat = fit.face ? m.hair : m.hat;
+      pin(ctx, art, fit.pivot, seat.x, seat.y, m.hat.w * fit.size, m.hat.rot);
+      if (parts.overHair && fit.face) ctx.drawImage(parts.overHair, 0, 0);
+    });
+  if (hatBehind) {
+    ctx.save();
+    if (rig.head) turn(ctx, rig.head.pivot, pose.head);
+    hat();
+    ctx.restore();
+  }
 
   // 3. Body, then the cape's bow under the chin
   ctx.drawImage(parts.body, 0, 0);
@@ -306,11 +332,14 @@ export function drawHero(
     pin(ctx, art, fit.pivot, l[0], l[1], eyeGap * fit.size, eyeTilt - 8);
     pin(ctx, art, fit.pivot, r[0], r[1], eyeGap * fit.size, eyeTilt + 8, true);
   });
-  wear('hair', noFit);
+  wear('hair', (art, fit) => {
+    pin(ctx, art, fit.pivot, m.hair.x, m.hair.y, m.hair.w * fit.size);
+    if (parts.overHair) ctx.drawImage(parts.overHair, 0, 0);
+  });
   wear('glasses', (art, fit) =>
     pin(ctx, art, fit.pivot, (eyeL[0] + eyeR[0]) / 2, (eyeL[1] + eyeR[1]) / 2, eyeGap * fit.size, eyeTilt)
   );
-  wear('hat', (art, fit) => pin(ctx, art, fit.pivot, m.hat.x, m.hat.y, m.hat.w * fit.size, m.hat.rot));
+  if (!hatBehind) hat();
   ctx.restore();
 
   // 5. Hands: stick first, then the drawn fingers close over it
@@ -319,7 +348,7 @@ export function drawHero(
     pin(ctx, art, fit.pivot, m.hand.x, m.hand.y, (h * art.naturalWidth) / art.naturalHeight, m.hand.rot);
     ctx.drawImage(parts.fingers, 0, 0);
   });
-  wear('shield', noFit);
+  wear('shield', (art, fit) => pin(ctx, art, fit.pivot, m.shield.x, m.shield.y, m.shield.w * fit.size));
   ctx.restore();
   return true;
 }
