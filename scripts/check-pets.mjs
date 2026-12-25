@@ -309,7 +309,13 @@ const babyRun = R.computeLoadout(withSkill('', 0, 0, 'pet_quokka'));
 assert.deepEqual([babyRun.petId, cosmeticArtUrl(babyRun.petId), babyRun.petScale], ['pet_quokka@baby', petFrame('pet_quokka', 'baby', 'idle'), 0.7]);
 // The first five keep their own picture awake; only their sleep is new
 assert.deepEqual([petFrame('pet_koala', 'baby', 'idle'), R.computeLoadout(withSkill('toss', 0, 0)).petId], [null, 'pet_koala']);
-for (const files of Object.values(PET_FRAMES)) for (const file of Object.values(files)) assert.ok(existsSync(new URL(`../public/${file}`, import.meta.url)), file);
+const drawnFiles = [
+  ...Object.values(PET_FRAMES).flatMap((files) => Object.values(files)),
+  ...D.FOODS.map((f) => `assets/pencil/food/${f.id}.webp`),
+  ...[...D.ROOM_ITEMS, ...D.PAINTS].map((i) => `assets/pencil/room/${i.id}.webp`),
+  ...D.SCARVES.map((c) => `assets/pencil/pets/scarf-${c.slice(1)}.webp`),
+];
+for (const file of drawnFiles) assert.ok(existsSync(new URL(`../public/${file}`, import.meta.url)), file);
 for (const key of Object.keys(PET_FRAMES)) assert.ok(PET_STAGES.includes(key.split('@')[1]), key);
 
 console.log('pets check passed');
