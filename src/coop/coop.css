@@ -178,6 +178,20 @@
 .coop-ctrl.coop-zoe { background: var(--coop-zoe-soft); }
 .coop-move { min-width: 104px; padding: 8px 12px; display: flex; align-items: center; justify-content: center; gap: 8px; touch-action: none; }
 .coop-move .coop-arrow { width: 44px; height: 33px; }
+.coop-move.is-picked { background: #fde68a; }
+.coop-bridge .coop-ctrl { flex: 1 1 0; justify-content: space-between; }
+.coop-who { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.coop-state { min-width: 6.4em; } /* the buttons stay put when the words change */
+.coop-ready { min-width: 150px; white-space: nowrap; }
+.coop-ready:disabled { background: #e5e7eb; color: #4c566a; box-shadow: none; transform: none; cursor: default; }
+.coop-ready:disabled .coop-badge-shape { background: #cbd5e1; }
+.coop-ready.is-ready { background: #bbf7d0; transform: translate(2px, 3px); box-shadow: 1px 1px 0 var(--coop-ink); }
+.coop-ready[hidden], .coop-state[hidden] { display: none; }
+/* Upright, Ready has a row of its own */
+@media (max-width: 1000px) {
+  .coop-bridge .coop-ctrl { flex-wrap: wrap; }
+  .coop-ready { flex: 1 0 100%; }
+}
 
 /* A game or the summary has the page to itself */
 .coop-root:has(> :only-child) { min-height: 100dvh; }
