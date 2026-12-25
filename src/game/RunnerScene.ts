@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { backdropKey, BIOMES, type BiomeTheme } from '../biomes';
+import { BIOMES, type BiomeTheme } from '../biomes';
 import {
   isVoiceSpeaking,
   playSfx,
@@ -50,6 +50,7 @@ import {
 } from './mathBoost';
 import { AdaptiveTracker, type BonusKind } from './adaptive';
 import { MONSTERS, monsterKey, pickMonster } from './monsterArt';
+import { BackdropLayers } from './backdropLayers';
 import { PencilWorld } from './pencilWorld';
 import type {
   GameCallbacks,
@@ -253,7 +254,7 @@ export class RunnerScene extends Phaser.Scene {
   private barGfx!: Phaser.GameObjects.Graphics;
 
   // Studio art sprites & pools (graceful fallback to drawArt if missing)
-  private bgImg?: Phaser.GameObjects.Image;
+  private backdrop?: BackdropLayers;
   private heroSprite?: Phaser.GameObjects.Image;
   private loadout?: Loadout;
   /** Hero and gear are drawn as one paper puppet (src/heroPuppet.ts) into this texture */
@@ -414,9 +415,7 @@ export class RunnerScene extends Phaser.Scene {
   }
 
   preload(): void {
-    this.load.image('bg-archipelago', './assets/art/bg-archipelago.webp');
-    this.load.image('bg-volcano', './assets/art/bg-volcano.webp');
-    this.load.image('bg-crystal', './assets/art/bg-crystal.webp');
+    BackdropLayers.preload(this);
     this.load.image('hero-smarthog', './assets/art/hero-smarthog.png');
     for (const id of GUEST_IDS) this.load.image(`hero-${id}`, `./assets/art/hero-${id}.png`);
     this.load.image('hero-marble', './assets/art/hero-marble.png');
@@ -527,18 +526,11 @@ export class RunnerScene extends Phaser.Scene {
       this.pencilWorld.setBiome(this.biome.id);
     }
     this.pencilWorld?.setVisible(on);
-    this.bgImg?.setVisible(!on);
     for (const g of this.gateSprites) g.setVisible(false);
   }
 
   private applyBackdropTexture(): void {
-    const key = backdropKey(this.biome.id);
-    if (!this.hasTex(key)) return;
-    if (!this.bgImg) {
-      this.bgImg = this.add.image(0, 0, key).setOrigin(0.5, 0.5).setDepth(0);
-    } else if (this.bgImg.texture.key !== key) {
-      this.bgImg.setTexture(key);
-    }
+    this.backdrop ??= new BackdropLayers(this);
     this.layoutBackground();
   }
 
@@ -734,12 +726,7 @@ export class RunnerScene extends Phaser.Scene {
   }
 
   private layoutBackground(): void {
-    if (!this.bgImg) return;
-    const scale = Math.max(
-      this.viewW / Math.max(1, this.bgImg.width),
-      this.viewH / Math.max(1, this.bgImg.height)
-    );
-    this.bgImg.setPosition(this.viewW * 0.5, this.viewH * 0.5).setScale(scale);
+    this.backdrop?.layout(this.biome.id, this.viewW, this.viewH, this.getHorizonY());
   }
 
   private seedScenery(): void {
@@ -2924,17 +2911,18 @@ export class RunnerScene extends Phaser.Scene {
     const bottomHalfW = this.getRoadBottomHalfW();
     const topHalfW = bottomHalfW * 0.22;
 
-    if (!this.bgImg) {
+    this.backdrop?.render(this.marbleX, this.elapsed, this.reducedMotion);
+    if (!this.backdrop?.ready) {
       drawSkyAndHorizon(wg, w, h, horizonY, this.biome, this.elapsed, this.reducedMotion);
     }
 
     if (this.pencil) {
-      this.pencilWorld?.render({ w, h, horizonY, lookX: this.marbleX, project: (x, z) => this.project(x, z) }, this.elapsed, this.reducedMotion);
+      this.pencilWorld?.render({ w, h, horizonY, project: (x, z) => this.project(x, z) }, this.elapsed, this.reducedMotion);
     } else {
       drawPerspectiveRoad(wg, w, h, horizonY, topHalfW, bottomHalfW, this.biome, this.roadScroll);
     }
 
-    if (!this.bgImg) {
+    if (!this.backdrop?.ready) {
       const sortedProps = [...this.props].sort((a, b) => a.z - b.z);
       for (const prop of sortedProps) {
         const p = this.project(prop.side * 1.62, prop.z);

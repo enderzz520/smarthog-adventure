@@ -255,9 +255,29 @@ export const BIOMES: Record<BiomeId, BiomeTheme> = {
   },
 };
 
-/** Painted backdrop (public/assets/art/<key>.webp) behind this biome's road */
-export function backdropKey(biomeId: BiomeId): string {
-  if (biomeId === 'volcano' || biomeId === 'market') return 'bg-volcano';
-  if (biomeId === 'crystal' || biomeId === 'ruins' || biomeId === 'circuit') return 'bg-crystal';
-  return 'bg-archipelago';
+/** One painted backdrop: public/assets/art/<file>.webp; horizon = its level line, as a share of the height from the top */
+export interface Backdrop {
+  file: string;
+  horizon: number;
+  /** A roof instead of open sky: no drifting clouds */
+  indoor?: true;
+}
+
+const ISLANDS: Backdrop = { file: 'bg-archipelago', horizon: 0.42 };
+const VOLCANO: Backdrop = { file: 'bg-volcano', horizon: 0.415 };
+
+const BACKDROPS: Record<BiomeId, Backdrop> = {
+  meadow: ISLANDS,
+  crystal: ISLANDS,
+  volcano: VOLCANO,
+  circuit: ISLANDS,
+  reef: ISLANDS,
+  ruins: ISLANDS,
+  market: VOLCANO,
+  grove: ISLANDS,
+  lighthouse: ISLANDS,
+};
+
+export function backdropFor(biomeId: BiomeId): Backdrop {
+  return BACKDROPS[biomeId];
 }
