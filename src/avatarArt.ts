@@ -53,17 +53,17 @@ const FACE_SPOTS: Record<number, [number, number, number][]> = {
 };
 
 /** The paper badge, then a face for every pet in the fusion; the id spells them all out */
-function badgeLayers(id: string): Layer[] {
-  const pets = [...new Set(id.match(/pet_(?!fuse_pet_)(?:(?!__|_pet_).)+/g))].filter((p) => FACES[p]).slice(0, 4);
+function badgeLayers(id: string, faces = FACES): Layer[] {
+  const pets = [...new Set(id.match(/pet_(?!fuse_pet_)(?:(?!__|_pet_).)+/g))].filter((p) => faces[p]).slice(0, 4);
   return [{ src: BADGE, x: 0, y: 0, w: 128 }, ...pets.map((p, i) => {
     const [x, y, w] = FACE_SPOTS[pets.length][i];
-    return { src: FACES[p], x, y, w };
+    return { src: faces[p], x, y, w };
   })];
 }
 
 /** Both pets inside a round coloured-pencil badge, on the two colours the child's own fusion got */
-function badgeUrl(id: string, colorA: string, colorB: string): string {
-  const pictures = badgeLayers(id).map((l) => `<image href="${l.src}" x="${l.x}" y="${l.y}" width="${l.w}" height="${l.w}"/>`);
+function badgeUrl(id: string, colorA: string, colorB: string, faces = FACES): string {
+  const pictures = badgeLayers(id, faces).map((l) => `<image href="${l.src}" x="${l.x}" y="${l.y}" width="${l.w}" height="${l.w}"/>`);
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128">` +
       `<circle cx="64" cy="64" r="58" fill="${safeCssColor(colorA, '#7dd3fc')}"/><path d="M64 6 A58 58 0 0 1 64 122 Z" fill="${safeCssColor(colorB, '#fde047')}"/>` +
@@ -81,9 +81,9 @@ export function hybridColors(id: string): [string, string] {
 
 const isHybrid = (id: string) => id.startsWith('pet_fuse_') && id.includes('__');
 
-/** Pets only; `<petId>@<stage>` or just the pet. Places that only know the id can still show a pet the child fused. */
-export function cosmeticArtUrl(id: string): string | null {
-  return PET_FRAMES[id]?.idle ?? petFrame(id, 'young', 'idle') ?? (isHybrid(id) ? badgeUrl(id, ...hybridColors(id)) : null);
+/** Pets only; `<petId>@<stage>` or just the pet. Places that only know the id can still show a pet the child fused. `faces`: the sleeping ones, for its badge */
+export function cosmeticArtUrl(id: string, faces = FACES): string | null {
+  return PET_FRAMES[id]?.idle ?? petFrame(id, 'young', 'idle') ?? (isHybrid(id) ? badgeUrl(id, ...hybridColors(id), faces) : null);
 }
 
 /** Named fusions have their own drawing; the others are a badge. */

@@ -423,11 +423,9 @@ export class RunnerScene extends Phaser.Scene {
     this.load.image('hero-marble', './assets/art/hero-marble.png');
     this.load.image('buddy-pebble', './assets/art/buddy-pebble.png');
     for (const m of MONSTERS) this.load.image(monsterKey(m), m.file);
-    this.load.image('monster-t3', './assets/art/monster-t3.png');
-    this.load.image('boss-storm-king', './assets/art/boss-storm-king.png');
     // Worn gear is loaded by the puppet; only pets are sprites of their own
     for (const id of ITEM_ART) if (id.startsWith('pet_')) this.load.image(`item-${id}`, `./assets/items/${id}.png`);
-    for (const { key, file } of BOSS_ART) if (!this.textures.exists(key)) this.load.image(key, file);
+    for (const { key, file } of BOSS_ART) if (!MONSTERS.some((m) => monsterKey(m) === key)) this.load.image(key, file);
     PencilWorld.preload(this);
     BridgeRoad.preload(this);
     for (const c of ['blue', 'orange', 'green', 'amber', 'purple', 'red']) this.load.image(`gate-${c}`, `./assets/pencil/scene/gate-${c}.webp`);
@@ -575,7 +573,6 @@ export class RunnerScene extends Phaser.Scene {
     if (defaultBossKey) {
       this.bossSprite = this.add
         .image(0, 0, defaultBossKey)
-        .setOrigin(0.5, 0.58)
         .setDepth(4.2)
         .setVisible(false);
     }
@@ -3333,11 +3330,10 @@ export class RunnerScene extends Phaser.Scene {
       if (!m.alive) continue;
       const p = this.project(m.lane, m.z);
       const bounce = this.reducedMotion ? 0 : Math.abs(Math.sin(this.elapsed * 7 + p.x * 0.04)) * 6 * p.scale;
-      let texKey = m.tier === 3 ? 'monster-t3' : m.tier === 2 ? 'monster-t2' : 'monster-t1';
       // Every island has the bigger monsters the children draw; the small ones stay on the pencil islands
-      const art = (this.pencil || m.tier === 2) && m.tier < 3 ? pickMonster(m.tier as 1 | 2, m.look) : undefined;
-      if (art) texKey = monsterKey(art);
-      const targetHeight = (art?.height ?? (m.tier === 3 ? 136 : m.tier === 2 ? 104 : 78)) * p.scale;
+      const art = this.pencil || m.tier > 1 ? pickMonster(m.tier, m.look) : MONSTERS[0];
+      const texKey = monsterKey(art);
+      const targetHeight = art.height * p.scale;
 
       if (this.hasTex(texKey) && spriteIdx < this.monsterSprites.length) {
         const sp = this.monsterSprites[spriteIdx++];
@@ -3349,23 +3345,22 @@ export class RunnerScene extends Phaser.Scene {
         const paperWobble = this.reducedMotion
           ? 0
           : Math.sin(this.elapsed * 7.5 + p.x * 0.03) * 0.085;
-        // The children's own monsters are big: they walk out from behind an open answer card, never over it
+        // Monsters walk out from behind an open answer card, never over it
         const underCard =
-          Boolean(art?.name && this.activeGate && !this.activeGate.resolved) &&
+          Boolean(this.activeGate && !this.activeGate.resolved) &&
           p.y - targetHeight * 0.69 - 12 * p.scale < this.gateBottom;
         const behindGate = this.activeGate !== null && (m.z < gateZ || underCard);
         // Shadow and health bar are drawn for feet a little below the road point
-        sp.setPosition(p.x, p.y - bounce + (art ? targetHeight * 0.31 : 0))
-          .setOrigin(0.5, art?.foot ?? 0.68)
+        sp.setPosition(p.x, p.y - bounce + targetHeight * 0.31)
+          .setOrigin(0.5, art.foot)
           .setScale(baseS * squashX, baseS * squashY)
           .setRotation(paperWobble)
           .setDepth(m.z < gateZ || underCard ? 2.0 + m.z * 0.5 : 4.0 + m.z * 0.4)
           .setVisible(true);
-        if (art) this.nameMonster(m, art, p.x, p.y + targetHeight * 0.31, targetHeight);
-        // The sprite's origin is 0.68 down, so its feet are 0.31 of its height below p.y
+        this.nameMonster(m, art, p.x, p.y + targetHeight * 0.31, targetHeight);
         drawMonsterShadow(wg, p.x, p.y + targetHeight * 0.31, targetHeight, bounce / targetHeight);
         // The bar is placed for the usual height of a tier; a taller drawing lifts it off its head
-        const lift = art ? (art.height - (m.tier === 2 ? 104 : 78)) * 0.69 * p.scale : 0;
+        const lift = (art.height - (m.tier === 3 ? 136 : m.tier === 2 ? 104 : 78)) * 0.69 * p.scale;
         if (!behindGate) drawMonsterHpBar(this.barGfx, p.x, p.y - bounce - lift, p.scale, m.tier, m.hp, m.maxHp, m.hitFlash);
       } else {
         drawRoadMonster(
@@ -3405,7 +3400,8 @@ export class RunnerScene extends Phaser.Scene {
       const bossTexKey = this.bossSprite?.texture.key ?? '';
       if (this.bossSprite && bossTexKey && this.hasTex(bossTexKey)) {
         const targetH = (isParade ? 92 : 190 * (run?.bossDef.size ?? 1)) * bPos.scale;
-        const baseS = targetH / Math.max(1, this.bossSprite.height);
+        const { tall, foot } = BOSS_ART.find((a) => a.key === bossTexKey) ?? { tall: 1, foot: 0.99 };
+        const baseS = (targetH * tall) / Math.max(1, this.bossSprite.height);
         const squashX = this.bossHitFlash > 0 ? 1 + this.bossHitFlash * 0.16 : 1;
         const squashY = this.bossHitFlash > 0 ? 1 - this.bossHitFlash * 0.12 : 1;
         const bossWobble = this.reducedMotion
@@ -3413,6 +3409,8 @@ export class RunnerScene extends Phaser.Scene {
           : Math.sin(this.elapsed * (this.bossEnraged ? 8.5 : 4.6)) * 0.075;
         this.bossSprite
           .setPosition(bPos.x, bPos.y)
+          // The feet of every Boss stand 0.41 of the usual height below its middle, on its shadow
+          .setOrigin(0.5, foot - 0.41 / tall)
           .setScale(baseS * squashX, baseS * squashY)
           .setRotation(bossWobble)
           // Doors and their words always stand in front of a shield Boss

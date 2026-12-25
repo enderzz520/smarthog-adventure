@@ -362,33 +362,6 @@ def heart(cx, cy, s):
 # ---- pictures ----
 
 
-def monster_snail():
-    s = Sheet(seed=11)
-    body = curve([(70, 600), (120, 500), (215, 500), (262, 585), (300, 700), (460, 760), (760, 775), (940, 862), (800, 893), (420, 900), (180, 893), (96, 800)])
-    for x, y, lean in ((118, 330, -10), (236, 292, 12)):
-        s.shape(curve([(x - 16 + lean, y), (x + 18 + lean, y), (x + 26, 540), (x - 14, 545)]), GREEN, line=8, shade=False)
-    s.shape(body, GREEN, angle=25, line=11)
-    s.shape(blob(570, 545, 300, 285, n=14, wob=0.025), YELLOW, angle=70, line=12, shade=False)
-    # one long red scribble spiral, like the rose the girls draw
-    spiral = []
-    for i in range(330):
-        t = i / 329
-        a, r = -0.6 + t * 6.28 * 3.05, 268 * (1 - t) ** 0.85 + 8
-        spiral.append((570 + r * math.cos(a), 545 + r * 0.95 * math.sin(a)))
-    s.line(spiral, RED, 46, 2, 5, press=215)
-    s.line(spiral, darker(RED, 0.7), 14, 2, 7, press=200)
-    s.line(spiral, INK, 7, 1, 3)
-    s.line(blob(570, 545, 300, 285, n=14, wob=0.02), INK, 11, 2, closed=True)
-    s.eye(106, 300, 66, (-0.3, 0.2))
-    s.eye(256, 250, 74, (0.34, -0.12))
-    s.line(curve([(108, 655), (150, 700), (200, 696), (232, 655)], False), INK, 11, 1)
-    s.shape(dense([(158, 692), (200, 694), (182, 738)]), WHITE, shade=False, line=6, gap=60)
-    for x, y, r in ((160, 800, 24), (300, 830, 20), (640, 838, 22), (780, 838, 16)):
-        s.shape(blob(x, y, r), TEAL, shade=False, line=6, gap=8)
-    s.shape(blob(92, 640, 24, 16), PINK, shade=False, line=0, gap=9)
-    return fit(trim(s.image()), 340)
-
-
 def glasses_heart():
     s = Fine(1200, 640, seed=3)
     rose, deep = (230, 66, 130), (140, 16, 78)
@@ -1562,7 +1535,6 @@ def gate(colour):
 
 
 JOBS = {
-    "monster-snail": monster_snail,
     **{f"gear/{f.__name__}": f for f in (hat_wizard, hat_helmet, glasses_heart, glasses_round, glasses_star, glasses_cat, glasses_aviator, glasses_pixel, glasses_sun_shades, glasses_crystal_visor, makeup_rainbow, makeup_blush, makeup_stars, makeup_butterfly, makeup_whiskers, makeup_glitter, makeup_cloud_stamps, makeup_pearl_freckles, cape_hero, cape_fairy, cape_leaf_cloak, hair_pigtails, hair_braids, hair_spacebuns, hair_rainbow_bob, hair_curly_puff, hair_mermaid_wave, hair_ribbon_pony, hair_star_clips, cape_butterfly, cape_nebula_wings, cape_silk_cloak, cape_jetpack, hat_sunhat, hat_shell_tiara, hat_platinum_tiara, wand_coral_wand, wand_honey_scepter, wand_platinum_nova, shield_bamboo_buckler, shield_storm_buckler, wand_flower, shoes_rainboots)},
     **{f"scene/prop-{b}-{i}": partial(prop, b, i) for b in PROPS for i in (1, 2, 3, 4)},
     "scene/sky": sky, "scene/far": far, "scene/mid": mid, "scene/path": path,

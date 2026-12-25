@@ -19,7 +19,7 @@ export const JIGSAW_PUZZLES: readonly JigsawPuzzle[] = [
   { title: '⚔️ SmartHog', src: ART_ASSETS.smarthog, cols: 3, rows: 3, fit: 'contain', bg: '#e0f2fe' },
   { title: '🥚 Eggyman', src: ART_ASSETS.marble, cols: 3, rows: 3, fit: 'contain', bg: '#fef3c7' },
   { title: '🏝️ Sunny Islands', src: ART_ASSETS.backdrop, cols: 3, rows: 3, fit: 'cover', bg: '#bae6fd' },
-  { title: '🐉 Cloud Dragon', src: ART_ASSETS.bossStormKing, cols: 4, rows: 3, fit: 'contain', bg: '#ede9fe' },
+  { title: '🐉 Cloud Dragon', src: ART_ASSETS.monsterT3, cols: 4, rows: 3, fit: 'contain', bg: '#ede9fe' },
   { title: '🌹 Rosebud', src: ART_ASSETS.rosebud, cols: 4, rows: 3, fit: 'contain', bg: '#fce7f3' },
   { title: '🌈 Archipelago Master', src: ART_ASSETS.backdrop, cols: 4, rows: 4, fit: 'cover', bg: '#dcfce7' },
 ];

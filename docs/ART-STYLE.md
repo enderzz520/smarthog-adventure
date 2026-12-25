@@ -10,7 +10,8 @@
 | **装备** | **细腻彩铅**（Ian 选定，见“装备：细笔”） | `public/assets/items/hat_crown.png`、`hat_flower.png` |
 | **小镇** | **细腻彩铅**（见“小镇”） | `public/assets/pencil/town/` |
 | 木栈道、答题木牌 | 粗蜡笔（见“五条规则”） | `public/assets/pencil/` |
-| 怪物 | 孩子自己画，拍照抠图 | 孩子的原画 |
+| **怪物和 Boss** | **细腻彩铅**，和宠物是同一张图（见“怪物和 Boss”） | `public/assets/pencil/pets/pet_mon_puff-grown.webp` |
+| 孩子画的怪物 | 孩子自己画，拍照抠图，**一笔都不改** | `monster-mutant.webp`、`monster-octopus.webp` |
 
 第 6 岛现在的森林、天空、草地和路边物还是粗蜡笔旧样板，**不要照着画**，等细腻彩铅版替换。
 
@@ -77,11 +78,28 @@ uv run --with pillow --with numpy python3 scripts/pencil-draw.py gear/hat_wizard
 | 隐私 | 不联网 | 图要发到外部服务 |
 | 短处 | 复杂的动物、人物画不好 | 细节漂亮 |
 
-所以：木牌、路面、装备用代码画；**怪物由孩子画，拍照抠图**；英雄用孩子原画。背景的出图办法由背景 worker 另定，符合上面的细腻彩铅标准即可。
+所以：木牌、路面、装备用代码画；**新怪物由孩子画，拍照抠图**；能收成宠物的怪物用宠物的图；英雄用孩子原画。背景的出图办法由背景 worker 另定，符合上面的细腻彩铅标准即可。
 
 ## 图片尺寸
 
-装备长边约 256–340，怪物 340，路边物约 200–300，地面 384×384 可循环，天空和远景宽 1440。都用 webp，单张不超过 130 KB。
+装备长边约 256–340，孩子画的怪物 340，会当 Boss 的图 640，路边物约 200–300，地面 384×384 可循环，天空和远景宽 1440。都用 webp，单张不超过 130 KB。
+
+## 怪物和 Boss
+
+路上见到的和收回家的是同一只，所以直接引用宠物的成年图，不另存一份：
+
+| 路上 | 图 | Boss |
+|---|---|---|
+| `t1` 橙色带钳子 | `pet_mon_puff-grown` | Captain Claw、Fuzzy Crab |
+| `t2` 紫色 | `pet_mon_sparkling-grown` | Grumble Berry |
+| `t3` 云龙 | `pet_boss_cloud_dragon-grown` | Twin Dragon、Cloud-Dragon、Cuddly Puff |
+| 只当 Boss | `pet_boss_storm_king-grown` | Little Storm、Storm King |
+| `snail` 蜗牛 | `monster-snail.webp`（`pencil-pets.py monster-snail`） | Swirly Snail、Tiny Snail |
+
+- 改了宠物的图，路上、Boss、拼图、岛屿卡片会一起变。会当 Boss 的图最长边要 640。
+- **大小和脚**：路上的在 `src/game/monsterArt.ts`（`height`、`foot`），Boss 的在 `src/game/bosses.ts`（`tall`、`foot`）。`foot` 是脚底在图上的位置（从上往下的比例）。换图后和旧图并排看：身体要一样大，脚踩在影子上。
+- **题牌**：还没答的时候，所有怪物都从题牌后面走出来，不会盖住字。
+- Boss 靠大小、护盾圈和光环认出来，表情保持开心，不画凶脸。
 
 ## 加一个怪物（Adding a monster）
 
@@ -95,7 +113,7 @@ uv run --with pillow --with numpy python3 scripts/pencil-draw.py gear/hat_wizard
 `uv run --with pillow --with numpy --with scipy python3 scripts/cutout-photo.py cut <编号> <照片> [trim]`
 桌垫、阴影和从照片边上伸进来的手指会自动去掉，剪出来的形状原样保留。画的外面还留着大块白纸时，最后加 `trim`。抠完放大看一眼最细的地方。
 
-孩子给怪物起了名字，就在那一行加 `name`。每一关它第一次走出来时会显示一次。有名字的怪物不会挡住还没答的题牌。
+孩子给怪物起了名字，就在那一行加 `name`。每一关它第一次走出来时会显示一次。
 
 ## 宠物（Pets）
 
@@ -103,7 +121,7 @@ uv run --with pillow --with numpy python3 scripts/pencil-draw.py gear/hat_wizard
 
 - 每只三个阶段（baby、young、grown），各有醒着和睡着两张；开心、吃东西由 `pets.css` 让醒着的图动起来。
 - 袋熊、考拉、小袋鼠、鸭嘴兽、笑翠鸟醒着用最早的原图，只有睡姿是新画的。
-- 不带参数全部重画，同时写 `src/pets/necks.ts`（围巾位置）和 `src/pets/faces.ts`（孩子自己融合的徽章里的小脸）。
+- 不带参数全部重画，同时写 `src/pets/necks.ts`（围巾位置）、`src/pets/faces.ts`（孩子自己融合的徽章里的小脸）和 `src/pets/facesAsleep.ts`（闭眼的小脸，进小镇才载入）。只重写小脸：最后加 `faces`。
 
 ## 加一件装备（Adding gear）
 

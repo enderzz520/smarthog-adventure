@@ -42,7 +42,7 @@ export const RECIPE_LABELS: Record<Tier1RecipeId, string> = {
   spark_lantern: 'Spark Lantern',
 };
 
-const MATERIAL_EMOJI: Record<MaterialId, string> = {
+export const MATERIAL_EMOJI: Record<MaterialId, string> = {
   wood: '🪵',
   shell: '🐚',
   crystal: '💎',
