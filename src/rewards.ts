@@ -151,13 +151,13 @@ export const ITEMS: ItemDef[] = [
 
 export const SKINS: SkinDef[] = [
   { id: 'skin_classic', name: 'Classic', blurb: 'Just the way you are.', price: 0, tint: 0xffffff, swatch: '#ffffff' },
-  { id: 'skin_gold', name: 'Gold', blurb: 'Shiny like treasure.', price: 150, tint: 0xffe08a, swatch: '#fcd34d' },
+  { id: 'skin_gold', name: 'Gold', blurb: 'Shiny like treasure.', price: 150, tint: 0xffe08a, swatch: '#ffc61a' },
   { id: 'skin_ocean', name: 'Ocean', blurb: 'Cool as the sea.', price: 150, tint: 0xa5d8ff, swatch: '#60a5fa' },
   { id: 'skin_sunset', name: 'Sunset', blurb: 'Warm evening glow.', price: 200, tint: 0xffb38a, swatch: '#fb923c' },
   { id: 'skin_mint', name: 'Mint', blurb: 'Fresh and minty green.', price: 200, tint: 0xa8f0d0, swatch: '#34d399' },
   { id: 'skin_galaxy', name: 'Galaxy', blurb: 'Full of night-sky magic.', price: 300, tint: 0xc9a8ff, swatch: '#a78bfa' },
-  { id: 'skin_berry', name: 'Berry', blurb: 'Sweet berry pink glow.', price: 220, tint: 0xffb3c7, swatch: '#fb7185' },
-  { id: 'skin_starlight', name: 'Starlight', blurb: 'Soft gold from evening stars.', price: 260, tint: 0xfff1b8, swatch: '#fde68a' },
+  { id: 'skin_berry', name: 'Berry', blurb: 'Deep purple, like ripe berries.', price: 220, tint: 0xffb3c7, swatch: '#97266d' },
+  { id: 'skin_starlight', name: 'Starlight', blurb: 'Pale glow from evening stars.', price: 260, tint: 0xfff1b8, swatch: '#fff4c2' },
 ];
 
 export const COUPONS: CouponDef[] = [
