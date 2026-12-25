@@ -227,7 +227,7 @@ for (const bad of [text.slice(0, -5), '\u0000%%% not a save']) {
   const sorted = (p) => [p.missedByIsland[7].toSorted(), p.missedByIsland[8], p.stickers.toSorted(), p.miniGames.levelsDone, p.miniGames.starsByGame];
   assert.deepEqual(sorted(a), sorted(b), 'both iPads end up the same');
   assert.deepEqual(a.stickers, ['🐨', '🐨', '⭐', '🌈']);
-  assert.deepEqual(a.miniGames, { starsByGame: { sudoku: 5, coder: 1 }, levelsDone: { sudoku: [0, 1, 2], coder: [0] }, lastDailyCoins: { sudoku: '2026-12-24' } });
+  assert.deepEqual(a.miniGames, { starsByGame: { sudoku: 5, coder: 1 }, levelsDone: { sudoku: [0, 1, 2], coder: [0] }, lastDailyCoins: { sudoku: '2026-12-24' }, daily: {} });
   assert.deepEqual([a.xp, a.streakDays, a.lastCheckIn, a.coins], [50, 4, '2026-12-24', 9]);
   assert.deepEqual([b.xp, b.streakDays, b.coins], [999, 30, 100]);
   assert.deepEqual(await mergeInto(onA, await codeOf(ipadB)), onA, 'merging again changes nothing');

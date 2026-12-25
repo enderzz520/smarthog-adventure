@@ -59,6 +59,7 @@
   background: var(--mg-cream); color: var(--mg-ink); font-weight: 800; font-size: 1rem; cursor: pointer;
   box-shadow: 0 4px 0 var(--mg-ink);
 }
+.mg-chip-daily { background: #fef3c7; white-space: nowrap; }
 .mg-chip.is-current { background: #fde047; }
 .mg-chip.is-done { border-style: double; border-width: 5px; }
 .mg-status {

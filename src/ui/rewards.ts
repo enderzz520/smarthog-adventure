@@ -19,15 +19,15 @@ import {
   getDailySpotlight,
   levelFromXp,
   buyCoupon,
+  chestOffer,
   equip,
   itemArtUrl,
   markCouponUsed,
-  openChest,
-  openChestByRarity,
   saveOutfitPreset,
   setWishlist,
+  takeFromChest,
   train,
-  type ChestPrize,
+  type ChestOffer,
   type CouponDef,
   type ItemDef,
   type SkinDef,
@@ -162,76 +162,92 @@ export function openParentPinDialog(opts: {
   return handle;
 }
 
-/** Tap-to-open chest reveal. The prize is already in the save; this is the show. */
+/** Tap the chest, see up to three things, pick one. Closing without picking keeps the chest and its three things. */
 export function openChestDialog(opts: {
-  rarity: ChestRarity;
-  prize: ChestPrize;
+  offer: ChestOffer;
   muted: boolean;
-  onWear?: (itemId: string) => void;
+  /** Saves the picked item, or the coins when there was nothing to pick */
+  onTake: (itemId?: string) => void;
+  onWear: (itemId: string) => void;
   onClose?: () => void;
 }): DialogHandle {
-  const stage = el('div', { className: `chest-stage chest-stage-${opts.rarity}` });
-  const hint = el('p', { className: 'chest-hint', text: t('chestTapToOpen') });
+  const { rarity, choices, coins } = opts.offer;
+  const stage = el('div', { className: `chest-stage chest-stage-${rarity}` });
+  const hint = el('p', { className: 'chest-hint', text: t('chestTapToOpen'), attrs: { 'aria-live': 'polite' } });
   const closedBtn = el('button', {
     className: 'chest-btn is-shaking',
     attrs: { type: 'button', 'aria-label': t('chestTapToOpen') },
-    children: [chestVisual(opts.rarity, false)],
+    children: [chestVisual(rarity, false)],
   });
   const actions = el('div', { className: 'chest-actions' });
 
+  const button = (className: string, text: string, onClick: () => void) =>
+    el('button', { className: `btn ${className}`, text, attrs: { type: 'button' }, onClick });
+
+  const itemCard = (item: ItemDef, extra: HTMLElement | null) =>
+    el('div', {
+      className: `prize-card rarity-${item.rarity}`,
+      children: [
+        itemVisual(item, 'lg'),
+        el('span', { className: 'prize-rarity', text: t(item.rarity === 'epic' ? 'rarityEpic' : item.rarity === 'rare' ? 'rarityRare' : 'rarityCommon') }),
+        el('h3', { className: 'prize-name', text: item.name }),
+        el('p', { className: 'prize-blurb', text: item.blurb }),
+        item.effect ? el('p', { className: 'prize-effect', text: item.effect }) : null,
+        extra,
+      ],
+    });
+
+  const reveal = (card: HTMLElement, wearId?: string) => {
+    stage.replaceChildren(el('div', { className: 'chest-opened', children: [chestVisual(rarity, true)] }), card);
+    hint.textContent = t(wearId ? 'chestYours' : 'chestYay');
+    if (wearId) {
+      actions.append(
+        button('btn-primary', `✨ ${t('wearIt')}`, () => {
+          opts.onWear(wearId);
+          handle.close();
+        })
+      );
+    }
+    actions.append(button('btn-accent', `🎉 ${t('chestYayBtn')}`, () => handle.close()));
+  };
+
   closedBtn.addEventListener('click', () => {
     playSfx('victory', opts.muted);
-    const prize = opts.prize;
-    const item = prize.kind === 'item' ? ITEM_BY_ID.get(prize.itemId) : undefined;
+    if (!choices.length) {
+      opts.onTake();
+      reveal(
+        el('div', {
+          className: 'prize-card rarity-coins',
+          children: [
+            el('span', { className: 'item-emoji item-art-lg', text: '🪙' }),
+            el('h3', { className: 'prize-name', text: t('chestCoins', { coins }) }),
+          ],
+        })
+      );
+      return;
+    }
     stage.replaceChildren(
-      el('div', { className: 'chest-opened', children: [chestVisual(opts.rarity, true)] }),
-      item
-        ? el('div', {
-            className: `prize-card rarity-${item.rarity}`,
-            children: [
-              itemVisual(item, 'lg'),
-              el('span', { className: 'prize-rarity', text: t(item.rarity === 'epic' ? 'rarityEpic' : item.rarity === 'rare' ? 'rarityRare' : 'rarityCommon') }),
-              el('h3', { className: 'prize-name', text: item.name }),
-              el('p', { className: 'prize-blurb', text: item.blurb }),
-              item.effect ? el('p', { className: 'prize-effect', text: item.effect }) : null,
-            ],
-          })
-        : el('div', {
-            className: 'prize-card rarity-coins',
-            children: [
-              el('span', { className: 'item-emoji item-art-lg', text: '🪙' }),
-              el('h3', { className: 'prize-name', text: t('chestCoins', { coins: prize.kind === 'coins' ? prize.coins : 0 }) }),
-            ],
-          })
+      el('div', {
+        className: 'chest-choices',
+        children: choices.map((item) =>
+          itemCard(
+            item,
+            button('btn-primary', t('chestPick'), () => {
+              playSfx('correct', opts.muted);
+              opts.onTake(item.id);
+              reveal(itemCard(item, null), item.id);
+            })
+          )
+        ),
+      })
     );
-    hint.textContent = t('chestYay');
-    actions.replaceChildren(
-      ...[
-      item && opts.onWear
-        ? el('button', {
-            className: 'btn btn-primary',
-            text: `✨ ${t('wearIt')}`,
-            attrs: { type: 'button' },
-            onClick: () => {
-              opts.onWear?.(item.id);
-              handle.close();
-            },
-          })
-        : null,
-      el('button', {
-        className: 'btn btn-accent',
-        text: `🎉 ${t('chestYayBtn')}`,
-        attrs: { type: 'button' },
-        onClick: () => handle.close(),
-      }),
-      ].filter((n): n is HTMLButtonElement => n !== null)
-    );
+    hint.textContent = t(choices.length > 1 ? 'chestPickOne' : 'chestLastOne');
   });
 
   stage.append(closedBtn);
   const handle = openNativeDialog({
     titleId: 'dialog-chest-title',
-    titleText: `${CHEST_EMOJI[opts.rarity]} ${chestName(opts.rarity)}`,
+    titleText: `${CHEST_EMOJI[rarity]} ${chestName(rarity)}`,
     className: 'dialog-chest',
     body: [stage, hint],
     actions: [actions],
@@ -260,24 +276,15 @@ export function renderRewardsScreen(opts: {
     render();
   };
 
-  const showChest = (res: { save: SaveState; rarity: ChestRarity; prize: ChestPrize }) => {
-    commit(res.save);
+  const doOpenChest = (rarity?: ChestRarity) => {
+    const offer = chestOffer(opts.getSave(), rarity);
+    if (!offer) return;
     openChestDialog({
-      rarity: res.rarity,
-      prize: res.prize,
+      offer,
       muted: muted(),
+      onTake: (id) => commit(takeFromChest(opts.getSave(), offer, id) ?? opts.getSave()),
       onWear: (id) => commit(equip(opts.getSave(), id), t('nowWearing', { name: ITEM_BY_ID.get(id)?.name ?? '' })),
     });
-  };
-
-  const doOpenChest = () => {
-    const res = openChest(opts.getSave());
-    if (res) showChest(res);
-  };
-
-  const doOpenChestRarity = (rarity: ChestRarity) => {
-    const res = openChestByRarity(opts.getSave(), rarity);
-    if (res) showChest(res);
   };
 
   const previewLook = (save: SaveState): Equipped => tryOn ?? save.equipped;
@@ -643,7 +650,7 @@ export function renderRewardsScreen(opts: {
                   className: `chest-mini-btn chest-mini chest-${r}`,
                   text: CHEST_EMOJI[r],
                   attrs: { type: 'button', 'aria-label': t('openThisChest', { chest: chestName(r) }) },
-                  onClick: () => doOpenChestRarity(r),
+                  onClick: () => doOpenChest(r),
                 })
               ),
             }),
@@ -651,7 +658,7 @@ export function renderRewardsScreen(opts: {
               className: 'btn btn-accent btn-open-chest',
               text: `🎁 ${t('openChestBtn', { count: save.chests.length })}`,
               attrs: { type: 'button' },
-              onClick: doOpenChest,
+              onClick: () => doOpenChest(),
             }),
           ]
         : [el('p', { className: 'rewards-tip', text: t('noChests') })],

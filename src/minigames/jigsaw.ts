@@ -1,5 +1,6 @@
 import './jigsaw.css';
 import { playNote, playSfx } from '../audio';
+import { mulberry32 } from '../random';
 import { ART_ASSETS, el } from '../ui/dom';
 import { celebrate, createScope, gameShell, levelChips, starText, type GameCtx, type GameView } from './types';
 
@@ -23,17 +24,6 @@ export const JIGSAW_PUZZLES: readonly JigsawPuzzle[] = [
 
 const HOME_NOTES = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
 const DRAG_THRESHOLD_PX = 8;
-
-/** Mulberry32 deterministic PRNG in [0, 1). */
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /**
  * Deterministic seeded shuffle guaranteed to leave at least ceil(count * 0.7) tiles out of place.

@@ -10,7 +10,7 @@ import {
   pickAdventureQuestions,
   pickLookBack,
 } from './today';
-import { pickPracticeSheet } from './practice';
+import { fillShortStage, pickPracticeSheet } from './practice';
 import { answerWaitingBook, moveBook, waitingBooks } from './library/progress';
 import { buildAdaptivePool, swapSides } from './game/adaptive';
 import type { GameController, HudState } from './game/GameController';
@@ -48,6 +48,7 @@ import {
 } from './ui/saveSafety';
 import {
   COUPONS,
+  chestOffer,
   ITEM_BY_ID,
   SKIN_BY_ID,
   addCustomCoupon,
@@ -56,7 +57,9 @@ import {
   equip,
   levelFromXp,
   localDateKey,
-  openChest,
+  isCouponOff,
+  isGiftCoupon,
+  takeFromChest,
   petLevelFromXp,
   toggleCouponEnabled,
   type StageAward,
@@ -72,11 +75,11 @@ import {
 } from './economy/factory';
 import { ensureDailyMarketOpen } from './economy/stocks';
 import { latestHeadline } from './economy/market/broker';
-import { advanceContractProgress, ensureScheduledJobs, settleExpiredContracts } from './economy/contracts';
 import { bringHome } from './pets/care';
+import { advanceContractProgress, ensureScheduledJobs, returnedJobsNotice, settleExpiredContracts } from './economy/contracts';
 import { captureStageMonsterOrBoss, grantStagePetXp } from './economy/pets';
 import type { CoopCompletePayload } from './coop';
-import type { MiniGameAward } from './minigames';
+import { recordWin, WIN_XP, type MiniGameAward } from './minigames/award';
 import { chestName, openChestDialog, openParentPinDialog, renderRewardsScreen } from './ui/rewards';
 import type {
   AdventureStep,
@@ -272,7 +275,7 @@ let currentPracticeList: StageData[] | null = null;
 let lastResult: StageResult | null = null;
 let lastAward: StageAward | null = null;
 let lastStageExtras: StagePostExtras | undefined;
-let pendingBreachNotice = '';
+let pendingJobNotice = '';
 let breakTimerId: number | null = null;
 let navToken = 0;
 /** True once the runner has drawn its first frame; until then a stage start shows a loading card. */
@@ -683,10 +686,7 @@ function showWorld() {
   save = ensureScheduledJobs(save, today);
   const expired = settleExpiredContracts(save);
   save = expired.save;
-  if (expired.breached.length > 0) {
-    const names = expired.breached.map((c) => `${c.title} (−${c.depositCoins + c.penaltyCoins}🪙)`).join(', ');
-    pendingBreachNotice = `Contract deadline passed: ${names}. Check Job Contracts to rebuild trust.`;
-  }
+  if (expired.returned.length > 0) pendingJobNotice = returnedJobsNotice(expired.returned);
   save = settleNpcSales(save);
   if (save !== prevRef && !saveState(save)) save = prevRef;
 
@@ -704,9 +704,9 @@ function showWorld() {
       else void startAdventureRun();
     },
     onOpenSanta: isSantaDay() ? () => showSanta() : undefined,
-    breachedNotice: pendingBreachNotice || undefined,
-    onDismissBreach: () => {
-      pendingBreachNotice = '';
+    jobNotice: pendingJobNotice || undefined,
+    onDismissJobNotice: () => {
+      pendingJobNotice = '';
       showWorld();
     },
     onDismissCheers: () => {
@@ -779,8 +779,8 @@ function openParentMenu() {
       scheduleBreakReminder();
     },
     allBuiltInCoupons: COUPONS,
-    customCoupons: save.customCoupons,
-    disabledCouponIds: save.disabledCouponIds,
+    customCoupons: save.customCoupons.filter((c) => !isGiftCoupon(c.id)),
+    disabledCouponIds: [...COUPONS, ...save.customCoupons].map((c) => c.id).filter((id) => isCouponOff(save, id)),
     onToggleCoupon: (couponId) => {
       save = toggleCouponEnabled(save, couponId);
       saveState(save);
@@ -901,6 +901,8 @@ async function startRun(
   santa: typeof currentSanta = null,
   bossOnly = false
 ) {
+  const isIslandStage = !isReview && !isSubjectPractice && !isAdventure && !santa;
+  if (isIslandStage && currentIsland?.age === age) stage = fillShortStage(save, currentIsland, stage);
   stopSpeech();
   primeSpeech(save.muted);
   clearCurrentScreen();
@@ -1115,19 +1117,18 @@ function heroName(heroId: HeroId): string {
 
 /** Opens the best waiting chest from anywhere (post-stage screen). */
 function openNextChest() {
-  const res = openChest(save);
-  if (!res) return;
-  save = res.save;
-  saveState(save);
+  const offer = chestOffer(save);
+  if (!offer) return;
   activeDialog = openChestDialog({
-    rarity: res.rarity,
-    prize: res.prize,
+    offer,
     muted: save.muted,
+    onTake: (id) => {
+      save = takeFromChest(save, offer, id) ?? save;
+      saveState(save);
+    },
     onWear: (id) => {
-      if (ITEM_BY_ID.has(id)) {
-        save = equip(save, id);
-        saveState(save);
-      }
+      save = equip(save, id);
+      saveState(save);
     },
     onClose: () => {
       if (screenMode === 'post' && lastResult && lastAward) showPostStage(lastResult, lastAward, lastStageExtras);
@@ -1292,47 +1293,28 @@ async function showMiniGames(initialGame?: MiniGameId, returnTo: 'world' | 'isla
     initialGame,
     onAward: (award: MiniGameAward) => {
       const today = localDateKey();
-      const freshDaily = save.miniGames.lastDailyCoins[award.gameId] !== today;
-      const addCoins = freshDaily ? Math.max(0, Math.min(20, Math.floor(award.coins))) : 0;
-      const addXp = freshDaily ? Math.max(0, Math.min(20, Math.floor(award.xp))) : 0;
+      const win = recordWin(save.miniGames, award);
+      const addXp = win.coins > 0 ? WIN_XP : 0;
       const lvBefore = levelFromXp(save.xp).level;
       const lvAfter = levelFromXp(save.xp + addXp).level;
       const chests = [...save.chests];
       for (let lv = lvBefore + 1; lv <= lvAfter; lv++) {
         chests.push(lv % 5 === 0 ? 'gold' : 'silver');
       }
-      const prevDone = save.miniGames.levelsDone[award.gameId] ?? [];
-      const nextDone =
-        award.levelIndex !== undefined
-          ? Array.from(new Set([...prevDone, Math.floor(award.levelIndex)])).sort((a, b) => a - b)
-          : prevDone;
-      const prevStars = save.miniGames.starsByGame[award.gameId] ?? 0;
       const log = ensureTodaySummary(save);
       save = {
         ...save,
-        coins: save.coins + addCoins,
+        coins: save.coins + win.coins,
         xp: save.xp + addXp,
         chests,
-        miniGames: {
-          starsByGame: {
-            ...save.miniGames.starsByGame,
-            [award.gameId]: prevStars + Math.max(0, Math.floor(award.starsEarned)),
-          },
-          levelsDone: {
-            ...save.miniGames.levelsDone,
-            [award.gameId]: nextDone,
-          },
-          lastDailyCoins: freshDaily
-            ? { ...save.miniGames.lastDailyCoins, [award.gameId]: today }
-            : save.miniGames.lastDailyCoins,
-        },
+        miniGames: win.miniGames,
         todaySummary: {
           ...log,
           miniGamesPlayed: log.miniGamesPlayed + 1,
         },
       };
       save = grantMiniGameMaterials(save, today).save;
-      save = advanceContractProgress(save, { kind: 'workshop_levels', delta: 1 });
+      if (win.isNew) save = advanceContractProgress(save, { kind: 'workshop_levels', delta: 1 });
       save = markSanta(save, 'game');
       saveState(save);
       return save;

@@ -1,4 +1,14 @@
 import { el } from '../ui/dom';
+import { DAILY, DAILY_COUNT } from './award';
+
+/** Today's puzzles: the main one and two harder extras. */
+export interface DailyCtx {
+  date: string;
+  /** Grade of the main puzzle; the extras are one and two grades up */
+  grade: number;
+  /** Which of the three are solved today */
+  done: () => number[];
+}
 
 /** What the hub hands each game. */
 export interface GameCtx {
@@ -6,6 +16,7 @@ export interface GameCtx {
   reducedMotion: boolean;
   /** Level indexes already mastered (fresh from the latest save). */
   levelsDone: () => number[];
+  daily: DailyCtx;
   /** Report a finished level (or first free-play milestone when levelIndex is undefined). Returns coins granted. */
   complete: (levelIndex: number | undefined, stars: number, badgeText?: string) => number;
   back: () => void;
@@ -98,6 +109,25 @@ export function gameShell(icon: string, title: string, onBack: () => void) {
   return { root, status, levels, body, tools };
 }
 
+/** First look at a game: today's main puzzle, or the next fixed level once that is solved. */
+export function openingLevel(ctx: GameCtx, count: number): number {
+  return ctx.daily.done().includes(0) ? nextFixedLevel(ctx, count) : DAILY;
+}
+
+export function nextFixedLevel(ctx: GameCtx, count: number): number {
+  return Math.min(ctx.levelsDone().length, count - 1);
+}
+
+export function levelName(level: number): string {
+  if (level < DAILY) return `Level ${level + 1}`;
+  return level === DAILY ? 'Today’s puzzle' : `Extra ${level - DAILY}`;
+}
+
+/** Follows the win message of a daily puzzle. */
+export function tomorrowNote(level: number): string {
+  return level < DAILY ? '' : ' New puzzles come tomorrow.';
+}
+
 /** Big friendly celebration banner (auto-hides). */
 export function celebrate(host: HTMLElement, scope: Scope, text: string, coins: number): void {
   host.querySelector('.mg-celebrate')?.remove();
@@ -107,7 +137,7 @@ export function celebrate(host: HTMLElement, scope: Scope, text: string, coins: 
     children: [
       el('span', { className: 'mg-celebrate-sparkles', text: '✨🎉✨' }),
       el('strong', { text }),
-      el('span', { text: coins > 0 ? `+${coins} 🪙 daily bonus!` : 'Mastery star saved! 🌟' }),
+      el('span', { text: coins > 0 ? `+${coins} 🪙!` : 'Mastery star saved! 🌟' }),
     ],
   });
   host.append(banner);
@@ -120,9 +150,19 @@ export function levelChips(
   current: number,
   done: number[],
   pick: (i: number) => void,
-  label = (i: number) => String(i + 1)
+  label = (i: number) => String(i + 1),
+  daily?: DailyCtx
 ): void {
+  const today = daily?.done() ?? [];
   host.replaceChildren(
+    ...Array.from({ length: daily ? DAILY_COUNT : 0 }, (_, slot) =>
+      el('button', {
+        className: `mg-chip mg-chip-daily${DAILY + slot === current ? ' is-current' : ''}${today.includes(slot) ? ' is-done' : ''}`,
+        text: `${today.includes(slot) ? '⭐ ' : ''}${slot === 0 ? '☀️ Today' : `🌟 Extra ${slot}`}`,
+        attrs: { 'aria-label': `${levelName(DAILY + slot)}${slot ? ', harder' : ''}${today.includes(slot) ? ' (done)' : ''}` },
+        onClick: () => pick(DAILY + slot),
+      })
+    ),
     ...Array.from({ length: count }, (_, i) =>
       el('button', {
         className: `mg-chip${i === current ? ' is-current' : ''}${done.includes(i) ? ' is-done' : ''}`,

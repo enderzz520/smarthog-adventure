@@ -5,7 +5,7 @@ import { registerHooks } from 'node:module';
 
 registerHooks({
   resolve: (spec, ctx, next) =>
-    next(/^\.\.?\/(rewards|types|learning|guests|books)$/.test(spec) ? `${spec}.ts` : spec, ctx),
+    next(/^\.\.?\/[\w/]+$/.test(spec) ? `${spec}.ts` : spec, ctx),
 });
 
 const KEY = 'marble_island_run_save_v1';

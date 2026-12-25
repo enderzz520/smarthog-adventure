@@ -87,8 +87,7 @@
 .ch-stat,
 .ch-card,
 .ch-job,
-.ch-scroll,
-.ch-notice {
+.ch-scroll {
   background: var(--ch-cream);
   border: 3.5px solid var(--ch-ink);
   border-radius: 22px;
@@ -158,7 +157,6 @@
 
 .ch-tone-great .ch-tier { background: #bbf7d0; }
 .ch-tone-good .ch-tier { background: #fef08a; }
-.ch-tone-warn .ch-tier { background: #fed7aa; }
 
 .ch-bar {
   width: 100%;
@@ -175,7 +173,6 @@
   background: #14b8a6;
 }
 
-.ch-tone-warn .ch-bar-fill { background: #f97316; }
 .ch-tone-great .ch-bar-fill { background: #16a34a; }
 
 .ch-row,
@@ -224,20 +221,12 @@
 .ch-btn-warn { background: #fecaca; }
 .ch-btn-back { background: var(--ch-cream); }
 
-.ch-notice {
-  margin-top: 14px;
-  padding: 14px;
-  background: #ffedd5;
-}
-
-.ch-notice-list,
 .ch-history {
   margin: 8px 0;
   padding-left: 1.2em;
 }
 
 .ch-hist-ok { color: #166534; font-weight: 800; }
-.ch-hist-bad { color: #9a3412; font-weight: 800; }
 
 .ch-toast {
   margin: 12px 0 0;
