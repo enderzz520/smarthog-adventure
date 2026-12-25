@@ -111,7 +111,7 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
           el('h1', { text: mode === 'bridgeDash' ? '🌉 Twin-Hero Bridge Dash' : '🧺 Island Picnic Express' }),
         ],
       }),
-      el('p', { className: 'coop-center coop-muted', text: 'Sit on each side of the iPad. Left side is ● Mia’s, right side is ◆ Zoe’s.' }),
+      el('p', { className: 'coop-pill coop-hint', text: 'Sit on each side of the iPad. Left side is ● Mia’s, right side is ◆ Zoe’s.' }),
       el('div', { className: 'coop-modes', children: Array.from({ length: DAILY_COUNT }, (_, slot) => card(slot)) })
     );
   }

@@ -40,7 +40,7 @@ export function renderPicnicExpress(o: CoopGameOptions): CoopView {
   let sel: Record<Sister, number> = { mia: -1, zoe: -1 }; // math & facts selection
   let animal = ANIMALS[0];
 
-  const element = el('div', { className: 'coop-game coop-picnic' });
+  const element = el('div', { className: `coop-game coop-picnic is-${mode}` });
 
   const header = (extra?: HTMLElement) =>
     el('header', {
