@@ -367,6 +367,7 @@ export class RunnerScene extends Phaser.Scene {
   private bossAside = 0;
   /** Bottom edge of the question box or HP bar over the Boss, in pixels. Picture only: nothing in the fight reads it. */
   private bossClearY = 0;
+  private bossClearGoal = 0;
   private bossClearAt = 0;
   private bossLaneX = 0;
   private bossEnraged = false;
@@ -3208,13 +3209,16 @@ export class RunnerScene extends Phaser.Scene {
     return { height: 190 * (this.chapterRun?.bossDef.size ?? 1), tall, foot };
   }
 
-  /** Follows the boxes at the top of the screen a few times a second. It only ever moves down, so the Boss stays calm. */
+  /** Glides along with the box at the top of the screen, measured a few times a second */
   private updateBossClear(): void {
-    if (this.elapsed < this.bossClearAt) return;
-    this.bossClearAt = this.elapsed + 0.2;
-    for (const box of document.querySelectorAll('.hud-prompt-banner, .hud-boss-wrap')) {
-      this.bossClearY = Math.max(this.bossClearY, box.getBoundingClientRect().bottom - this.game.canvas.getBoundingClientRect().top);
+    if (this.elapsed >= this.bossClearAt) {
+      this.bossClearAt = this.elapsed + 0.2;
+      const top = this.game.canvas.getBoundingClientRect().top;
+      const boxes = [...document.querySelectorAll('.hud-prompt-banner, .hud-boss-wrap')];
+      const bottom = Math.max(...boxes.map((box) => box.getBoundingClientRect().bottom - top));
+      if (bottom > 0) this.bossClearGoal = bottom;
     }
+    this.bossClearY = this.bossClearY === 0 ? this.bossClearGoal : Phaser.Math.Linear(this.bossClearY, this.bossClearGoal, 0.08);
   }
 
   private getBossScreenPos(): { x: number; y: number; scale: number } {
