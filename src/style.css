@@ -73,7 +73,7 @@ body {
   inset: 0;
   z-index: 1;
   display: none;
-  background: #38bdf8;
+  background: #38bdf8 center / cover; /* startRun adds the stage's backdrop, seen while the runner loads */
   touch-action: none;
 }
 

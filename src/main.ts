@@ -14,6 +14,7 @@ import { pickPracticeSheet } from './practice';
 import { answerWaitingBook, moveBook, waitingBooks } from './library/progress';
 import { buildAdaptivePool, swapSides } from './game/adaptive';
 import type { GameController, HudState } from './game/GameController';
+import { backdropKey } from './biomes';
 import { t } from './i18n';
 import {
   addSticker,
@@ -820,6 +821,7 @@ async function startRun(
   currentIsSubjectPractice = isSubjectPractice;
   currentPracticeList = practiceList;
 
+  gameEl.style.backgroundImage = `url(./assets/art/${backdropKey(stage.biome)}.webp)`;
   gameEl.classList.add('is-active');
 
   activeHud = createHudOverlay({

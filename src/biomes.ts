@@ -254,3 +254,10 @@ export const BIOMES: Record<BiomeId, BiomeTheme> = {
     propSecondary: 0xef4444,
   },
 };
+
+/** Painted backdrop (public/assets/art/<key>.webp) behind this biome's road */
+export function backdropKey(biomeId: BiomeId): string {
+  if (biomeId === 'volcano' || biomeId === 'market') return 'bg-volcano';
+  if (biomeId === 'crystal' || biomeId === 'ruins' || biomeId === 'circuit') return 'bg-crystal';
+  return 'bg-archipelago';
+}

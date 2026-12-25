@@ -129,7 +129,7 @@ export function createGameController(
     parent: container,
     width: container.clientWidth || window.innerWidth || 960,
     height: container.clientHeight || window.innerHeight || 640,
-    backgroundColor: '#38bdf8',
+    transparent: true, // #game-root shows the stage's backdrop until the scene draws its own
     antialias: true,
     roundPixels: false,
     audio: { noAudio: true },
