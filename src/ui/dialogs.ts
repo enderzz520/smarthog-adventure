@@ -403,6 +403,7 @@ export function openCreditsDialog(heroId: HeroId = 'smarthog'): DialogHandle {
       el('p', { className: 'dialog-copy', text: t('creditsTaxonomy') }),
       el('p', { className: 'dialog-copy', text: t('creditsQuestions') }),
       el('p', { className: 'dialog-copy dialog-copy-muted', text: t('creditsArt') }),
+      el('p', { className: 'dialog-copy dialog-copy-muted', text: t('creditsBackgrounds') }),
     ],
     actions: [
       el('button', {
