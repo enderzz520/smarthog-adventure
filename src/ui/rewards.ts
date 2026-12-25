@@ -34,7 +34,7 @@ import {
 } from '../rewards';
 import type { ChestRarity, Equipped, ItemSlot, SaveState } from '../types';
 import { openNativeDialog, type DialogHandle } from './dialogs';
-import { artText, createHeroAvatar, el, inlineArt } from './dom';
+import { artText, createHeroAvatar, drawnEl as el, inlineArt } from './dom';
 
 type Tab = 'stuff' | 'shop' | 'training' | 'real';
 type CatFilter = 'all' | ItemSlot | 'skin';

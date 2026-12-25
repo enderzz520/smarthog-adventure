@@ -9,7 +9,7 @@ import { SKILLS } from '../pets/data.ts';
 import { createRoomTab } from '../pets/roomTab.ts';
 import { createTrainingTab } from '../pets/trainingTab.ts';
 import type { QuestionItem, SaveState } from '../types';
-import { artText, el } from '../ui/dom';
+import { artText, drawnEl as el } from '../ui/dom';
 import {
   equipPet,
   FUSION_COIN_COST,

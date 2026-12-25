@@ -1,6 +1,6 @@
 import './contracts.css';
 import { materialArt } from '../pets/art.ts';
-import { artText, el } from '../ui/dom';
+import { artText, drawnEl as el, el as plainEl } from '../ui/dom';
 import type { ActiveContract, JobKind, JobOffer, MaterialId, SaveState } from '../types';
 import {
   MATERIAL_EMOJI,
@@ -501,7 +501,7 @@ export function renderContractsScreen(opts: {
   }
 
   function parentSection(save: SaveState): HTMLElement {
-    const toggle = el('button', {
+    const toggle = plainEl('button', {
       className: 'ch-btn ch-btn-secondary',
       text: parentOpen ? COPY.parentLock : `🔒 ${COPY.parentUnlock}`,
       attrs: { type: 'button' },
@@ -509,8 +509,8 @@ export function renderContractsScreen(opts: {
     toggle.dataset.act = 'parent-toggle';
 
     const kids: Array<Node | null> = [
-      el('h2', { className: 'ch-h2', text: `🔒 ${COPY.parentJobs}` }),
-      el('p', {
+      plainEl('h2', { className: 'ch-h2', text: `🔒 ${COPY.parentJobs}` }),
+      plainEl('p', {
         className: 'ch-copy',
         text: 'Parents can add real-world chores or extra island jobs. A PIN keeps this fair.',
       }),
@@ -522,20 +522,20 @@ export function renderContractsScreen(opts: {
       const parents = save.jobBoard.filter((j) => j.source === 'parent');
       if (parents.length > 0) {
         kids.push(
-          el('div', {
+          plainEl('div', {
             className: 'ch-parent-list',
             children: parents.map((job) => {
-              const del = el('button', {
+              const del = plainEl('button', {
                 className: 'ch-btn ch-btn-warn',
                 text: COPY.deleteJob,
                 attrs: { type: 'button' },
               });
               del.dataset.act = 'delete-parent';
               del.dataset.id = job.id;
-              return el('div', {
+              return plainEl('div', {
                 className: 'ch-parent-row',
                 children: [
-                  el('span', { children: [jobIcon(job), ` ${job.title}`] }),
+                  plainEl('span', { children: [jobIcon(job), ` ${job.title}`] }),
                   del,
                 ],
               });
@@ -545,11 +545,11 @@ export function renderContractsScreen(opts: {
       }
     }
 
-    return el('section', { className: 'ch-card', children: kids.filter((n): n is Node => n !== null) });
+    return plainEl('section', { className: 'ch-card', children: kids.filter((n): n is Node => n !== null) });
   }
 
   function parentForm(): HTMLElement {
-    const form = el('form', { className: 'ch-form', attrs: { id: 'ch-parent-form' } });
+    const form = plainEl('form', { className: 'ch-form', attrs: { id: 'ch-parent-form' } });
     form.append(
       field(COPY.jobTitle, 'text', 'title', draft.title),
       field(COPY.emoji, 'text', 'emoji', draft.emoji),
@@ -584,7 +584,7 @@ export function renderContractsScreen(opts: {
       field(COPY.deadlineHours, 'number', 'durationHours', String(draft.durationHours)),
       field(COPY.rewardField, 'number', 'rewardCoins', String(draft.rewardCoins)),
       field(COPY.depositField, 'number', 'depositCoins', String(draft.depositCoins)),
-      el('button', {
+      plainEl('button', {
         className: 'ch-btn ch-btn-primary',
         text: COPY.publish,
         attrs: { type: 'submit' },
@@ -594,14 +594,14 @@ export function renderContractsScreen(opts: {
   }
 
   function field(label: string, type: string, name: string, value: string): HTMLElement {
-    const input = el('input', {
+    const input = plainEl('input', {
       className: 'ch-input',
       attrs: { type, name, value, id: `ch-${name}` },
     });
-    return el('label', {
+    return plainEl('label', {
       className: 'ch-label',
       attrs: { for: `ch-${name}` },
-      children: [el('span', { text: label }), input],
+      children: [plainEl('span', { text: label }), input],
     });
   }
 
@@ -611,16 +611,16 @@ export function renderContractsScreen(opts: {
     options: Array<{ value: string; label: string }>,
     value: string
   ): HTMLElement {
-    const select = el('select', { className: 'ch-input', attrs: { name, id: `ch-${name}` } });
+    const select = plainEl('select', { className: 'ch-input', attrs: { name, id: `ch-${name}` } });
     for (const opt of options) {
-      const node = el('option', { text: opt.label, attrs: { value: opt.value } });
+      const node = plainEl('option', { text: opt.label, attrs: { value: opt.value } });
       if (opt.value === value) node.selected = true;
       select.append(node);
     }
-    return el('label', {
+    return plainEl('label', {
       className: 'ch-label',
       attrs: { for: `ch-${name}` },
-      children: [el('span', { text: label }), select],
+      children: [plainEl('span', { text: label }), select],
     });
   }
 

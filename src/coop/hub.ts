@@ -1,6 +1,6 @@
 import './coop.css';
 import { playNote, playSfx, stopSpeech } from '../audio';
-import { createHeroAvatar, el } from '../ui/dom';
+import { createHeroAvatar, drawnEl as el, setDrawn } from '../ui/dom';
 import type { CoopProgress, HeroId } from '../types';
 import { DAILY_COUNT, solveDaily, WIN_COINS, WIN_XP } from '../minigames/award';
 import { renderBridgeDash } from './bridgeDash';
@@ -317,7 +317,7 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
           b.classList.add('is-picked');
           playNote(side === 'mia' ? 659 : 880, 0.2, 'triangle', opts.muted);
           if (fives.mia && fives.zoe) {
-            fiveMsg.textContent = '👏 HIGH FIVE! Best sister team ever!';
+            setDrawn(fiveMsg, '👏 HIGH FIVE! Best sister team ever!');
             root.querySelector('.coop-summary')?.classList.add('is-celebrate');
             playSfx('levelUp', opts.muted);
           }

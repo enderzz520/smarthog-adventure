@@ -1,5 +1,5 @@
 import { playNote, playSfx } from '../audio';
-import { el } from '../ui/dom';
+import { drawnEl as el, setDrawn } from '../ui/dom';
 import { DAILY } from './award';
 import { dailyTangram } from './daily';
 import { centroid, rotationFor, SET, shapeAt, shapeKey, TANGRAM_PUZZLES, type PieceType, type Pt, type TangramPuzzle } from './tangramShapes';
@@ -63,7 +63,7 @@ export function renderTangram(ctx: GameCtx): GameView {
     const stars = hints === 0 ? 3 : 2;
     const coins = ctx.complete(level, stars, `${puzzle.icon} ${puzzle.name} Builder`);
     playSfx('victory', ctx.muted);
-    shell.status.textContent = `You built the ${puzzle.name}! ${starText(stars)}${level < DAILY ? '' : ' What does it look like to you?'}${tomorrowNote(level)}`;
+    setDrawn(shell.status, `You built the ${puzzle.name}! ${starText(stars)}${level < DAILY ? '' : ' What does it look like to you?'}${tomorrowNote(level)}`);
     sparkle();
     celebrate(shell.root, scope, `${puzzle.icon} ${puzzle.name} complete!`, coins);
     drawChips();
@@ -145,7 +145,7 @@ export function renderTangram(ctx: GameCtx): GameView {
     const match = pieces.find((p) => !p.locked && p.type === slot.type);
     match?.g.classList.add('is-hinted');
     if (match) select(match);
-    shell.status.textContent = '💡 The glowing piece fits the dotted spot. Spin it until it matches!';
+    setDrawn(shell.status, '💡 The glowing piece fits the dotted spot. Spin it until it matches!');
     scope.timeout(() => {
       hintLayer.replaceChildren();
       match?.g.classList.remove('is-hinted');
@@ -179,9 +179,9 @@ export function renderTangram(ctx: GameCtx): GameView {
       // Union outline: thick ink strokes first, flat fills on top hide every inner seam.
       slots.forEach((s) => targetLayer.append(svg('polygon', { points: pointsAttr(s.pts), class: 'mg-target-edge' })));
       slots.forEach((s) => targetLayer.append(svg('polygon', { points: pointsAttr(s.pts), class: 'mg-target-fill' })));
-      shell.status.textContent = `${puzzle.icon} Build the ${puzzle.name}! Drag pieces onto the shadow. Tap a piece to spin it.`;
+      setDrawn(shell.status, `${puzzle.icon} Build the ${puzzle.name}! Drag pieces onto the shadow. Tap a piece to spin it.`);
     } else {
-      shell.status.textContent = '🌈 Free Build! Make anything you can imagine, then tap “I made it!”';
+      setDrawn(shell.status, '🌈 Free Build! Make anything you can imagine, then tap “I made it!”');
     }
     // Early levels start with a few pieces already placed (scaffolding fades as levels grow).
     const prefill = index < 0 ? 0 : (puzzle.placed ?? Math.max(0, 3 - Math.floor(index / 2)));
