@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BIOMES, type BiomeTheme } from '../biomes';
+import { backdropKey, BIOMES, type BiomeTheme } from '../biomes';
 import {
   isVoiceSpeaking,
   playSfx,
@@ -12,7 +12,6 @@ import { cosmeticArtUrl, ensurePhaserCosmeticTexture, HERO_ANCHORS, type Cosmeti
 import { GUEST_IDS } from '../guests';
 import { ITEM_ART, ITEM_BY_ID, type Loadout } from '../rewards';
 import type {
-  BiomeId,
   HeroId,
   MissedAnswerRecord,
   QuestionItem,
@@ -166,6 +165,7 @@ const SPEED_PROFILES: Record<SpeedMultiplier, SpeedProfile> = {
 
 const INK = 0x2b2d42;
 const MAX_SQUAD = 17; // Marble + 16 running Pebble Buddies
+const MAX_SHOWN_BUDDIES = 8; // two staggered rows; a ×N badge stands for the rest
 const MAX_WAND_LEVEL = 5;
 const MAX_SIZE_LEVEL = 4;
 const MAX_POWER_PERCENT = 300;
@@ -227,6 +227,8 @@ export class RunnerScene extends Phaser.Scene {
   private worldGfx!: Phaser.GameObjects.Graphics;
   private gateGfx!: Phaser.GameObjects.Graphics;
   private fxGfx!: Phaser.GameObjects.Graphics;
+  /** Monster HP bars: above every monster, below the answer text */
+  private barGfx!: Phaser.GameObjects.Graphics;
 
   // Studio art sprites & pools (graceful fallback to drawArt if missing)
   private bgImg?: Phaser.GameObjects.Image;
@@ -242,6 +244,7 @@ export class RunnerScene extends Phaser.Scene {
   private gearShield?: Phaser.GameObjects.Image | Phaser.GameObjects.Text;
   private gearPet?: Phaser.GameObjects.Image | Phaser.GameObjects.Text;
   private bossSprite?: Phaser.GameObjects.Image;
+  private vignette!: Phaser.GameObjects.Image;
   private buddySprites: Phaser.GameObjects.Image[] = [];
   private monsterSprites: Phaser.GameObjects.Image[] = [];
 
@@ -252,6 +255,7 @@ export class RunnerScene extends Phaser.Scene {
   private rightLabelTxt!: Phaser.GameObjects.Text;
   private gateRewardTxt!: Phaser.GameObjects.Text;
   private bossBubbleTxt!: Phaser.GameObjects.Text;
+  private buddyCountTxt!: Phaser.GameObjects.Text;
   private warnIcons: Phaser.GameObjects.Text[] = [];
   private callouts: FloatCallout[] = [];
   private calloutCursor = 0;
@@ -341,6 +345,9 @@ export class RunnerScene extends Phaser.Scene {
   private bossWarningTimer = 0;
   private bossAttackTimer = 2.0;
   private bossHitFlash = 0;
+  private bossFlashAt = -1;
+  private bossDmgShownAt = -1;
+  private bossDmgSum = 0;
   private bossFriend = false;
   private bossLost = false;
   private bossMarchDuration = 22;
@@ -477,18 +484,8 @@ export class RunnerScene extends Phaser.Scene {
     return this.textures.exists(key) && this.textures.get(key).key !== '__MISSING';
   }
 
-  private backdropKeyForBiome(biomeId: BiomeId): string {
-    if (biomeId === 'volcano' || biomeId === 'market') {
-      return this.hasTex('bg-volcano') ? 'bg-volcano' : 'bg-archipelago';
-    }
-    if (biomeId === 'crystal' || biomeId === 'ruins' || biomeId === 'circuit') {
-      return this.hasTex('bg-crystal') ? 'bg-crystal' : 'bg-archipelago';
-    }
-    return 'bg-archipelago';
-  }
-
   private applyBackdropTexture(): void {
-    const key = this.backdropKeyForBiome(this.biome.id);
+    const key = backdropKey(this.biome.id);
     if (!this.hasTex(key)) return;
     if (!this.bgImg) {
       this.bgImg = this.add.image(0, 0, key).setOrigin(0.5, 0.5).setDepth(0);
@@ -507,6 +504,19 @@ export class RunnerScene extends Phaser.Scene {
     this.worldGfx = this.add.graphics().setDepth(1);
     this.gateGfx = this.add.graphics().setDepth(3);
     this.fxGfx = this.add.graphics().setDepth(6);
+    this.barGfx = this.add.graphics().setDepth(4.5);
+
+    for (const [key, rgb] of [['vignette-violet', '76, 29, 149'], ['vignette-crimson', '159, 18, 57']]) {
+      const tex = this.textures.createCanvas(key, 256, 256);
+      if (!tex) continue;
+      const soft = tex.context.createRadialGradient(128, 128, 84, 128, 128, 181);
+      soft.addColorStop(0, `rgba(${rgb}, 0)`);
+      soft.addColorStop(1, `rgba(${rgb}, 0.7)`);
+      tex.context.fillStyle = soft;
+      tex.context.fillRect(0, 0, 256, 256);
+      tex.refresh();
+    }
+    this.vignette = this.add.image(0, 0, 'vignette-violet').setOrigin(0).setDepth(6.2).setVisible(false);
 
     this.applyHeroTexture();
     const defaultBossKey = this.hasTex('monster-t3')
@@ -522,7 +532,7 @@ export class RunnerScene extends Phaser.Scene {
         .setVisible(false);
     }
     if (this.hasTex('buddy-pebble')) {
-      for (let i = 0; i < MAX_SQUAD - 1; i++) {
+      for (let i = 0; i < MAX_SHOWN_BUDDIES; i++) {
         this.buddySprites.push(
           this.add
             .image(0, 0, 'buddy-pebble')
@@ -601,6 +611,20 @@ export class RunnerScene extends Phaser.Scene {
       .setResolution(dpr)
       .setOrigin(0.5)
       .setDepth(6.5)
+      .setVisible(false);
+
+    this.buddyCountTxt = this.add
+      .text(0, 0, '', {
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        fontSize: '24px',
+        fontStyle: 'bold',
+        color: '#ffffff',
+        stroke: '#0f172a',
+        strokeThickness: 6,
+      })
+      .setResolution(dpr)
+      .setOrigin(0, 0.5)
+      .setDepth(5.6)
       .setVisible(false);
 
     this.warnIcons = [];
@@ -1288,6 +1312,7 @@ export class RunnerScene extends Phaser.Scene {
     this.bossLost = false;
     this.bossEnraged = false;
     this.bossHitFlash = 0;
+    this.bossDmgSum = 0;
     this.bossCelebrateTimer = 0;
     this.bossZ = this.age === 4 ? 0.28 : BOSS_START_Z;
     this.bossLaneX = 0;
@@ -2468,7 +2493,13 @@ export class RunnerScene extends Phaser.Scene {
     const armorMult = stormArmor ? STORM_ARMOR_DAMAGE_MULT : 1;
     const actual = Math.max(1, Math.round(dmg * (isCrit ? 1.4 : 1) * armorMult));
     this.bossHp = Math.max(0, this.bossHp - actual);
-    this.bossHitFlash = 1;
+    this.bossDmgSum += actual;
+    // One flash per 0.35 s (under 3 a second), however fast the hits land
+    const flash = this.elapsed - this.bossFlashAt >= 0.35;
+    if (flash) {
+      this.bossFlashAt = this.elapsed;
+      this.bossHitFlash = 1;
+    }
 
     // Micro-recoil on heavy bursts: <10% of march speed even at ~30 hits/s, so it can never stall the Boss
     if (this.age !== 4 && !stormArmor && actual >= 28) {
@@ -2476,8 +2507,8 @@ export class RunnerScene extends Phaser.Scene {
     }
 
     const bossPos = this.getBossScreenPos();
-    this.spawnBurst(bossPos.x, bossPos.y, 5, SPARK_COLORS);
-    if (splash) {
+    if (flash) this.spawnBurst(bossPos.x, bossPos.y, 5, SPARK_COLORS);
+    if (flash && splash) {
       this.spawnSplashRing(bossPos.x, bossPos.y, 0xfacc15, 92);
     }
 
@@ -2506,12 +2537,17 @@ export class RunnerScene extends Phaser.Scene {
     } else if (this.elapsed - this.lastSparkSfxTime > 0.16) {
       this.lastSparkSfxTime = this.elapsed;
       playSfx('bossHit', this.muted);
-      this.showCallout(
-        isCrit ? `CRIT ${actual}!` : `-${actual}`,
-        bossPos.x + (Math.random() - 0.5) * 76,
-        bossPos.y - 40,
-        isCrit ? '#f472b6' : '#fde047'
-      );
+      // One number at a time, beside the Boss: all damage since the last one
+      if (this.elapsed - this.bossDmgShownAt >= 0.9) {
+        this.bossDmgShownAt = this.elapsed;
+        this.showCallout(
+          isCrit ? `CRIT ${this.bossDmgSum}!` : `-${this.bossDmgSum}`,
+          bossPos.x + 120 * bossPos.scale,
+          bossPos.y - 40,
+          isCrit ? '#f472b6' : '#fde047'
+        );
+        this.bossDmgSum = 0;
+      }
     }
 
     if (this.bossHp <= 0) {
@@ -2732,17 +2768,15 @@ export class RunnerScene extends Phaser.Scene {
   }
 
   /** Steady (non-flashing) violet → crimson edge vignette as the Boss closes in */
-  private drawBossPressure(g: Phaser.GameObjects.Graphics, w: number, h: number): void {
+  private drawBossPressure(w: number, h: number): void {
     const danger = this.getBossDanger();
-    if (danger <= 0.4 || this.bossFriend) return;
-    const k = (danger - 0.4) / 0.6;
-    const color = danger > 0.75 ? 0x9f1239 : 0x4c1d95;
-    const band = Math.min(w, h) * 0.03;
-    for (let i = 0; i < 6; i++) {
-      const inset = band * (i + 0.5);
-      g.lineStyle(band, color, k * 0.5 * (1 - i / 6));
-      g.strokeRect(inset, inset, w - inset * 2, h - inset * 2);
-    }
+    const on = danger > 0.4 && !this.bossFriend;
+    this.vignette.setVisible(on);
+    if (!on) return;
+    this.vignette
+      .setTexture(danger > 0.75 ? 'vignette-crimson' : 'vignette-violet')
+      .setDisplaySize(w, h)
+      .setAlpha((danger - 0.4) / 0.6);
   }
 
   private renderFrame(): void {
@@ -2752,6 +2786,7 @@ export class RunnerScene extends Phaser.Scene {
     wg.clear();
     gg.clear();
     fg.clear();
+    this.barGfx.clear();
 
     const w = this.viewW;
     const h = this.viewH;
@@ -2840,8 +2875,10 @@ export class RunnerScene extends Phaser.Scene {
           .setRotation(paperWobble)
           .setDepth(m.z < gateZ ? 2.0 + m.z * 0.5 : 4.0 + m.z * 0.4)
           .setVisible(true);
-        drawMonsterShadow(wg, p.x, p.y, p.scale, m.tier);
-        drawMonsterHpBar(fg, p.x, p.y - bounce, p.scale, m.tier, m.hp, m.maxHp, m.hitFlash);
+        // The sprite's origin is 0.68 down, so its feet are 0.31 of its height below p.y
+        drawMonsterShadow(wg, p.x, p.y + targetHeight * 0.31, targetHeight, bounce / targetHeight);
+        const behindGate = this.activeGate !== null && m.z < gateZ;
+        if (!behindGate) drawMonsterHpBar(this.barGfx, p.x, p.y - bounce, p.scale, m.tier, m.hp, m.maxHp, m.hitFlash);
       } else {
         drawRoadMonster(
           m.z < gateZ ? wg : fg,
@@ -2858,11 +2895,8 @@ export class RunnerScene extends Phaser.Scene {
       }
     }
 
-    if (this.activeGate) {
-      this.drawGatePair(gg, this.activeGate);
-    } else {
-      this.hideGateText();
-    }
+    // Until the child has answered, shots and sparks fly behind the answer cards
+    const shotGfx = this.activeGate && !this.activeGate.resolved ? gg : fg;
 
     // Boss (or Island 4 parade friend!)
     if (this.phase === 'boss' || (this.phase === 'complete' && this.bossFriend)) {
@@ -2902,14 +2936,14 @@ export class RunnerScene extends Phaser.Scene {
           : this.bossEnraged
             ? 0xf43f5e
             : 0xa855f7;
-        fg.fillStyle(auraCol, this.bossEnraged ? 0.28 : 0.2);
-        fg.fillCircle(bPos.x, bPos.y, (this.bossEnraged ? 90 : 78) * bPos.scale);
+        wg.fillStyle(auraCol, this.bossEnraged ? 0.28 : 0.2);
+        wg.fillCircle(bPos.x, bPos.y, (this.bossEnraged ? 90 : 78) * bPos.scale);
         if (this.bossEnraged) {
-          fg.lineStyle(4, 0xfacc15, 0.8);
-          fg.strokeCircle(bPos.x, bPos.y, 92 * bPos.scale);
+          wg.lineStyle(4, 0xfacc15, 0.8);
+          wg.strokeCircle(bPos.x, bPos.y, 92 * bPos.scale);
         }
-        if (this.bossHitFlash > 0.25) {
-          fg.fillStyle(0xffffff, this.bossHitFlash * 0.55);
+        if (!this.reducedMotion && this.elapsed - this.bossFlashAt < 0.08) {
+          fg.fillStyle(0xffffff, 0.45);
           fg.fillCircle(bPos.x, bPos.y, 66 * bPos.scale);
         }
       } else {
@@ -2937,7 +2971,7 @@ export class RunnerScene extends Phaser.Scene {
     // Expanding Lv.4 / Lv.5 Comet AoE shockwave splash rings
     for (const sr of this.splashRings) {
       const alpha = Phaser.Math.Clamp(sr.life / sr.maxLife, 0, 1);
-      drawSplashRing(fg, sr.x, sr.y, sr.r, sr.color, alpha);
+      drawSplashRing(shotGfx, sr.x, sr.y, sr.r, sr.color, alpha);
     }
 
     // Flying spark bolts (5 unmistakable weapon tiers!)
@@ -2946,7 +2980,7 @@ export class RunnerScene extends Phaser.Scene {
       const r = s.isBuddy
         ? Math.max(3.5, 5.5 * p.scale)
         : Math.max(5.5, (7.0 + s.tier * 1.0) * p.scale * s.sizeMult);
-      drawSparkBolt(fg, p.x, p.y - 24 * p.scale, r, s.color, s.tier, s.isBuddy);
+      drawSparkBolt(shotGfx, p.x, p.y - 24 * p.scale, r, s.color, s.tier, s.isBuddy);
     }
 
     // Hero Marble + Dramatic Upgrade VFX + Giant/Power/HP/Lv.3/Lv.5 visual indicators
@@ -3059,14 +3093,23 @@ export class RunnerScene extends Phaser.Scene {
     const buddyBaseScale = Math.min(1.08, Math.max(0.82, this.viewW / 780));
     for (const sp of this.buddySprites) sp.setVisible(false);
 
-    for (let i = 0; i < totalBuddies; i++) {
-      const bp = this.getBuddyNormPos(i, totalBuddies);
+    const shownBuddies = Math.min(totalBuddies, MAX_SHOWN_BUDDIES);
+    // A second row of 2 or 4 would stand right behind the first; 1 or 3 already falls in the gaps
+    const stagger = shownBuddies === 6 || shownBuddies === 8 ? 0.06 : 0;
+    this.buddyCountTxt.setVisible(totalBuddies > shownBuddies);
+
+    for (let i = 0; i < shownBuddies; i++) {
+      const bp = this.getBuddyNormPos(i, shownBuddies);
+      bp.x += bp.row === 0 ? -stagger : stagger;
       const bpPos = this.project(bp.x, bp.z);
       const screenX = this.viewW * 0.5 + bp.x * this.getRoadBottomHalfW();
       const screenY = Math.min(
         this.viewH - 36,
-        Math.min(bpPos.y, mPos.y + (26 + bp.row * 20) * buddyBaseScale)
+        Math.min(bpPos.y, mPos.y + (26 + bp.row * 34) * buddyBaseScale)
       );
+      if (i === shownBuddies - 1) {
+        this.buddyCountTxt.setText(`×${this.squadCount}`).setPosition(screenX + 30 * buddyBaseScale, screenY - 18 * buddyBaseScale);
+      }
       const bHop = this.reducedMotion ? 0 : -Math.abs(Math.sin(this.elapsed * 14 + i * 1.1)) * 6;
 
       if (i < this.buddySprites.length && this.hasTex('buddy-pebble')) {
@@ -3089,11 +3132,18 @@ export class RunnerScene extends Phaser.Scene {
     // Celebratory particles
     for (const p of this.particles) {
       const alpha = Phaser.Math.Clamp(p.life / p.maxLife, 0, 1);
-      fg.fillStyle(p.color, alpha);
-      fg.fillCircle(p.x, p.y, p.r * alpha);
+      shotGfx.fillStyle(p.color, alpha);
+      shotGfx.fillCircle(p.x, p.y, p.r * alpha);
     }
 
-    this.drawBossPressure(fg, w, h);
+    // Drawn last: shares its layer with the shots, which must stay behind the cards
+    if (this.activeGate) {
+      this.drawGatePair(gg, this.activeGate);
+    } else {
+      this.hideGateText();
+    }
+
+    this.drawBossPressure(w, h);
 
     // Gentle screen-edge red flash on boss/monster HP hit
     if (this.damageFlash > 0 && !this.reducedMotion) {
@@ -3116,9 +3166,17 @@ export class RunnerScene extends Phaser.Scene {
     const minCardW = Math.min(132, maxCardW * 0.82);
     const cardW = Math.max(minCardW, Phaser.Math.Linear(maxCardW * 0.56, maxCardW, sizeFactor));
     const maxCardH = this.viewH <= 480 ? Math.min(this.viewH * 0.36, 172) : 244;
-    const cardH = Math.max(108, Math.min(cardW * 0.84, maxCardH));
+    const heroScale = Math.min(1.1, Math.max(0.82, this.viewW / 790)) * this.visualSizeScale;
+    const headY = this.getMarbleScreenPos().y - 122 * heroScale;
+    // 250 = prompt banner plus ribbon: a full-grown hero on a short screen gets a shorter card
+    const cardH = Math.max(108, Math.min(cardW * 0.84, maxCardH, headY - 250));
     const minCy = this.getHorizonY() + cardH * 0.52 + 12;
-    const baseY = Math.max(minCy, p.y - cardH * 0.46);
+    const roadY = Math.max(minCy, p.y - cardH * 0.46);
+    // An open gate waits above the hero's head so the answers stay readable; once answered it sweeps past
+    const waitY = Math.min(roadY, headY - cardH * 0.5);
+    const baseY = gate.resolved
+      ? Phaser.Math.Linear(waitY, roadY, Phaser.Math.Clamp((gate.z - 0.96) / 0.1, 0, 1))
+      : waitY;
     const cx = this.viewW * 0.5;
     const gap = Math.max(10, Math.min(22, this.viewW * 0.02));
 

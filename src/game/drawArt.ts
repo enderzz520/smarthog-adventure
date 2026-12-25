@@ -761,82 +761,36 @@ export function drawMarble(
   }
 }
 
+/** One pencil ring at the hero's feet; size, HP, power and wand level are shown in the HUD */
 export function drawGroundRingAndShadow(
   g: Phaser.GameObjects.Graphics,
   x: number,
   y: number,
   scale: number,
   time: number,
-  sizeLevel: number,
+  _sizeLevel: number,
   shieldFlash: number,
   reducedMotion: boolean,
-  powerPercent = 100,
-  hp = 100,
+  _powerPercent = 100,
+  _hp = 100,
   wandLevel = 1
 ): void {
   const s = scale;
   g.fillStyle(INK, 0.3);
   g.fillEllipse(x, y + 32 * s, 60 * s, 17 * s);
-  g.lineStyle(3.5 * s, 0xfacc15, 0.95);
-  g.strokeEllipse(x, y + 30 * s, 70 * s, 21 * s);
-
-  // Giant Grow (Lv.2..4): radiant golden crown aura + spinning crown star ring
-  if (sizeLevel >= 2) {
-    const pulse = reducedMotion ? 1 : 1 + Math.sin(time * 6) * 0.08;
-    const rad = (44 + sizeLevel * 5) * s * pulse;
-    g.fillStyle(0xfde047, 0.24);
-    g.fillCircle(x, y - 4 * s, rad);
-    g.lineStyle(3 * s, 0xfef08a, 0.8);
-    g.strokeCircle(x, y - 4 * s, rad + 3 * s);
-    // Golden crown points around the ring
-    const pts = sizeLevel + 2;
-    for (let i = 0; i < pts; i++) {
-      const ang = (Math.PI * 2 * i) / pts + (reducedMotion ? 0 : time * 1.6);
-      const px = x + Math.cos(ang) * (rad + 4 * s);
-      const py = y - 4 * s + Math.sin(ang) * (rad + 4 * s) * 0.42;
-      g.fillStyle(0xfacc15, 0.95);
-      g.fillCircle(px, py, 4.2 * s);
-    }
-  }
-
-  // Power >= 125%: rising electric-gold aura crackles
-  if (powerPercent >= 125 && !reducedMotion) {
-    const bolts = Math.min(6, 2 + Math.floor((powerPercent - 100) / 25));
-    g.lineStyle(2.5 * s, 0xfde047, 0.9);
-    for (let i = 0; i < bolts; i++) {
-      const ang = time * 4.5 + i * ((Math.PI * 2) / bolts);
-      const bx = x + Math.cos(ang) * 34 * s;
-      const by = y + 8 * s - ((time * 48 + i * 19) % (42 * s));
-      g.lineBetween(bx - 4 * s, by + 6 * s, bx + 2 * s, by);
-      g.lineBetween(bx + 2 * s, by, bx - 2 * s, by - 7 * s);
-    }
-  }
-
-  // HP > 100: shimmering translucent cyan-emerald Bubble Shield rim
-  if (hp > 100) {
-    const bPulse = reducedMotion ? 1 : 1 + Math.sin(time * 4) * 0.03;
-    g.fillStyle(0x2dd4bf, 0.14);
-    g.fillCircle(x, y - 8 * s, 52 * s * bPulse);
-    g.lineStyle(3 * s, 0x5eead4, 0.78);
-    g.strokeCircle(x, y - 8 * s, 52 * s * bPulse);
-    g.lineStyle(2 * s, 0xffffff, 0.55);
+  // Two loose passes that don't quite meet, like a ring drawn twice with a crayon
+  for (const [width, alpha, wobble, turn] of [[3.2, 0.95, 1.4, 0], [1.8, 0.6, 2.2, 2]]) {
+    g.lineStyle(width * s, 0xfacc15, alpha);
     g.beginPath();
-    g.arc(x, y - 8 * s, 47 * s * bPulse, -Math.PI * 0.78, -Math.PI * 0.36, false);
-    g.strokePath();
-  }
-
-  // Lv.3+ Rainbow Prism orbiting star halo around Marble
-  if (wandLevel >= 3) {
-    const orbitColors = [0xf472b6, 0xfde047, 0x38bdf8];
-    for (let i = 0; i < 3; i++) {
-      const ang = (reducedMotion ? 0.5 : time * 3.2) + (i * Math.PI * 2) / 3;
-      const ox = x + Math.cos(ang) * 44 * s;
-      const oy = y - 12 * s + Math.sin(ang) * 16 * s;
-      g.fillStyle(orbitColors[i], 0.95);
-      g.fillCircle(ox, oy, 6 * s);
-      g.fillStyle(0xffffff, 0.9);
-      g.fillCircle(ox, oy, 2.8 * s);
+    for (let i = 0; i <= 40; i++) {
+      const a = turn + (i / 40) * Math.PI * 2.06;
+      const off = Math.sin(a * 3 + turn) * wobble + (i / 40) * wobble;
+      const px = x + Math.cos(a) * (35 + off) * s;
+      const py = y + 30 * s + Math.sin(a) * (10.5 + off * 0.5) * s;
+      if (i === 0) g.moveTo(px, py);
+      else g.lineTo(px, py);
     }
+    g.strokePath();
   }
 
   // Lv.5 Super Nova: two floating winged mini star-turrets hovering left & right of Marble!
@@ -977,17 +931,17 @@ export function drawBuddyShadow(
   g.fillEllipse(x, y + 24 * s, 44 * s, 12 * s);
 }
 
+/** `footY` is where the feet touch the road; `lift` is the hop height as a share of the monster's height */
 export function drawMonsterShadow(
   g: Phaser.GameObjects.Graphics,
   x: number,
-  y: number,
-  scale: number,
-  tier: 1 | 2 | 3
+  footY: number,
+  height: number,
+  lift: number
 ): void {
-  const mult = tier === 3 ? 1.38 : tier === 2 ? 1.15 : 0.92;
-  const s = scale * mult;
-  g.fillStyle(INK, 0.28);
-  g.fillEllipse(x, y + 18 * s, 42 * s, 12 * s);
+  const k = 1 - lift * 4;
+  g.fillStyle(INK, 0.32 * k);
+  g.fillEllipse(x, footY, height * 0.78 * k, height * 0.17 * k);
 }
 
 export function drawMonsterHpBar(
