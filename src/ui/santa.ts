@@ -78,7 +78,7 @@ export function renderSantaScreen(opts: {
   const minutes = Math.min(SANTA_READ_SECONDS / 60, Math.floor(secondsToday(save.library) / 60));
 
   const prize = el('section', {
-    className: 'santa-prize',
+    className: 'santa-prize crayon-frame',
     attrs: { role: 'status' },
     children: [
       el('p', { className: 'santa-prize-art', text: '🎅🎁🎄', attrs: { 'aria-hidden': 'true' } }),
@@ -94,7 +94,7 @@ export function renderSantaScreen(opts: {
       const text = STEP_TEXT[id];
       const isDone = done.includes(id);
       return el('li', {
-        className: `today-step${isDone ? ' is-done' : id === next ? ' is-next' : ''}`,
+        className: `today-step crayon-frame${isDone ? ' is-done' : id === next ? ' is-next' : ''}`,
         children: [
           el('span', { className: 'today-step-icon', text: isDone ? '✅' : text.icon, attrs: { 'aria-hidden': 'true' } }),
           el('div', {
@@ -124,7 +124,7 @@ export function renderSantaScreen(opts: {
       next ? null : createSnow(),
       SANTA_PREVIEW
         ? el('div', {
-            className: 'today-message santa-preview',
+            className: 'today-message santa-preview crayon-frame',
             children: [
               el('p', { text: t('santaPreviewNote') }),
               button('btn-secondary', t('santaPreviewLeave'), save.muted, opts.onLeavePreview),
@@ -132,7 +132,7 @@ export function renderSantaScreen(opts: {
           })
         : null,
       el('header', {
-        className: 'today-head santa-head',
+        className: 'today-head santa-head crayon-frame',
         children: [
           createHeroAvatar(save.heroId, 88, 'marble-art-img', save.equipped),
           el('div', {
@@ -144,14 +144,14 @@ export function renderSantaScreen(opts: {
       next ? null : prize,
       opts.message.length
         ? el('div', {
-            className: 'today-message',
+            className: 'today-message crayon-frame',
             attrs: { role: 'status' },
             children: opts.message.map((text) => el('p', { text })),
           })
         : null,
       steps,
       el('footer', {
-        className: 'today-foot',
+        className: 'today-foot crayon-frame',
         children: [
           el('strong', {
             text: `💛 ${t('santaSister', { sister: kidName(sisterOf(save.heroId)), done: opts.sisterDone })}`,

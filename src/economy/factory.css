@@ -33,7 +33,7 @@
 }
 
 .fac-small {
-  font-size: 0.92rem;
+  font-size: 1rem;
   line-height: 1.35;
 }
 
@@ -76,7 +76,7 @@
   border-radius: 999px;
   background: #fef9c3;
   font-weight: 800;
-  font-size: 0.96rem;
+  font-size: 1rem;
   white-space: nowrap;
 }
 
@@ -99,7 +99,7 @@
   font-weight: 800;
   cursor: pointer;
   touch-action: manipulation;
-  border: 3.5px solid var(--fac-ink);
+  border: 3px solid var(--fac-ink);
   border-radius: 18px;
   min-height: 64px;
   min-width: 64px;
@@ -167,7 +167,7 @@
 
 .fac-toast {
   padding: 12px 16px;
-  border: 3.5px solid var(--fac-ink);
+  border: 3px solid var(--fac-ink);
   border-radius: 18px;
   box-shadow: 0 4px 0 var(--fac-ink);
   font-weight: 800;
@@ -253,12 +253,10 @@
 
 .fac-mat-card.fac-rarity-rare {
   background: #f0f9ff;
-  --frame: var(--frame-blue);
 }
 
 .fac-mat-card.fac-rarity-epic {
   background: #faf5ff;
-  --frame: var(--frame-purple);
 }
 
 .fac-mat-badges {
@@ -316,9 +314,9 @@
 
 .fac-source-pill {
   padding: 2px 10px;
-  border: 2.5px solid var(--fac-ink);
+  border: 3px solid var(--fac-ink);
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-size: 1rem;
   font-weight: 800;
 }
 
@@ -368,9 +366,9 @@
 .fac-rarity-pill {
   align-self: flex-start;
   padding: 2px 10px;
-  border: 2.5px solid var(--fac-ink);
+  border: 3px solid var(--fac-ink);
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-size: 1rem;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -425,12 +423,10 @@
 
 .fac-recipe-card.is-ready {
   background: linear-gradient(180deg, #fffdf6 0%, #f0fdf4 100%);
-  --frame: var(--frame-green);
 }
 
 .fac-recipe-card.is-platinum {
   background: linear-gradient(135deg, #f0f9ff 0%, #fffdf6 44%, #f5f3ff 76%, #fdf2f8 100%);
-  --frame: var(--frame-purple);
   box-shadow: 2px 5px 8px rgba(43, 45, 66, 0.25), inset 0 0 0 2px rgba(196, 181, 253, 0.55);
 }
 
@@ -490,9 +486,9 @@
 .fac-seller-pill {
   align-self: flex-start;
   padding: 3px 10px;
-  border: 2.5px solid var(--fac-ink);
+  border: 3px solid var(--fac-ink);
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-size: 1rem;
   font-weight: 800;
 }
 
@@ -527,7 +523,7 @@
   border: 2px solid var(--fac-ink);
   border-radius: 999px;
   background: #fff;
-  font-size: 0.8rem;
+  font-size: 1rem;
   font-weight: 800;
 }
 
@@ -542,7 +538,7 @@
 .fac-effect-line {
   font-weight: 800;
   color: #0369a1;
-  font-size: 0.92rem;
+  font-size: 1rem;
 }
 
 .fac-ing-list {
@@ -553,9 +549,9 @@
 
 .fac-ing-pill {
   padding: 4px 10px;
-  border: 2.5px solid var(--fac-ink);
+  border: 3px solid var(--fac-ink);
   border-radius: 12px;
-  font-size: 0.84rem;
+  font-size: 1rem;
   font-weight: 800;
 }
 
@@ -602,7 +598,7 @@
   flex-direction: column;
   gap: 12px;
   padding: 14px;
-  border: 3px dashed var(--fac-ink);
+  border: 3px solid var(--fac-ink);
   border-radius: 18px;
   background: #fffbeb;
 }
@@ -624,8 +620,8 @@
   min-width: 112px;
   text-align: center;
   padding: 12px 16px;
-  border: 3.5px solid var(--fac-ink);
-  border-radius: 16px;
+  border: 3px solid var(--fac-ink);
+  border-radius: 18px;
   background: #fff;
   font-size: 1.35rem;
   font-weight: 900;
@@ -634,10 +630,10 @@
 .fac-price-tag {
   align-self: flex-start;
   padding: 6px 12px;
-  border: 2.5px solid var(--fac-ink);
+  border: 3px solid var(--fac-ink);
   border-radius: 999px;
   font-weight: 800;
-  font-size: 0.9rem;
+  font-size: 1rem;
 }
 
 .fac-price-tag.is-bargain {
@@ -682,7 +678,6 @@
 
 .fac-stall-card.is-sister {
   background: #fdf2f8;
-  --frame: var(--frame-red);
 }
 
 .fac-stall-price {
@@ -701,8 +696,8 @@
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  border: 2.5px solid var(--fac-ink);
-  border-radius: 14px;
+  border: 3px solid var(--fac-ink);
+  border-radius: 18px;
   background: #f8fafc;
 }
 

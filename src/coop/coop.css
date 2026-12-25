@@ -25,9 +25,7 @@
 .coop-root h1, .coop-root h2, .coop-root h3 { margin: 0; }
 
 /* The crayon frames themselves are .crayon-frame in style.css; amber is the plain one */
-.coop-mode-card { --frame: var(--frame-green); }
-.coop-hero-card.coop-mia, .coop-tray.coop-mia, .coop-mia .coop-item { --frame: var(--frame-blue); }
-.coop-hero-card.coop-zoe, .coop-tray.coop-zoe, .coop-zoe .coop-item { --frame: var(--frame-red); }
+.coop-hero-card.coop-mia, .coop-tray.coop-mia { --frame: var(--frame-blue); }
 
 .coop-card { padding: 4px 8px; }
 .coop-muted { color: #4c566a; font-weight: 500; }
@@ -38,7 +36,7 @@
   min-height: 64px;
   min-width: 64px;
   padding: 8px 20px;
-  border: 4px solid var(--coop-ink);
+  border: 3px solid var(--coop-ink);
   border-radius: 18px;
   background: #fde68a;
   box-shadow: 3px 4px 0 var(--coop-ink);
@@ -100,7 +98,7 @@
   min-height: 64px; min-width: 64px;
   padding: 6px 14px;
   border: 3px solid var(--coop-ink);
-  border-radius: 16px;
+  border-radius: 18px;
   background: #fff;
   font-size: 1.05rem;
 }
@@ -114,8 +112,8 @@
   position: fixed; left: 50%; bottom: calc(24px + var(--nav-h, 0px)); transform: translateX(-50%);
   padding: 12px 22px;
   background: var(--coop-cream);
-  border: 4px solid var(--coop-ink);
-  border-radius: 20px;
+  border: 3px solid var(--coop-ink);
+  border-radius: 18px;
   box-shadow: 4px 5px 0 var(--coop-ink);
   font-size: 1.15rem; z-index: 50;
 }
@@ -129,7 +127,7 @@
 .coop-q-side { display: flex; flex-direction: column; gap: 8px; }
 .coop-q-prompt { font-size: 1.45rem; font-weight: 800; }
 .coop-q-answers { display: flex; gap: 12px; flex-wrap: wrap; }
-.coop-ans { padding: 6px 14px; border: 3px solid var(--coop-ink); border-radius: 14px; background: #fff; font-size: 1.2rem; }
+.coop-ans { padding: 6px 14px; border: 3px solid var(--coop-ink); border-radius: 18px; background: #fff; font-size: 1.2rem; }
 .coop-ans.coop-mia { background: var(--coop-mia-soft); }
 .coop-ans.coop-zoe { background: var(--coop-zoe-soft); }
 .coop-q-tip { color: #4c566a; min-height: 1.4em; }
@@ -139,10 +137,8 @@
 .coop-ans-right .coop-arrow, .is-right .coop-arrow { transform: scaleX(-1); }
 .coop-next { background: #bbf7d0; }
 .coop-canvas-wrap {
-  border: 4px solid var(--coop-ink);
-  border-radius: 22px;
+  border-width: 10px;
   overflow: hidden;
-  box-shadow: 4px 5px 0 var(--coop-ink);
   line-height: 0;
   display: flex;
   justify-content: center;
@@ -177,7 +173,7 @@
   .coop-ctrl { padding: 6px 10px; }
 }
 .coop-controls { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.coop-ctrl { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 3px solid var(--coop-ink); border-radius: 20px; touch-action: none; }
+.coop-ctrl { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 3px solid var(--coop-ink); border-radius: 18px; touch-action: none; }
 .coop-ctrl.coop-mia { background: var(--coop-mia-soft); }
 .coop-ctrl.coop-zoe { background: var(--coop-zoe-soft); }
 .coop-move { min-width: 104px; padding: 8px 12px; display: flex; align-items: center; justify-content: center; gap: 8px; touch-action: none; }
@@ -207,16 +203,19 @@
   width: 100%;
   min-height: 88px;
   max-height: 200px;
-  padding: 0 4px;
-  border-width: 14px;
+  padding: 0 12px;
+  border: 3px solid var(--coop-ink);
+  border-radius: 18px;
+  background: var(--coop-cream);
+  box-shadow: 0 4px 0 var(--coop-ink);
 }
 .coop-root .coop-item { font-size: 1.2rem; font-weight: 800; }
 .coop-root .is-yummy .coop-item { font-size: 2.6rem; line-height: 1; }
 .is-yummy .coop-item-label img { width: 74px; height: 74px; }
 
 .coop-item kbd { position: absolute; right: 4px; bottom: 2px; font-size: 0.8rem; line-height: 1; opacity: 0.6; }
-.coop-root .coop-item.is-picked { --frame: var(--frame-amber); background-color: #fde68a; }
-.coop-root .coop-item.is-done { --frame: var(--frame-green); opacity: 0.7; box-shadow: none; }
+.coop-root .coop-item.is-picked { background: #fde68a; }
+.coop-root .coop-item.is-done { background: #bbf7d0; opacity: 0.7; box-shadow: none; }
 .coop-basket {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center;
   padding: 6px;
@@ -251,7 +250,7 @@
   .coop-root { padding: max(10px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom)); gap: 10px; }
   .coop-heroes { flex-wrap: wrap; gap: 10px; }
   .coop-hero-card { padding: 2px 6px; }
-  .coop-tray, .coop-item { border-width: 10px; padding: 2px; }
+  .coop-tray { border-width: 10px; padding: 2px; }
   .coop-root .coop-item { font-size: 1.05rem; }
   .coop-animal { font-size: 5rem; }
   .coop-q { flex-direction: column; align-items: stretch; }

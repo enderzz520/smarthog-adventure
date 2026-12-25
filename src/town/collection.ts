@@ -53,7 +53,7 @@ export function collectionOf(save: SaveState): Record<SectionId, CollectionEntry
     ...NAMED_FUSIONS.map((f) => f.id),
   ].filter((id) => !petIds.has(id));
   return {
-    monsters: MONSTERS.map((m) => ({ id: m.id, name: ITEM_BY_ID.get(m.id)!.name, found: met.has(m.id), how: m.how })),
+    monsters: MONSTERS.map((m) => ({ id: m.id, name: met.has(m.id) ? ITEM_BY_ID.get(m.id)!.name : '?', found: met.has(m.id), how: m.how })),
     pets: [
       ...pets.map((p) => ({ id: p.id, name: p.name, found: true, how: '' })),
       ...missingPets.map((id) => ({

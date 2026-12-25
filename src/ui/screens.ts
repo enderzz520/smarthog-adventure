@@ -258,7 +258,7 @@ export function renderWorldScreen(opts: {
         const latest = unseenCheers[unseenCheers.length - 1];
         const fromName = BOARD_HEROES.find((h) => h.id === latest.from)?.name ?? 'Sister';
         return el('section', {
-          className: 'sister-cheer-banner',
+          className: 'sister-cheer-banner crayon-frame',
           attrs: { role: 'status' },
           children: [
             el('span', { className: 'sister-cheer-sticker', text: latest.sticker }),
@@ -291,7 +291,7 @@ export function renderWorldScreen(opts: {
 
   const jobBanner = opts.jobNotice
     ? el('section', {
-        className: 'job-banner',
+        className: 'job-banner crayon-frame',
         attrs: { role: 'status' },
         children: [
           el('span', { className: 'job-banner-copy', text: `📌 ${opts.jobNotice}` }),
@@ -556,7 +556,7 @@ export function renderIslandScreen(opts: {
           const fill = el('div', { className: 'platinum-bar-fill' });
           fill.style.width = `${pct}%`;
           return el('section', {
-            className: `platinum-banner${p.readyToClaim ? ' is-ready' : ''}`,
+            className: 'platinum-banner crayon-frame',
             children: [
               el('div', {
                 className: 'platinum-banner-copy',
@@ -612,35 +612,26 @@ export function renderIslandScreen(opts: {
       })
     : null;
 
-  const header = el('header', {
-    className: 'island-header',
+  const topbar = el('header', {
+    className: 'home-top island-top crayon-frame',
     children: [
+      el('button', {
+        className: 'btn btn-secondary back-btn',
+        text: `← ${t('backToMap')}`,
+        attrs: { type: 'button' },
+        onClick: () => {
+          playSfx('click', opts.save.muted);
+          opts.onBack();
+        },
+      }),
       el('div', {
-        className: 'island-header-row',
+        className: 'island-title-group',
         children: [
-          el('button', {
-            className: 'btn btn-secondary back-btn',
-            text: `← ${t('backToMap')}`,
-            attrs: { type: 'button' },
-            onClick: () => {
-              playSfx('click', opts.save.muted);
-              opts.onBack();
-            },
-          }),
-          el('div', {
-            className: 'island-title-group',
-            children: [
-              el('span', { className: 'age-badge', text: t('ageBadge', { age: opts.island.age }) }),
-              el('h1', { className: 'island-heading', text: t('islandLabel', { age: opts.island.age }) }),
-            ],
-          }),
-          specialActionBtn,
-          createUtilityBar(opts.utilities),
+          el('span', { className: 'age-badge', text: t('ageBadge', { age: opts.island.age }) }),
+          el('h1', { className: 'island-heading', text: t('islandLabel', { age: opts.island.age }) }),
         ],
       }),
-      nextCard,
-      filterBar,
-      platinumBanner,
+      createUtilityBar(opts.utilities),
     ],
   });
 
@@ -649,7 +640,8 @@ export function renderIslandScreen(opts: {
     ? buildFilteredStages(opts.island.age, opts.island.stages, activeFilter)
     : opts.island.stages;
 
-  const stageGrid = el('div', { className: 'stage-grid' });
+  const chapters = el('div', { className: 'stage-chapters' });
+  let stageGrid = el('div');
   for (const stage of displayedStages) {
     const unlocked = isPracticeFilter || isStageUnlocked(opts.save, opts.island.age, stage.index);
     const stars = isPracticeFilter ? 0 : (opts.save.stageStars[`${opts.island.age}-${stage.index}`] ?? 0);
@@ -674,12 +666,21 @@ export function renderIslandScreen(opts: {
           });
 
     const plan = isPracticeFilter ? null : stagePlan(opts.island.age, stage.index);
-    if (plan && stage.index % STAGES_PER_CHAPTER === 0) {
-      const num = stage.index / STAGES_PER_CHAPTER + 1;
-      stageGrid.append(
-        el('h2', {
-          className: 'chapter-heading',
-          text: `${plan.chapter.icon} ${t('chapterHeading', { num, name: t(plan.chapter.name) })}`,
+    const startsChapter = plan && stage.index % STAGES_PER_CHAPTER === 0;
+    if (startsChapter || !chapters.hasChildNodes()) {
+      stageGrid = el('div', { className: 'stage-grid' });
+      chapters.append(
+        el('section', {
+          className: 'stage-chapter crayon-frame',
+          children: [
+            startsChapter
+              ? el('h2', {
+                  className: 'chapter-heading',
+                  text: `${plan.chapter.icon} ${t('chapterHeading', { num: stage.index / STAGES_PER_CHAPTER + 1, name: t(plan.chapter.name) })}`,
+                })
+              : null,
+            stageGrid,
+          ],
         })
       );
     }
@@ -725,8 +726,8 @@ export function renderIslandScreen(opts: {
   }
 
   return el('main', {
-    className: 'screen screen-island',
-    children: [header, stageGrid],
+    className: `screen screen-island island-age-${opts.island.age}`,
+    children: [topbar, el('div', { className: 'island-go', children: [nextCard, specialActionBtn] }), filterBar, platinumBanner, chapters],
   });
 }
 
@@ -1005,7 +1006,7 @@ export function renderPostStageScreen(opts: {
 
       container.append(
         el('div', {
-          className: 'beach-card',
+          className: 'beach-card crayon-frame',
           children: [
             el('div', {
               className: 'beach-header',
@@ -1046,7 +1047,7 @@ export function renderPostStageScreen(opts: {
 
     container.append(
       el('div', {
-        className: 'post-card',
+        className: 'post-card crayon-frame',
         children: [
           el('div', { className: 'post-hero-art', children: [createHeroAvatar(heroId, 108, 'marble-art-img', opts.save.equipped)] }),
           el('p', { className: 'post-kicker', text: `🎉 ${t('island4StageDone')}` }),
@@ -1171,7 +1172,7 @@ export function renderPostStageScreen(opts: {
         : null;
 
     const retryCard = el('div', {
-      className: 'post-card post-card-retry',
+      className: 'post-card post-card-retry crayon-frame',
       children: [
         el('div', { className: 'post-hero-art', children: [createHeroAvatar(heroId, 108, 'marble-art-img', opts.save.equipped)] }),
         el('h1', { className: 'post-title', text: retryTitle }),
@@ -1193,7 +1194,7 @@ export function renderPostStageScreen(opts: {
 
     return {
       element: el('main', {
-        className: 'screen screen-post',
+        className: `screen screen-post island-age-${opts.result.age}`,
         children: [retryCard],
       }),
       cleanup: () => {},
@@ -1346,7 +1347,7 @@ export function renderPostStageScreen(opts: {
   showCards(opts.allShown ? cards.length : 0);
 
   const card = el('div', {
-    className: 'post-card',
+    className: 'post-card crayon-frame',
     children: [
       el('div', {
         className: 'post-head',
@@ -1379,7 +1380,7 @@ export function renderPostStageScreen(opts: {
 
   return {
     element: el('main', {
-      className: 'screen screen-post screen-win',
+      className: `screen screen-post screen-win island-age-${opts.result.age}`,
       children: [card],
     }),
     cleanup: () => window.clearTimeout(timer),
