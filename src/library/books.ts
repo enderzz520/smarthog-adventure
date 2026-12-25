@@ -13,6 +13,8 @@ export interface LibraryBook {
   emoji: string;
   /** Cover colours, drawn in CSS: no publisher art */
   colors: [string, string];
+  /** Reading stars for finishing it: 1 = one sitting, 2 = short chapter book, 3 = long chapter book */
+  stars: 1 | 2 | 3;
   /** Shown above the Read button */
   grownUpNote?: string;
   /** Public-domain books only: full text, loaded when opened. Books without it are cards. */
@@ -34,6 +36,7 @@ export const BOOKS: LibraryBook[] = [
     blurb: 'Peter squeezes under the gate into Mr. McGregor’s garden. Can he find the way out again?',
     emoji: '🐰',
     colors: ['#bfdbfe', '#60a5fa'],
+    stars: 1,
     load: () => import('./texts/peter-rabbit.json'),
   },
   {
@@ -43,6 +46,7 @@ export const BOOKS: LibraryBook[] = [
     blurb: 'A cyclone carries Dorothy and Toto to a strange land. New friends help her look for the way home.',
     emoji: '🌪️',
     colors: ['#bbf7d0', '#34d399'],
+    stars: 3,
     load: () => import('./texts/oz.json'),
   },
   {
@@ -52,6 +56,7 @@ export const BOOKS: LibraryBook[] = [
     blurb: 'Alice follows a rabbit with a pocket watch and lands in a place where nothing makes sense.',
     emoji: '🫖',
     colors: ['#fbcfe8', '#f472b6'],
+    stars: 3,
     load: () => import('./texts/alice.json'),
   },
   {
@@ -61,6 +66,7 @@ export const BOOKS: LibraryBook[] = [
     blurb: 'Wendy, John and Michael fly to the Neverland with a boy who will not grow up.',
     emoji: '🧚',
     colors: ['#c7d2fe', '#818cf8'],
+    stars: 3,
     grownUpNote:
       'Best shared with a grown-up. This book is over 100 years old and uses some hurtful old words for First Nations people. Talk about them together.',
     load: () => import('./texts/peter-pan.json'),
@@ -73,6 +79,7 @@ export const BOOKS: LibraryBook[] = [
     blurb: 'A girl who loves books finds a clever way to stand up to a very scary headmistress.',
     emoji: '🎀',
     colors: ['#fecaca', '#f87171'],
+    stars: 3,
   },
   {
     id: 'charlottes-web',
@@ -82,6 +89,7 @@ export const BOOKS: LibraryBook[] = [
     blurb: 'Wilbur the pig is in danger, and his best friend is a spider who can write.',
     emoji: '🕸️',
     colors: ['#fde68a', '#f59e0b'],
+    stars: 3,
   },
   {
     id: 'magic-faraway-tree',
@@ -91,6 +99,7 @@ export const BOOKS: LibraryBook[] = [
     blurb: 'Climb a giant tree full of odd neighbours. A new land waits at the top.',
     emoji: '🌳',
     colors: ['#d9f99d', '#84cc16'],
+    stars: 3,
   },
   {
     id: '13-storey-treehouse',
@@ -100,6 +109,7 @@ export const BOOKS: LibraryBook[] = [
     blurb: 'Andy and Terry live in the silliest treehouse ever, and their book is due very soon!',
     emoji: '🏠',
     colors: ['#fed7aa', '#fb923c'],
+    stars: 2,
   },
   {
     id: 'billie-b-brown-bad-butterfly',
@@ -109,6 +119,7 @@ export const BOOKS: LibraryBook[] = [
     blurb: 'Billie starts ballet, but being a butterfly is harder than it looks.',
     emoji: '🦋',
     colors: ['#e9d5ff', '#c084fc'],
+    stars: 1,
   },
   {
     id: 'isadora-moon-school',
@@ -118,6 +129,7 @@ export const BOOKS: LibraryBook[] = [
     blurb: 'Isadora is half fairy and half vampire. Which school will suit her?',
     emoji: '🌙',
     colors: ['#f5d0fe', '#a78bfa'],
+    stars: 2,
   },
   {
     id: 'dinosaurs-before-dark',
@@ -127,6 +139,7 @@ export const BOOKS: LibraryBook[] = [
     blurb: 'Jack and Annie find a treehouse full of books and land in the time of the dinosaurs.',
     emoji: '🦕',
     colors: ['#a7f3d0', '#14b8a6'],
+    stars: 2,
   },
   {
     id: 'winnie-the-pooh',
@@ -136,5 +149,6 @@ export const BOOKS: LibraryBook[] = [
     blurb: 'Gentle, funny stories about a bear who loves honey and the friends who live nearby.',
     emoji: '🍯',
     colors: ['#fef08a', '#eab308'],
+    stars: 3,
   },
 ];

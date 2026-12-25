@@ -8,8 +8,8 @@ import type { AdventureStep, IslandData, LibraryProgress, QuestionItem, SaveStat
 export const READ_STEP_SECONDS = 60;
 const AGES = [6, 7, 8, 9];
 
-type LoadIsland = (age: number) => Promise<IslandData>;
-type AdventureSave = Pick<SaveState, 'learning' | 'missedByIsland' | 'stageStars'>;
+export type LoadIsland = (age: number) => Promise<IslandData>;
+export type AdventureSave = Pick<SaveState, 'learning' | 'missedByIsland' | 'stageStars'>;
 
 export function adventureSteps(
   save: Pick<SaveState, 'adventure' | 'library'>,
@@ -69,7 +69,7 @@ function weakTopics(save: AdventureSave, today: string): TopicRef[] {
 }
 
 /** Loads the islands these topics live on. Topics no longer in the game are left out. */
-async function toQuestions(refs: TopicRef[], loadIsland: LoadIsland): Promise<QuestionItem[]> {
+export async function toQuestions(refs: TopicRef[], loadIsland: LoadIsland): Promise<QuestionItem[]> {
   const islands = await Promise.all([...new Set(refs.map((r) => r.age))].map(loadIsland));
   const byId = new Map(
     islands.flatMap((island) =>
@@ -77,6 +77,14 @@ async function toQuestions(refs: TopicRef[], loadIsland: LoadIsland): Promise<Qu
     )
   );
   return refs.flatMap((r) => byId.get(r.id) ?? []);
+}
+
+/** Every question of the island this hero is on, starting at the first stage without stars. */
+export async function questionsFromCurrentStage(save: AdventureSave, loadIsland: LoadIsland): Promise<QuestionItem[]> {
+  const island = await loadIsland(currentIslandAge(save));
+  const at = Math.max(0, island.stages.findIndex((s) => !save.stageStars[`${island.age}-${s.index}`]));
+  const stages = [...island.stages.slice(at), ...island.stages.slice(0, at)];
+  return stages.flatMap((s) => s.questions).map((q) => ({ ...q, age: island.age }));
 }
 
 /** Five questions for this hero: 3 weak ones and 2 known ones, topped up from the stage they are at. */
@@ -96,10 +104,7 @@ export async function pickAdventureQuestions(
   const weak = await toQuestions(weakRefs.slice(0, 10), loadIsland);
   const known = await toQuestions(knownRefs.slice(0, 10), loadIsland);
 
-  const island = await loadIsland(currentIslandAge(save));
-  const at = Math.max(0, island.stages.findIndex((s) => !save.stageStars[`${island.age}-${s.index}`]));
-  const stages = [...island.stages.slice(at), ...island.stages.slice(0, at)];
-  const own = stages.flatMap((s) => s.questions).map((q) => ({ ...q, age: island.age }));
+  const own = await questionsFromCurrentStage(save, loadIsland);
 
   const used = new Set<string>();
   const take = (...lists: QuestionItem[][]): QuestionItem => {

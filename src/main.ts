@@ -10,6 +10,7 @@ import {
   pickAdventureQuestions,
   pickLookBack,
 } from './today';
+import { pickPracticeSheet } from './practice';
 import { moveBook } from './library/progress';
 import { buildAdaptivePool, swapSides } from './game/adaptive';
 import type { GameController, HudState } from './game/GameController';
@@ -209,7 +210,8 @@ type ScreenMode =
   | 'santa'
   | 'town'
   | 'play'
-  | 'weekly';
+  | 'weekly'
+  | 'skills';
 let screenMode: ScreenMode = 'world';
 /** Day the home screen was drawn for */
 let worldDay = '';
@@ -227,6 +229,7 @@ uiEl.after(navBar.element);
 const NAV_TAB: Partial<Record<ScreenMode, NavTab | null>> = {
   playing: null,
   today: 'today',
+  skills: 'today',
   library: 'library',
   play: 'play',
   minigames: 'play',
@@ -1397,7 +1400,7 @@ function showPlay() {
   );
 }
 
-async function showWeekly() {
+async function showWeekly(initialHero = save.heroId) {
   showMenuPage('weekly', () => createLoadingCard(t('weeklyTitle')));
   const token = navToken;
   const profiles = perHero((p) => p);
@@ -1414,11 +1417,56 @@ async function showWeekly() {
         profiles,
         topicNames: new Map(questions.map((q) => [q.topicId, q.topicName ?? q.prompt])),
         lastMergedOn: save.lastMergedOn,
-        initialHero: save.heroId,
+        initialHero,
         muted: save.muted,
+        onOpenSheet: (heroId) => void showPracticeSheet(heroId, 'weekly'),
         onBack: () => showWorld(),
       })
     );
+  } catch (err) {
+    console.error(err);
+    if (token !== navToken) return;
+    clearCurrentScreen();
+    showLoadError(t('todayLoadError'));
+  }
+}
+
+async function showSkills() {
+  showMenuPage('skills', () => createLoadingCard(t('skillsTitle', { name: kidName(save.heroId) })));
+  const token = navToken;
+  try {
+    const [{ renderSkillsScreen }, ...islands] = await Promise.all([
+      import('./ui/skills'),
+      ...Object.keys(DEFAULT_SUMMARIES).map((age) => loadIslandData(Number(age))),
+    ]);
+    if (token !== navToken) return;
+    const { element, cleanup } = renderSkillsScreen({
+      save,
+      islands,
+      initialAge: currentIslandAge(save),
+      onOpenSheet: () => void showPracticeSheet(save.heroId, 'skills'),
+      onBack: () => showToday(),
+    });
+    showMenuPage('skills', () => element);
+    activeCleanup = cleanup;
+  } catch (err) {
+    console.error(err);
+    if (token === navToken) showToday([t('todayLoadError')]);
+  }
+}
+
+/** Opened from the skill trees or from the weekly report, and goes back there. */
+async function showPracticeSheet(heroId: HeroId, from: 'skills' | 'weekly') {
+  showMenuPage(from, () => createLoadingCard(t('sheetTitle')));
+  const token = navToken;
+  const back = () => void (from === 'skills' ? showSkills() : showWeekly(heroId));
+  try {
+    const [{ renderWorksheet }, sheet] = await Promise.all([
+      import('./ui/worksheet'),
+      pickPracticeSheet(heroId === save.heroId ? save : loadHeroProfile(heroId), loadIslandData),
+    ]);
+    if (token !== navToken) return;
+    showMenuPage(from, () => renderWorksheet({ name: kidName(heroId), sheet, muted: save.muted, onBack: back }));
   } catch (err) {
     console.error(err);
     if (token !== navToken) return;
@@ -1440,6 +1488,7 @@ function showToday(message: string[] = []) {
       onOwnBook: () => finishStep('read'),
       onSeeAnswer: () => void lookBack('see'),
       onTell: () => void lookBack('tell'),
+      onOpenSkills: () => void showSkills(),
       onOpenLog: () => {
         activeDialog = openTodaySummaryDialog({
           heroId: save.heroId,
@@ -1543,7 +1592,7 @@ async function openAdventureReader(santa = false) {
       onFinish: () => {
         updateLibrary((lib) => moveBook(lib, book.id, 'done'));
         if (santa) showSanta();
-        else finishStep('read');
+        else finishStep('read', [`🏅 ${t('todayCertificateReady', { title: book.title })}`]);
       },
     });
     activeCleanup = reader.cleanup;

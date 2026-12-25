@@ -127,4 +127,50 @@ for (const q of santaQs) {
   for (const [age, id] of q.easier ?? []) assert.ok(ids(await questionsOf(age)).includes(id), id);
 }
 
+
+// Practice sheet: latest misses first with sides swapped, then new questions from the current stage
+const { pickPracticeSheet, SHEET_SIZE } = await import('../src/practice.ts');
+const { swapSides } = await import('../src/game/adaptive.ts');
+const sheet = await pickPracticeSheet(mia, load);
+assert.deepEqual(ids(sheet.questions).slice(0, 4), [i7[4], i6[5], i7[0], i7[40]].map((q) => q.topicId));
+assert.deepEqual([sheet.missedCount, sheet.questions.length, new Set(ids(sheet.questions)).size], [4, SHEET_SIZE, SHEET_SIZE]);
+assert.equal(sheet.questions[0].left, i7[4].right);
+assert.equal(sheet.questions[0][swapSides(i7[4]).correct], i7[4][i7[4].correct], 'the answer moves with its side');
+assert.ok(sheet.questions.slice(4).every((q) => !mia.learning.topics[q.topicId] && q.age === 7));
+const firstSheet = await pickPracticeSheet({ ...empty, stageStars: { '7-0': 3 } }, load);
+assert.deepEqual([firstSheet.missedCount, ids(firstSheet.questions)], [0, stage2]);
+const manyMissed = Object.fromEntries(i7.slice(0, 30).map((q, i) => [q.topicId, rec(7, i, false, [], [day(-30 + i)])]));
+const full = await pickPracticeSheet({ ...empty, learning: learningOf(manyMissed) }, load);
+assert.deepEqual(ids(full.questions), ids(i7.slice(20, 30).reverse()));
+assert.equal(new Set(ids((await pickPracticeSheet({ ...empty, learning: learningOf(all) }, load)).questions)).size, SHEET_SIZE);
+
+// Skill trees: no record is "new", never a guess; one right day is not mastery
+const { skillState } = await import('../src/learning.ts');
+assert.equal(skillState(undefined), 'new');
+assert.equal(skillState(undefined, true), 'again');
+assert.equal(skillState(rec(7, 1, true, [day(-1)], [])), 'growing');
+assert.equal(skillState(rec(7, 1, true, [day(-2), day(-1)], [])), 'mastered');
+assert.equal(skillState(rec(7, 1, false, [day(-2), day(-1)], [day(0)])), 'again');
+
+// Reading stars: only finished books count, and reading one again adds nothing
+const { readingStars, moveBook, savePage } = await import('../src/library/progress.ts');
+let shelf = moveBook(savePage({ books: {}, readDays: [], timer: { date: '', seconds: 0 } }, 'alice', 3), 'peter-rabbit', 'done');
+assert.equal(readingStars(shelf), 1);
+shelf = moveBook(moveBook(shelf, 'peter-rabbit', 'reading'), 'peter-rabbit', 'done');
+assert.equal(readingStars(shelf), 1);
+assert.equal(readingStars(moveBook(shelf, 'alice', 'done')), 4);
+
+// Read to me: sentences give the page back exactly, and a position finds its word
+const { splitSentences, wordAt } = await import('../src/library/sentences.ts');
+for (const book of ['peter-rabbit', 'oz', 'alice', 'peter-pan']) {
+  const text = JSON.parse(fs.readFileSync(new URL(`../src/library/texts/${book}.json`, import.meta.url)));
+  for (const par of text.chapters.flatMap((c) => c.pages.flat())) {
+    const parts = splitSentences(par);
+    assert.equal(parts.map((s) => s.text).join(''), par);
+    assert.ok(parts.every((s) => s.wordStarts.length > 0));
+  }
+}
+const [s1, s2, ...others] = splitSentences('“Run,” said Mr. McGregor—and he ran. “Stop!” cried Peter.');
+assert.deepEqual([s1.text, s2.text, others.length], ['“Run,” said Mr. McGregor—and he ran. ', '“Stop!” cried Peter.', 0]);
+assert.deepEqual([wordAt(s1, 0), wordAt(s1, s1.text.indexOf('and')), wordAt(s1, s1.text.indexOf('ran'))], [0, 4, 6]);
 console.log('today check passed');

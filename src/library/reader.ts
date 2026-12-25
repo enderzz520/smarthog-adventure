@@ -1,5 +1,5 @@
 import './library.css';
-import { isVoiceSpeaking, playSfx, speakExplanation, stopSpeech } from '../audio';
+import { isVoiceSpeaking, playSfx, speakSentences, stopSpeech } from '../audio';
 import { t } from '../i18n';
 import { localDateKey } from '../rewards';
 import type { LibraryProgress } from '../types';
@@ -7,10 +7,13 @@ import { openNativeDialog, type DialogHandle } from '../ui/dialogs';
 import { el } from '../ui/dom';
 import type { BookText, LibraryBook } from './books';
 import { addReadingSeconds, savePage, secondsToday } from './progress';
+import { splitSentences, wordAt, type Sentence } from './sentences';
 
 /** Reading time stops counting this long after the last touch, so a forgotten iPad earns no stamp. */
 const IDLE_LIMIT_MS = 3 * 60 * 1000;
 const SAVE_EVERY_SECONDS = 15;
+/** Without news of the next word for this long, only the sentence stays marked */
+const WORD_STALE_MS = 1500;
 
 export function renderReader(opts: {
   book: LibraryBook;
@@ -32,6 +35,8 @@ export function renderReader(opts: {
   let contents: DialogHandle | null = null;
   let lastTouch = Date.now();
   let unsaved = 0;
+  let sentences: Array<Sentence & { node: HTMLElement; words: HTMLElement[] }> = [];
+  let wordTimer = 0;
 
   const chapterTitle = el('h1', { className: 'library-reader-chapter' });
   const body = el('div', { className: 'library-page-text', attrs: { tabindex: '0' } });
@@ -51,7 +56,7 @@ export function renderReader(opts: {
   });
   const listenBtn = button('btn btn-accent', '', () => {
     if (isVoiceSpeaking()) stopSpeech();
-    else speakExplanation(pages[index].pars.join('\n'), 7, opts.muted);
+    else readPage();
     paintListen();
   });
   listenBtn.disabled = opts.muted;
@@ -60,7 +65,54 @@ export function renderReader(opts: {
     if (node.textContent !== value) node.textContent = value;
   }
 
+  /** Words are spans, so marking one never moves the text */
+  function createParagraph(paragraph: string): HTMLElement {
+    const added = splitSentences(paragraph).map((s) => {
+      const words = s.wordStarts.map((start, i) => el('span', { text: s.text.slice(start, s.wordStarts[i + 1]).trimEnd() }));
+      const node = el('span', { className: 'library-sentence' });
+      node.append(s.text.slice(0, s.wordStarts[0]));
+      words.forEach((word, i) => {
+        const end = s.wordStarts[i] + word.textContent.length;
+        node.append(word, s.text.slice(end, s.wordStarts[i + 1]));
+      });
+      return { ...s, node, words };
+    });
+    sentences.push(...added);
+    return el('p', { children: added.map((s) => s.node) });
+  }
+
+  function clearWord() {
+    window.clearTimeout(wordTimer);
+    body.querySelector('.is-word')?.classList.remove('is-word');
+  }
+
+  function clearMarks() {
+    clearWord();
+    body.querySelector('.is-reading')?.classList.remove('is-reading');
+  }
+
+  function readPage() {
+    speakSentences(
+      sentences.map((s) => s.text),
+      {
+        sentence: (i) => {
+          clearMarks();
+          sentences[i].node.classList.add('is-reading');
+          sentences[i].node.scrollIntoView({ block: 'nearest' });
+        },
+        word: (i, charIndex) => {
+          clearWord();
+          sentences[i].words[wordAt(sentences[i], charIndex)]?.classList.add('is-word');
+          wordTimer = window.setTimeout(clearWord, WORD_STALE_MS);
+        },
+        done: paintListen,
+      },
+      opts.muted
+    );
+  }
+
   function paintListen() {
+    if (!isVoiceSpeaking()) clearMarks();
     setText(
       listenBtn,
       opts.muted ? `🔇 ${t('soundOff')}` : isVoiceSpeaking() ? `⏹ ${t('libraryStopListening')}` : `🔊 ${t('libraryListen')}`
@@ -81,7 +133,8 @@ export function renderReader(opts: {
     const page = pages[index];
     const chapter = text.chapters[page.chapter];
     chapterTitle.textContent = `${page.chapter + 1}. ${chapter.title}`;
-    body.replaceChildren(...page.pars.map((p) => el('p', { text: p })));
+    sentences = [];
+    body.replaceChildren(...page.pars.map(createParagraph));
     body.scrollTop = 0;
     place.textContent =
       text.chapters.length > 1
@@ -188,6 +241,7 @@ export function renderReader(opts: {
       document.removeEventListener('visibilitychange', onHide);
       contents?.close();
       stopSpeech();
+      window.clearTimeout(wordTimer);
       flush();
     },
   };
