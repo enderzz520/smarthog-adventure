@@ -1,0 +1,92 @@
+// UI flow check: rest reminders wait, load problems are named right, the next stage, and undo after a reset. Test data only.
+// Run: npm run check:ui
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+
+registerHooks({ resolve: (spec, ctx, next) => next(/^\.\.?\/[\w/]+$/.test(spec) ? `${spec}.ts` : spec, ctx) });
+const store = new Map();
+globalThis.window = {
+  localStorage: { getItem: (k) => store.get(k) ?? null, removeItem: (k) => store.delete(k), setItem: (k, v) => store.set(k, v) },
+};
+const { nextStage, siteState, whenFree, withTimeout } = await import('../src/ui/flow.ts');
+const S = await import('../src/storage.ts');
+const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+// 1. Rest reminder: shown at once when free, held while busy, shown once afterwards, and can be dropped
+{
+  let shown = 0;
+  whenFree(() => false, () => shown++, 5);
+  assert.equal(shown, 1);
+  let busy = true;
+  whenFree(() => busy, () => shown++, 5);
+  await wait(40);
+  assert.equal(shown, 1, 'nothing opens over a run, a pause or another card');
+  busy = false;
+  await wait(40);
+  assert.equal(shown, 2, 'opens once, after the stage');
+  busy = true;
+  const drop = whenFree(() => busy, () => shown++, 5);
+  drop();
+  busy = false;
+  await wait(40);
+  assert.equal(shown, 2, 'a new timer drops the waiting reminder');
+}
+
+// 2. Load problems: same version, new version, no internet, a half finished release, a page that never answers
+{
+  const page = 'https://game.test/app/';
+  const running = `${page}assets/index-OLD1.js`;
+  const site = (name, scriptOk = true) => async (url) =>
+    url === page
+      ? { ok: true, text: async () => `<link href="./x.css"><script type="module" crossorigin src="./assets/index-${name}.js"></script>` }
+      : { ok: scriptOk };
+  assert.equal(await siteState(page, running, site('OLD1')), 'same');
+  assert.equal(await siteState(page, running, site('NEW2')), 'new');
+  assert.equal(await siteState(page, running, site('NEW2', false)), 'offline', 'no refresh into a page that cannot start');
+  assert.equal(await siteState(page, running, async () => { throw new TypeError('Failed to fetch'); }), 'offline');
+  assert.equal(await siteState(page, running, async () => ({ ok: true, text: async () => 'Log in to the wifi' })), 'offline');
+  await assert.rejects(withTimeout(new Promise(() => {}), 5), /too long/);
+  assert.equal(await withTimeout(Promise.resolve(7), 5), 7);
+}
+
+// 3. Every on-demand import in main.ts goes through a guard, so none can leave an empty screen
+{
+  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const loose = main.match(/^\s*(const|let) .*= await import\('\.\/(?!game\/GameController)[^)]*\).*$/gm) ?? [];
+  assert.deepEqual(loose, []);
+}
+
+// 4. The big button: the first stage without a star, then the next islands
+{
+  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const islands = {};
+  for (const age of [6, 7, 8, 9]) {
+    const { stages } = JSON.parse(readFileSync(new URL(`../src/data/islands/${age}.json`, import.meta.url), 'utf8'));
+    islands[age] = { stageCount: stages.length };
+    assert.match(main, new RegExp(`${age}: \\{ age: ${age}, topicCount: \\d+, stageCount: ${stages.length} \\}`), `stage count of island ${age}`);
+  }
+  const save = (stageStars) => ({ learning: { topics: {} }, missedByIsland: {}, stageStars });
+  const all = (...ages) => Object.fromEntries(ages.flatMap((a) => Array.from({ length: islands[a].stageCount }, (_, i) => [`${a}-${i}`, 1])));
+  assert.deepEqual(nextStage(save({}), islands), { age: 7, index: 0 });
+  assert.deepEqual(nextStage(save({ '7-0': 3, '7-1': 1 }), islands), { age: 7, index: 2 });
+  assert.deepEqual(nextStage(save(all(7)), islands), { age: 8, index: 0 });
+  assert.deepEqual(nextStage(save(all(9)), islands), { age: 6, index: 0 });
+  assert.equal(nextStage(save(all(6, 7, 8, 9)), islands), null);
+}
+
+// 5. Reset keeps a copy first, asks for the PIN in the menu, and can be undone
+{
+  const KEY = 'marble_island_run_save_v1';
+  store.set(KEY, JSON.stringify({ heroId: 'marble', parentPin: '9876', profiles: { marble: { coins: 500, xp: 900, stageStars: { '7-0': 3 } } } }));
+  assert.equal(S.undoCopyTime(), null);
+  const cleared = S.resetProgress();
+  assert.deepEqual([cleared.coins, cleared.stageStars, cleared.parentPin], [0, {}, '9876']);
+  assert.ok(S.undoCopyTime() > 0);
+  const back = S.undoLastReset();
+  assert.deepEqual([back.coins, back.xp, back.stageStars], [500, 900, { '7-0': 3 }]);
+  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  assert.match(main, /onResetProgress: \(\) => \{\s*requestParentPin\(/);
+}
+
+console.log('check:ui passed');

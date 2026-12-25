@@ -269,13 +269,8 @@ body {
   border-radius: 18px;
 }
 
-.btn-utility.is-off {
+.btn-icon.is-off {
   background: #e2e8f0;
-  color: var(--ink-soft);
-}
-
-.btn-utility.is-active {
-  background: #ccfbf1;
 }
 
 /* 2-Button Hero Picker Pill Group (>=64px touch targets) */
@@ -441,18 +436,6 @@ body {
     max(36px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
 
-/* Sketchbook Paper-Cutout Hero Banner on World Screen */
-.world-header {
-  padding: 20px 22px;
-  background: rgba(255, 253, 246, 0.92);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  border: 3.5px solid var(--ink);
-  border-radius: 28px;
-  box-shadow: inset 0 0 0 3px rgba(250, 204, 21, 0.22), var(--shadow-card);
-}
-
-.world-topbar,
 .island-header-row {
   display: flex;
   flex-wrap: wrap;
@@ -461,18 +444,12 @@ body {
   gap: 14px;
 }
 
-.brand-lockup {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
 .marble-logo-wrap {
   position: relative;
   display: grid;
   place-items: center;
-  width: 98px;
-  height: 98px;
+  width: 68px;
+  height: 68px;
   background: radial-gradient(circle at 35% 25%, #fffdf6 0%, #fef08a 65%, #fbcfe8 100%);
   border: 3.5px solid var(--ink);
   border-radius: 26px;
@@ -498,17 +475,10 @@ body {
 
 .brand-title {
   margin: 0;
-  font-size: clamp(1.75rem, 3.8vw, 2.65rem);
+  font-size: clamp(1.6rem, 3.4vw, 2.2rem);
   line-height: 1.04;
   color: var(--ink);
   text-shadow: 0 3px 0 #ffffff, 0 5px 12px rgba(15, 31, 58, 0.14);
-}
-
-.brand-tagline {
-  margin: 5px 0 0;
-  font-size: 1.02rem;
-  font-weight: 800;
-  color: var(--ink-soft);
 }
 
 .utility-bar {
@@ -576,8 +546,8 @@ body {
 /* Sketchbook Paper-Sticker Playable Island Cards */
 .island-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(248px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
 }
 
 .island-card {
@@ -661,12 +631,12 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 112px;
+  height: 92px;
 }
 
 .island-mascot-img {
-  max-height: 108px;
-  max-width: 140px;
+  max-height: 90px;
+  max-width: 120px;
   object-fit: contain;
   filter: drop-shadow(0 6px 6px rgba(15, 31, 58, 0.28));
 }
@@ -695,14 +665,6 @@ body {
   margin: 0;
   font-size: 0.94rem;
   font-weight: 800;
-  color: var(--ink-soft);
-}
-
-.island-card-meta {
-  display: flex;
-  gap: 8px;
-  font-size: 0.88rem;
-  font-weight: 700;
   color: var(--ink-soft);
 }
 
@@ -763,9 +725,9 @@ body {
 .island-header {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  margin-bottom: 20px;
-  padding: 18px 20px;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 12px 16px 16px;
   background: rgba(255, 254, 247, 0.88);
   border: 3.5px solid var(--ink);
   border-radius: 28px;
@@ -773,6 +735,7 @@ body {
 }
 
 .island-title-group {
+  flex: 1;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -783,34 +746,16 @@ body {
   font-size: clamp(1.5rem, 3.2vw, 2.2rem);
 }
 
-.island-sub-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px;
-  background: #f0f9ff;
-  border: 2.5px solid var(--ink);
-  border-radius: 20px;
-}
-
-.island-sub-copy {
-  margin: 0;
-  font-weight: 800;
-  color: var(--ink-soft);
-}
-
 /* Glossy Subject Filter Tabs (>=64px height) */
 .subject-filter-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
 }
 
 .btn-filter {
-  padding: 10px 18px;
-  font-size: 0.98rem;
+  padding: 10px 11px;
+  font-size: 0.94rem;
   border-radius: 999px;
 }
 
@@ -846,6 +791,11 @@ body {
   border-radius: 24px;
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.9), 0 7px 0 var(--ink);
   cursor: pointer;
+}
+
+.stage-card.is-next {
+  outline: 4px solid #f59e0b;
+  outline-offset: 2px;
 }
 
 .stage-card:active:not(:disabled) {
@@ -3471,30 +3421,68 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
   border-radius: 22px;
 }
 .today-card {
+  flex: 1 1 260px;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px;
-  margin: 0 0 18px;
-  padding: 18px 22px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-height: 112px;
+  padding: 12px 16px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  text-align: left;
   background: linear-gradient(120deg, #fef9c3 0%, #fde68a 60%, #bbf7d0 100%);
   box-shadow: 0 6px 0 var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
 }
-.world-progress { display: grid; gap: 14px; margin-top: 22px; }
+.today-card strong { font-size: 1.15rem; font-weight: 900; }
 .today-card.is-done { background: #dcfce7; }
-.today-card-copy { flex: 1 1 320px; }
-.today-card h2, .today-card p, .today-head h1, .today-head p, .today-message p, .today-step h2, .today-step p { margin: 0; }
-.today-card h2 { font-size: 1.5rem; }
-.today-card p, .today-head p { font-weight: 700; }
-.today-ticks { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
-.today-ticks li {
-  padding: 6px 12px;
-  font-weight: 800;
-  background: rgba(255, 253, 246, 0.9);
-  border: 2.5px solid var(--ink);
-  border-radius: 999px;
+.today-card:active { transform: translateY(3px); box-shadow: 0 3px 0 var(--ink); }
+.today-card:focus-visible { outline: 4px solid #f59e0b; outline-offset: 3px; }
+.world-progress { display: grid; gap: 14px; margin-top: 22px; }
+.today-head h1, .today-head p, .today-message p, .today-step h2, .today-step p { margin: 0; }
+.today-head p { font-weight: 700; }
+.today-ticks { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.95rem; font-weight: 800; }
+
+/* ---------- Home: one big button, then the islands, all on the first screen ---------- */
+.screen-world { padding-top: max(10px, env(safe-area-inset-top)); }
+.home-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.home-top .brand-title { flex: 1; }
+.home-go { display: flex; gap: 12px; margin: 12px 0 18px; }
+.btn.home-continue { flex: 1.5 1 340px; flex-direction: column; gap: 6px; min-height: 112px; }
+.home-continue strong { font-size: 2rem; font-weight: 900; }
+.home-continue span { font-size: 1.2rem; }
+.home-notes { display: flex; gap: 12px; margin-bottom: 14px; }
+.home-notes > * { flex: 1 1 0; margin: 0; padding: 4px 12px; }
+.home-notes .btn { flex: none; }
+.home-notes .job-banner { flex-wrap: nowrap; }
+.home-notes .job-banner-copy { flex: 1; min-width: 0; }
+.btn.island-next { width: 100%; min-height: 92px; justify-content: flex-start; gap: 16px; padding: 10px 22px; text-align: left; }
+.island-next-icon { font-size: 2.6rem; line-height: 1; }
+.island-next-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 1.1rem; }
+.island-next-copy strong { font-size: 1.7rem; font-weight: 900; }
+.load-problem { z-index: 30; display: flex; flex-direction: column; gap: 14px; }
+.load-problem h2, .load-problem p { margin: 0; }
+.load-problem p { font-size: 1.05rem; font-weight: 700; }
+.btn.load-refresh { min-height: 96px; font-size: 1.4rem; }
+/* A message takes a row: smaller cards keep every Play button on the screen */
+@media (orientation: landscape) and (max-height: 760px) {
+  .home-notes + section .island-card-tag { display: none; }
+  .home-notes + section .island-card-hero { padding: 8px 14px 4px; gap: 0; }
+  .home-notes + section .island-mascot-stage { height: 64px; }
+  .home-notes + section .island-mascot-img { max-height: 62px; }
+  .home-notes + section .island-card-footer { padding: 8px 16px 14px; }
 }
-.btn.today-start { min-width: 210px; min-height: 84px; font-size: 1.5rem; }
+@media (max-width: 900px) {
+  /* The name stays for screen readers; the row has no room for it */
+  .home-top .brand-title { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+  .home-top .hero-picker-group { margin-left: auto; }
+  .home-go { flex-wrap: wrap; }
+  .btn.home-continue { flex-basis: 100%; }
+  .island-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 .screen-menu .section-heading { margin-top: 8px; }
 .screen-today, .screen-weekly { display: flex; flex-direction: column; gap: 14px; }
@@ -3524,8 +3512,7 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
 .btn.today-sentence { justify-content: flex-start; text-align: left; flex-shrink: 0; }
 
 /* ---------- Santa's Christmas Challenge ---------- */
-.today-card.santa-card, .santa-head { background: linear-gradient(120deg, #fee2e2 0%, #fecaca 55%, #bbf7d0 100%); }
-.santa-card-face { font-size: 4rem; line-height: 1; }
+.santa-card, .santa-head { background: linear-gradient(120deg, #fee2e2 0%, #fecaca 55%, #bbf7d0 100%); }
 .santa-preview { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: #e0f2fe; }
 .santa-prize {
   padding: 26px 22px;

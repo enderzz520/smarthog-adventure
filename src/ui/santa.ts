@@ -29,24 +29,17 @@ const button = (className: string, text: string, muted: boolean, onClick: () => 
 export function createSantaCard(save: SaveState, onOpen: () => void): HTMLElement {
   const count = santaDone(save).length;
   const allDone = count === SANTA_STEPS.length;
-  return el('section', {
+  return el('button', {
     className: 'today-card santa-card',
+    attrs: { type: 'button' },
     children: [
-      el('span', { className: 'santa-card-face', text: '🎅', attrs: { 'aria-hidden': 'true' } }),
-      el('div', {
-        className: 'today-card-copy',
-        children: [
-          el('h2', { text: t('santaTitle') }),
-          el('p', { text: allDone ? t('santaCardDone') : t('santaCardSub', { name: kidName(save.heroId), done: count }) }),
-        ],
-      }),
-      button(
-        'btn-primary today-start',
-        allDone ? `🎁 ${t('santaSeePrize')}` : `▶ ${t(count > 0 ? 'todayKeepGoing' : 'todayStart')}`,
-        save.muted,
-        onOpen
-      ),
+      el('strong', { text: `🎅 ${t('santaTitle')}` }),
+      el('span', { text: allDone ? `🎁 ${t('santaSeePrize')}` : t('santaCardSub', { name: kidName(save.heroId), done: count }) }),
     ],
+    onClick: () => {
+      playSfx('click', save.muted);
+      onOpen();
+    },
   });
 }
 

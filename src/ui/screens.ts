@@ -17,7 +17,6 @@ import type {
   MaterialId,
   MissedAnswerRecord,
   SaveState,
-  SpeedMultiplier,
   StageData,
   StageResult,
 } from '../types';
@@ -26,14 +25,12 @@ import {
   COMING_SOON_ISLANDS,
   ISLAND_STICKER_POOL,
   PLAYABLE_ISLANDS,
-  SPEED_STEPS,
   bindLongPress,
   buildFilteredStages,
   createHeroAvatar,
   createIslandMascotBadge,
   createIslandThumbSvg,
   el,
-  getSpeedVisual,
   getStageSubjectSummary,
   getSubjectVisual,
   kidName,
@@ -49,33 +46,7 @@ export interface IslandSummary {
 export interface UtilityHandlers {
   save: SaveState;
   onToggleMute: () => void;
-  onSelectSpeed: (speed: SpeedMultiplier) => void;
-  onSelectHero?: (heroId: HeroId) => void;
-  onToggleReducedMotion: () => void;
-  onOpenCredits: () => void;
-  onOpenSaveTransfer?: () => void;
-}
-
-function createSpeedGroup(
-  current: SpeedMultiplier,
-  onSelect: (speed: SpeedMultiplier) => void
-): HTMLElement {
-  return el('div', {
-    className: 'speed-selector-bar',
-    attrs: { role: 'group', 'aria-label': t('speedLabel') },
-    children: SPEED_STEPS.map((sp) => {
-      const v = getSpeedVisual(sp);
-      return el('button', {
-        className: `btn-speed ${v.cls}${current === sp ? ' is-selected' : ''}`,
-        text: `${v.icon} ${v.label}`,
-        attrs: {
-          type: 'button',
-          'aria-pressed': String(current === sp),
-        },
-        onClick: () => onSelect(sp),
-      });
-    }),
-  });
+  onOpenSettings: () => void;
 }
 
 export function createHeroPicker(
@@ -138,48 +109,23 @@ export function createHeroPicker(
   });
 }
 
-function createUtilityBar(handlers: UtilityHandlers, showHeroSwitch = false): HTMLElement {
-  const activeHero: HeroId = handlers.save.heroId ?? 'smarthog';
+/** Sound is one tap away; speed and calm motion are behind the gear. */
+function createUtilityBar({ save, onToggleMute, onOpenSettings }: UtilityHandlers): HTMLElement {
+  const sound = t(save.muted ? 'soundOff' : 'soundOn');
   return el('div', {
     className: 'utility-bar',
     children: [
-      showHeroSwitch && handlers.onSelectHero
-        ? createHeroPicker(activeHero, handlers.onSelectHero)
-        : null,
-      createSpeedGroup(handlers.save.speedMultiplier ?? 1, handlers.onSelectSpeed),
       el('button', {
-        className: `btn-utility${handlers.save.muted ? ' is-off' : ''}`,
-        text: handlers.save.muted ? `🔇 ${t('soundOff')}` : `🔊 ${t('soundOn')}`,
-        attrs: {
-          type: 'button',
-          'aria-pressed': String(!handlers.save.muted),
-        },
-        onClick: () => handlers.onToggleMute(),
+        className: `btn-icon${save.muted ? ' is-off' : ''}`,
+        text: save.muted ? '🔇' : '🔊',
+        attrs: { type: 'button', 'aria-label': sound, title: sound },
+        onClick: () => onToggleMute(),
       }),
       el('button', {
-        className: `btn-utility${handlers.save.reducedMotion ? ' is-active' : ''}`,
-        text: handlers.save.reducedMotion
-          ? `🌿 ${t('calmMotionOn')}`
-          : `✨ ${t('calmMotionOff')}`,
-        attrs: {
-          type: 'button',
-          'aria-pressed': String(handlers.save.reducedMotion),
-        },
-        onClick: () => handlers.onToggleReducedMotion(),
-      }),
-      handlers.onOpenSaveTransfer
-        ? el('button', {
-            className: 'btn-utility',
-            text: `💾 ${t('syncSaveBtn')}`,
-            attrs: { type: 'button' },
-            onClick: () => handlers.onOpenSaveTransfer?.(),
-          })
-        : null,
-      el('button', {
-        className: 'btn-utility',
-        text: `ℹ️ ${t('creditsBtn')}`,
-        attrs: { type: 'button' },
-        onClick: () => handlers.onOpenCredits(),
+        className: 'btn-icon',
+        text: '⚙️',
+        attrs: { type: 'button', 'aria-label': t('settingsTitle'), title: t('settingsTitle') },
+        onClick: () => onOpenSettings(),
       }),
     ],
   });
@@ -217,6 +163,10 @@ export function renderWorldScreen(opts: {
   save: SaveState;
   summaries: Record<number, IslandSummary>;
   onSelectIsland: (age: number) => void;
+  onSelectHero: (heroId: HeroId) => void;
+  /** The stage behind the big button; null when every stage has a star */
+  next: { age: number; index: number } | null;
+  onContinue: () => void;
   onOpenTeacherMenu: () => void;
   onOpenRewards: () => void;
   onOpenTown: () => void;
@@ -237,7 +187,7 @@ export function renderWorldScreen(opts: {
       title: t('appTitle'),
     },
     children: [
-      createHeroAvatar(opts.save.heroId, 88, 'logo-marble-img', opts.save.equipped),
+      createHeroAvatar(opts.save.heroId, 56, 'logo-marble-img', opts.save.equipped),
       el('div', { className: 'logo-hold-ring', attrs: { 'aria-hidden': 'true' } }),
     ],
   });
@@ -248,38 +198,49 @@ export function renderWorldScreen(opts: {
   };
   const unbindLongPress = bindLongPress(logoBtn, openParentMenu);
 
-  const hero = el('header', {
-    className: 'world-header',
+  const topbar = el('header', {
+    className: 'home-top',
     children: [
-      el('div', {
-        className: 'world-topbar',
-        children: [
-          el('div', {
-            className: 'brand-lockup',
+      logoBtn,
+      el('h1', { className: 'brand-title', text: t('appTitle') }),
+      createHeroPicker(opts.save.heroId, opts.onSelectHero),
+      createUtilityBar(opts.utilities),
+    ],
+  });
+
+  const { next } = opts;
+  const goRow = el('section', {
+    className: 'home-go',
+    children: [
+      next
+        ? el('button', {
+            className: 'btn btn-primary home-continue',
+            attrs: { type: 'button' },
             children: [
-              logoBtn,
-              el('div', {
-                className: 'brand-copy',
-                children: [
-                  el('h1', { className: 'brand-title', text: t('appTitle') }),
-                  el('p', { className: 'brand-tagline', text: t('appTagline') }),
-                ],
+              el('strong', {
+                text: `▶ ${t(Object.keys(opts.save.stageStars).length > 0 ? 'continuePlay' : 'continueStart')}`,
               }),
+              el('span', { text: t('continueStage', { age: next.age, num: next.index + 1 }) }),
             ],
-          }),
-          createUtilityBar(opts.utilities, true),
-        ],
-      }),
-      el('div', {
-        className: 'story-banner',
-        children: [
-          el('span', { className: 'story-emoji', text: '🏝️' }),
-          el('p', { text: t('storyBanner') }),
-          opts.save.teacherUnlockAll
-            ? el('span', { className: 'teacher-pill', text: `🔓 ${t('teacherUnlocked')}` })
-            : null,
-        ],
-      }),
+            onClick: () => {
+              playSfx('click', opts.save.muted);
+              opts.onContinue();
+            },
+          })
+        : null,
+      createTodayCard(opts.save, opts.onStartToday),
+      opts.onOpenSanta ? createSantaCard(opts.save, opts.onOpenSanta) : null,
+    ],
+  });
+
+  const story = el('div', {
+    className: 'story-banner',
+    children: [
+      el('span', { className: 'story-emoji', text: '🏝️' }),
+      el('p', { text: t('storyBanner') }),
+      opts.save.teacherUnlockAll
+        ? el('span', { className: 'teacher-pill', text: `🔓 ${t('teacherUnlocked')}` })
+        : null,
     ],
   });
 
@@ -400,14 +361,6 @@ export function renderWorldScreen(opts: {
           children: [
             el('h2', { className: 'island-card-title', text: t('islandLabel', { age }) }),
             el('p', { className: 'island-card-tag', text: getIslandTag(age) }),
-            el('div', {
-              className: 'island-card-meta',
-              children: [
-                el('span', { text: t('topicsCount', { count: info.topicCount }) }),
-                el('span', { text: '•' }),
-                el('span', { text: t('stagesCount', { count: info.stageCount }) }),
-              ],
-            }),
             el('div', { className: 'island-card-progress', text: progressText }),
           ],
         }),
@@ -469,19 +422,12 @@ export function renderWorldScreen(opts: {
   const main = el('main', {
     className: 'screen screen-world',
     children: [
-      opts.onOpenSanta ? createSantaCard(opts.save, opts.onOpenSanta) : null,
-      createTodayCard(opts.save, opts.onStartToday),
-      hero,
-      cheerBanner,
-      jobBanner,
+      topbar,
+      goRow,
+      cheerBanner || jobBanner ? el('div', { className: 'home-notes', children: [cheerBanner, jobBanner] }) : null,
+      el('section', { attrs: { 'aria-label': t('playableNow') }, children: [playableGrid] }),
       activityDock,
-      el('section', {
-        className: 'world-section',
-        children: [
-          el('h2', { className: 'section-heading', text: t('playableNow') }),
-          playableGrid,
-        ],
-      }),
+      story,
       soonSection,
       el('section', {
         className: 'world-section world-progress',
@@ -629,6 +575,31 @@ export function renderIslandScreen(opts: {
         })()
       : null;
 
+  const next =
+    activeFilter === 'mix'
+      ? opts.island.stages.find((s) => !opts.save.stageStars[`${opts.island.age}-${s.index}`])
+      : undefined;
+  const nextCard = next
+    ? el('button', {
+        className: 'btn btn-primary island-next',
+        attrs: { type: 'button' },
+        children: [
+          el('span', { className: 'island-next-icon', text: (BIOME_VISUALS[next.biome] ?? BIOME_VISUALS.meadow).icon }),
+          el('span', {
+            className: 'island-next-copy',
+            children: [
+              el('strong', { text: `▶ ${t('nextStageCard', { num: next.index + 1 })}` }),
+              el('span', { text: next.title }),
+            ],
+          }),
+        ],
+        onClick: () => {
+          playSfx('click', opts.save.muted);
+          opts.onStartStage(next, false);
+        },
+      })
+    : null;
+
   const header = el('header', {
     className: 'island-header',
     children: [
@@ -651,21 +622,13 @@ export function renderIslandScreen(opts: {
               el('h1', { className: 'island-heading', text: t('islandLabel', { age: opts.island.age }) }),
             ],
           }),
-          createUtilityBar(opts.utilities, false),
-        ],
-      }),
-      el('div', {
-        className: 'island-sub-row',
-        children: [
-          el('p', {
-            className: 'island-sub-copy',
-            text: `${getIslandTag(opts.island.age)} • ${t('topicsCount', { count: opts.island.topicCount })}`,
-          }),
           specialActionBtn,
+          createUtilityBar(opts.utilities),
         ],
       }),
-      platinumBanner,
+      nextCard,
       filterBar,
+      platinumBanner,
     ],
   });
 
@@ -710,7 +673,7 @@ export function renderIslandScreen(opts: {
     }
 
     const cardBtn = el('button', {
-      className: `stage-card biome-${stage.biome}${unlocked ? '' : ' is-locked'}`,
+      className: `stage-card biome-${stage.biome}${unlocked ? '' : ' is-locked'}${stage === next ? ' is-next' : ''}`,
       attrs: {
         type: 'button',
         ...(unlocked ? {} : { disabled: 'true', 'aria-disabled': 'true' }),

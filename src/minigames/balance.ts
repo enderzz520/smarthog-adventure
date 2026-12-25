@@ -61,6 +61,7 @@ function gemNode(value: number, kind: 'gem' | 'rock' | 'bag', label = String(val
 export function renderBalance(ctx: GameCtx): GameView {
   const scope = createScope();
   const shell = gameShell('⚖️', 'Magic Balance Scale', ctx.back);
+  shell.root.classList.add('mg-split');
   let level = openingLevel(ctx, BALANCE_PUZZLES.length);
   let puzzle = BALANCE_PUZZLES[0];
   let placed: number[] = [];

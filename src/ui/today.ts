@@ -16,37 +16,24 @@ const STEPS = [
 export function createTodayCard(save: SaveState, onStart: () => void): HTMLElement {
   const done = adventureSteps(save);
   const allDone = STEPS.every((s) => done[s.id]);
-  return el('section', {
+  return el('button', {
     className: `today-card${allDone ? ' is-done' : ''}`,
+    attrs: { type: 'button' },
     children: [
-      el('div', {
-        className: 'today-card-copy',
-        children: [
-          el('h2', { text: `🌞 ${t('todayTitle', { name: kidName(save.heroId) })}` }),
-          el('p', { text: t(allDone ? 'todayAllDone' : 'todaySub') }),
-          el('ul', {
-            className: 'today-ticks',
-            children: STEPS.map((s) =>
-              el('li', {
-                className: done[s.id] ? 'is-done' : '',
-                text: `${done[s.id] ? '✅' : s.icon} ${t(s.key)}`,
-              })
-            ),
-          }),
-        ],
+      el('strong', { text: `🌞 ${t(allDone ? 'todayAllDone' : 'homeToday')}` }),
+      el('span', {
+        className: 'today-ticks',
+        children: STEPS.map((s) =>
+          el('span', {
+            text: `${done[s.id] ? '✅' : s.icon} ${t(s.key)}`,
+          })
+        ),
       }),
-      allDone
-        ? null
-        : el('button', {
-            className: 'btn btn-primary today-start',
-            text: `▶ ${t(STEPS.some((s) => done[s.id]) ? 'todayKeepGoing' : 'todayStart')}`,
-            attrs: { type: 'button' },
-            onClick: () => {
-              playSfx('click', save.muted);
-              onStart();
-            },
-          }),
     ],
+    onClick: () => {
+      playSfx('click', save.muted);
+      onStart();
+    },
   });
 }
 

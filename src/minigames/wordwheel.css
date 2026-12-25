@@ -54,9 +54,7 @@
 
 /* iPad landscape: board and wheel side by side so both stay on screen */
 @media (min-width: 900px) and (orientation: landscape) {
-  .ww-game .mg-body { flex-direction: row; justify-content: center; }
-  .ww-board { flex: 1 1 0; }
-  .ww-play { flex: 0 0 400px; }
+  .ww-game { --side: 400px; }
 }
 
 @media (max-width: 540px) {
