@@ -1,5 +1,5 @@
 import { petRunSkill, stageOf, type RunSkill } from './pets/care.ts';
-import { hasPetFrame } from './pets/frames.ts';
+import { hasPetFrame, petFrame } from './pets/frames.ts';
 import { hash32, mulberry32, shuffled } from './random';
 import type { ChestRarity, CustomCouponDef, Equipped, ItemSlot, SaveState, StageResult } from './types';
 
@@ -66,6 +66,8 @@ export const CHEST_ART = true;
 
 export function itemArtUrl(id: string): string | null {
   if (PENCIL_GEAR.has(id)) return `./assets/pencil/gear/${id}.webp`;
+  const pet = petFrame(id, 'young', 'idle');
+  if (pet) return pet;
   return ITEM_ART.has(id) ? `./assets/items/${id}.png` : null;
 }
 
