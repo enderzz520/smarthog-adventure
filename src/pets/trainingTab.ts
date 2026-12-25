@@ -3,7 +3,7 @@ import { localDateKey } from '../rewards';
 import type { PetSkillId, QuestionItem } from '../types';
 import { createSorobanSvg, el } from '../ui/dom';
 import { petFigure } from './art.ts';
-import { careOf, chooseSkill, HAPPY, lessonBlock, LESSONS_A_DAY, maxSkillLevel, moodOf, SKILL_POINTS, skillLevel, trainPet } from './care.ts';
+import { activeSkill, careOf, chooseSkill, HAPPY, lessonBlock, LESSONS_A_DAY, maxSkillLevel, moodOf, SKILL_POINTS, skillLevel, speciesOf, trainPet } from './care.ts';
 import type { PetCtx } from './context.ts';
 import { SKILLS } from './data.ts';
 import { describeEvent } from './diary.ts';
@@ -144,6 +144,8 @@ export function createTrainingTab(ctx: PetCtx) {
       if (lesson) return lessonView(lesson);
       const save = ctx.getSave();
       const care = careOf(save, ctx.petId());
+      const own = speciesOf(ctx.petId(), save.pets).skills;
+      const active = activeSkill(care, own);
       const used = care.today.date === localDateKey() ? care.today.counts.train : 0;
       return el('section', {
         className: 'pet-training',
@@ -167,32 +169,35 @@ export function createTrainingTab(ctx: PetCtx) {
           }),
           el('div', {
             className: 'pet-skills',
-            children: SKILLS.map((def) => {
-              const level = skillLevel(care, def.id);
+            children: [...SKILLS].sort((a, b) => Number(own.includes(b.id)) - Number(own.includes(a.id))).map((def) => {
+              const mine = own.includes(def.id);
+              const top = mine ? 3 : 2;
+              const level = skillLevel(care, own, def.id);
               const points = care.skills[def.id] ?? 0;
-              const max = maxSkillLevel(care);
+              const max = maxSkillLevel(care, own, def.id);
               const target = SKILL_POINTS[Math.min(level, 2)];
-              const waits = level === max && level < 3;
+              const waits = level === max && level < top;
               const fill = el('span', { className: 'pet-need-fill is-energy' });
-              fill.style.width = `${level === 3 ? 100 : Math.min(100, (points / target) * 100)}%`;
+              fill.style.width = `${level === top ? 100 : Math.min(100, (points / target) * 100)}%`;
               const amount = def.amounts[Math.max(0, level - 1)];
               const train = el('button', {
                 className: 'pets-btn pets-btn-primary',
-                text: level === 3 ? 'Mastered' : 'Start lesson',
-                attrs: { type: 'button', 'aria-label': `${def.name}: ${level === 3 ? 'mastered' : 'start lesson'}` },
+                text: level === top ? 'Learned' : 'Start lesson',
+                attrs: { type: 'button', 'aria-label': `${def.name}: ${level === top ? 'learned' : 'start lesson'}` },
                 onClick: () => void start(def.id),
               });
-              if (level === 3 || loading) train.setAttribute('disabled', '');
-              const using = care.skill === def.id;
+              if (level === top || loading) train.setAttribute('disabled', '');
+              const using = active === def.id;
               return el('article', {
                 className: `pets-card pet-skill${using ? ' is-used' : ''}`,
                 children: [
                   el('h3', { text: level ? `${def.name} · Lv.${level}` : def.name }),
+                  mine ? el('span', { className: 'pet-own', text: `${ctx.petName()} was born with this` }) : null,
                   el('p', { className: 'pets-small', text: def.effect.replace('{n}', String(amount)) }),
                   el('span', { className: 'pet-need-bar', attrs: { 'aria-hidden': 'true' }, children: [fill] }),
                   el('p', {
                     className: 'pets-small pets-muted',
-                    text: level === 3 ? 'All three levels learned' : waits ? `Practice ${points}/${target}. Lv.${level + 1} opens when it is ${max === 1 ? 'older' : 'grown up'}.` : `Practice ${points}/${target}`,
+                    text: level === top ? (mine ? 'All three levels learned' : 'Both levels learned') : waits ? `Practice ${points}/${target}. Lv.${level + 1} opens when it is ${max === 1 ? 'older' : 'grown up'}.` : `Practice ${points}/${target}`,
                   }),
                   train,
                   level

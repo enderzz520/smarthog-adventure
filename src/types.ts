@@ -284,6 +284,8 @@ export interface StageResult {
   bossHpLeftPct?: number;
   maxCombo?: number;
   monstersCleared?: number;
+  /** Things the pet picked up on the road (coins or factory materials) */
+  petFinds?: number;
   /** Misses the Boss counted: Helper questions cancel some, Review Cove caps them */
   wrongCount?: number;
   lossReason?: 'boss_contact' | 'hp_zero';
@@ -459,7 +461,7 @@ export interface PetGrowthRecord {
 export type CareKind = 'feed' | 'wash' | 'play' | 'rest' | 'train';
 export type PetStage = 'baby' | 'young' | 'grown';
 export type PetTrait = 'foodie' | 'neat' | 'playful' | 'dreamy' | 'clever';
-export type PetSkillId = 'toss' | 'cheer' | 'guard' | 'nose';
+export type PetSkillId = 'toss' | 'guard' | 'slow' | 'heal' | 'nose' | 'gather';
 
 export interface PetCare {
   /** Epoch ms the four needs below were last worked out; 0 before the first visit */
@@ -476,9 +478,11 @@ export interface PetCare {
   habits: Record<CareKind, number>;
   /** Practice points per skill */
   skills: Partial<Record<PetSkillId, number>>;
-  /** The skill used in runs */
+  /** The skill used in runs; empty = the pet's own one */
   skill: PetSkillId | '';
   tasted: string[];
+  /** Scarf colour, once two hearts unlocked it */
+  scarf: string;
   today: { date: string; counts: Record<CareKind, number>; xp: number; bond: number };
 }
 
@@ -488,7 +492,7 @@ export interface PetHome {
   placed: Array<{ id: string; x: number; y: number }>;
   wall: string;
   floor: string;
-  /** Coins found by the Treasure Nose skill: runs that paid on `findDate` */
+  /** Runs on `findDate` in which a pet brought something home */
   findDate: string;
   finds: number;
 }

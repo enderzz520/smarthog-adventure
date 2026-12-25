@@ -2,8 +2,10 @@ import './pets.css';
 import { playSfx, stopSpeech } from '../audio';
 import { petFigure } from '../pets/art.ts';
 import { createBookTab } from '../pets/bookTab.ts';
+import { speciesOf } from '../pets/care.ts';
 import { createCareTab } from '../pets/careTab.ts';
 import type { PetCtx } from '../pets/context.ts';
+import { SKILLS } from '../pets/data.ts';
 import { createRoomTab } from '../pets/roomTab.ts';
 import { createTrainingTab } from '../pets/trainingTab.ts';
 import type { QuestionItem, SaveState } from '../types';
@@ -188,6 +190,10 @@ export function renderPetsScreen(opts: {
                     el('p', {
                       className: 'pets-muted pets-small',
                       text: findNamedLabel(preview.id),
+                    }),
+                    el('p', {
+                      className: 'pets-small',
+                      text: `On runs: ${speciesOf(preview.id, { fused: [preview] }).skills.map((id) => SKILLS.find((s) => s.id === id)!.name).join(' or ')}. Starts as a baby.`,
                     }),
                     el('p', { className: 'pets-small', text: `${COPY.inheritXp}: ${inherit}` }),
                     el('p', { className: 'pets-small', text: COPY.spiritBond }),

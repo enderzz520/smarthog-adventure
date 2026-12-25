@@ -324,7 +324,7 @@ function normalizePets(raw: unknown): PetProgress {
   if (src.growth && typeof src.growth === 'object') {
     let count = 0;
     for (const [id, rec] of Object.entries(src.growth)) {
-      if (count >= 30) break;
+      if (count >= 200) break;
       if (!id || !rec || typeof rec !== 'object') continue;
       const g = rec as Partial<PetGrowthRecord>;
       base.growth[id] = {

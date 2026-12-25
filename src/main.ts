@@ -72,6 +72,7 @@ import {
 } from './economy/factory';
 import { ensureDailyMarketOpen, tickMarketOnStageClear } from './economy/stocks';
 import { advanceContractProgress, ensureScheduledJobs, settleExpiredContracts } from './economy/contracts';
+import { bringHome } from './pets/care';
 import { captureStageMonsterOrBoss, grantStagePetXp } from './economy/pets';
 import type { CoopCompletePayload } from './coop';
 import type { MiniGameAward } from './minigames';
@@ -547,7 +548,8 @@ async function ensureController(): Promise<GameController> {
         recorded,
         prevStars
       );
-      save = awarded.save;
+      const brought = bringHome(awarded.save, res.petFinds ?? 0, localDateKey());
+      save = brought.save;
       let stageExtras: StagePostExtras | undefined;
       if (res.won !== false) {
         const today = localDateKey();
@@ -561,9 +563,7 @@ async function ensureController(): Promise<GameController> {
         save = matRes.save;
         const starRes = grantPerfectStarMilestone(save);
         save = starRes.save;
-        const coinsBeforePet = save.coins;
         save = grantStagePetXp(save, true);
-        const petCoins = save.coins - coinsBeforePet;
         const newPetLv = prevPetId ? petLevelFromXp(save.pets.growth[prevPetId]?.xp ?? 0).level : 0;
         const petLeveledUp =
           prevPetId && newPetLv > prevPetLv
@@ -583,12 +583,14 @@ async function ensureController(): Promise<GameController> {
         save = advanceContractProgress(save, { kind: 'clear_stages', delta: 1 });
         save = settleNpcSales(save);
         stageExtras = {
-          materialsGained: matRes.gained,
+          materialsGained: brought.material
+            ? { ...matRes.gained, [brought.material]: (matRes.gained[brought.material] ?? 0) + 1 }
+            : matRes.gained,
           capturedPets: capRes.captured,
           starlightAwarded: starRes.awardedStarlight,
           marketNews: mktRes.news[0]?.headline,
           petLeveledUp,
-          petCoins,
+          petCoins: brought.coins,
         };
         const log = ensureTodaySummary(save);
         const clearedFacts = (currentStage?.questions ?? [])

@@ -1,4 +1,4 @@
-import { petRunSkill, stageOf } from './pets/care.ts';
+import { petRunSkill, stageOf, type RunSkill } from './pets/care.ts';
 import { hasPetFrame } from './pets/frames.ts';
 import type { ChestRarity, CustomCouponDef, Equipped, ItemSlot, SaveState, StageResult } from './types';
 
@@ -249,8 +249,8 @@ export interface Loadout {
   petId?: string;
   /** Size of the pet beside the hero; babies are smaller */
   petScale: number;
-  /** Strength of the pet's own spark (Star Toss skill), 0 = none */
-  petToss: number;
+  /** What the pet does on the road */
+  petSkill: RunSkill | null;
   hairId?: string;
   glassesId?: string;
   makeupId?: string;
@@ -312,13 +312,12 @@ export function computeLoadout(save: SaveState): Loadout {
   const petBonus = eq.pet ? computePetBonus(eq.pet, save) : { buddies: 0, power: 0, hp: 0 };
   const power = (wand?.power ?? 0) + save.training.power * TRAINING.power.perLevel + petBonus.power;
   const hp = (shield?.hp ?? 0) + save.training.heart * TRAINING.heart.perLevel + petBonus.hp;
-  const skill = petRunSkill(save);
   const care = eq.pet ? save.pets?.growth?.[eq.pet]?.care : undefined;
   const petStage = care ? stageOf(care) : 'young';
   return {
     startWand: Math.min(2, wand?.startWand ?? 1),
-    bonusPower: Math.min(CAP_POWER, power) + (skill?.id === 'cheer' ? skill.amount : 0),
-    bonusHp: Math.min(CAP_HP, hp) + (skill?.id === 'guard' ? skill.amount : 0),
+    bonusPower: Math.min(CAP_POWER, power),
+    bonusHp: Math.min(CAP_HP, hp),
     bonusBuddies: petBonus.buddies,
     tint: SKIN_BY_ID.get(eq.skin)?.tint ?? 0xffffff,
     sparkColors: wand?.sparkColors,
@@ -327,7 +326,7 @@ export function computeLoadout(save: SaveState): Loadout {
     shieldId: eq.shield,
     petId: eq.pet && hasPetFrame(eq.pet, petStage, 'idle') ? `${eq.pet}@${petStage}` : eq.pet,
     petScale: { baby: 0.7, young: 1, grown: 1.15 }[petStage],
-    petToss: skill?.id === 'toss' ? skill.amount : 0,
+    petSkill: petRunSkill(save, localDateKey()),
     hairId: eq.hair,
     glassesId: eq.glasses,
     makeupId: eq.makeup,

@@ -39,6 +39,8 @@ export const FOODS: readonly FoodDef[] = [
 export const FOOD_BY_ID = new Map(FOODS.map((f) => [f.id, f]));
 
 export interface SpeciesDef {
+  /** What it can do on runs from the first day; fused pets have both parents' skills */
+  skills: PetSkillId[];
   loves: FoodTag[];
   avoids?: FoodTag;
   game: PlayGame;
@@ -51,21 +53,21 @@ export interface SpeciesDef {
 }
 
 export const SPECIES: Record<string, SpeciesDef> = {
-  pet_wombat: { loves: ['root'], avoids: 'fish', game: 'hide', likesWater: false, nature: 'foodie', spot: 'den_tent', about: 'Real wombats do cube-shaped poos.' },
-  pet_koala: { loves: ['leaf'], avoids: 'fish', game: 'hide', likesWater: false, nature: 'dreamy', spot: 'leafy_plant', about: 'Real koalas sleep up to 20 hours a day.' },
-  pet_joey: { loves: ['leaf'], avoids: 'fish', game: 'fetch', likesWater: false, nature: 'playful', spot: 'floor_cushion', about: 'A newborn joey is about as big as a jellybean.' },
-  pet_platypus: { loves: ['fish'], avoids: 'seed', game: 'fetch', likesWater: true, nature: 'neat', spot: 'fish_tank', about: 'The platypus is a mammal, but it lays eggs.' },
-  pet_kookaburra: { loves: ['fish'], avoids: 'leaf', game: 'fetch', likesWater: true, nature: 'playful', spot: 'climbing_log', about: 'Kookaburras laugh to tell other birds whose home it is.' },
-  pet_quokka: { loves: ['fruit'], avoids: 'fish', game: 'hide', likesWater: false, nature: 'playful', spot: 'leafy_plant', about: 'Quokkas keep spare energy as fat in their tails.' },
-  pet_wood_owl: { loves: ['seed'], avoids: 'fish', game: 'hide', likesWater: false, nature: 'clever', spot: 'bookshelf', about: 'Owls cannot roll their eyes, so they turn their heads.' },
-  pet_mon_puff: { loves: ['sweet'], avoids: 'root', game: 'hide', likesWater: true, nature: 'dreamy', spot: 'floor_cushion', about: 'Fog Puffs rolled in with the morning fog and stayed.' },
-  pet_mon_sparkling: { loves: ['fruit'], avoids: 'root', game: 'fetch', likesWater: true, nature: 'playful', spot: 'fairy_lights', about: 'A Mist Cub’s spark glows brighter when it runs.' },
-  pet_mon_ember: { loves: ['spark'], avoids: 'fish', game: 'fetch', likesWater: false, nature: 'foodie', spot: 'warm_lamp', about: 'Ember Imps nap on warm volcano stones.' },
-  pet_mon_frost: { loves: ['spark'], avoids: 'sweet', game: 'hide', likesWater: true, nature: 'neat', spot: 'sea_window', about: 'Crystal Golems polish each other’s crystals.' },
-  pet_boss_cloud_dragon: { loves: ['fish'], avoids: 'leaf', game: 'fetch', likesWater: true, nature: 'dreamy', spot: 'sea_window', about: 'Cloud-Dragons can sleep while they float.' },
-  pet_boss_storm_king: { loves: ['sweet'], avoids: 'seed', game: 'fetch', likesWater: true, nature: 'clever', spot: 'island_map', about: 'The Storm King knows every wind by name.' },
-  pet_boss_reef_titan: { loves: ['fish'], avoids: 'seed', game: 'hide', likesWater: true, nature: 'neat', spot: 'fish_tank', about: 'Tiny fish live in the Reef Leviathan’s shade.' },
-  pet_boss_star_emperor: { loves: ['spark'], avoids: 'root', game: 'hide', likesWater: false, nature: 'clever', spot: 'telescope', about: 'The Nebula Sovereign counts stars to fall asleep.' },
+  pet_wombat: { skills: ['guard'], loves: ['root'], avoids: 'fish', game: 'hide', likesWater: false, nature: 'foodie', spot: 'den_tent', about: 'Real wombats do cube-shaped poos.' },
+  pet_koala: { skills: ['heal'], loves: ['leaf'], avoids: 'fish', game: 'hide', likesWater: false, nature: 'dreamy', spot: 'leafy_plant', about: 'Real koalas sleep up to 20 hours a day.' },
+  pet_joey: { skills: ['nose'], loves: ['leaf'], avoids: 'fish', game: 'fetch', likesWater: false, nature: 'playful', spot: 'floor_cushion', about: 'A newborn joey is about as big as a jellybean.' },
+  pet_platypus: { skills: ['gather'], loves: ['fish'], avoids: 'seed', game: 'fetch', likesWater: true, nature: 'neat', spot: 'fish_tank', about: 'The platypus is a mammal, but it lays eggs.' },
+  pet_kookaburra: { skills: ['toss'], loves: ['fish'], avoids: 'leaf', game: 'fetch', likesWater: true, nature: 'playful', spot: 'climbing_log', about: 'Kookaburras laugh to tell other birds whose home it is.' },
+  pet_quokka: { skills: ['heal'], loves: ['fruit'], avoids: 'fish', game: 'hide', likesWater: false, nature: 'playful', spot: 'leafy_plant', about: 'Quokkas keep spare energy as fat in their tails.' },
+  pet_wood_owl: { skills: ['gather'], loves: ['seed'], avoids: 'fish', game: 'hide', likesWater: false, nature: 'clever', spot: 'bookshelf', about: 'Owls cannot roll their eyes, so they turn their heads.' },
+  pet_mon_puff: { skills: ['slow'], loves: ['sweet'], avoids: 'root', game: 'hide', likesWater: true, nature: 'dreamy', spot: 'floor_cushion', about: 'Fog Puffs rolled in with the morning fog and stayed.' },
+  pet_mon_sparkling: { skills: ['toss'], loves: ['fruit'], avoids: 'root', game: 'fetch', likesWater: true, nature: 'playful', spot: 'fairy_lights', about: 'A Mist Cub’s spark glows brighter when it runs.' },
+  pet_mon_ember: { skills: ['toss'], loves: ['spark'], avoids: 'fish', game: 'fetch', likesWater: false, nature: 'foodie', spot: 'warm_lamp', about: 'Ember Imps nap on warm volcano stones.' },
+  pet_mon_frost: { skills: ['slow'], loves: ['spark'], avoids: 'sweet', game: 'hide', likesWater: true, nature: 'neat', spot: 'sea_window', about: 'Crystal Golems polish each other’s crystals.' },
+  pet_boss_cloud_dragon: { skills: ['slow'], loves: ['fish'], avoids: 'leaf', game: 'fetch', likesWater: true, nature: 'dreamy', spot: 'sea_window', about: 'Cloud-Dragons can sleep while they float.' },
+  pet_boss_storm_king: { skills: ['toss'], loves: ['sweet'], avoids: 'seed', game: 'fetch', likesWater: true, nature: 'clever', spot: 'island_map', about: 'The Storm King knows every wind by name.' },
+  pet_boss_reef_titan: { skills: ['guard'], loves: ['fish'], avoids: 'seed', game: 'hide', likesWater: true, nature: 'neat', spot: 'fish_tank', about: 'Tiny fish live in the Reef Leviathan’s shade.' },
+  pet_boss_star_emperor: { skills: ['nose'], loves: ['spark'], avoids: 'root', game: 'hide', likesWater: false, nature: 'clever', spot: 'telescope', about: 'The Nebula Sovereign counts stars to fall asleep.' },
 };
 
 export const STAGE_NAMES: Record<PetStage, string> = { baby: 'Baby', young: 'Young', grown: 'Grown-up' };
@@ -81,17 +83,45 @@ export const TRAITS: Record<PetTrait, { name: string; habit: CareKind; hello: st
 export interface SkillDef {
   id: PetSkillId;
   name: string;
-  /** What it does in a run at level 1, 2 and 3 */
+  /** Strength at level 1, 2 and 3 */
   amounts: [number, number, number];
   effect: string;
 }
 
+/** Every skill is something she can see on the road. None answers a question or touches the Boss. */
 export const SKILLS: readonly SkillDef[] = [
-  { id: 'toss', name: 'Star Toss', amounts: [8, 12, 16], effect: 'Throws its own spark in runs (strength {n})' },
-  { id: 'cheer', name: 'Brave Cheer', amounts: [2, 4, 6], effect: '+{n}% power at the start of a run' },
-  { id: 'guard', name: 'Snuggle Guard', amounts: [3, 6, 9], effect: '+{n} hearts at the start of a run' },
-  { id: 'nose', name: 'Treasure Nose', amounts: [2, 4, 6], effect: 'Finds {n} coins after a win, 3 times a day' },
+  { id: 'toss', name: 'Star Toss', amounts: [8, 12, 16], effect: 'Throws extra stars at monsters on the road (strength {n})' },
+  { id: 'guard', name: 'Bubble Guard', amounts: [1, 2, 3], effect: 'Blocks monster bumps: {n} in every run' },
+  { id: 'slow', name: 'Slow Breeze', amounts: [15, 22, 30], effect: 'Monsters on the road walk {n}% slower' },
+  { id: 'heal', name: 'Kind Heart', amounts: [2, 3, 5], effect: 'Gives you {n} HP after every right answer' },
+  { id: 'nose', name: 'Treasure Nose', amounts: [2, 4, 6], effect: 'Picks up to {n} coins off the road, 3 runs a day' },
+  { id: 'gather', name: 'Gather Paws', amounts: [1, 2, 3], effect: 'Picks up a Factory material. Runs a day: {n}' },
 ];
+
+/** What friendship opens, one step per heart. */
+export const FRIEND_STEPS = [
+  { hearts: 1, name: 'High five', about: 'Tap {name} for a high five.' },
+  { hearts: 2, name: 'Scarf', about: '{name} can wear a scarf.' },
+  { hearts: 3, name: 'Spin', about: 'Tap {name} again for a spin.' },
+  { hearts: 4, name: 'Pet House', about: 'A little house for your room.' },
+  { hearts: 5, name: 'Friendship Photo', about: 'A photo of you two for the wall.' },
+] as const;
+
+export const SCARVES = ['#b5533c', '#4f7f98', '#6f8f55', '#d9a53f'] as const;
+
+/** Where a scarf sits on today's drawings, in percent of the picture box. */
+export const NECK: Record<string, { x: number; y: number; w: number }> = {
+  pet_platypus: { x: 50, y: 70, w: 54 },
+  pet_mon_puff: { x: 49, y: 80, w: 40 },
+  pet_mon_sparkling: { x: 49, y: 80, w: 50 },
+  pet_mon_ember: { x: 50, y: 63, w: 40 },
+  pet_mon_frost: { x: 50, y: 74, w: 48 },
+  pet_boss_reef_titan: { x: 50, y: 81, w: 48 },
+  pet_boss_star_emperor: { x: 50, y: 72, w: 46 },
+};
+/** Fused pets are a round badge today, so the scarf ties along its lower edge */
+export const NECK_FUSED = { x: 50, y: 84, w: 42 };
+export const NECK_DEFAULT = { x: 50, y: 60, w: 44 };
 
 export interface RoomItem {
   id: string;
@@ -117,6 +147,7 @@ export const ROOM_ITEMS: readonly RoomItem[] = [
   { id: 'island_map', name: 'Island Map', price: 60, kind: 'wall', w: 17 },
   { id: 'fairy_lights', name: 'Fairy Lights', price: 70, kind: 'wall', w: 34 },
   { id: 'sea_window', name: 'Sea Window', price: 90, kind: 'wall', w: 19 },
+  { id: 'pet_house', name: 'Pet House', price: 0, kind: 'floor', w: 21, gift: true },
   { id: 'friend_photo', name: 'Friendship Photo', price: 0, kind: 'wall', w: 11, gift: true },
 ];
 export const ROOM_ITEM_BY_ID = new Map(ROOM_ITEMS.map((i) => [i.id, i]));

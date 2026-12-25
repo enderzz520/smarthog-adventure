@@ -1,6 +1,7 @@
 import { PET_LEVEL_THRESHOLDS } from '../rewards';
 import type {
   CareKind,
+  MaterialId,
   PetCare,
   PetDiaryEntry,
   PetHome,
@@ -12,6 +13,7 @@ import type {
 } from '../types';
 import {
   FOOD_BY_ID,
+  SCARVES,
   HOME_STARTERS,
   PAINT_BY_ID,
   ROOM_ITEM_BY_ID,
@@ -40,6 +42,8 @@ export const DAY_BOND = 15;
 export const LESSONS_A_DAY = 2;
 export const SKILL_POINTS = [10, 35, 70] as const;
 export const FINDS_A_DAY = 3;
+export const HEART = 20;
+const GIFTS = [['pet_house', 4 * HEART], ['friend_photo', 5 * HEART]] as const;
 const FLOOR = { full: 30, clean: 30, mood: 40 } as const;
 const PER_HOUR = { full: 2.5, clean: 1.5, mood: 1.5 } as const;
 const REST_LEVEL = 60;
@@ -65,6 +69,7 @@ function newCare(growth = 0): PetCare {
     skills: {},
     skill: '',
     tasted: [],
+    scarf: '',
     today: { date: '', counts: noCounts(), xp: 0, bond: 0 },
   };
 }
@@ -94,6 +99,7 @@ export function speciesOf(petId: string, pets?: Pick<PetProgress, 'fused'>): Spe
   const loves = [...new Set([...first.loves, ...second.loves])];
   return {
     ...first,
+    skills: [...new Set([...first.skills, ...second.skills])],
     loves,
     avoids: first.avoids && !loves.includes(first.avoids) ? first.avoids : undefined,
     likesWater: first.likesWater || second.likesWater,
@@ -124,23 +130,41 @@ export function traitOf(care: Pick<PetCare, 'habits' | 'trait'>, nature: PetTrai
   return (Object.keys(TRAITS) as PetTrait[]).reduce((best, id) => (score(id) > score(best) ? id : best), nature);
 }
 
-export function skillLevel(care: Pick<PetCare, 'skills' | 'growth'>, id: PetSkillId): number {
+export const heartsOf = (bond: number) => Math.floor(bond / HEART);
+
+/** A pet can use its own skill from the first day and master it; other skills go up to level 2. */
+export function skillLevel(care: Pick<PetCare, 'skills' | 'growth'>, own: readonly PetSkillId[], id: PetSkillId): number {
   const points = care.skills[id] ?? 0;
   const learned = SKILL_POINTS.filter((need) => points >= need).length;
-  return Math.min(learned, maxSkillLevel(care));
+  return Math.min(Math.max(learned, own.includes(id) ? 1 : 0), maxSkillLevel(care, own, id));
 }
 
-export function maxSkillLevel(care: Pick<PetCare, 'growth'>): number {
-  return { baby: 1, young: 2, grown: 3 }[stageOf(care)];
+export function maxSkillLevel(care: Pick<PetCare, 'growth'>, own: readonly PetSkillId[], id: PetSkillId): number {
+  return Math.min({ baby: 1, young: 2, grown: 3 }[stageOf(care)], own.includes(id) ? 3 : 2);
 }
 
-/** Extra help from the pet that comes along on a run. Small on purpose: answering questions decides a run. */
-export function petRunSkill(save: Pick<SaveState, 'pets' | 'equipped'>): { id: PetSkillId; amount: number } | null {
-  const care = save.equipped.pet ? save.pets.growth[save.equipped.pet]?.care : undefined;
-  if (!care?.skill) return null;
-  const level = skillLevel(care, care.skill);
-  const def = SKILLS.find((s) => s.id === care.skill);
-  return def && level > 0 ? { id: def.id, amount: def.amounts[level - 1] } : null;
+/** The skill a pet uses in runs: the chosen one, or its own. */
+export function activeSkill(care: Pick<PetCare, 'skills' | 'growth' | 'skill'>, own: readonly PetSkillId[]): PetSkillId {
+  return care.skill && skillLevel(care, own, care.skill) > 0 ? care.skill : own[0];
+}
+
+export interface RunSkill {
+  id: PetSkillId;
+  amount: number;
+}
+
+/** What the pet that comes along does on the road. Picking things up stops at the daily limit. */
+export function petRunSkill(save: Pick<SaveState, 'pets' | 'equipped'>, today: string): RunSkill | null {
+  const petId = save.equipped.pet;
+  if (!petId || !save.pets) return null;
+  const care = careOf(save, petId);
+  const own = speciesOf(petId, save.pets).skills;
+  const id = activeSkill(care, own);
+  const amount = SKILLS.find((s) => s.id === id)!.amounts[skillLevel(care, own, id) - 1];
+  const used = save.pets.home.findDate === today ? save.pets.home.finds : 0;
+  if (id === 'nose') return used < FINDS_A_DAY ? { id, amount } : null;
+  if (id === 'gather') return used < amount ? { id, amount: 1 } : null;
+  return { id, amount };
 }
 
 /** Works out what happened while nobody was looking. Safe for any gap and for a clock that went backwards. */
@@ -183,11 +207,23 @@ function note(d: Draft, petId: string, date: string, what: string): void {
   d.happened.push(what);
 }
 
+function giveGifts(d: Draft, petId: string, date: string): void {
+  const { home, growth } = d.save.pets;
+  const { bond } = growth[petId];
+  if (bond >= 100) note(d, petId, date, 'friend');
+  for (const [id, need] of GIFTS) {
+    if (bond < need || home.items.includes(id)) continue;
+    home.items.push(id);
+    d.happened.push(`gift:${id}`);
+  }
+}
+
 /** First look at a pet: time catches up and a new friend gets its first diary line. */
 export function visitPet(save: SaveState, petId: string, today: string, now: number): { save: SaveState; hoursAway: number } {
   const before = careOf(save, petId);
   const d = open(save, petId, today, now);
   if (!before.at) note(d, petId, before.growth > 0 ? '' : today, before.growth > 0 ? 'family' : 'met');
+  giveGifts(d, petId, today);
   return { save: d.save, hoursAway: before.at ? Math.max(0, now - before.at) / HOUR : 0 };
 }
 
@@ -222,14 +258,9 @@ function finish(d: Draft, petId: string, kind: CareKind, gain: { xp: number; bon
       } else note(d, petId, today.date, next);
     }
   }
-  const { home } = d.save.pets;
-  if (rec.bond >= 100) {
-    note(d, petId, today.date, 'friend');
-    if (!home.items.includes('friend_photo')) {
-      home.items.push('friend_photo');
-      d.happened.push('gift');
-    }
-  }
+  const hearts = heartsOf(rec.bond);
+  if (hearts > heartsOf(rec.bond - bond)) d.happened.push(`hearts:${hearts}`);
+  giveGifts(d, petId, today.date);
   return { save: d.save, happened: d.happened };
 }
 
@@ -308,15 +339,13 @@ export function trainPet(save: SaveState, petId: string, skill: PetSkillId, corr
   if (refused) return { refused };
   const d = open(save, petId, today, now);
   const { care } = d;
-  const before = skillLevel(care, skill);
+  const own = speciesOf(petId, save.pets).skills;
+  const before = skillLevel(care, own, skill);
   care.skills[skill] = Math.min(SKILL_POINTS[2], (care.skills[skill] ?? 0) + lessonPoints(care, correct));
   care.energy = clamp(care.energy - 15);
   care.full = clamp(care.full - 5);
-  const after = skillLevel(care, skill);
-  if (after > before) {
-    note(d, petId, today, `skill:${skill}:${after}`);
-    care.skill ||= skill;
-  }
+  const after = skillLevel(care, own, skill);
+  if (after > before) note(d, petId, today, `skill:${skill}:${after}`);
   return finish(d, petId, 'train', { xp: 12, bond: 3 });
 }
 
@@ -339,11 +368,16 @@ export function renamePet(save: SaveState, petId: string, name: string): SaveSta
 
 export function chooseSkill(save: SaveState, petId: string, skill: PetSkillId): SaveState {
   return edit(save, petId, (care) => {
-    if (skillLevel(care, skill) > 0) care.skill = skill;
+    if (skillLevel(care, speciesOf(petId, save.pets).skills, skill) > 0) care.skill = skill;
   });
 }
 
-/** After a won run: the pet had fun and got a little muddy, but never uncomfortable. Treasure Nose pays here. */
+export function wearScarf(save: SaveState, petId: string, scarf: string): SaveState {
+  if (heartsOf(save.pets.growth[petId]?.bond ?? 0) < 2) return save;
+  return edit(save, petId, (care) => (care.scarf = scarf));
+}
+
+/** After a won run: the pet had fun and got a little muddy, but never uncomfortable. */
 export function afterRun(save: SaveState, petId: string, today: string, now: number): SaveState {
   const d = open(save, petId, today, now);
   const { care } = d;
@@ -352,17 +386,24 @@ export function afterRun(save: SaveState, petId: string, today: string, now: num
   care.clean = use(care.clean, 6);
   care.energy = use(care.energy, 8);
   care.mood = clamp(care.mood + 6);
-  const skill = petRunSkill(d.save);
-  const { home } = d.save.pets;
-  if (home.findDate !== today) {
-    home.findDate = today;
-    home.finds = 0;
-  }
-  if (skill?.id === 'nose' && home.finds < FINDS_A_DAY) {
-    home.finds += 1;
-    d.save.coins += skill.amount;
-  }
   return d.save;
+}
+
+const ROAD_MATERIALS = ['wood', 'shell', 'silk'] as const;
+
+/** Things the pet picked up on the road are hers, also after a lost Boss. Works out again what was possible. */
+export function bringHome(save: SaveState, found: number, today: string): { save: SaveState; coins: number; material?: MaterialId } {
+  const skill = petRunSkill(save, today);
+  if (found <= 0 || (skill?.id !== 'nose' && skill?.id !== 'gather')) return { save, coins: 0 };
+  const used = save.pets.home.findDate === today ? save.pets.home.finds : 0;
+  const pets = { ...save.pets, home: { ...save.pets.home, findDate: today, finds: used + 1 } };
+  if (skill.id === 'nose') {
+    const coins = Math.min(found, skill.amount);
+    return { save: { ...save, pets, coins: save.coins + coins }, coins };
+  }
+  const material = ROAD_MATERIALS[used % ROAD_MATERIALS.length];
+  const materials = { ...save.factory.materials, [material]: (save.factory.materials[material] ?? 0) + 1 };
+  return { save: { ...save, pets, factory: { ...save.factory, materials } }, coins: 0, material };
 }
 
 // ---- Room ----
@@ -436,6 +477,7 @@ function readCare(raw: unknown, base: PetCare): PetCare {
     ),
     skill: SKILLS.find((s) => s.id === raw.skill)?.id ?? '',
     tasted: Array.isArray(raw.tasted) ? [...new Set(raw.tasted.filter((id) => FOOD_BY_ID.has(id)))] : [],
+    scarf: SCARVES.find((c) => c === raw.scarf) ?? '',
     today: {
       date: day(today.date),
       counts: readCounts(today.counts, 999),

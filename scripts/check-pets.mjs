@@ -158,7 +158,9 @@ for (let d = 0; d < 21; d++) {
 assert.deepEqual(grewOn, { baby: 1, young: 3, grown: 8 });
 assert.equal(save.coins, 0);
 care = C.careOf(save, 'pet_koala');
-assert.equal(C.skillLevel(care, 'toss'), 3);
+const koala = D.SPECIES.pet_koala.skills;
+assert.equal(C.skillLevel(care, koala, 'toss'), 2, 'a learned skill stops at level 2');
+assert.equal(C.skillLevel({ ...care, skills: { heal: 70 } }, koala, 'heal'), 3, 'its own skill can be mastered');
 assert.ok(care.trait);
 assert.ok(save.pets.diary.some((e) => e.what === `grown:${care.trait}`));
 // Care shapes character: a pet that is mostly trained becomes a quick learner whatever its nature
@@ -216,24 +218,55 @@ save = ok(C.feedPet(fresh(500), 'pet_koala', 'star_feast', dayOf(T0), T0));
 assert.deepEqual(C.feedPet(save, 'pet_koala', 'star_feast', dayOf(T0), T0), { refused: 'full' });
 assert.equal(save.coins, 440);
 
-// 6. Skills in runs: small, one at a time, only from the pet that comes along; coins capped per day
-const withSkill = (skill, points, growth = 8) => {
+// 6. Skills in runs: every pet has one from the start, at least six kinds, daily limits, nothing for the Boss
+const withSkill = (skill, points, growth = 8, pet = 'pet_koala') => {
   const s = fresh(0);
-  s.equipped = { ...s.equipped, pet: 'pet_koala' };
-  Object.assign(s.pets.growth.pet_koala.care, { skill, skills: { [skill]: points }, growth });
+  s.equipped = { ...s.equipped, pet };
+  s.pets.growth[pet] ??= { xp: 0, bond: 30, fedToday: 0, lastFedDate: '' };
+  s.pets.growth[pet].care = { ...C.careOf(s, pet), skill, skills: skill ? { [skill]: points } : {}, growth };
   return s;
 };
-const plain = R.computeLoadout(withSkill('nose', 0));
-assert.equal(R.computeLoadout(withSkill('cheer', 70)).bonusPower - plain.bonusPower, 6);
-assert.equal(R.computeLoadout(withSkill('guard', 70)).bonusHp - plain.bonusHp, 9);
-assert.equal(R.computeLoadout(withSkill('toss', 70)).petToss, 16);
-assert.equal(R.computeLoadout(withSkill('toss', 70, 0)).petToss, 8, 'babies stop at level 1 but keep their practice');
-assert.equal(R.computeLoadout({ ...withSkill('toss', 70), equipped: { wand: 'wand_star', skin: 'skin_classic' } }).petToss, 0);
+const inRun = (s) => R.computeLoadout(s).petSkill;
+assert.equal(new Set(Object.values(D.SPECIES).flatMap((sp) => sp.skills)).size, 6);
+for (const [id, sp] of Object.entries(D.SPECIES)) assert.equal(inRun(withSkill('', 0, 0, id)).id, sp.skills[0], `${id} helps from day one`);
+assert.deepEqual(inRun(withSkill('', 0, 0)), { id: 'heal', amount: 2 });
+assert.deepEqual(inRun(withSkill('heal', 70)), { id: 'heal', amount: 5 });
+assert.deepEqual(inRun(withSkill('heal', 70, 0)), { id: 'heal', amount: 2 }, 'babies stop at level 1 but keep their practice');
+assert.deepEqual(inRun(withSkill('toss', 70)), { id: 'toss', amount: 12 });
+assert.deepEqual(inRun(withSkill('toss', 5)), { id: 'heal', amount: 2 }, 'an unlearned skill falls back to its own');
+assert.equal(inRun({ ...withSkill('toss', 70), equipped: { wand: 'wand_star', skin: 'skin_classic' } }), null);
+const today0 = dayOf(T0);
 save = withSkill('nose', 70);
+for (let i = 0; i < 10; i++) save = C.bringHome(save, 99, today0).save;
+assert.equal(save.coins, 12, 'three runs with at most four coins');
+assert.equal(C.petRunSkill(save, today0), null);
+assert.ok(C.petRunSkill(save, dayOf(T0 + 24 * HOUR)));
+save = withSkill('gather', 70, 8, 'pet_platypus');
+for (let i = 0; i < 10; i++) save = C.bringHome(save, 1, today0).save;
+assert.deepEqual(save.factory.materials, { wood: 1, shell: 1, silk: 1 });
+assert.equal(C.bringHome(withSkill('guard', 70), 3, today0).coins, 0);
+save = withSkill('', 0);
 for (let i = 0; i < 10; i++) save = P.grantStagePetXp(save, true);
-assert.equal(save.coins, 18, 'three finds a day');
 assert.ok(save.pets.growth.pet_koala.care.full >= 40, 'runs never make a pet uncomfortable');
 assert.equal(P.grantStagePetXp(save, false), save);
+
+// 6b. Every heart opens something; gifts come once; a scarf needs two hearts
+assert.deepEqual(D.FRIEND_STEPS.map((x) => x.hearts), [1, 2, 3, 4, 5]);
+save = fresh(0);
+assert.equal(C.wearScarf(save, 'pet_koala', D.SCARVES[0]), save);
+save.pets.growth.pet_koala.bond = 79;
+const up = C.washPet(save, 'pet_koala', today0, T0);
+assert.ok(up.happened.includes('hearts:4') && up.happened.includes('gift:pet_house'));
+save = C.wearScarf(up.save, 'pet_koala', D.SCARVES[0]);
+S.saveState(save);
+assert.equal(S.loadSave().pets.growth.pet_koala.care.scarf, D.SCARVES[0]);
+
+// 6c. More than 30 growth records: none is dropped
+const many = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`pet_x${i}`, { xp: i, bond: 1, fedToday: 0, lastFedDate: '' }]));
+store.set(KEY, JSON.stringify({ profiles: { smarthog: { owned: ['pet_koala'], pets: { growth: { ...many, pet_koala: { xp: 200, bond: 90 } } } } } }));
+S.saveState(S.loadSave());
+assert.equal(Object.keys(S.loadSave().pets.growth).length, 61);
+assert.equal(S.loadSave().pets.growth.pet_koala.xp, 200);
 
 // 7. Data: every pet can be fed, housed and drawn from data
 const petItems = R.ITEMS.filter((i) => i.slot === 'pet').map((i) => i.id);
@@ -241,6 +274,7 @@ assert.deepEqual(Object.keys(D.SPECIES).sort(), petItems.sort());
 for (const [id, sp] of Object.entries(D.SPECIES)) {
   assert.ok(D.ROOM_ITEM_BY_ID.has(sp.spot), id);
   assert.ok(!sp.loves.includes(sp.avoids), id);
+  assert.ok(sp.skills.every((k) => D.SKILLS.some((d) => d.id === k)), id);
   assert.ok(D.FOODS.some((f) => !f.material && f.cost <= 30 && C.tasteFor(id, f) === 'loved'), `${id} has a favourite she can buy`);
 }
 for (const f of P.NAMED_FUSIONS) assert.equal(C.speciesOf(f.id, { fused: [{ ...f, parents: f.parents }] }).loves.length > 0, true);

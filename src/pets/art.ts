@@ -3,7 +3,7 @@ import { itemArtUrl } from '../rewards';
 import type { PetStage, SaveState } from '../types';
 import { el } from '../ui/dom';
 import { careOf, stageOf } from './care.ts';
-import { PAINT_BY_ID, ROOM_ITEM_BY_ID, type FoodDef } from './data.ts';
+import { NECK, NECK_DEFAULT, NECK_FUSED, PAINT_BY_ID, ROOM_ITEM_BY_ID, type FoodDef } from './data.ts';
 import { petFrame, type PetAction } from './frames.ts';
 
 // Placeholder drawings (own work) until the colored-pencil set is ready. Final pet art goes into frames.ts;
@@ -50,6 +50,7 @@ const ROOM_ART: Record<string, string> = {
   island_map: draw('<path d="M8 10 L44 4 L82 12 L120 5 V84 L82 91 L44 82 L8 90Z" fill="#ecdcb6"/><path d="M44 4 V82M82 12 V91" stroke-width="1.4"/><path d="M22 40 Q34 24 52 34 Q64 50 48 62 Q26 66 22 40Z" fill="#a9b98d"/><path d="M84 30 Q104 24 106 42 Q98 56 86 48Z" fill="#c9d3a8"/><path d="M50 58 Q70 74 90 50" stroke-dasharray="4 5"/><path d="M94 60l8 8m0-8l-8 8" stroke="#b5533c" stroke-width="3.4"/>', 128, 96),
   fairy_lights: draw('<path d="M4 8 Q50 46 100 20 T196 10" stroke-width="2"/><g stroke-width="1.8"><circle cx="26" cy="27" r="7" fill="#eecb62"/><circle cx="58" cy="37" r="7" fill="#c98f76"/><circle cx="92" cy="30" r="7" fill="#a9b98d"/><circle cx="126" cy="21" r="7" fill="#8fa9b8"/><circle cx="160" cy="24" r="7" fill="#eecb62"/></g>', 200, 50),
   sea_window: draw('<path d="M6 6 H114 V104 H6Z" fill="#c69a63"/><path d="M15 15 H105 V95 H15Z" fill="#c8e0e8"/><path d="M15 62 H105 V95 H15Z" fill="#7fa9ba"/><path d="M22 74 q8-6 16 0 t16 0M62 84 q8-6 16 0 t16 0" stroke="#d6e8ee" stroke-width="2.4"/><circle cx="84" cy="34" r="9" fill="#f1d88f"/><path d="M60 15 V95M15 54 H105" stroke="#c69a63" stroke-width="6"/><path d="M2 104 H118 V112 H2Z" fill="#a37b52"/>', 120, 116),
+  pet_house: draw('<path d="M16 62 H124 V126 H16Z" fill="#dcbd8f"/><path d="M4 66 L70 8 L136 66 L124 76 L70 28 L16 76Z" fill="#b5533c"/><path d="M46 126 V92 Q70 62 94 92 V126Z" fill="#6e5a48"/><path d="M22 82h18M100 82h18M20 104h20M100 104h20" stroke-width="1.6"/><path d="M70 58 C58 50 62 42 70 47 C78 42 82 50 70 58Z" fill="#cf7a6b"/>', 140, 130),
   friend_photo: draw('<path d="M4 4 H76 V88 H4Z" fill="#d9b867"/><path d="M12 12 H68 V80 H12Z" fill="#f3ead6"/><path d="M40 62 C10 42 26 22 40 36 C54 22 70 42 40 62Z" fill="#cf7a6b"/>', 80, 92),
 };
 
@@ -77,6 +78,9 @@ const PROP_ART = {
 } as const;
 
 export type PropId = keyof typeof PROP_ART;
+
+const scarfArt = (color: string) =>
+  draw(`<path d="M4 8 Q50 26 96 8 L92 24 Q50 40 8 24Z" fill="${color}"/><path d="M60 26 L82 60 L62 56 L50 30Z" fill="${color}"/><path d="M20 18l6 8M38 23l4 8M72 20l-4 9" stroke="#fffdf6" stroke-width="3"/>`, 100, 64);
 
 const picture = (src: string, className: string, alt = '') =>
   el('img', { className, attrs: { src, alt, draggable: 'false', decoding: 'async' } });
@@ -117,10 +121,21 @@ export function petFigure(
 ): HTMLElement {
   const { action = 'idle', stage = stageOf(careOf(save, petId)), name = '' } = opts;
   const look = petLook(save, petId, stage, action);
+  const { scarf } = careOf(save, petId);
+  const body = el('span', { className: 'pet-body', children: [picture(look.src, 'pet-body-img', name)] });
+  // Final drawings decide themselves where a scarf goes; until then it is laid over today's picture
+  if (scarf && !look.stageDrawn && action !== 'sleep') {
+    const neck = NECK[petId] ?? (petId.startsWith('pet_fuse_') ? NECK_FUSED : NECK_DEFAULT);
+    const img = picture(scarfArt(scarf), 'pet-scarf');
+    img.style.left = `${neck.x}%`;
+    img.style.top = `${neck.y}%`;
+    img.style.width = `${neck.w}%`;
+    body.append(img);
+  }
   return el('span', {
     className: `pet-figure is-${stage}${look.actionDrawn ? '' : ` act-${action}`}`,
     children: [
-      picture(look.src, 'pet-body', name),
+      body,
       !look.stageDrawn && stage === 'baby' && action !== 'sleep' ? propArt('nest', 'pet-nest') : null,
       !look.stageDrawn && stage === 'grown' && action !== 'sleep' ? propArt('medal', 'pet-medal') : null,
       action === 'sleep' && !look.actionDrawn ? propArt('blanket', 'pet-blanket') : null,

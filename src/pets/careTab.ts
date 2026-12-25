@@ -21,11 +21,14 @@ import {
   visitPet,
   washPet,
   ENOUGH,
+  activeSkill,
+  heartsOf,
+  wearScarf,
   type CareOutcome,
   type CareRefusal,
 } from './care.ts';
 import { follow, type PetCtx } from './context.ts';
-import { FOOD_BY_ID, FOODS, STAGE_NAMES, TRAITS, type FoodDef, type PlayGame } from './data.ts';
+import { FOOD_BY_ID, FOODS, FRIEND_STEPS, SCARVES, SKILLS, STAGE_NAMES, TRAITS, type FoodDef, type PlayGame } from './data.ts';
 import { describeEvent } from './diary.ts';
 import type { PetAction } from './frames.ts';
 import { fetchGame, hideGame, sleepGame, washGame, type Stage } from './games.ts';
@@ -42,6 +45,13 @@ const REFUSED: Record<CareRefusal, string> = {
   lessons: '{name} has learned enough for today.',
 };
 
+/** What a tap does; friendship adds more. */
+const TRICKS = [
+  { hearts: 1, pose: 'trick-five', line: '{name} gives you a high five!' },
+  { hearts: 0, pose: 'act-happy', line: '{name} hops for you.' },
+  { hearts: 3, pose: 'trick-spin', line: '{name} spins all the way around!' },
+];
+
 const TASTE = {
   loved: '{name} loves the {food}! That is a favourite.',
   liked: '{name} enjoyed the {food}.',
@@ -56,8 +66,7 @@ const NEEDS = [
 ] as const;
 
 const word = (words: readonly string[], v: number) => words[v >= 75 ? 2 : v >= 45 ? 1 : 0];
-const friendName = (bond: number) =>
-  bond >= 100 ? 'Best friends' : bond >= 60 ? 'Close friends' : bond >= 35 ? 'Good friends' : 'New friends';
+const FRIENDS = ['New friends', 'New friends', 'Good friends', 'Close friends', 'Dear friends', 'Best friends'];
 
 export function createCareTab(ctx: PetCtx) {
   let mode: Mode = 'idle';
@@ -65,6 +74,7 @@ export function createCareTab(ctx: PetCtx) {
   let renaming = false;
   /** Food picked by tapping; dragging skips this */
   let held = '';
+  let tapped = 0;
   let mood: PetAction = 'idle';
 
   const fill = (text: string, vars: Record<string, string> = {}) =>
@@ -267,12 +277,25 @@ export function createCareTab(ctx: PetCtx) {
     });
   };
 
-  const nameRow = (nick: string) => {
+  const nameRow = (nick: string, scarf: string, hearts: number) => {
     if (!renaming) {
       return el('div', {
         className: 'pet-name-row',
         children: [
           el('h2', { text: ctx.petName() }),
+          hearts >= 2
+            ? el('button', {
+                className: 'pet-link',
+                text: 'Scarf',
+                attrs: { type: 'button', 'aria-label': 'Change the scarf' },
+                onClick: () => {
+                  const colors = ['', ...SCARVES];
+                  ctx.sfx('click');
+                  ctx.commit(wearScarf(ctx.getSave(), ctx.petId(), colors[(colors.indexOf(scarf) + 1) % colors.length]));
+                  ctx.render();
+                },
+              })
+            : null,
           el('button', { className: 'pet-link', text: 'Name', attrs: { type: 'button', 'aria-label': 'Change the name' }, onClick: () => { renaming = true; ctx.render(); } }),
         ],
       });
@@ -303,11 +326,13 @@ export function createCareTab(ctx: PetCtx) {
     const kinds = CARE_KINDS.filter((k) => care.today.date === localDateKey() && care.today.counts[k] > 0).length;
     const nextAt = stage === 'baby' ? GROW_DAYS.young : GROW_DAYS.grown;
     const along = save.equipped.pet === id;
-    const hearts = Math.round((rec?.bond ?? 0) / 20);
+    const hearts = heartsOf(rec?.bond ?? 0);
+    const next = FRIEND_STEPS[hearts];
+    const skill = SKILLS.find((s) => s.id === activeSkill(care, speciesOf(id, save.pets).skills))!;
     return el('aside', {
       className: 'pet-panel',
       children: [
-        nameRow(care.nick),
+        nameRow(care.nick, care.scarf, heartsOf(rec?.bond ?? 0)),
         el('p', {
           className: 'pets-small pets-muted',
           text: `${STAGE_NAMES[stage]} · Lv.${petLevelFromXp(rec?.xp ?? 0).level} · ${stage === 'baby' ? 'still finding out who it is' : stage === 'young' ? `turning into: ${trait.toLowerCase()}` : trait}`,
@@ -327,22 +352,24 @@ export function createCareTab(ctx: PetCtx) {
         }),
         el('div', {
           className: 'pet-bond',
-          attrs: { 'aria-label': `${friendName(rec?.bond ?? 0)}, ${hearts} of 5 hearts` },
+          attrs: { 'aria-label': `${FRIENDS[hearts]}, ${hearts} of 5 hearts` },
           children: [
             ...Array.from({ length: 5 }, (_, i) => propArt(i < hearts ? 'heart' : 'heart_off', 'pet-heart')),
-            el('span', { text: friendName(rec?.bond ?? 0) }),
+            el('span', { text: FRIENDS[hearts] }),
           ],
         }),
+        next ? el('p', { className: 'pets-small pets-muted', text: `${hearts + 1} hearts open: ${next.name}` }) : null,
         el('p', {
           className: 'pets-small',
           text:
             kinds >= KINDS_FOR_A_DAY
               ? 'That is all it needs today. See you next time!'
-              : `Today together: ${kinds} of ${KINDS_FOR_A_DAY} kinds of care`,
+              : `Today: ${kinds} of ${KINDS_FOR_A_DAY} kinds of care`,
         }),
         stage === 'grown'
           ? null
           : el('p', { className: 'pets-small pets-muted', text: `Days together: ${care.growth}. Grows at ${nextAt}.` }),
+        el('p', { className: 'pets-small', text: `On runs: ${skill.name}` }),
         choice(along ? 'Comes along on runs' : 'Take along on runs', () => {
           ctx.sfx('click');
           ctx.commit(equipPet(ctx.getSave(), id));
@@ -379,9 +406,13 @@ export function createCareTab(ctx: PetCtx) {
       holder.addEventListener('click', () => {
         if (mode === 'feed' && held) return feed(FOOD_BY_ID.get(held)!, stage);
         if (mode !== 'idle') return;
-        pose('happy');
+        const hearts = heartsOf(save.pets.growth[id]?.bond ?? 0);
+        const tricks = TRICKS.filter((trick) => hearts >= trick.hearts);
+        const trick = tricks[tapped++ % tricks.length];
+        pose('idle');
+        holder.querySelector('.pet-figure')?.classList.add(trick.pose);
+        ctx.say(fill(trick.line));
         ctx.sfx('tickle');
-        ctx.later(900, () => pose('idle'));
       });
       room.append(holder);
       const text = el('p', { className: 'pet-line', text: line, attrs: { role: 'status', 'aria-live': 'polite' } });

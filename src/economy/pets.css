@@ -390,7 +390,9 @@
 
 /* The pet */
 .pet-figure { position: relative; display: block; width: 100%; aspect-ratio: 1; }
-.pet-body { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+.pet-body { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; }
+.pet-body-img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+.pet-scarf { position: absolute; transform: translate(-50%, -30%); }
 .pet-figure.is-baby .pet-body { width: 66%; height: 66%; left: 17%; bottom: 10%; }
 .pet-figure.is-young .pet-body { width: 84%; height: 84%; left: 8%; }
 .pet-nest { position: absolute; left: 10%; bottom: -6%; width: 80%; }
@@ -475,8 +477,8 @@
 
 /* Panel */
 .pet-panel { display: flex; flex-direction: column; gap: 9px; padding: 14px; background: var(--pets-cream); border: 3.5px solid var(--pets-ink); border-radius: 22px; box-shadow: 4px 5px 0 var(--pets-ink); }
-.pet-name-row { display: flex; align-items: center; gap: 8px; }
-.pet-name-row h2 { flex: 1; min-width: 0; font-size: 1.35rem; line-height: 1.15; overflow-wrap: anywhere; }
+.pet-name-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+.pet-name-row h2 { flex: 1 1 auto; max-width: 100%; font-size: 1.35rem; line-height: 1.15; overflow-wrap: anywhere; }
 .pet-link { font: inherit; font-weight: 700; color: #1f5f7a; background: none; border: 0; text-decoration: underline; min-width: 64px; min-height: 64px; margin: -12px 0; cursor: pointer; }
 .pet-name-input { flex: 1; min-width: 0; min-height: 52px; font: inherit; font-weight: 700; padding: 4px 10px; border: 3px solid var(--pets-ink); border-radius: 12px; }
 .pet-need { display: grid; grid-template-columns: 30px 1fr; column-gap: 9px; align-items: center; }
@@ -505,7 +507,7 @@
 .pet-coach .pet-figure { flex: 0 0 120px; }
 .pet-lesson-top .pet-figure { flex: 0 0 104px; }
 .pet-lesson-top > div { flex: 1; }
-.pet-skills { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.pet-skills { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
 .pet-skill .pets-btn { margin-top: auto; }
 .pet-skill .pets-btn + .pets-btn { margin-top: 0; }
 .pet-answers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -517,6 +519,11 @@
 .pet-answer.is-dim { background: #eee9dd; }
 .pet-why { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
 .pet-why p { flex: 1 1 300px; font-weight: 700; line-height: 1.4; }
+
+.pet-own { align-self: flex-start; padding: 2px 10px; background: #f3e3b3; border-radius: 8px; font-size: 0.85rem; font-weight: 700; }
+.pet-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pet-steps li { display: flex; align-items: center; gap: 10px; color: var(--pets-soft); }
+.pet-steps li.is-open { color: var(--pets-ink); }
 
 /* Room editor */
 .pet-decor { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 4px 14px; align-items: start; }
@@ -555,11 +562,15 @@
   .pets-screen:not(.is-calm) .pet-room::after { transition: opacity 0.8s; }
   .pets-screen:not(.is-calm) .pet-need-fill { transition: width 0.3s; }
   .pets-screen:not(.is-calm) .act-happy .pet-body { animation: pet-hop 0.45s ease-out 3; }
+  .pets-screen:not(.is-calm) .trick-spin .pet-body { animation: pet-spin 0.9s ease-in-out; }
+  .pets-screen:not(.is-calm) .trick-five .pet-body { animation: pet-five 0.7s ease-in-out; transform-origin: bottom; }
   .pets-screen:not(.is-calm) .act-eat .pet-body { animation: pet-chew 0.32s ease-in-out infinite; transform-origin: bottom; }
   .pets-screen:not(.is-calm) .act-sleep .pet-blanket { animation: pet-breathe 3.4s ease-in-out infinite; transform-origin: bottom; }
   .pets-screen:not(.is-calm) .pet-bite { animation: pet-bite 1.3s steps(3) forwards; }
 }
 @keyframes pet-hop { 40% { transform: translateY(-9%); } }
+@keyframes pet-spin { to { transform: rotateY(360deg); } }
+@keyframes pet-five { 30%, 65% { transform: rotate(-9deg) scale(1.08); } }
 @keyframes pet-chew { 50% { transform: scale(1.03, 0.95); } }
 @keyframes pet-breathe { 50% { transform: scaleY(1.05); } }
 @keyframes pet-bite { to { clip-path: inset(100% 0 0 0); } }
