@@ -16,7 +16,7 @@ export function createLoadProblem(opts: {
   backLabel?: string;
 }): HTMLElement {
   const secondTime = Date.now() - retriedAt < 60_000;
-  const card = el('div', { className: 'loading-card load-problem', attrs: { role: 'alert' } });
+  const card = el('div', { className: 'loading-card crayon-frame load-problem', attrs: { role: 'alert' } });
   const button = (kind: string, text: string, onClick: () => void) =>
     el('button', {
       className: `btn ${kind} btn-block`,

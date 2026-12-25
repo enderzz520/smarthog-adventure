@@ -11,7 +11,6 @@ import { playSfx } from '../audio';
 import { GUEST_IDS, GUESTS, isGuest } from '../guests';
 import { stagePlan, STAGES_PER_CHAPTER } from '../game/chapters';
 import { t } from '../i18n';
-import { SHEET_SIZE } from '../practice';
 import { isStageUnlocked } from '../storage';
 import type {
   ChestRarity,
@@ -355,9 +354,6 @@ export function renderWorldScreen(opts: {
               className: 'island-card-top',
               children: [
                 el('span', { className: 'age-badge', text: t('ageBadge', { age }) }),
-                isAge78
-                  ? el('span', { className: 'featured-78-badge', text: `⭐ ${t('ages78Highlight')}` })
-                  : null,
               ],
             }),
             createIslandMascotBadge(age),
@@ -543,6 +539,12 @@ export function renderIslandScreen(opts: {
       ),
   });
 
+  // One row that slides sideways: bring the chosen subject into view
+  requestAnimationFrame(() => {
+    const chosen = filterBar.querySelector<HTMLElement>('.is-selected');
+    if (chosen) filterBar.scrollLeft = chosen.offsetLeft - (filterBar.clientWidth - chosen.offsetWidth) / 2;
+  });
+
   const platinumBanner =
     !isIsland4 && opts.platinum
       ? (() => {
@@ -701,12 +703,9 @@ export function renderIslandScreen(opts: {
             el('div', { className: 'stage-subjects', text: getStageSubjectSummary(stage) }),
             el('p', {
               className: 'stage-meta',
-              text: unlocked
-                ? (!isPracticeFilter && !isIsland4 && stage.questions.length < SHEET_SIZE
-                    ? t('topicsCountReview', { count: stage.questions.length, review: SHEET_SIZE - stage.questions.length })
-                    : t('topicsCount', { count: stage.questions.length })) + (plan?.ending === 'boss' ? ` • 👾 ${t('chapterBossTag')}` : '')
-                : t('lockedStage'),
+              text: !unlocked ? t('lockedStage', { num: stage.index }) : plan?.ending === 'boss' ? `👾 ${t('chapterBossTag')}` : '',
             }),
+            stage === next ? el('span', { className: 'stage-play', text: `▶ ${t('stagePlay')}` }) : null,
           ],
         }),
       ],

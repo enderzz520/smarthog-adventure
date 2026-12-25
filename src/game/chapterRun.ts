@@ -102,7 +102,6 @@ export class ChapterRun {
     this.start(ok ? 'bridge' : 'detour', { near, side });
     if (ok) {
       this.host.sfx('shield');
-      this.host.callout(t('bridgeBuilt'), '#fde047');
     } else {
       this.host.steer(side * 0.56);
     }

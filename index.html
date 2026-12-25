@@ -17,7 +17,9 @@
       <div id="game-root" aria-label="SmartHog — Island Adventure game canvas"></div>
       <div id="ui-root">
         <!-- Seen only until the game starts, or when its files did not load -->
-        <p style="padding: 30vh 16px 0; text-align: center; font: 800 1.3rem system-ui">
+        <div style="position: fixed; inset: 0; z-index: -1; background: url(./assets/art/bg-archipelago.webp) center / cover"></div>
+        <p style="max-width: 420px; margin: 16vh auto 0; padding: 24px; text-align: center; font: 800 1.3rem system-ui; background: #fffef7; border: 4px solid #2b2d42; border-radius: 28px">
+          <img src="./assets/art/hero-smarthog.png" alt="" height="150" /><br />
           Opening SmartHog... Still here after a minute?<br /><br />
           <button type="button" onclick="location.reload()" style="min-height: 64px; padding: 0 28px; font: inherit">Tap to try again</button>
         </p>
