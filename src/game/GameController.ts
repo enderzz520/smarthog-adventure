@@ -9,6 +9,7 @@ import type {
   StageResult,
 } from '../types';
 import type { AdaptivePool, BonusKind } from './adaptive';
+import { recordMathBoostAnswer } from './mathBoost';
 import { RunnerScene } from './RunnerScene';
 
 export type RewardKind = 'squad' | 'giant' | 'hp' | 'power' | 'weapon';
@@ -123,7 +124,15 @@ export function createGameController(
   container: HTMLElement,
   callbacks: GameCallbacks
 ): GameController {
-  const scene = new RunnerScene(callbacks);
+  const scene = new RunnerScene({
+    ...callbacks,
+    onGateFeedback(fb) {
+      // Math gates are told apart by badge; check-adaptive.mjs guards these texts.
+      if (fb?.badge === '⚡ Super Boost!') recordMathBoostAnswer(true);
+      else if (fb?.badge === '⚡ Boost!' || fb?.badge === 'Math Gate') recordMathBoostAnswer(false);
+      callbacks.onGateFeedback(fb);
+    },
+  });
 
   // ponytail: Phaser.CANVAS avoids heavy WebGL shader startup and stays silky 60fps on iPads
   const game = new Phaser.Game({

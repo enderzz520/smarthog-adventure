@@ -51,7 +51,7 @@
     "right": "A baby calf",
     "correct": "left",
     "why": "An echidna baby is called a puggle and hatches hairless.",
-    "explain": "Baby echidnas hatch from leathery eggs inside mum's pouch and are called puggles! They are born smooth and spineless, then grow sharp keratin spines as adults to curl up and stay safe from hungry predators.",
+    "explain": "Baby echidnas hatch from leathery eggs inside mum's pouch and are called puggles! They are born smooth and spineless. At about seven weeks old they start to grow spines, so mum moves them into a cosy burrow.",
     "emojiLeft": "🍼",
     "emojiRight": "🐾"
   },
@@ -65,7 +65,7 @@
     "right": "Catch falling gum leaves",
     "correct": "left",
     "why": "A backward pouch stops soil from covering the joey.",
-    "explain": "Wombats are powerful diggers, so their backward-facing pouch keeps dirt out when mum tunnels underground. Wombats also leave cube-shaped poops on rocks and logs. Their flat sides keep them from rolling away when marking territory.",
+    "explain": "Wombats are powerful diggers, so their backward-facing pouch keeps dirt out when mum tunnels underground. Wombats also leave cube-shaped poos on rocks and logs. Their flat sides keep them from rolling away when marking territory.",
     "emojiLeft": "🕳️",
     "emojiRight": "🌿"
   },
@@ -104,12 +104,12 @@
     "topicName": "Rottnest Island Quokkas",
     "prompt": "Where do most wild quokkas live in Australia?",
     "left": "Cold snowy mountain tops",
-    "right": "Sunny Rottnest Island beaches",
+    "right": "Rottnest Island bushland",
     "correct": "right",
     "why": "Most wild quokkas live safely on Rottnest Island.",
     "explain": "Quokkas are small wallabies famous for their friendly, smiling faces. Most wild quokkas live off Western Australia on Rottnest Island, called Wadjemup by Noongar people. Please admire them gently and never feed them human snacks!",
     "emojiLeft": "🏔️",
-    "emojiRight": "🏝️"
+    "emojiRight": "🏝️🌿"
   },
   {
     "topicId": "bonus_au_09",
@@ -160,10 +160,10 @@
     "topicName": "Uluru Red Sandstone",
     "prompt": "Why does Uluru look bright red in sunlight?",
     "left": "It is painted red",
-    "right": "Iron minerals rust inside",
+    "right": "Iron in the rock rusts",
     "correct": "right",
-    "why": "Oxidised iron in the sandstone gives Uluru its glow.",
-    "explain": "Uluru is a giant sandstone rock in Australia's Red Centre, sacred to Anangu Traditional Owners. Iron inside the rock slowly rusts in air and rain, giving Uluru its glowing red colour, especially at sunset.",
+    "why": "Rusty iron on the surface gives Uluru its red glow.",
+    "explain": "Uluru is a giant sandstone rock in Australia's Red Centre, sacred to Anangu Traditional Owners. Fresh rock inside is actually grey! Air and water rust the iron at the surface, giving Uluru its glowing red colour, especially at sunset.",
     "emojiLeft": "🎨",
     "emojiRight": "🪨"
   },
@@ -191,7 +191,7 @@
     "right": "Snowy cold winter",
     "correct": "left",
     "why": "December is summer because Australia sits south of the equator.",
-    "explain": "Earth tilts as it travels around the Sun! Because Australia is in the Southern Hemisphere, December tilts toward the Sun, bringing warm beach days, long evenings, and cricket matches while northern countries wrap up for winter.",
+    "explain": "Earth tilts as it travels around the Sun! In December, our half of the Earth, the Southern Hemisphere, tilts toward the Sun. That brings warm beach days, long evenings and cricket matches while northern countries wrap up for winter.",
     "emojiLeft": "☀️",
     "emojiRight": "❄️"
   },
@@ -247,7 +247,7 @@
     "right": "Carrying pollen and seeds",
     "correct": "right",
     "why": "Flying foxes spread pollen and seeds across huge distances.",
-    "explain": "Flying foxes are large fruit bats that love sipping nectar from night-blooming gum blossoms. Pollen dusts their furry faces and flies miles to other trees, while seeds drop far away, helping Australian forests grow back strong.",
+    "explain": "Flying foxes are large fruit bats that love sipping nectar from night-blooming gum blossoms. Pollen dusts their furry faces and travels kilometres to other trees, while seeds drop far away, helping Australian forests grow back strong.",
     "emojiLeft": "🕳️",
     "emojiRight": "🌸"
   },
@@ -257,8 +257,8 @@
     "subject": "Aussie Nature",
     "topicName": "Little Fairy Penguins",
     "prompt": "When do little penguins march ashore at Phillip Island?",
-    "left": "At bright midday noon",
-    "right": "Right after sunset dusk",
+    "left": "At midday",
+    "right": "Just after sunset",
     "correct": "right",
     "why": "Arriving after sunset helps little penguins hide from predators.",
     "explain": "Little penguins, also called fairy penguins, are the world's smallest penguins, standing barely knee-high! After fishing in the ocean all day, they waddle ashore together at dusk so darkness hides them from hungry birds overhead.",
