@@ -29,6 +29,42 @@ export interface WorldView {
   project(normX: number, z: number): { x: number; y: number; scale: number; roadHalfW: number };
 }
 
+/**
+ * Lays the boardwalk into perspective from y0 down, one thin strip at a time; its far end melts into the horizon.
+ * top and bottom: half the road's width at the horizon and at the lower edge.
+ */
+export function layBoards(
+  ctx: CanvasRenderingContext2D,
+  path: CanvasImageSource & { width: number; height: number },
+  cx: number,
+  y0: number,
+  gh: number,
+  top: number,
+  bottom: number,
+  scroll: number
+): void {
+  ctx.fillStyle = 'rgba(43,45,66,0.2)';
+  ctx.beginPath();
+  ctx.moveTo(cx - top * 1.17, y0);
+  ctx.lineTo(cx + top * 1.23, y0);
+  ctx.lineTo(cx + bottom * 1.23, y0 + gh);
+  ctx.lineTo(cx - bottom * 1.17, y0 + gh);
+  ctx.fill();
+  for (let y = 0; y < gh; ) {
+    const band = y < gh * 0.12 ? 2 : y < gh * 0.4 ? 3 : 4;
+    const z0 = Math.pow(y / gh, 1 / 1.75);
+    const z1 = Math.pow((y + band) / gh, 1 / 1.75);
+    const half = top + (bottom - top) * (y / gh);
+    const v = (((z0 - scroll) * PATH_TILES) % 1 + 1) % 1;
+    const sy = Math.min(v * path.height, path.height - 1);
+    const sh = Math.max(1, Math.min(path.height - sy, (z1 - z0) * PATH_TILES * path.height));
+    ctx.globalAlpha = Math.min(1, (y + 1) / (gh * 0.05));
+    ctx.drawImage(path, 0, sy, path.width, sh, cx - half * 1.13, y0 + y, half * 2.26, band);
+    y += band;
+  }
+  ctx.globalAlpha = 1;
+}
+
 export class PencilWorld {
   private ground: Phaser.Textures.CanvasTexture;
   private groundImg: Phaser.GameObjects.Image;
@@ -104,7 +140,6 @@ export class PencilWorld {
     }
   }
 
-  /** Lays the boardwalk into perspective, one thin strip at a time; its far end melts into the horizon */
   private drawGround({ w, h, horizonY, project }: WorldView): void {
     const gh = Math.ceil(h - horizonY);
     // Only as wide as the road at the bottom edge: a full-screen canvas costs more to clear and copy every frame
@@ -119,26 +154,6 @@ export class PencilWorld {
     this.groundImg.setPosition(Math.round(w / 2) - cx, horizonY);
     const ctx = this.ground.getContext();
     ctx.clearRect(0, 0, gw, gh);
-    ctx.fillStyle = 'rgba(43,45,66,0.2)';
-    ctx.beginPath();
-    ctx.moveTo(cx - top * 1.17, 0);
-    ctx.lineTo(cx + top * 1.23, 0);
-    ctx.lineTo(cx + bottom * 1.23, gh);
-    ctx.lineTo(cx - bottom * 1.17, gh);
-    ctx.fill();
-    const { path } = this;
-    for (let y = 0; y < gh; ) {
-      const band = y < gh * 0.12 ? 2 : y < gh * 0.4 ? 3 : 4;
-      const z0 = Math.pow(y / gh, 1 / 1.75);
-      const z1 = Math.pow((y + band) / gh, 1 / 1.75);
-      const half = top + (bottom - top) * (y / gh);
-      const v = (((z0 - this.scroll) * PATH_TILES) % 1 + 1) % 1;
-      const sy = Math.min(v * path.height, path.height - 1);
-      const sh = Math.max(1, Math.min(path.height - sy, (z1 - z0) * PATH_TILES * path.height));
-      ctx.globalAlpha = Math.min(1, (y + 1) / (gh * 0.05));
-      ctx.drawImage(path, 0, sy, path.width, sh, cx - half * 1.13, y, half * 2.26, band);
-      y += band;
-    }
-    ctx.globalAlpha = 1;
+    layBoards(ctx, this.path, cx, 0, gh, top, bottom, this.scroll);
   }
 }

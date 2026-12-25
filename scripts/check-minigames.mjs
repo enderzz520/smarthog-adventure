@@ -195,6 +195,21 @@ everyDay('bridgeDash', (date, slot) => P.dailyBridge(pool, date, slot), (gates) 
   assert.equal(new Set(gates.map((q) => q.topicId)).size, P.GATE_COUNT);
   return gates.map((q) => q.topicId).sort().join();
 }, [0, 1, 2]);
+// Maths on the bridge: the same topics with other numbers on a replay, and when the list comes round again
+for (const slot of [0, 1, 2]) {
+  let changed = 0;
+  for (let d = 0; d < 40; d++) {
+    const date = new Date(Date.UTC(2026, 11, 26 + d)).toISOString().slice(0, 10);
+    const [first, again] = [P.dailyBridge(pool, date, slot), P.dailyBridge(pool, date, slot, 1)];
+    assert.deepEqual(again.map((q) => q.topicId), first.map((q) => q.topicId));
+    first.forEach((q, i) => {
+      if (!q.base) return assert.equal(again[i], q);
+      assert.notEqual(again[i].variant, q.variant);
+      changed++;
+    });
+  }
+  assert.ok(changed > 0, 'the bridge has maths with other numbers');
+}
 everyDay('picnicExpress', (date, slot) => P.dailyPicnic(pool, date, slot), (rounds, slot) => {
   const cards = slot ? 4 : 3;
   for (const r of rounds) {

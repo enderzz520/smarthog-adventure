@@ -155,6 +155,15 @@
   user-select: none;
   -webkit-user-select: none;
 }
+/* The bridge fills what the cards leave free, upright and wide */
+.coop-root:has(> .coop-bridge) { min-height: 100dvh; }
+.coop-bridge { flex: 1; }
+.coop-bridge .coop-canvas-wrap { flex: 1 0 260px; position: relative; }
+.coop-bridge .coop-canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; }
+/* Room for the explanation and the Next button from the start, so the scene does not jump */
+.coop-bridge .coop-q-tip { min-height: 2.8em; }
+.coop-bridge .coop-next[hidden] { display: block; visibility: hidden; }
+@media (min-width: 1000px) { .coop-bridge .coop-q-side { flex-direction: row; } }
 @media (max-height: 820px) {
   .coop-root { padding: 10px 14px; gap: 8px; }
   .coop-card { padding: 10px 14px; }

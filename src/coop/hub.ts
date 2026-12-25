@@ -56,6 +56,7 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
   let coop: CoopProgress = opts.coop;
   let activeGame: CoopView | null = null;
   let last: [CoopMode, number] = ['bridgeDash', 0];
+  const starts: Record<string, number> = {};
   const timers = new Set<number>();
   const later = (fn: () => void, ms: number) => {
     const id = window.setTimeout(() => {
@@ -276,6 +277,8 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
     stopGame();
     last = [mode, slot];
     const date = todayKey();
+    const key = `${mode} ${date} ${slot}`;
+    starts[key] = (starts[key] ?? -1) + 1;
     playSfx('click', opts.muted);
     const gameOpts: CoopGameOptions = {
       mia: opts.mia,
@@ -285,6 +288,7 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
       questionsPool: opts.questionsPool,
       date,
       slot,
+      replay: starts[key],
       onFinish: (result) => finish(result, date, slot),
       onExit: showHub,
     };

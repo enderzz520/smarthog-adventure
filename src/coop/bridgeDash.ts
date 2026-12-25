@@ -1,13 +1,25 @@
 import { playNote, playSfx, speakQuestion, stopSpeech } from '../audio';
+import { backdropFor } from '../biomes';
+import { paintBackdrop } from '../game/backdropLayers';
+import { layBoards } from '../game/pencilWorld';
 import { ART_ASSETS, el, heroArt } from '../ui/dom';
-import type { QuestionItem } from '../types';
+import type { BiomeId, QuestionItem } from '../types';
 import { dailyBridge, GATE_COUNT } from './daily';
 import type { CoopGameOptions, CoopView, Sister } from './types';
 
-const W = 960;
-const H = 540;
-const HORIZON = 150;
+/** Smallest scene; a wider or taller screen shows more around it */
+const MIN_W = 960;
+const MIN_H = 540;
 const LANE_W = 170;
+/** Boards stand on posts this tall, so a stopped gate is above the heroes' heads */
+const POST = 136;
+const BOARD_H = 122;
+/** Place for the day's three runs: the picture and the roadside things of the islands */
+const PLACES: BiomeId[] = ['lighthouse', 'meadow', 'volcano'];
+const SCENE = './assets/pencil/scene/';
+const PROPS = 6;
+/** A run waits this long for its pictures, then starts on a plain sky */
+const PICTURE_WAIT_MS = 8000;
 const GATE_SECONDS = 11; // slow reading-zone cruise
 const ORB_SECONDS = 3.4;
 const GATE_STOP = 0.12; // gate halts just ahead of the heroes so signs stay readable
@@ -28,11 +40,6 @@ const FALLBACK_QUESTIONS: QuestionItem[] = [
 interface Orb { owner: Sister; lane: 0 | 1; z: number; bounce: number }
 interface Spark { x: number; y: number; vx: number; vy: number; life: number; color: string }
 
-/** Bridge lane index 0..3: Mia owns 0-1, Zoe owns 2-3. Depth t: 0 = near heroes, 1 = horizon. */
-function proj(idx: number, t: number): { x: number; y: number; s: number } {
-  const s = 1 - 0.78 * t;
-  return { x: W / 2 + (idx - 1.5) * LANE_W * s, y: H - 46 - t * (H - 46 - HORIZON), s };
-}
 const laneIdx = (who: Sister, lane: number) => (who === 'mia' ? lane : 2 + lane);
 
 export function renderBridgeDash(o: CoopGameOptions): CoopView {
@@ -45,7 +52,17 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
     timers.add(id);
   };
 
-  const today = dailyBridge(o.questionsPool, o.date, o.slot);
+  // ---------- scene size (fitCanvas) ----------
+  let W = MIN_W;
+  let H = MIN_H;
+  let HORIZON = MIN_H * 0.34;
+  /** Bridge lane index 0..3: Mia owns 0-1, Zoe owns 2-3. Depth t: 0 = near heroes, 1 = horizon. */
+  const proj = (idx: number, t: number): { x: number; y: number; s: number } => {
+    const s = 1 - 0.78 * t;
+    return { x: W / 2 + (idx - 1.5) * LANE_W * s, y: H - 46 - t * (H - 46 - HORIZON), s };
+  };
+
+  const today = dailyBridge(o.questionsPool, o.date, o.slot, o.replay);
   const questions = today.length === GATE_COUNT ? today : FALLBACK_QUESTIONS;
 
   // ---------- state ----------
@@ -53,6 +70,7 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
   let phase: Phase = 'gate';
   let gateIdx = 0;
   let gateZ = 1;
+  let labels: Array<{ lines: string[]; size: number }> = [];
   const lane: Record<Sister, 0 | 1> = { mia: 0, zoe: 1 };
   const drawLane: Record<Sister, number> = { mia: 0, zoe: 1 };
   let combo = 0;
@@ -69,7 +87,7 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
   let sparks: Spark[] = [];
   let calloutText = '';
   let calloutT = 0;
-  let plank = 0;
+  let scroll = 0;
   let clock = 0;
 
   // ---------- art ----------
@@ -83,7 +101,23 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
     zoe: loadImg(heroArt(o.zoe.heroId)),
     boss: loadImg(ART_ASSETS.bossStormKing),
   };
+  const place = PLACES[o.slot];
+  const { file, horizon } = backdropFor(place);
+  const scene = {
+    backdrop: loadImg(`./assets/art/${file}.webp`),
+    path: loadImg(`${SCENE}path.webp`),
+    blue: loadImg(`${SCENE}gate-blue.webp`),
+    orange: loadImg(`${SCENE}gate-orange.webp`),
+    green: loadImg(`${SCENE}gate-green.webp`),
+    amber: loadImg(`${SCENE}gate-amber.webp`),
+  };
+  const propImgs = [1, 2, 3, 4].map((i) => loadImg(`${SCENE}prop-${place}-${i}.webp`));
   const ready = (img: HTMLImageElement) => img.complete && img.naturalWidth > 0;
+  let backdrop: HTMLCanvasElement | null = null;
+  let started = false;
+  const start = () => { started = true; };
+  void Promise.allSettled([...Object.values(scene), ...propImgs, art.mia, art.zoe].map((img) => img.decode())).then(start);
+  later(start, PICTURE_WAIT_MS);
 
   // ---------- DOM ----------
   const promptEl = el('div', { className: 'coop-q-prompt' });
@@ -101,8 +135,25 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
   nextBtn.hidden = true;
   const progressEl = el('span', { className: 'coop-pill' });
 
-  const canvas = el('canvas', { className: 'coop-canvas', attrs: { width: String(W), height: String(H), 'aria-label': 'Twin-Hero Bridge' } });
+  const canvas = el('canvas', { className: 'coop-canvas', attrs: { 'aria-label': 'Twin-Hero Bridge' } });
   const ctx = canvas.getContext('2d')!;
+
+  /** The scene fills its box in any shape: upright shows more bridge, wide shows more island */
+  function fitCanvas(): void {
+    const { clientWidth, clientHeight } = canvas;
+    if (!clientWidth || !clientHeight) return;
+    const scale = Math.min(clientWidth / MIN_W, clientHeight / MIN_H);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5); // as sharp as the islands
+    W = clientWidth / scale;
+    H = clientHeight / scale;
+    HORIZON = H * 0.34;
+    canvas.width = Math.round(clientWidth * dpr);
+    canvas.height = Math.round(clientHeight * dpr);
+    ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+    backdrop = null;
+  }
+  const sizes = new ResizeObserver(fitCanvas);
+  sizes.observe(canvas);
 
   const moveBtn = (who: Sister, dir: -1 | 1) => {
     const b = el('button', {
@@ -180,6 +231,7 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
   // ---------- flow ----------
   function showQuestion(): void {
     const q = questions[gateIdx];
+    labels = [wrapLabel(q.left), wrapLabel(q.right)];
     progressEl.textContent = `Gate ${gateIdx + 1} / ${GATE_COUNT}`;
     promptEl.textContent = q.prompt;
     answersEl.replaceChildren(
@@ -331,28 +383,33 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
 
   // ---------- drawing ----------
   function drawBridge(): void {
-    const sky = ctx.createLinearGradient(0, 0, 0, HORIZON + 40);
-    sky.addColorStop(0, '#7dd3fc');
-    sky.addColorStop(1, '#e0f2fe');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(0, HORIZON, W, H - HORIZON);
-    // bridge deck
-    const nl = proj(-0.5, 0), nr = proj(3.5, 0), fl = proj(-0.5, 1), fr = proj(3.5, 1);
-    ctx.fillStyle = '#fcd9a5';
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(fl.x, fl.y); ctx.lineTo(fr.x, fr.y); ctx.lineTo(nr.x, H); ctx.lineTo(nl.x, H); ctx.closePath();
-    ctx.fill(); ctx.stroke();
-    // planks
-    ctx.strokeStyle = 'rgba(43,45,66,0.25)';
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 14; i++) {
-      const t = ((i / 14 + plank) % 1);
-      const a = proj(-0.5, t), b = proj(3.5, t);
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    if (!backdrop && ready(scene.backdrop)) {
+      const k = canvas.width / W;
+      backdrop = paintBackdrop(scene.backdrop, horizon, canvas.width, canvas.height, HORIZON * k);
+    }
+    if (backdrop) ctx.drawImage(backdrop, 0, 0, W, H);
+    else {
+      ctx.fillStyle = '#bae6fd';
+      ctx.fillRect(0, 0, W, HORIZON);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(0, HORIZON, W, H - HORIZON);
+    }
+    // bridge deck: runs on below the heroes to the lower edge
+    const edge = (y: number) => 2 * LANE_W * (1 - 0.78 * ((H - 46 - y) / (H - 46 - HORIZON)));
+    const [top, bottom] = [edge(HORIZON), edge(H)];
+    if (ready(scene.path)) {
+      // In real pixels: strips that end between two pixels would leave light lines
+      const k = canvas.width / W;
+      const y0 = Math.round(HORIZON * k);
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      layBoards(ctx, scene.path, canvas.width / 2, y0, canvas.height - y0, top * k, bottom * k, scroll);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = '#fcd9a5';
+      ctx.beginPath();
+      ctx.moveTo(W / 2 - top, HORIZON); ctx.lineTo(W / 2 + top, HORIZON); ctx.lineTo(W / 2 + bottom, H); ctx.lineTo(W / 2 - bottom, H);
+      ctx.fill();
     }
     // track tints & center divider
     for (const who of ['mia', 'zoe'] as Sister[]) {
@@ -367,11 +424,41 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
     ctx.setLineDash([14, 12]);
     ctx.beginPath(); ctx.moveTo(m0.x, H); ctx.lineTo(m1.x, m1.y); ctx.stroke();
     ctx.setLineDash([]);
+    // roadside things, far ones first
+    const props = propImgs.map((_, i) => i).concat([0, 1]).slice(0, PROPS).map((pic, i) => ({ pic, i, z: (i / PROPS + scroll) % 1 }));
+    for (const { pic, i, z } of props.sort((p, q) => p.z - q.z)) {
+      const img = propImgs[pic];
+      if (!ready(img)) continue;
+      const near = Math.pow(z, 1.75); // as the boards move
+      const y = HORIZON + near * (H - HORIZON);
+      const h = 170 * (0.22 + 0.98 * near);
+      const w = (h * img.naturalWidth) / img.naturalHeight;
+      const x = W / 2 + (i % 2 ? 1 : -1) * (edge(y) * (1.3 + (i % 3) * 0.12) + w / 2);
+      ctx.globalAlpha = Math.min(1, z * 9);
+      ctx.drawImage(img, x - w / 2, y - h * 0.97, w, h);
+    }
+    ctx.globalAlpha = 1;
   }
 
   function roundRect(x: number, y: number, w: number, h: number, r: number): void {
     ctx.beginPath();
     ctx.roundRect(x, y, w, h, r);
+  }
+
+  /** The biggest letters that fit the paper of a board, on up to 3 lines */
+  function wrapLabel(text: string): { lines: string[]; size: number } {
+    const room = LANE_W * 0.96 * 0.74;
+    for (let size = 30; ; size -= 2) {
+      ctx.font = `700 ${size}px system-ui, sans-serif`;
+      const lines: string[] = [];
+      for (const word of text.split(' ')) {
+        const longer = lines.length ? `${lines[lines.length - 1]} ${word}` : word;
+        if (lines.length && ctx.measureText(longer).width <= room) lines[lines.length - 1] = longer;
+        else lines.push(word);
+      }
+      const fits = lines.length * size * 1.05 <= BOARD_H * 0.44 && lines.every((l) => ctx.measureText(l).width <= room);
+      if (fits || size <= 12) return { lines, size };
+    }
   }
 
   function drawGate(): void {
@@ -382,32 +469,39 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
     for (let idx = 0; idx < 4; idx++) {
       const side = idx % 2;
       const p = proj(idx, t);
-      const w = LANE_W * 0.9 * p.s;
-      const h = 70 * p.s;
+      const w = LANE_W * 0.96 * p.s;
+      const h = BOARD_H * p.s;
+      const x = p.x - w / 2;
+      const y = p.y - POST * p.s - h;
       const reveal = phase === 'feedback';
-      ctx.fillStyle = reveal ? (side === right ? '#bbf7d0' : '#fef3c7') : '#fffdf6';
+      ctx.fillStyle = '#a9774a';
       ctx.strokeStyle = INK;
-      ctx.lineWidth = Math.max(2, 4 * p.s);
-      roundRect(p.x - w / 2, p.y - h - 90 * p.s, w, h, 12 * p.s);
-      ctx.fill(); ctx.stroke();
-      const label = `${side === 0 ? q.emojiLeft : q.emojiRight} ${side === 0 ? q.left : q.right}`;
-      let fs = 26 * p.s;
-      ctx.font = `700 ${fs}px system-ui, sans-serif`;
-      const tw = ctx.measureText(label).width;
-      if (tw > w - 10) { fs *= (w - 10) / tw; ctx.font = `700 ${fs}px system-ui, sans-serif`; }
+      ctx.lineWidth = Math.max(1, 2 * p.s);
+      for (const post of [x + w * 0.1, x + w * 0.9 - 9 * p.s]) {
+        ctx.fillRect(post, y + h * 0.9, 9 * p.s, POST * p.s + h * 0.1);
+        ctx.strokeRect(post, y + h * 0.9, 9 * p.s, POST * p.s + h * 0.1);
+      }
+      const board = scene[reveal ? (side === right ? 'green' : 'amber') : side === 0 ? 'blue' : 'orange'];
+      if (ready(board)) ctx.drawImage(board, x, y, w, h);
+      else {
+        ctx.fillStyle = reveal ? (side === right ? '#bbf7d0' : '#fef3c7') : '#fffdf6';
+        roundRect(x, y, w, h, 12 * p.s);
+        ctx.fill(); ctx.stroke();
+      }
+      // picture and words stay on the paper inside the wooden frame
       ctx.fillStyle = INK;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(label, p.x, p.y - h / 2 - 90 * p.s);
-      // posts
-      ctx.fillStyle = '#a16207';
-      ctx.fillRect(p.x - w / 2, p.y - 90 * p.s, 6 * p.s, 90 * p.s);
-      ctx.fillRect(p.x + w / 2 - 6 * p.s, p.y - 90 * p.s, 6 * p.s, 90 * p.s);
+      ctx.font = `${32 * p.s}px system-ui, sans-serif`;
+      ctx.fillText(side === 0 ? q.emojiLeft : q.emojiRight, p.x, y + h * 0.29);
+      const { lines, size } = labels[side];
+      ctx.font = `700 ${size * p.s}px system-ui, sans-serif`;
+      lines.forEach((line, n) => ctx.fillText(line, p.x, y + h * 0.66 + (n - (lines.length - 1) / 2) * size * 1.05 * p.s));
     }
     if (phase === 'gate' && gateZ < 0.5 && lane.mia !== lane.zoe) {
       const pulse = o.reducedMotion ? 1 : 1 + Math.sin(clock * 6) * 0.06;
       ctx.save();
-      ctx.translate(W / 2, HORIZON + 120);
+      ctx.translate(W / 2, HORIZON - 70);
       ctx.scale(pulse, pulse);
       ctx.fillStyle = '#fffdf6';
       ctx.strokeStyle = INK;
@@ -538,14 +632,15 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
     if (calloutT > 0 && calloutText) {
       ctx.font = '800 30px system-ui, sans-serif';
       const w = ctx.measureText(calloutText).width + 48;
+      const y = phase === 'boss' || phase === 'won' ? HORIZON + 60 : 60; // below the Boss, above the boards
       ctx.fillStyle = '#fffdf6';
       ctx.strokeStyle = INK;
       ctx.lineWidth = 4;
-      roundRect(W / 2 - w / 2, 60, w, 56, 28); ctx.fill(); ctx.stroke();
+      roundRect(W / 2 - w / 2, y, w, 56, 28); ctx.fill(); ctx.stroke();
       ctx.fillStyle = INK;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(calloutText, W / 2, 89);
+      ctx.fillText(calloutText, W / 2, y + 29);
     }
     // combo badge
     if (combo >= 2) {
@@ -564,6 +659,8 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
   function frame(now: number): void {
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
     last = now;
+    raf = requestAnimationFrame(frame);
+    if (!started || !canvas.width) return;
     clock += dt;
     const ease = o.reducedMotion ? 1 : Math.min(1, dt * 14);
     drawLane.mia += (lane.mia - drawLane.mia) * ease;
@@ -572,7 +669,7 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
       gateZ -= dt / GATE_SECONDS;
       if (gateZ <= GATE_STOP) { gateZ = GATE_STOP; resolveGate(); }
     }
-    if (phase === 'gate' || phase === 'boss') plank = (plank - dt * (o.reducedMotion ? 0.15 : 0.4) + 1) % 1;
+    if (phase === 'gate' || phase === 'boss') scroll += dt * (o.reducedMotion ? 0.03 : 0.07);
     if (phase === 'boss') updateBoss(dt);
     twinBeamT = Math.max(0, twinBeamT - dt);
     megaBeamT = Math.max(0, megaBeamT - dt);
@@ -580,7 +677,6 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
     for (const s of sparks) { s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 260 * dt; s.life -= dt; }
     sparks = sparks.filter((s) => s.life > 0);
     draw();
-    raf = requestAnimationFrame(frame);
   }
 
   showQuestion();
@@ -590,6 +686,7 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
     element,
     cleanup: () => {
       cancelAnimationFrame(raf);
+      sizes.disconnect();
       timers.forEach((id) => window.clearTimeout(id));
       timers.clear();
       ac.abort();

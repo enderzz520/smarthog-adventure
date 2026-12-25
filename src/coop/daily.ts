@@ -2,6 +2,7 @@
  * The two co-op games' daily content: a main game and two harder extras, worked out from the date alone, so both
  * iPads show the same. No DOM here: scripts/check-minigames.mjs runs it for a whole year.
  */
+import { withVariant } from '../game/adaptive';
 import { dayNumber } from '../minigames/daily';
 import { hash32, mulberry32, shuffled } from '../random';
 import type { QuestionItem } from '../types';
@@ -22,11 +23,16 @@ function nextBlock<T>(list: readonly T[], size: number, name: string, date: stri
   return shuffled(list, mulberry32(hash32(name))).slice(start, start + size);
 }
 
-/** Six gates. The main run uses the first part of the islands' questions, the extras later and harder ones. */
-export function dailyBridge(pool: readonly QuestionItem[], date: string, slot: number): QuestionItem[] {
+/**
+ * Six gates. The main run uses the first part of the islands' questions, the extras later and harder ones.
+ * Maths has other numbers each time the list comes round again, and on every replay of the same day.
+ */
+export function dailyBridge(pool: readonly QuestionItem[], date: string, slot: number, replay = 0): QuestionItem[] {
   const usable = pool.filter((q) => q.prompt && q.left && q.right);
   const [from, to] = [[0, 0.36], [0.36, 0.68], [0.68, 1]][slot].map((part) => Math.floor(usable.length * part));
-  return nextBlock(usable.slice(from, to), GATE_COUNT, `bridge:${slot}`, date);
+  const part = usable.slice(from, to);
+  const round = Math.floor(dayNumber(date) / Math.floor(part.length / GATE_COUNT)) + replay;
+  return nextBlock(part, GATE_COUNT, `bridge:${slot}`, date).map((q) => withVariant(q, round % ((q.variants?.length ?? 0) + 1)));
 }
 
 function factPairs(pool: readonly QuestionItem[]): FactPair[] {
