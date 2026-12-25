@@ -8,8 +8,10 @@ import {
   stopSpeech,
 } from '../audio';
 import { t } from '../i18n';
-import { cosmeticArtUrl, ensurePhaserCosmeticTexture, HERO_ANCHORS, type CosmeticSlot } from '../avatarArt';
+import { cosmeticArtUrl, ensurePhaserCosmeticTexture, HERO_ANCHORS } from '../avatarArt';
 import { GUEST_IDS } from '../guests';
+import { HERO_RIGS } from '../heroRig';
+import { drawHero, mixPose, poseAt, REST, type Pose, type PoseName } from '../heroPuppet';
 import { ITEM_ART, ITEM_BY_ID, type Loadout } from '../rewards';
 import type {
   HeroId,
@@ -47,6 +49,8 @@ import {
   type MathBoostSide,
 } from './mathBoost';
 import { AdaptiveTracker, type BonusKind } from './adaptive';
+import { MONSTERS, monsterKey, pickMonster } from './monsterArt';
+import { PencilWorld } from './pencilWorld';
 import type {
   GameCallbacks,
   GateFeedback,
@@ -74,6 +78,8 @@ interface RoadMonster {
   maxHp: number;
   hitFlash: number;
   alive: boolean;
+  /** Picks which small monster shows up on the pencil island */
+  look: number;
 }
 
 interface SparkEntity {
@@ -164,6 +170,12 @@ const SPEED_PROFILES: Record<SpeedMultiplier, SpeedProfile> = {
 };
 
 const INK = 0x2b2d42;
+/** Sample island for the coloured-pencil art (docs/ART-STYLE.md) */
+const PENCIL_ISLAND = 6;
+/** Puppet texture: square side, hero height inside it, and where the soles are (0 = top) */
+const HERO_TEX = 680;
+const HERO_TEX_H = 340;
+const HERO_TEX_FOOT = 0.88;
 const MAX_SQUAD = 17; // Marble + 16 running Pebble Buddies
 const MAX_SHOWN_BUDDIES = 8; // two staggered rows; a ×N badge stands for the rest
 const MAX_WAND_LEVEL = 5;
@@ -227,6 +239,9 @@ export function estimatePlayerBossDps(opts: {
   return (heroVolley / 0.3 + buddyVolley / 0.55 + turretVolley / 0.42) * rateBoost * 1.1;
 }
 
+/** Canvas pixels per CSS pixel. 1.5 is the sharpness/speed trade-off for 2x iPads; the scene itself works in CSS pixels. */
+export const RENDER_SCALE = typeof window === 'undefined' ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+
 export class RunnerScene extends Phaser.Scene {
   private callbacks: GameCallbacks;
 
@@ -241,14 +256,12 @@ export class RunnerScene extends Phaser.Scene {
   private bgImg?: Phaser.GameObjects.Image;
   private heroSprite?: Phaser.GameObjects.Image;
   private loadout?: Loadout;
-  /** Equipped cosmetics: PNG/SVG art if available, else an emoji text */
-  private gearHat?: Phaser.GameObjects.Image | Phaser.GameObjects.Text;
-  private gearHair?: Phaser.GameObjects.Image | Phaser.GameObjects.Text;
-  private gearMakeup?: Phaser.GameObjects.Image | Phaser.GameObjects.Text;
-  private gearGlasses?: Phaser.GameObjects.Image | Phaser.GameObjects.Text;
-  private gearCape?: Phaser.GameObjects.Image | Phaser.GameObjects.Text;
-  private gearWand?: Phaser.GameObjects.Image | Phaser.GameObjects.Text;
-  private gearShield?: Phaser.GameObjects.Image | Phaser.GameObjects.Text;
+  /** Hero and gear are drawn as one paper puppet (src/heroPuppet.ts) into this texture */
+  private heroCanvas?: Phaser.Textures.CanvasTexture;
+  private heroPose: Pose = REST;
+  /** Layered pencil scenery, road, gates and monsters; only PENCIL_ISLAND uses them so far */
+  private pencilWorld?: PencilWorld;
+  private gateSprites: Phaser.GameObjects.Image[] = [];
   private gearPet?: Phaser.GameObjects.Image | Phaser.GameObjects.Text;
   private bossSprite?: Phaser.GameObjects.Image;
   private vignette!: Phaser.GameObjects.Image;
@@ -408,11 +421,13 @@ export class RunnerScene extends Phaser.Scene {
     for (const id of GUEST_IDS) this.load.image(`hero-${id}`, `./assets/art/hero-${id}.png`);
     this.load.image('hero-marble', './assets/art/hero-marble.png');
     this.load.image('buddy-pebble', './assets/art/buddy-pebble.png');
-    this.load.image('monster-t1', './assets/art/monster-t1.png');
-    this.load.image('monster-t2', './assets/art/monster-t2.png');
+    for (const m of MONSTERS) this.load.image(monsterKey(m), m.file);
     this.load.image('monster-t3', './assets/art/monster-t3.png');
     this.load.image('boss-storm-king', './assets/art/boss-storm-king.png');
-    for (const id of ITEM_ART) this.load.image(`item-${id}`, `./assets/items/${id}.png`);
+    // Worn gear is loaded by the puppet; only pets are sprites of their own
+    for (const id of ITEM_ART) if (id.startsWith('pet_')) this.load.image(`item-${id}`, `./assets/items/${id}.png`);
+    PencilWorld.preload(this);
+    for (const c of ['blue', 'orange', 'green', 'amber', 'purple', 'red']) this.load.image(`gate-${c}`, `./assets/pencil/scene/gate-${c}.webp`);
   }
 
   private makeGear(id: string | undefined, depth: number, originY: number) {
@@ -429,37 +444,15 @@ export class RunnerScene extends Phaser.Scene {
   }
 
   private syncGear(): void {
-    this.gearHat?.destroy();
-    this.gearHair?.destroy();
-    this.gearMakeup?.destroy();
-    this.gearGlasses?.destroy();
-    this.gearCape?.destroy();
-    this.gearWand?.destroy();
-    this.gearShield?.destroy();
     this.gearPet?.destroy();
-    this.gearCape = this.makeGear(this.loadout?.capeId, 4.95, 0.5);
-    this.gearHair = this.makeGear(this.loadout?.hairId, 5.08, 0.5);
-    this.gearMakeup = this.makeGear(this.loadout?.makeupId, 5.09, 0.5);
-    this.gearGlasses = this.makeGear(this.loadout?.glassesId, 5.1, 0.5);
-    this.gearHat = this.makeGear(this.loadout?.hatId, 5.12, 0.5);
-    const wandId = this.loadout?.wandId && this.loadout.wandId !== 'wand_star' ? this.loadout.wandId : undefined;
-    this.gearWand = this.makeGear(wandId, 5.05, 0.5);
-    this.gearShield = this.makeGear(this.loadout?.shieldId, 5.02, 0.5);
     this.gearPet = this.makeGear(this.loadout?.petId, 4.9, 0.5);
   }
 
-  private placeAnchoredGear(
-    obj: Phaser.GameObjects.Image | Phaser.GameObjects.Text | undefined,
-    slot: CosmeticSlot,
-    hx: number,
-    footY: number,
-    dispW: number,
-    dispH: number,
-    rot: number,
-    offsetY = 0
-  ): void {
+  /** The pet trots beside the hero in its HERO_ANCHORS box */
+  private placePet(hx: number, footY: number, dispW: number, dispH: number, offsetY: number): void {
+    const obj = this.gearPet;
     if (!obj) return;
-    const a = HERO_ANCHORS[this.heroId][slot];
+    const a = HERO_ANCHORS[this.heroId].pet;
     const box = Math.max(dispW, dispH);
     const left = hx - box * 0.5;
     const top = footY - dispH * 0.92 - (box - dispH) * 0.5;
@@ -469,8 +462,31 @@ export class RunnerScene extends Phaser.Scene {
     obj
       .setPosition(left + (a.x / 100) * box, top + (a.y / 100) * box + offsetY)
       .setScale(scale)
-      .setRotation(rot)
       .setVisible(true);
+  }
+
+  /** Poses the hero for this frame and draws them, gear included, into the hero texture */
+  private drawHeroPuppet(tilt: number): void {
+    const ctx = this.heroCanvas?.getContext();
+    if (!ctx) return;
+    const mood = this.marbleMood;
+    let name: PoseName = 'run';
+    if (mood === 'oops') name = 'hit';
+    else if (mood !== 'run') name = 'jump';
+    let pose = this.reducedMotion && name !== 'jump' ? REST : poseAt(name, this.reducedMotion ? 0 : this.elapsed);
+    if (name === 'run' && !this.reducedMotion) {
+      pose = mixPose(pose, poseAt('slide', this.elapsed, Math.sign(tilt)), Math.min(1, Math.abs(tilt)));
+    }
+    this.heroPose = mixPose(this.heroPose, pose, this.reducedMotion ? 1 : 0.35);
+    const lo = this.loadout;
+    ctx.clearRect(0, 0, HERO_TEX, HERO_TEX);
+    drawHero(
+      ctx,
+      this.heroId,
+      { hat: lo?.hatId, hair: lo?.hairId, makeup: lo?.makeupId, glasses: lo?.glassesId, cape: lo?.capeId, shoes: lo?.shoesId, wand: lo?.wandId, shield: lo?.shieldId },
+      this.heroPose,
+      { footX: HERO_TEX / 2, footY: HERO_TEX * HERO_TEX_FOOT, height: HERO_TEX_H, skin: lo?.skin }
+    );
   }
 
   private getSpeedProfile(): SpeedProfile {
@@ -485,21 +501,33 @@ export class RunnerScene extends Phaser.Scene {
   }
 
   private applyHeroTexture(): void {
-    const key = this.getHeroTextureKey();
-    if (!key) return;
-    if (!this.heroSprite) {
-      this.heroSprite = this.add
-        .image(0, 0, key)
-        .setOrigin(0.5, 0.92)
-        .setDepth(5)
-        .setVisible(false);
-    } else if (this.heroSprite.texture.key !== key) {
-      this.heroSprite.setTexture(key);
-    }
+    if (!this.getHeroTextureKey() || this.heroSprite) return;
+    this.heroCanvas = this.textures.createCanvas('hero-puppet', HERO_TEX, HERO_TEX) ?? undefined;
+    this.heroSprite = this.add
+      .image(0, 0, 'hero-puppet')
+      // 8% of the hero hangs below mPos.y, as it always has
+      .setOrigin(0.5, HERO_TEX_FOOT - (0.08 * HERO_TEX_H) / HERO_TEX)
+      .setDepth(5)
+      .setVisible(false);
   }
 
   private hasTex(key: string): boolean {
     return this.textures.exists(key) && this.textures.get(key).key !== '__MISSING';
+  }
+
+  private get pencil(): boolean {
+    return this.age === PENCIL_ISLAND && Boolean(this.pencilWorld);
+  }
+
+  private applyPencilWorld(): void {
+    const on = this.age === PENCIL_ISLAND && PencilWorld.ready(this);
+    if (on) {
+      this.pencilWorld ??= new PencilWorld(this);
+      this.pencilWorld.setBiome(this.biome.id);
+    }
+    this.pencilWorld?.setVisible(on);
+    this.bgImg?.setVisible(!on);
+    for (const g of this.gateSprites) g.setVisible(false);
   }
 
   private applyBackdropTexture(): void {
@@ -514,8 +542,9 @@ export class RunnerScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.viewW = this.scale.width || 960;
-    this.viewH = this.scale.height || 640;
+    this.viewW = this.scale.width / RENDER_SCALE || 960;
+    this.viewH = this.scale.height / RENDER_SCALE || 640;
+    this.cameras.main.setOrigin(0, 0).setZoom(RENDER_SCALE);
 
     this.applyBackdropTexture();
 
@@ -535,6 +564,8 @@ export class RunnerScene extends Phaser.Scene {
       tex.refresh();
     }
     this.vignette = this.add.image(0, 0, 'vignette-violet').setOrigin(0).setDepth(6.2).setVisible(false);
+
+    for (let i = 0; i < 2; i++) this.gateSprites.push(this.add.image(0, 0, 'gate-blue').setDepth(3.05).setVisible(false));
 
     this.applyHeroTexture();
     const defaultBossKey = this.hasTex('monster-t3')
@@ -685,8 +716,8 @@ export class RunnerScene extends Phaser.Scene {
     this.bindInputs();
 
     this.scale.on('resize', (size: Phaser.Structs.Size) => {
-      this.viewW = Math.max(320, size.width);
-      this.viewH = Math.max(320, size.height);
+      this.viewW = Math.max(320, size.width / RENDER_SCALE);
+      this.viewH = Math.max(320, size.height / RENDER_SCALE);
       this.layoutBackground();
       if (this.phase === 'idle') this.renderFrame();
     });
@@ -845,14 +876,14 @@ export class RunnerScene extends Phaser.Scene {
 
     // Sync canvas dimensions once #game-root.is-active becomes visible
     const parent = this.scale.parent as HTMLElement | null;
-    const rw = parent?.clientWidth || window.innerWidth;
-    const rh = parent?.clientHeight || window.innerHeight;
+    const rw = (parent?.clientWidth ?? 0) / RENDER_SCALE || window.innerWidth;
+    const rh = (parent?.clientHeight ?? 0) / RENDER_SCALE || window.innerHeight;
     // A window resize while #game-root was hidden (display:none) shrinks the canvas to 0x0,
     // and resize() alone doesn't undo it in RESIZE mode: re-read the parent first.
     if (rw > 0 && rh > 0 && (rw !== this.viewW || rh !== this.viewH || this.game.canvas.width === 0)) {
       this.scale.getParentBounds();
       this.scale.refresh();
-      this.scale.resize(rw, rh);
+      this.scale.resize(rw * RENDER_SCALE, rh * RENDER_SCALE);
       this.viewW = rw;
       this.viewH = rh;
       this.layoutBackground();
@@ -871,6 +902,7 @@ export class RunnerScene extends Phaser.Scene {
     this.biome = BIOMES[opts.stage.biome] ?? BIOMES.meadow;
     this.applyBackdropTexture();
     this.applyHeroTexture();
+    this.applyPencilWorld();
 
     this.paused = false;
     this.activePointerId = null;
@@ -904,7 +936,7 @@ export class RunnerScene extends Phaser.Scene {
     this.maxHp = 100 + (lo?.bonusHp ?? 0);
     this.hp = this.maxHp;
     this.powerPercent = 100 + (lo?.bonusPower ?? 0);
-    this.heroSprite?.setTint(lo?.tint ?? 0xffffff);
+    this.heroPose = REST;
     this.syncGear();
     this.combo = 0;
     this.maxCombo = 0;
@@ -1207,6 +1239,7 @@ export class RunnerScene extends Phaser.Scene {
         maxHp: hp,
         hitFlash: 0,
         alive: true,
+        look: Math.random(),
       });
     }
   }
@@ -1524,6 +1557,7 @@ export class RunnerScene extends Phaser.Scene {
   }
 
   private advanceScenery(dz: number): void {
+    if (this.pencil) this.pencilWorld?.advance(dz);
     for (const p of this.props) {
       p.z += dz;
       if (p.z > 1.15) p.z -= 1.15;
@@ -2775,6 +2809,7 @@ export class RunnerScene extends Phaser.Scene {
   }
 
   private hideGateText(): void {
+    for (const g of this.gateSprites) g.setVisible(false);
     this.leftEmojiTxt?.setVisible(false);
     this.leftLabelTxt?.setVisible(false);
     this.rightEmojiTxt?.setVisible(false);
@@ -2892,16 +2927,11 @@ export class RunnerScene extends Phaser.Scene {
       drawSkyAndHorizon(wg, w, h, horizonY, this.biome, this.elapsed, this.reducedMotion);
     }
 
-    drawPerspectiveRoad(
-      wg,
-      w,
-      h,
-      horizonY,
-      topHalfW,
-      bottomHalfW,
-      this.biome,
-      this.roadScroll
-    );
+    if (this.pencil) {
+      this.pencilWorld?.render({ w, h, horizonY, lookX: this.marbleX, project: (x, z) => this.project(x, z) }, this.elapsed, this.reducedMotion);
+    } else {
+      drawPerspectiveRoad(wg, w, h, horizonY, topHalfW, bottomHalfW, this.biome, this.roadScroll);
+    }
 
     if (!this.bgImg) {
       const sortedProps = [...this.props].sort((a, b) => a.z - b.z);
@@ -2911,7 +2941,7 @@ export class RunnerScene extends Phaser.Scene {
       }
     }
 
-    const sortedPylons = [...this.pylons].sort((a, b) => a.z - b.z);
+    const sortedPylons = (this.pencil ? [] : [...this.pylons]).sort((a, b) => a.z - b.z);
     for (const py of sortedPylons) {
       const pl = this.project(-1.18, py.z);
       const pr = this.project(1.18, py.z);
@@ -2951,8 +2981,10 @@ export class RunnerScene extends Phaser.Scene {
       if (!m.alive) continue;
       const p = this.project(m.lane, m.z);
       const bounce = this.reducedMotion ? 0 : Math.abs(Math.sin(this.elapsed * 7 + p.x * 0.04)) * 6 * p.scale;
-      const texKey = m.tier === 3 ? 'monster-t3' : m.tier === 2 ? 'monster-t2' : 'monster-t1';
-      const targetHeight = (m.tier === 3 ? 136 : m.tier === 2 ? 104 : 78) * p.scale;
+      let texKey = m.tier === 3 ? 'monster-t3' : m.tier === 2 ? 'monster-t2' : 'monster-t1';
+      const art = this.pencil && m.tier < 3 ? pickMonster(m.tier as 1 | 2, m.look) : undefined;
+      if (art) texKey = monsterKey(art);
+      const targetHeight = (art?.height ?? (m.tier === 3 ? 136 : m.tier === 2 ? 104 : 78)) * p.scale;
 
       if (this.hasTex(texKey) && spriteIdx < this.monsterSprites.length) {
         const sp = this.monsterSprites[spriteIdx++];
@@ -2964,7 +2996,9 @@ export class RunnerScene extends Phaser.Scene {
         const paperWobble = this.reducedMotion
           ? 0
           : Math.sin(this.elapsed * 7.5 + p.x * 0.03) * 0.085;
-        sp.setPosition(p.x, p.y - bounce)
+        // Shadow and health bar are drawn for feet a little below the road point
+        sp.setPosition(p.x, p.y - bounce + (art ? targetHeight * 0.31 : 0))
+          .setOrigin(0.5, art?.foot ?? 0.68)
           .setScale(baseS * squashX, baseS * squashY)
           .setRotation(paperWobble)
           .setDepth(m.z < gateZ ? 2.0 + m.z * 0.5 : 4.0 + m.z * 0.4)
@@ -3080,17 +3114,6 @@ export class RunnerScene extends Phaser.Scene {
     // Hero Marble + Dramatic Upgrade VFX + Giant/Power/HP/Lv.3/Lv.5 visual indicators
     const mPos = this.getMarbleScreenPos();
     const tilt = Phaser.Math.Clamp((this.targetX - this.marbleX) * 2.5, -1, 1);
-    const runHop =
-      this.marbleMood === 'happy' || this.marbleMood === 'cheer'
-        ? -18 * mPos.scale
-        : this.marbleMood === 'pointLeft' || this.marbleMood === 'pointRight'
-          ? -12 * mPos.scale
-          : this.reducedMotion
-            ? 0
-            : -Math.abs(Math.sin(this.elapsed * 13.5)) * 8 * mPos.scale;
-    const wobbleX =
-      this.marbleMood === 'oops' && !this.reducedMotion ? Math.sin(this.elapsed * 34) * 7 : 0;
-
     if (this.heroSprite && this.getHeroTextureKey()) {
       drawGroundRingAndShadow(
         wg,
@@ -3105,31 +3128,12 @@ export class RunnerScene extends Phaser.Scene {
         this.hp,
         this.wandLevel
       );
-      const targetH = 104 * mPos.scale;
-      const baseS = targetH / Math.max(1, this.heroSprite.height);
-      const heroWobble = this.reducedMotion
-        ? 0
-        : Math.sin(this.elapsed * 13.5) * 0.085 + tilt * 0.11;
-      this.heroSprite
-        .setPosition(mPos.x + wobbleX, mPos.y + runHop)
-        .setScale(baseS)
-        .setRotation(heroWobble)
-        .setVisible(true);
-
-      // Equipped hat sits on the head; pet trots beside the hero.
-      const hx = mPos.x + wobbleX;
-      const footY = mPos.y + runHop;
-      const dispH = this.heroSprite.displayHeight;
-      const dispW = this.heroSprite.displayWidth;
-      this.placeAnchoredGear(this.gearCape, 'cape', hx, footY, dispW, dispH, heroWobble);
-      this.placeAnchoredGear(this.gearHair, 'hair', hx, footY, dispW, dispH, heroWobble);
-      this.placeAnchoredGear(this.gearMakeup, 'makeup', hx, footY, dispW, dispH, heroWobble);
-      this.placeAnchoredGear(this.gearGlasses, 'glasses', hx, footY, dispW, dispH, heroWobble);
-      this.placeAnchoredGear(this.gearHat, 'hat', hx, footY, dispW, dispH, heroWobble);
-      this.placeAnchoredGear(this.gearWand, 'wand', hx, footY, dispW, dispH, heroWobble - 0.25);
-      this.placeAnchoredGear(this.gearShield, 'shield', hx, footY, dispW, dispH, heroWobble);
+      const dispH = 104 * mPos.scale;
+      const dispW = (dispH * HERO_RIGS[this.heroId].w) / HERO_RIGS[this.heroId].h;
+      this.drawHeroPuppet(tilt);
+      this.heroSprite.setPosition(mPos.x, mPos.y).setScale(dispH / HERO_TEX_H).setVisible(true);
       const petHop = this.reducedMotion ? 0 : -Math.abs(Math.sin(this.elapsed * 11 + 1)) * 6 * mPos.scale;
-      this.placeAnchoredGear(this.gearPet, 'pet', hx, footY, dispW, dispH, 0, petHop);
+      this.placePet(mPos.x, mPos.y, dispW, dispH, petHop);
       this.gearPet?.setScale(this.gearPet.scale * (this.loadout?.petScale ?? 1));
 
       if (this.marbleMood === 'pointLeft' || this.marbleMood === 'pointRight') {
@@ -3392,51 +3396,71 @@ export class RunnerScene extends Phaser.Scene {
       bodyCol = 0xf3e8ff;
     }
 
-    g.fillStyle(borderCol, (selected ? 0.5 : 0.3) * alpha);
-    g.fillRoundedRect(x + 2, y + gh - 2, gw - 4, 24, 8);
+    const board = this.gateSprites[emojiTxt === this.leftEmojiTxt ? 0 : 1];
+    const pencil = this.pencil && Boolean(board);
+    // The pencil board has a wide wooden frame; picture and words stay on the paper inside it
+    const frameW = pencil ? gw * 0.085 : 0;
+    const paperTop = y + (pencil ? gh * 0.1 : 0);
+    const plaqueH = gh * (pencil ? 0.42 : 0.5);
+    const plaqueY = y + gh - plaqueH - (pencil ? gh * 0.1 : 8);
+    if (pencil) {
+      let colour = frameColor === 0xe11d48 ? 'red' : frameColor === 0xf97316 ? 'orange' : frameColor === 0x10b981 ? 'green' : 'blue';
+      if (outcome === 'correct' || highlightTarget) colour = 'green';
+      else if (outcome === 'wrong') colour = 'amber';
+      else if (outcome === 'gentle') colour = 'purple';
+      board.setTexture(`gate-${colour}`).setPosition(cx, cy).setDisplaySize(gw, gh).setAlpha(alpha).setVisible(true);
+      // Smudge on the boards under the sign, and a crayon glow around the side the hero is on
+      g.fillStyle(INK, 0.2 * alpha);
+      g.fillEllipse(cx, y + gh + 8, gw * 0.9, 18);
+      if (selected || highlightTarget) {
+        g.fillStyle(0xfde047, 0.75 * alpha);
+        g.fillRoundedRect(x - 7, y - 7, gw + 14, gh + 14, 18);
+      }
+    } else {
+      g.fillStyle(borderCol, (selected ? 0.5 : 0.3) * alpha);
+      g.fillRoundedRect(x + 2, y + gh - 2, gw - 4, 24, 8);
 
-    if (selected || highlightTarget) {
-      g.fillStyle(0xfde047, 0.48 * alpha);
-      g.fillRoundedRect(x - 6, y - 6, gw + 12, gh + 12, 20);
+      if (selected || highlightTarget) {
+        g.fillStyle(0xfde047, 0.48 * alpha);
+        g.fillRoundedRect(x - 6, y - 6, gw + 12, gh + 12, 20);
+      }
+
+      // Sturdy graphite-inked gate support pillars
+      g.fillStyle(0x3a3f54, alpha);
+      g.fillRoundedRect(x + 2, y + gh - 8, 14, 24, 4);
+      g.fillRoundedRect(x + gw - 16, y + gh - 8, 14, 24, 4);
+
+      // Subtle paper-sticker offset shadow behind the craft card
+      g.fillStyle(INK, 0.24 * alpha);
+      g.fillRoundedRect(x + 3, y + 5, gw, gh, 16);
+
+      // Outer craft-crayon portal frame with thick dark-graphite ink border
+      g.fillStyle(borderCol, alpha);
+      g.fillRoundedRect(x, y, gw, gh, 16);
+      g.lineStyle(4, INK, 0.94 * alpha);
+      g.strokeRoundedRect(x, y, gw, gh, 16);
+
+      // Warm craft-paper cream interior panel + soft crayon highlight
+      g.fillStyle(bodyCol, 0.96 * alpha);
+      g.fillRoundedRect(x + 7, y + 7, gw - 14, gh - 14, 11);
+      g.fillStyle(0xfffdf6, 0.5 * alpha);
+      g.fillRoundedRect(x + 12, y + 11, gw - 24, gh * 0.16, 7);
+
+      // Craft-paper cream (#fffdf6) text plaque with crisp graphite-pencil outline
+      g.fillStyle(0xfffdf6, 0.98 * alpha);
+      g.fillRoundedRect(x + 10, plaqueY, gw - 20, plaqueH, 11);
+      g.lineStyle(2.5, INK, 0.42 * alpha);
+      g.strokeRoundedRect(x + 10, plaqueY, gw - 20, plaqueH, 11);
     }
 
-    // Sturdy graphite-inked gate support pillars
-    g.fillStyle(0x3a3f54, alpha);
-    g.fillRoundedRect(x + 2, y + gh - 8, 14, 24, 4);
-    g.fillRoundedRect(x + gw - 16, y + gh - 8, 14, 24, 4);
-
-    // Subtle paper-sticker offset shadow behind the craft card
-    g.fillStyle(INK, 0.24 * alpha);
-    g.fillRoundedRect(x + 3, y + 5, gw, gh, 16);
-
-    // Outer craft-crayon portal frame with thick dark-graphite ink border
-    g.fillStyle(borderCol, alpha);
-    g.fillRoundedRect(x, y, gw, gh, 16);
-    g.lineStyle(4, INK, 0.94 * alpha);
-    g.strokeRoundedRect(x, y, gw, gh, 16);
-
-    // Warm craft-paper cream interior panel + soft crayon highlight
-    g.fillStyle(bodyCol, 0.96 * alpha);
-    g.fillRoundedRect(x + 7, y + 7, gw - 14, gh - 14, 11);
-    g.fillStyle(0xfffdf6, 0.5 * alpha);
-    g.fillRoundedRect(x + 12, y + 11, gw - 24, gh * 0.16, 7);
-
-    // Craft-paper cream (#fffdf6) text plaque with crisp graphite-pencil outline
-    const plaqueH = gh * 0.5;
-    const plaqueY = y + gh - plaqueH - 8;
-    g.fillStyle(0xfffdf6, 0.98 * alpha);
-    g.fillRoundedRect(x + 10, plaqueY, gw - 20, plaqueH, 11);
-    g.lineStyle(2.5, INK, 0.42 * alpha);
-    g.strokeRoundedRect(x + 10, plaqueY, gw - 20, plaqueH, 11);
-
-    const emojiScale = Phaser.Math.Clamp((gh * 0.4) / 84, 0.5, 1.25);
-    const maxLabelScaleW = (gw - 26) / 248;
+    const emojiScale = Phaser.Math.Clamp((gh * (pencil ? 0.34 : 0.4)) / 84, 0.5, 1.25);
+    const maxLabelScaleW = (gw - 26 - frameW * 2) / 248;
     const maxLabelScaleH = (plaqueH - 10) / Math.max(24, labelTxt.height);
     const labelScale = Phaser.Math.Clamp(Math.min(maxLabelScaleW, maxLabelScaleH), 0.58, 1.4);
 
     emojiTxt
       .setScale(emojiScale)
-      .setPosition(cx, y + (gh - plaqueH) * 0.5)
+      .setPosition(cx, (paperTop + (pencil ? plaqueY : y + gh - plaqueH)) * 0.5)
       .setAlpha(alpha)
       .setVisible(true);
 

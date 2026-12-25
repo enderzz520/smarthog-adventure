@@ -721,6 +721,7 @@ function normalizeEquipped(raw: Partial<Equipped> | undefined, ownedSet: Set<str
     glasses: keep(eq.glasses),
     makeup: keep(eq.makeup),
     cape: keep(eq.cape),
+    shoes: keep(eq.shoes),
   };
 }
 

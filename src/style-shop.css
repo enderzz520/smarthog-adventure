@@ -7,20 +7,6 @@
   left: auto;
   top: auto;
 }
-.marble-avatar-frame.dressed-hero .dressed-gear-cape,
-.marble-avatar-frame.dressed-hero img.dressed-gear-cape { z-index: 0; }
-.marble-avatar-frame.dressed-hero .dressed-gear-pet,
-.marble-avatar-frame.dressed-hero img.dressed-gear-pet { z-index: 2; }
-.dressed-hero-body { z-index: 1; }
-.dressed-hero .dressed-gear-hair { z-index: 2; }
-.dressed-hero .dressed-gear-makeup { z-index: 3; }
-.dressed-hero .dressed-gear-glasses { z-index: 4; }
-.dressed-hero .dressed-gear-hat { z-index: 5; }
-.dressed-hero .dressed-gear-shield { z-index: 3; }
-.dressed-hero .dressed-gear-wand {
-  z-index: 6;
-  transform: translate(-50%, -50%) rotate(-12deg);
-}
 .dressed-hero span.dressed-gear {
   display: grid;
   place-items: center;
@@ -28,12 +14,6 @@
   line-height: 1;
 }
 
-.dressed-hero[data-skin="skin_berry"] .dressed-hero-body {
-  filter: sepia(0.25) saturate(1.6) hue-rotate(-25deg) drop-shadow(0 4px 4px rgba(15, 31, 58, 0.25));
-}
-.dressed-hero[data-skin="skin_starlight"] .dressed-hero-body {
-  filter: sepia(0.2) saturate(1.35) brightness(1.12) drop-shadow(0 4px 4px rgba(15, 31, 58, 0.25));
-}
 
 .style-studio {
   display: grid;

@@ -46,6 +46,7 @@ const CAT_FILTERS: Array<{ id: CatFilter; label: () => string }> = [
   { id: 'makeup', label: () => t('filterFacePaint') },
   { id: 'hat', label: () => t('filterHats') },
   { id: 'cape', label: () => t('filterCapes') },
+  { id: 'shoes', label: () => t('filterShoes') },
   { id: 'wand', label: () => t('filterWands') },
   { id: 'shield', label: () => t('filterShields') },
   { id: 'pet', label: () => t('filterPets') },
@@ -325,6 +326,7 @@ export function renderRewardsScreen(opts: {
         glasses: pick('glasses'),
         makeup: pick('makeup'),
         cape: pick('cape'),
+        shoes: pick('shoes'),
       },
     };
   };
