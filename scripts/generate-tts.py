@@ -69,7 +69,10 @@ def spoken_versions(q: dict, variants: list[dict]) -> list[dict]:
     out = []
     for n, change in enumerate([{}, *variants]):
         v = {**q, **change, "topicId": q["topicId"] + (f".v{n}" if n else "")}
-        out += [v, {**v, "left": v["right"], "right": v["left"], "topicId": v["topicId"] + ".s"}]
+        out.append(v)
+        # A question with one of the children's names is not sent out again: its swapped side uses the system voice
+        if not re.search(r"\b(Mia|Zoe)\b", build_spoken_text(v)):
+            out.append({**v, "left": v["right"], "right": v["left"], "topicId": v["topicId"] + ".s"})
     return out
 
 

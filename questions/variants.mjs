@@ -91,7 +91,7 @@ export const RULES = {
   'mt_3JgrHY221M': [[5, 3], [[7, 2], [4, 3]], (a, b) => ({ p: `Find the missing number: ${a} = ? − ${b}`, r: a + b, w: a - b, why: `${a + b} take away ${b} leaves ${a}, so the box is ${a + b}.`, fact: `You can check with adding: ${a} + ${b} = ${a + b}.`, er: keycap(a + b), ew: keycap(a - b) })],
   'mt_yTWxkzzoOZ': [[35, 12, 5], [[48, 15, 10], [45, 20, 5]], (a, b, c) => ({ p: `Had ${a}c, spent ${b}c, then found ${c}c. Now?`, r: `${a - b + c}c`, w: `${a - b - c}c`, why: `${a} − ${b} = ${a - b}, then finding ${c} more makes ${a - b + c}c.` })],
   'mt_IzQvs7k_sE': [[8, 8], [[8, 24], [4, 16]], (d, a) => ({ p: `Count in ${d}s: ${a}, ${a + d}, ${a + 2 * d}, what's next?`, r: a + 3 * d, w: a + 2.5 * d, why: `${a + 2 * d} + ${d} = ${a + 3 * d}. Every jump adds ${d}.` })],
-  'mt_ndGqFPWyen': [[3, 4], [[2, 3], [5, 8]], (n, d) => ({ p: `What does ${n}/${d} of a pizza mean?`, r: `${n} of ${d} equal pieces`, w: `${n} eaten, ${d} left`, why: `Cut it into ${d} equal pieces, then take ${n} of them.`, fact: `The pieces must be equal sizes, or they aren't really ${parts(d)}.` })],
+  'mt_ndGqFPWyen': [[3, 4], [[2, 3], [1, 4]], (n, d) => ({ er: '🍕'.repeat(n), ew: '🍕'.repeat(d), p: `What does ${n}/${d} of a pizza mean?`, r: `${n} of ${d} equal pieces`, w: `${n} eaten, ${d} left`, why: `Cut it into ${d} equal pieces, then take ${n} of them.`, fact: `The pieces must be equal sizes, or they aren't really ${parts(d)}.` })],
   'mt_YzM5goBctT': [[3], [[7], [4]], (n) => ({ p: `What is ${n} ÷ 10?`, r: `${n} tenths`, w: n * 10, why: `Dividing makes it smaller. ${n} shared into 10 is ${n}/10.` })],
   'mt_Kr3IyA6m-O': [[1, 3], [[1, 4], [2, 3]], (n, d) => ({ p: `On a 0 to 1 number line, ${n}/${d} is...`, ...(2 * n < d ? { r: 'Before the half', w: 'After the half', er: '⏪', ew: '⏩' } : { r: 'After the half', w: 'Before the half', er: '⏩', ew: '⏪' }), why: `${n}/${d} is ${2 * n < d ? 'smaller' : 'bigger'} than 1/2, so it sits closer to ${2 * n < d ? 0 : 1}.` })],
   'mt_a1FdAsRKOF': [[2, 2, 5], [[2, 4, 7], [3, 4, 8]], (a, b, d) => ({ p: `What is ${a}/${d} + ${b}/${d}?`, r: `${a + b}/${d}`, w: `${a + b}/${2 * d}`, why: `${cap(parts(d))} plus ${parts(d)} are still ${parts(d)}. Just add the tops.`, fact: `${d}/${d} makes one whole, so ${a + b}/${d} is just one ${PART[d]} short.` })],
@@ -106,7 +106,7 @@ export const RULES = {
   'mt_UNzojLkNdm': [[9, 57], [[4, 56], [7, 58]], (h, m) => ({ p: `What's another way to say ${h}:${m}?`, r: `${cap(word(60 - m))} minutes to ${word(h + 1)}`, w: `${cap(word(60 - m))} minutes to ${word(h)}`, why: `${m} minutes past ${h} is just ${60 - m} minutes before ${h + 1}.`, fact: `At ${h}:${m} the hour hand is almost touching the ${h + 1}.`, er: clock(h + 1), ew: clock(h) })],
   'mt_4emC463IyW': [[10, 15], [[8, 20], [2, 25]], (h, m) => ({ p: `A class runs from ${h}:${m} to ${h + 1}:00. How long?`, r: `${60 - m} minutes`, w: `${100 - m} minutes`, why: `An hour has 60 minutes, not 100. ${m} + ${60 - m} = 60.` })],
   'mt_xWg0lI_gG4': [[15, 8], [[17, 9], [16, 7]], (a, b) => ({ p: `A pencil is ${a} cm, a crayon ${b} cm. Difference?`, r: `${a - b} cm`, w: `${a + b} cm`, why: `Difference means take away: ${a} − ${b} = ${a - b} cm.`, fact: `Always say the unit, like '${a - b} cm longer'.` })],
-  'mt_DLcEzmmj2r': [[45, 18], [[64, 28], [81, 35]], (a, b) => ({ p: `A ${a} cm rope has ${b} cm cut off. Now?`, r: `${a - b} cm`, w: `${noSwap(a, b)} cm`, why: `You can't take ${ones(b)} from ${ones(a)}, so swap a ten: ${a - b} cm.` })],
+  'mt_DLcEzmmj2r': [[45, 18], [[64, 28], [71, 35]], (a, b) => ({ p: `A ${a} cm rope has ${b} cm cut off. Now?`, r: `${a - b} cm`, w: `${noSwap(a, b)} cm`, why: `You can't take ${ones(b)} from ${ones(a)}, so swap a ten: ${a - b} cm.` })],
   'mt_iQYPw8bMfN': [[6, 2], [[4, 3], [3, 2]], (a, b) => ({ p: `Book $${a}, stickers $${b}. You pay $10. Change?`, r: `$${10 - a - b}`, w: `$${10 - a}`, why: `$${a} + $${b} = $${a + b}, and $10 − $${a + b} = $${10 - a - b}.` })],
   'mt_y1n0Zwhoca': [[3, 4], [[4, 5], [3, 5]], (a, b) => ({ p: `A rug is ${a} rows of ${b} unit squares. Area?`, r: `${a * b} square units`, w: `${2 * (a + b)} units`, why: `${a} rows of ${b} squares makes ${a * b} squares inside.` })],
   'mt_gtTl3R5buH': [[4, 6], [[3, 8], [5, 4]], (a, b) => ({ p: `Which story matches ${a} × ${b}?`, r: `${a} bags with ${b} each`, w: `${a} apples and ${b} more`, why: `${a} × ${b} means ${a} equal groups of ${b}. That's ${a * b}.`, fact: `${a} × ${b} and ${b} × ${a} both make ${a * b}.` })],
@@ -207,7 +207,7 @@ export const RULES = {
   'mt_Lb2ZnMdkYR': [[8, 7], [[6, 8], [9, 7]], (a, b) => ({ p: `${a} × ${b} = ${a} × 5 + what?`, r: `${a} × ${b - 5}`, w: b - 5, why: `Split ${b} into 5 and ${b - 5}; both parts get times ${a}.` })],
   'mt_AR-K72OIIO': [[3, 4], [[4, 5], [3, 6]], (a, b) => ({ p: `${a} breads, ${b} fillings. How many different sandwiches?`, r: a * b, w: a + b, why: `Each bread goes with ${b} fillings: ${a} × ${b} = ${a * b}.`, fact: `Add 2 drink choices and there are ${2 * a * b} different lunch combos!` })],
   'mt_nZkL5-XjRX': [[4, 9, "36 also pairs with itself: 6 × 6 = 36. It's a square number!"], [[5, 9], [4, 7]], (a, b, fact = `Every number also pairs with 1: 1 × ${a * b} = ${a * b}.`) => ({ p: `Which is a factor pair of ${a * b}?`, r: `${a} and ${b}`, w: `${a} and ${b - 1}`, why: `${a} × ${b} = ${a * b} exactly; ${a} × ${b - 1} is only ${a * (b - 1)}.`, fact })],
-  'mt_U4cIBXVug4': [[8, 3], [[7, 3], [9, 4]], (n, k) => ({ p: `Tom has ${n} stickers; Sara, ${k} times as many. Sara?`, r: `${n * k} stickers`, w: `${n + k} stickers`, why: `${k} times as many means ${n} × ${k}, which is ${n * k}.`, fact: `'${k} more' means add ${k}, but '${k} times as many' means multiply.` })],
+  'mt_U4cIBXVug4': [[8, 3], [[7, 3], [9, 4]], (n, k) => ({ er: '🏷️'.repeat(k), p: `Tom has ${n} stickers; Sara, ${k} times as many. Sara?`, r: `${n * k} stickers`, w: `${n + k} stickers`, why: `${k} times as many means ${n} × ${k}, which is ${n * k}.`, fact: `'${k} more' means add ${k}, but '${k} times as many' means multiply.` })],
   'mt_zQfWqImxva': [[5], [[9], [13]], (a) => {
     const m = (a + 1) / 2;
     const rest = [];
@@ -285,7 +285,7 @@ export const RULES = {
   'mt_HJA2Oz-Zh1': [[5, 3, 8], [[5, 3, 4], [7, 2, 5]], (k, n, d) => {
     const whole = Math.ceil((k * n) / d);
     const s = (x) => `${x} pizza${x > 1 ? 's' : ''}`;
-    return { p: `${k} people each eat ${n}/${d} of a pizza. Pizzas needed?`, r: s(whole), w: s(whole - 1), why: `${k} × ${n}/${d} = ${k * n}/${d}, nearly ${s(whole)}, so buy ${whole}.`, fact: `${k * n}/${d} is the same as ${mixed(k * n, d)}, just 1/${d} short of ${whole}.` };
+    return { er: '🍕'.repeat(whole), ew: '🍕'.repeat(whole - 1), p: `${k} people each eat ${n}/${d} of a pizza. Pizzas needed?`, r: s(whole), w: s(whole - 1), why: `${k} × ${n}/${d} = ${k * n}/${d}, nearly ${s(whole)}, so buy ${whole}.`, fact: `${k * n}/${d} is the same as ${mixed(k * n, d)}, just 1/${d} short of ${whole}.` };
   }],
   'mt_VgOePicFYK': [[2, 3, 6], [[2, 3, 8], [3, 4, 10]], (a, b, d) => ({ p: `Which sum makes ${a + b}/${d}?`, r: `${a}/${d} + ${b}/${d}`, w: `${a}/${d / 2} + ${b}/${d / 2}`, why: `Same denominators: ${a} ${parts(d)} plus ${b} ${parts(d)} makes ${a + b} ${parts(d)}.`, fact: `${a + b}/${d} can also be split as 1/${d} + 1/${d} + ${a + b - 2}/${d}.` })],
   'mt_-V7EnqU7gG': [[3, 6], [[4, 12], [6, 12]], (a, b) => ({ p: `What is 1/${a} + 1/${b}?`, r: simple(b / a + 1, b), w: `2/${a + b}`, why: `1/${a} is ${b / a}/${b}, and ${b / a}/${b} + 1/${b} = ${b / a + 1}/${b}, which is ${simple(b / a + 1, b)}.` })],
@@ -324,7 +324,7 @@ export const RULES = {
     const [b, s] = ['The 2 kg bag', 'The 500 g bag'];
     return { p: `Better value rice: 2 kg ${money(big)} or 500 g ${money(small)}?`, r: bigWins ? b : s, w: bigWins ? s : b, why: bigWins ? `Four 500 g bags cost ${money(small * 4)}, but 2 kg costs only ${money(big)}.` : `Four 500 g bags cost only ${money(small * 4)}, but 2 kg costs ${money(big)}.`, ...(bigWins ? {} : { er: '🍚', ew: '🍚🍚' }) };
   }],
-  'mt_p-nbe0w_lf': [[52, 9], [[38, 8], [60, 8]], (n, d) => {
+  'mt_p-nbe0w_lf': [[52, 9], [[38, 8], [50, 8]], (n, d) => {
     const full = Math.floor(n / d);
     return { p: `${n} kids, minibuses hold ${d} each. Buses needed?`, r: `${full + 1} minibuses`, w: `${full} minibuses`, why: `${full} buses carry ${full * d}; ${n % d} kids still need a ${PART[full + 1]} bus.`, fact: `Sometimes you round down: ${n} cents buys only ${full} stickers at ${d} cents each.` };
   }],
@@ -349,7 +349,7 @@ export const RULES = {
     const up = n % 1000 >= 500;
     return { p: `A stadium holds ${num(n)}. Round to nearest thousand.`, r: num(round(n, 1000)), w: num(round(n, 1000) + (up ? -1000 : 1000)), why: `${n % 1000} is ${up ? 'more' : 'less'} than 500, so ${num(n)} rounds ${up ? 'up' : 'down'} to ${num(round(n, 1000))}.`, fact: `Never round in steps: ${tip}` };
   }],
-  'mt_ePXg_XyCKU': [[20, 3, 2], [[28, 4, 3], [40, 5, 3]], (t, a, b) => ({ p: `Share $${t} in the ratio ${a}:${b}. Bigger share?`, r: `$${(t / (a + b)) * a}`, w: `$${t / 2}`, why: `${a + b} blocks of $${t / (a + b)}: ${word(a)} blocks make $${(t / (a + b)) * a}.` })],
+  'mt_ePXg_XyCKU': [[20, 3, 2], [[28, 4, 3], [40, 4, 1]], (t, a, b) => ({ er: '🟦'.repeat(a), ew: '🟨'.repeat(b), p: `Share $${t} in the ratio ${a}:${b}. Bigger share?`, r: `$${(t / (a + b)) * a}`, w: `$${t / 2}`, why: `${a + b} blocks of $${t / (a + b)}: ${word(a)} blocks make $${(t / (a + b)) * a}.` })],
   'mt_ESgc4YBw-a': [[2, 3], [[3, 4], [2, 5]], (a, b) => ({ p: `${a} cups blue, ${b} cups yellow. What proportion is blue?`, r: `${a} out of ${a + b}`, w: `${a} out of ${b}`, why: `Proportion compares a part to the whole: ${a} of ${a + b} cups.`, fact: `The ratio of blue to yellow is ${a}:${b}, comparing part to part.` })],
 };
 
