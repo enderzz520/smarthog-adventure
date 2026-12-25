@@ -1,7 +1,8 @@
 /**
  * Road monsters as data: one picture plus one line here adds a monster.
- * `scripts/cutout-photo.py monster <id> <photo>` cuts the picture out of a phone photo of a
- * child's drawing and prints the line to paste. How to: docs/ART-STYLE.md, "Adding a monster".
+ * `scripts/cutout-photo.py monster <id> <photo>` (`cut` for a drawing already cut out with scissors)
+ * cuts the picture out of a phone photo of a child's drawing and prints the line to paste.
+ * How to: docs/ART-STYLE.md, "Adding a monster".
  */
 export interface MonsterArt {
   id: string;
@@ -13,12 +14,16 @@ export interface MonsterArt {
   height: number;
   /** Where the feet touch the road, as a fraction of the picture's height from the top */
   foot: number;
+  /** The name its artist gave it, shown once a stage when it first walks into view */
+  name?: string;
 }
 
 export const MONSTERS: MonsterArt[] = [
   { id: 't1', file: './assets/art/monster-t1.png', tier: 1, height: 78, foot: 0.99 },
   { id: 'snail', file: './assets/pencil/monster-snail.webp', tier: 1, height: 78, foot: 0.97 },
   { id: 't2', file: './assets/art/monster-t2.png', tier: 2, height: 104, foot: 0.99 },
+  { id: 'mutant', file: './assets/pencil/monster-mutant.webp', tier: 2, height: 130, foot: 0.98, name: 'Mutant Monster' },
+  { id: 'octopus', file: './assets/pencil/monster-octopus.webp', tier: 2, height: 156, foot: 0.98, name: 'Octopus Alien' },
 ];
 
 export const monsterKey = (m: MonsterArt) => `monster-${m.id}`;

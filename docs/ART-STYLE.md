@@ -66,7 +66,11 @@ uv run --with pillow --with numpy python3 scripts/pencil-draw.py gear/hat_wizard
    `uv run --with pillow --with numpy --with scipy python3 scripts/cutout-photo.py monster <编号> <照片> [0,0,50,100]`
 4. 把它打印的那一行贴进 `src/game/monsterArt.ts`。`height` 是大小，`foot` 是脚底位置，`tier` 1 是小怪、2 是大怪。
 
-剪下来放在桌上拍的画不适用这个命令，抠出来会发白。
+**已经剪下来的画**也可以。平放在**素灰色**的桌垫上，从正上方拍，把 `monster` 换成 `cut`，换一张照片就能直接用：
+`uv run --with pillow --with numpy --with scipy python3 scripts/cutout-photo.py cut <编号> <照片> [trim]`
+桌垫、阴影和从照片边上伸进来的手指会自动去掉，剪出来的形状原样保留。画的外面还留着大块白纸时，最后加 `trim`。抠完放大看一眼最细的地方。
+
+孩子给怪物起了名字，就在那一行加 `name`。每一关它第一次走出来时会显示一次。有名字的怪物不会挡住还没答的题牌。
 
 ## 加一件装备（Adding gear）
 
