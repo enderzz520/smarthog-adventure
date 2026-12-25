@@ -837,9 +837,9 @@ export function drawUpgradeFx(
     return;
   }
 
-  // Vertical glowing transformation light pillar rising around Marble
+  // Vertical glowing transformation light pillar around Marble, no taller than the hero: the answers hang above
   const pillarW = (64 * (1 - progress * 0.45)) * s;
-  const pillarH = 290 * s;
+  const pillarH = 145 * s;
   g.fillStyle(color, fade * 0.34);
   g.fillRoundedRect(x - pillarW * 0.5, y - pillarH + 28 * s, pillarW, pillarH, pillarW * 0.4);
   g.fillStyle(0xffffff, fade * 0.38);

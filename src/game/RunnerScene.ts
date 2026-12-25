@@ -1093,6 +1093,7 @@ export class RunnerScene extends Phaser.Scene {
     this.releaseInputs();
     stopSpeech();
     this.renderFrame();
+    if (card.kind !== 'missed') this.emitHud(); // takes the last question away from behind the card
     this.callbacks.onCard(card, () => {
       if (this.card !== card) return; // the run was left or restarted meanwhile
       this.card = null;
@@ -1188,7 +1189,7 @@ export class RunnerScene extends Phaser.Scene {
     const run = this.chapterRun;
     const cue = this.bossWarning ? null : (run?.cue ?? null);
     // On chapter islands nothing is asked while boards, twists or the finish are on
-    const idleRoad = Boolean(run) && (!this.activeGate || this.activeGate.resolved);
+    const idleRoad = (Boolean(run) || Boolean(this.card && this.card.kind !== 'missed')) && (!this.activeGate || this.activeGate.resolved);
     const asking = !idleRoad && (this.phase === 'running' || Boolean(this.activeGate?.bossDoor)) && !isMathBonus;
     const prompt = idleRoad
       ? cue?.hint ?? ''
@@ -1270,21 +1271,6 @@ export class RunnerScene extends Phaser.Scene {
       return { kind: 'squad', amount: Math.min(2, MAX_SQUAD - this.squadCount) };
     }
     return { kind: 'power', amount: 25 };
-  }
-
-  private formatRewardChip(kind: RewardKind, amount: number): string {
-    switch (kind) {
-      case 'squad':
-        return `👥 +${amount} Buddies!`;
-      case 'weapon':
-        return `🪄 Weapon Lv.${amount}!`;
-      case 'giant':
-        return `⬆️ Giant Lv.${amount}!`;
-      case 'hp':
-        return `❤️ +${amount} Max HP!`;
-      case 'power':
-        return `💥 +${amount}% Power!`;
-    }
   }
 
   private spawnMonsterWave(startZ = 0.24, countOverride?: number, maxTierOverride?: 1 | 2 | 3): void {
@@ -1380,7 +1366,6 @@ export class RunnerScene extends Phaser.Scene {
     this.fitGateLabel(this.leftLabelTxt, q.left);
     this.rightEmojiTxt.setText(q.emojiRight || '⭐');
     this.fitGateLabel(this.rightLabelTxt, q.right);
-    this.gateRewardTxt.setText(this.formatRewardChip(reward.kind, reward.amount));
 
     this.spawnMonsterWave(0.28);
     this.waveSpawnTimer = 4.6;
@@ -1422,7 +1407,7 @@ export class RunnerScene extends Phaser.Scene {
       postVoiceRemaining: POST_VOICE_SEC,
     };
     this.writeDoors(q);
-    this.gateRewardTxt.setText(`🚪 ${t('oneDoorIsFake')}`);
+    this.gateRewardTxt.setText('');
     speakQuestion({ age: q.age ?? this.age, prompt: q.prompt, left: q.left, right: q.right, muted: this.muted, rateMultiplier: 1 });
   }
 
@@ -1515,7 +1500,6 @@ export class RunnerScene extends Phaser.Scene {
     this.leftLabelTxt.setFontSize('34px').setText(mathGate.left.label);
     this.rightEmojiTxt.setText(mathGate.right.emoji);
     this.rightLabelTxt.setFontSize('34px').setText(mathGate.right.label);
-    this.gateRewardTxt.setText('⚡ MATH BOOST! ⚡');
 
     this.spawnMonsterWave(0.26);
     this.emitHud();
@@ -1961,7 +1945,8 @@ export class RunnerScene extends Phaser.Scene {
           this.afterGate(wasExtra, finishedIdx);
         }
       }
-    } else if (this.gateCooldown > 0) {
+    } else if (this.gateCooldown > 0 && this.feedbackClearTimer <= 0) {
+      // The last answer's message is gone before the next question or teach card comes
       this.gateCooldown -= dt;
       if (this.gateCooldown <= 0) {
         if (this.nextBonus) {
@@ -2101,11 +2086,12 @@ export class RunnerScene extends Phaser.Scene {
     return skill?.id === id ? skill.amount : 0;
   }
 
-  private petHeals(): void {
+  /** Text for the reward banner; empty when the pet had nothing to heal */
+  private petHeals(): string {
     const hearts = Math.min(this.petSkillAmount('heal'), this.maxHp - this.hp);
-    if (hearts <= 0) return;
+    if (hearts <= 0) return '';
     this.hp += hearts;
-    this.petCallout(`🐾 +${hearts} ❤️`);
+    return ` 🐾 +${hearts} ❤️`;
   }
 
   private petCallout(text: string): void {
@@ -2165,7 +2151,6 @@ export class RunnerScene extends Phaser.Scene {
 
     const mPos = this.getMarbleScreenPos();
     this.spawnBurst(mPos.x, mPos.y - 24, 24, [color, 0xfde047, 0xffffff]);
-    this.showCallout(title, mPos.x, mPos.y - 74, '#fde047');
   }
 
   private applyReward(kind: RewardKind, op: 'add' | 'mul' | 'sub', value: number): string {
@@ -2287,7 +2272,6 @@ export class RunnerScene extends Phaser.Scene {
       this.moodTimer = 0.7;
       playSfx('wrong', this.muted);
       this.spawnBurst(mPos.x, mPos.y - 16, 8, [0xfb923c, 0xfde047]);
-      this.showCallout(rewardText, mPos.x, mPos.y - 54, '#fb923c');
       this.pushFeedback(
         {
           kind: 'gentle',
@@ -2373,10 +2357,10 @@ export class RunnerScene extends Phaser.Scene {
         gate.fadeTimer = 1.05;
         this.gateResults[gate.index] = 'correct';
         this.correctCount++;
-        this.petHeals();
+        const healed = this.petHeals();
         this.clearedTopicIds.push(q.topicId);
         this.bumpCombo();
-        const rewardText = this.applyReward(gate.rewardKind, 'add', gate.rewardAmount);
+        const rewardText = this.applyReward(gate.rewardKind, 'add', gate.rewardAmount) + healed;
         this.marbleMood = 'happy';
         this.moodTimer = 1.05;
         playSfx('levelUp', this.muted);
@@ -2421,10 +2405,10 @@ export class RunnerScene extends Phaser.Scene {
       gate.fadeTimer = 1.0;
       this.gateResults[gate.index] = 'correct';
       this.correctCount++;
-      this.petHeals();
+      const healed = this.petHeals();
       this.clearedTopicIds.push(q.topicId);
       this.bumpCombo();
-      const rewardText = this.applyReward(gate.rewardKind, 'add', gate.rewardAmount);
+      const rewardText = this.applyReward(gate.rewardKind, 'add', gate.rewardAmount) + healed;
       this.marbleMood = 'happy';
       this.moodTimer = 1.0;
       playSfx('levelUp', this.muted);
@@ -2889,7 +2873,7 @@ export class RunnerScene extends Phaser.Scene {
       const readingQuestion = Boolean(this.activeGate && !this.activeGate.resolved && !this.activeGate.isMathBonus);
       if (!readingQuestion && (isCrit || Math.random() < 0.35)) {
         this.showCallout(
-          isCrit ? `CRIT ${actualDmg}!` : `-${actualDmg}`,
+          t(isCrit ? 'calloutBigHit' : 'calloutHit', { count: actualDmg }),
           pos.x + (Math.random() - 0.5) * 20,
           pos.y - 30 * pos.scale,
           isCrit ? '#f472b6' : '#fef08a'
@@ -2986,7 +2970,7 @@ export class RunnerScene extends Phaser.Scene {
       if (this.elapsed - this.bossDmgShownAt >= 0.9) {
         this.bossDmgShownAt = this.elapsed;
         this.showCallout(
-          isCrit ? `CRIT ${this.bossDmgSum}!` : `-${this.bossDmgSum}`,
+          t(isCrit ? 'calloutBigHit' : 'calloutHit', { count: this.bossDmgSum }),
           bossPos.x + 120 * bossPos.scale,
           bossPos.y - 40,
           isCrit ? '#f472b6' : '#fde047'
@@ -3675,9 +3659,10 @@ export class RunnerScene extends Phaser.Scene {
   }
 
   private drawGatePair(g: Phaser.GameObjects.Graphics, gate: ActiveGate): void {
-    const p = this.project(0, gate.z);
+    // An answered gate stays where it is and fades, so neither the hero nor any text crosses the words
+    const p = this.project(0, Math.min(gate.z, 0.96));
     const alpha = gate.resolved
-      ? Phaser.Math.Clamp(gate.fadeTimer / 0.6, 0.25, 1)
+      ? Phaser.Math.Clamp(gate.fadeTimer / 0.6, 0, 1)
       : Phaser.Math.Clamp(gate.z * 5.5, 0.25, 1);
 
     const pad = this.viewW < 480 ? 20 : 36;
@@ -3694,11 +3679,8 @@ export class RunnerScene extends Phaser.Scene {
     const cardH = Math.max(108, Math.min(cardW * 0.84, maxCardH, headY - 250));
     const minCy = this.getHorizonY() + cardH * 0.52 + 12;
     const roadY = Math.max(minCy, p.y - cardH * 0.46);
-    // An open gate waits above the hero's head so the answers stay readable; once answered it sweeps past
-    const waitY = Math.min(roadY, headY - cardH * 0.5);
-    const baseY = gate.resolved
-      ? Phaser.Math.Linear(waitY, roadY, Phaser.Math.Clamp((gate.z - 0.96) / 0.1, 0, 1))
-      : waitY;
+    // The gate waits above the hero's head so the answers stay readable
+    const baseY = Math.min(roadY, headY - cardH * 0.5);
     const cx = this.viewW * 0.5;
     const gap = Math.max(10, Math.min(22, this.viewW * 0.02));
 
@@ -3708,30 +3690,20 @@ export class RunnerScene extends Phaser.Scene {
     this.gateBottom = baseY + cardH * 0.5;
     this.gateTurn = Math.max(0.04, this.doorOpenness(gate));
 
-    const ribbonY = baseY - cardH * 0.5 - 18;
-    const ribbonCol = gate.bossDoor
-      ? 0x7c3aed
-      : gate.isMathBonus
-      ? 0x0ea5e9
-      : gate.rewardKind === 'squad'
-        ? 0x0284c7
-        : gate.rewardKind === 'giant'
-          ? 0x9333ea
-          : gate.rewardKind === 'hp'
-            ? 0xe11d48
-            : gate.rewardKind === 'power'
-              ? 0xea580c
-              : 0xd97706;
-    const ribbonW = Math.min(224, cardW * 1.18);
-    g.fillStyle(ribbonCol, 0.96 * alpha);
-    g.fillRoundedRect(cx - ribbonW * 0.5, ribbonY - 14, ribbonW, 28, 14);
-    g.lineStyle(2.5, INK, 0.88 * alpha);
-    g.strokeRoundedRect(cx - ribbonW * 0.5, ribbonY - 14, ribbonW, 28, 14);
-    this.gateRewardTxt
-      .setPosition(cx, ribbonY)
-      .setScale(Phaser.Math.Clamp(cardW / 240, 0.72, 1.0))
-      .setAlpha(alpha)
-      .setVisible(true);
+    // Only news about Boss doors gets a ribbon, clear of the boards; the question box names the reward
+    if (gate.bossDoor && this.gateRewardTxt.text) {
+      const ribbonY = baseY - cardH * 0.52 - 26;
+      const ribbonW = Math.min(224, cardW * 1.18);
+      g.fillStyle(0x7c3aed, 0.96 * alpha);
+      g.fillRoundedRect(cx - ribbonW * 0.5, ribbonY - 14, ribbonW, 28, 14);
+      g.lineStyle(2.5, INK, 0.88 * alpha);
+      g.strokeRoundedRect(cx - ribbonW * 0.5, ribbonY - 14, ribbonW, 28, 14);
+      this.gateRewardTxt
+        .setPosition(cx, ribbonY)
+        .setScale(Phaser.Math.Clamp(cardW / 240, 0.9, 1.0))
+        .setAlpha(alpha)
+        .setVisible(true);
+    }
 
     const leftFrame = gate.isMathBonus
       ? gate.mathGate?.left.positive

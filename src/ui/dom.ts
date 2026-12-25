@@ -450,7 +450,7 @@ export function createSorobanSvg(digits: number[]): HTMLElement {
   const rodSpacing = 66;
   const padX = 36;
   const svgW = Math.max(180, padX * 2 + (rodCount - 1) * rodSpacing + 48);
-  const svgH = 198;
+  const svgH = 204;
   const frameX = 12;
   const frameY = 12;
   const frameW = svgW - 24;
@@ -502,7 +502,7 @@ export function createSorobanSvg(digits: number[]): HTMLElement {
     );
     if (hasHeaven) {
       parts.push(
-        `<text x="${cx}" y="${hy + 3.5}" text-anchor="middle" font-size="10" font-weight="900" fill="#ffffff">5</text>`
+        `<text x="${cx}" y="${hy + 5.5}" text-anchor="middle" font-size="16" font-weight="900" fill="#ffffff">5</text>`
       );
     }
 
@@ -521,10 +521,10 @@ export function createSorobanSvg(digits: number[]): HTMLElement {
 
     // Place value + digit readout under rod
     parts.push(
-      `<text x="${cx}" y="${frameY + frameH + 17}" text-anchor="middle" font-size="11" font-weight="800" fill="#475569">${placeLabels[idx] ?? ''}</text>`
+      `<text x="${cx}" y="${frameY + frameH + 19}" text-anchor="middle" font-size="16" font-weight="800" fill="#475569">${placeLabels[idx] ?? ''}</text>`
     );
     parts.push(
-      `<text x="${cx}" y="${frameY + frameH + 34}" text-anchor="middle" font-size="15" font-weight="900" fill="#172e52">${d}</text>`
+      `<text x="${cx}" y="${frameY + frameH + 38}" text-anchor="middle" font-size="18" font-weight="900" fill="#172e52">${d}</text>`
     );
   });
 
