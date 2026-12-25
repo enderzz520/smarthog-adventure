@@ -38,7 +38,15 @@ const EMOJI: Record<RewardKind, string> = {
 
 const FAMILIES_AGE4: readonly MathOpFamily[] = ['add', 'mix'];
 const FAMILIES_AGE6: readonly MathOpFamily[] = ['add', 'sub', 'mul', 'mix'];
-const FAMILIES_AGE7_8: readonly MathOpFamily[] = ['add', 'sub', 'mul', 'div', 'mix'];
+const FAMILIES_AGE8_9: readonly MathOpFamily[] = ['add', 'sub', 'mul', 'div', 'mix'];
+
+/** Times tables by level; level 9 uses them all. */
+const TABLES: Record<number, readonly number[]> = { 7: [2, 5, 10], 8: [2, 3, 4, 5, 10] };
+
+/** Levels are named after the island age they are made for. */
+const LEVELS = [4, 6, 7, 8, 9];
+const MISSES_TO_STEP_DOWN = 2;
+const HITS_TO_STEP_UP = 3;
 
 // Precomputed (n, d1, d2) triples for exact same-dividend division (d1 < d2).
 function buildDivPairs(maxD1: number, maxD2: number, maxN: number): ReadonlyArray<readonly [number, number, number]> {
@@ -56,7 +64,9 @@ function buildDivPairs(maxD1: number, maxD2: number, maxN: number): ReadonlyArra
   return out;
 }
 
-const DIV_PAIRS = buildDivPairs(6, 9, 72);
+const DIV_PAIRS = buildDivPairs(5, 10, 50).filter(
+  ([n, d1, d2]) => TABLES[8].includes(d1) && TABLES[8].includes(d2) && n / d1 <= 10
+);
 const DIV_PAIRS_AGE9 = buildDivPairs(10, 12, 144);
 
 let recentKeys: string[] = [];
@@ -64,6 +74,28 @@ let recentKeySet = new Set<string>();
 let lastFamily: MathOpFamily | null = null;
 let familyQueue: MathOpFamily[] = [];
 let rewardQueue: RewardKind[] = [];
+let stepsDown = 0;
+let missesInARow = 0;
+let hitsInARow = 0;
+
+/** Two misses in a row make the next math gates one level easier; three right in a row bring a level back. */
+export function recordMathBoostAnswer(ok: boolean): void {
+  missesInARow = ok ? 0 : missesInARow + 1;
+  hitsInARow = ok ? hitsInARow + 1 : 0;
+  if (missesInARow === MISSES_TO_STEP_DOWN) {
+    stepsDown = Math.min(stepsDown + 1, LEVELS.length - 1);
+    missesInARow = 0;
+  } else if (hitsInARow === HITS_TO_STEP_UP) {
+    stepsDown = Math.max(stepsDown - 1, 0);
+    hitsInARow = 0;
+  }
+}
+
+function levelFor(age: number): number {
+  const own = LEVELS.filter((l) => l <= Math.max(age, LEVELS[0])).length - 1;
+  stepsDown = Math.min(stepsDown, own);
+  return LEVELS[own - stepsDown];
+}
 
 export function resetMathBoostHistory(): void {
   recentKeys = [];
@@ -79,6 +111,12 @@ function randInt(min: number, max: number): number {
 
 function pick<T>(arr: readonly T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
+}
+
+/** A factor or divisor from `min` to `max` that this level has learned. */
+function tableFactor(age: number, min: number, max: number): number {
+  const known = TABLES[age];
+  return known ? pick(known.filter((t) => t >= min && t <= max)) : randInt(min, max);
 }
 
 function shuffle<T>(items: T[]): T[] {
@@ -135,7 +173,7 @@ function recordHistory(key: string, family: MathOpFamily): void {
 }
 
 function nextFamily(age: number): MathOpFamily {
-  const allowed = age <= 4 ? FAMILIES_AGE4 : age <= 6 ? FAMILIES_AGE6 : FAMILIES_AGE7_8;
+  const allowed = age <= 4 ? FAMILIES_AGE4 : age <= 7 ? FAMILIES_AGE6 : FAMILIES_AGE8_9;
   familyQueue = familyQueue.filter((f) => allowed.includes(f));
   if (familyQueue.length === 0) {
     familyQueue = shuffle([...allowed]);
@@ -220,6 +258,11 @@ function squadMulPair(age = 7): BoostPair {
         [3, 2, 'add'],
         [4, 2, 'add'],
         [4, 1, 'sub'],
+      ]
+    : age <= 7
+    ? [
+        [2, 1, 'add'],
+        [2, 1, 'sub'],
       ]
     : [
         [2, 1, 'add'],
@@ -422,11 +465,11 @@ function genMul(age: number, kind: RewardKind): BoostPair {
     return makeExpressionPair(kind, age, `2 × ${a}`, `2 × ${b}`);
   }
 
-  const maxF = age >= 9 ? 12 : 9;
+  const maxF = age >= 9 ? 12 : 10;
   const minF = age >= 9 ? 4 : 3;
   const mode = randInt(0, 2);
   if (mode === 0) {
-    const a = randInt(age >= 9 ? 3 : 2, maxF);
+    const a = tableFactor(age, age >= 9 ? 3 : 2, maxF);
     const b1 = randInt(age >= 9 ? 5 : 4, maxF);
     const b2 = randInt(2, b1 - 1);
     return Math.random() < 0.5
@@ -434,18 +477,18 @@ function genMul(age: number, kind: RewardKind): BoostPair {
       : makeExpressionPair(kind, age, `${b1} × ${a}`, `${b2} × ${a}`);
   }
   if (mode === 1) {
-    const a = randInt(minF, maxF);
+    const a = tableFactor(age, age >= 9 ? minF : 2, maxF);
     const b = randInt(minF, maxF);
     return makeExpressionPair(kind, age, `${a} × ${b}`, `${a} + ${b}`);
   }
-  const a = randInt(minF, maxF);
+  const a = tableFactor(age, age >= 9 ? minF : 2, maxF);
   const b = randInt(minF, maxF);
   const goodProd = a * b;
   const maxGap = age >= 9 ? 24 : 18;
-  let c = randInt(age >= 9 ? 3 : 2, maxF);
+  let c = tableFactor(age, age >= 9 ? 3 : 2, maxF);
   let d = randInt(age >= 9 ? 3 : 2, maxF);
   while (c * d >= goodProd || goodProd - c * d > maxGap) {
-    c = randInt(age >= 9 ? 3 : 2, maxF);
+    c = tableFactor(age, age >= 9 ? 3 : 2, maxF);
     d = randInt(age >= 9 ? 3 : 2, maxF);
   }
   return makeExpressionPair(kind, age, `${a} × ${b}`, `${c} × ${d}`);
@@ -457,17 +500,17 @@ function genDiv(age: number, kind: RewardKind): BoostPair {
     const [n, d1, d2] = pick(age >= 9 ? DIV_PAIRS_AGE9 : DIV_PAIRS);
     return makeExpressionPair(kind, age, `${n} ÷ ${d1}`, `${n} ÷ ${d2}`);
   }
-  const maxD = age >= 9 ? 12 : 9;
-  const maxQ = age >= 9 ? 12 : 9;
+  const maxD = age >= 9 ? 12 : 10;
+  const maxQ = age >= 9 ? 12 : 10;
   if (mode === 1) {
-    const d = randInt(age >= 9 ? 3 : 2, maxD);
+    const d = tableFactor(age, age >= 9 ? 3 : 2, maxD);
     const q1 = randInt(age >= 9 ? 6 : 4, maxQ);
     const q2 = randInt(2, q1 - 1);
     return makeExpressionPair(kind, age, `${q1 * d} ÷ ${d}`, `${q2 * d} ÷ ${d}`);
   }
-  const d1 = randInt(age >= 9 ? 3 : 2, age >= 9 ? 12 : 8);
+  const d1 = tableFactor(age, age >= 9 ? 3 : 2, maxD);
   const q1 = randInt(age >= 9 ? 6 : 4, maxQ);
-  const d2 = randInt(age >= 9 ? 3 : 2, maxD);
+  const d2 = tableFactor(age, age >= 9 ? 3 : 2, maxD);
   const q2 = randInt(2, q1 - 1);
   return makeExpressionPair(kind, age, `${q1 * d1} ÷ ${d1}`, `${q2 * d2} ÷ ${d2}`);
 }
@@ -507,14 +550,15 @@ function genMix(age: number, kind: RewardKind): BoostPair {
     return directPair('hp', g, o, 'add');
   }
 
-  const mode = randInt(0, 4);
+  // Level 7 has no division yet, so it skips modes 0 and 1.
+  const mode = randInt(age <= 7 ? 2 : 0, 4);
   if (mode === 4) {
     // Anzan 3-step chain vs × or ÷ (either direction).
     const ch = genAnzanChain(age);
     const maxD = age >= 9 ? 12 : 6;
     const maxQ = age >= 9 ? 12 : 9;
-    if (Math.random() < 0.5) {
-      const d = randInt(2, maxD);
+    if (age >= 8 && Math.random() < 0.5) {
+      const d = tableFactor(age, 2, maxD);
       const q = ch.value >= 4 && Math.random() < 0.55
         ? randInt(2, Math.min(maxQ, ch.value - 1))
         : Math.min(maxQ, ch.value + randInt(2, 5));
@@ -530,7 +574,7 @@ function genMix(age: number, kind: RewardKind): BoostPair {
       const b = randInt(2, Math.min(age >= 9 ? 10 : 6, Math.floor((ch.value - 1) / 2)));
       return makeExpressionPair(kind, age, ch.label, `${a} × ${b}`);
     }
-    const a = randInt(age >= 9 ? 3 : 2, age >= 9 ? 8 : 5);
+    const a = tableFactor(age, age >= 9 ? 3 : 2, age >= 9 ? 8 : 5);
     const minB = Math.max(2, Math.floor(ch.value / a) + 1);
     const maxB = Math.min(age >= 9 ? 12 : 9, minB + 2);
     if (minB <= maxB) {
@@ -544,13 +588,13 @@ function genMix(age: number, kind: RewardKind): BoostPair {
     const maxD = age >= 9 ? 12 : 6;
     const maxQ = age >= 9 ? 12 : 9;
     if (Math.random() < 0.6) {
-      const a = randInt(age >= 9 ? 3 : 2, age >= 9 ? 10 : 6);
+      const a = tableFactor(age, age >= 9 ? 3 : 2, age >= 9 ? 10 : 6);
       const b = randInt(3, age >= 9 ? 12 : 7);
-      const d = randInt(2, maxD);
+      const d = tableFactor(age, 2, maxD);
       const q = randInt(2, Math.min(maxQ, a * b - 1));
       return makeExpressionPair(kind, age, `${a} × ${b}`, `${q * d} ÷ ${d}`);
     }
-    const d = randInt(2, maxD);
+    const d = tableFactor(age, 2, maxD);
     const q = randInt(age >= 9 ? 9 : 7, maxQ);
     const a = randInt(2, 3);
     const b = randInt(2, Math.floor((q - 1) / a));
@@ -559,13 +603,13 @@ function genMix(age: number, kind: RewardKind): BoostPair {
   if (mode === 1) {
     // Division vs addition (either direction).
     if (Math.random() < 0.5) {
-      const d = randInt(2, 6);
+      const d = tableFactor(age, 2, 6);
       const q = randInt(4, 10);
       const x = randInt(1, q - 2);
       const y = randInt(1, q - 1 - x);
       return makeExpressionPair(kind, age, `${q * d} ÷ ${d}`, `${x} + ${y}`);
     }
-    const d = randInt(2, 6);
+    const d = tableFactor(age, 2, 6);
     const q = randInt(2, 6);
     const a = randInt(q, q + 4);
     const b = randInt(1, 5);
@@ -574,13 +618,13 @@ function genMix(age: number, kind: RewardKind): BoostPair {
   if (mode === 2) {
     // Multiplication vs subtraction (either direction).
     if (Math.random() < 0.5) {
-      const a = randInt(2, 5);
+      const a = tableFactor(age, 2, 5);
       const b = randInt(3, 6);
       const other = randInt(2, a * b - 2);
       const m = other + randInt(3, 12);
       return makeExpressionPair(kind, age, `${a} × ${b}`, fmtSub(m, m - other));
     }
-    const a = randInt(2, 4);
+    const a = tableFactor(age, 2, 4);
     const b = randInt(2, 4);
     const good = a * b + randInt(2, 8);
     const m = good + randInt(3, 12);
@@ -612,7 +656,8 @@ function generateForFamily(age: number, family: MathOpFamily, kind: RewardKind):
   }
 }
 
-export function createMathBoostGate(age: number, _bonusIndex: number): MathBoostGate {
+export function createMathBoostGate(islandAge: number, _bonusIndex: number): MathBoostGate {
+  const age = levelFor(islandAge);
   const family = nextFamily(age);
   const kind = nextRewardKind();
   let pair: BoostPair | null = null;
