@@ -100,7 +100,7 @@ export function renderTodayScreen(opts: {
         ],
       }),
       el('div', {
-        className: `today-message${opts.message.length ? '' : ' is-hidden'}`,
+        className: `today-message crayon-frame${opts.message.length ? '' : ' is-hidden'}`,
         attrs: { role: 'status' },
         children: opts.message.map((text) => el('p', { text })),
       }),

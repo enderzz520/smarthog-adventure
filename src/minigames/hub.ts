@@ -80,6 +80,7 @@ export function renderMiniGameHub(opts: MiniGameHubOptions): { element: HTMLElem
       },
     };
     active = game.render(ctx);
+    active.element.dataset.game = id;
     root.replaceChildren(active.element);
   }
 

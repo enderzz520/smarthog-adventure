@@ -456,7 +456,7 @@ export function renderContractsScreen(opts: {
     const deposit = depositFor(save, job);
     const overlay = el('div', { className: 'ch-overlay', attrs: { role: 'presentation' } });
     const dialog = el('div', {
-      className: 'ch-scroll',
+      className: 'ch-scroll crayon-frame',
       attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ch-sign-title' },
       children: [
         el('h2', { className: 'ch-h2', text: '✍️ Contract Scroll', attrs: { id: 'ch-sign-title' } }),

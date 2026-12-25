@@ -225,7 +225,7 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
         ],
       }),
       el('div', { className: 'coop-card crayon-frame coop-q', children: [el('div', { className: 'coop-q-main', children: [promptEl, answersEl, tipEl] }), el('div', { className: 'coop-q-side', children: [readBtn, nextBtn] })] }),
-      el('div', { className: 'coop-canvas-wrap', children: [canvas] }),
+      el('div', { className: 'coop-canvas-wrap crayon-frame', children: [canvas] }),
       el('div', {
         className: 'coop-controls',
         children: [

@@ -62,7 +62,7 @@
   border: 3px solid var(--ink);
   background: #fff;
   font-weight: 800;
-  font-size: 0.92rem;
+  font-size: 1rem;
 }
 .style-mirror-actions,
 .cat-pills {
@@ -97,7 +97,7 @@
 }
 .preset-name {
   font-weight: 800;
-  font-size: 0.85rem;
+  font-size: 1rem;
 }
 
 .spotlight-card {
@@ -105,7 +105,7 @@
   padding: 12px 14px;
   background: #fff;
   border: 3px solid var(--ink);
-  border-radius: 20px;
+  border-radius: 18px;
   box-shadow: 0 4px 0 var(--ink);
 }
 .wish-bar h2,
@@ -138,7 +138,7 @@
   justify-items: center;
   gap: 6px;
   padding: 10px;
-  border: 3px dashed var(--ink);
+  border: 3px solid var(--ink);
   border-radius: 16px;
   background: #fffbeb;
 }
@@ -174,7 +174,7 @@
 .chest-pile { align-items: center; }
 .chest-mini-btn {
   border: 3px solid var(--ink);
-  border-radius: 16px;
+  border-radius: 18px;
   background: #fff7ed;
   font-size: 2rem;
   cursor: pointer;

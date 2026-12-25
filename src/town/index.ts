@@ -340,7 +340,7 @@ export function renderTown(opts: {
   const collection = (): HTMLElement => {
     const all = collectionOf(opts.getSave());
     return el('section', {
-      className: 'town-book',
+      className: 'town-book crayon-frame',
       children: [
         el('div', {
           className: 'town-sections',
@@ -358,7 +358,7 @@ export function renderTown(opts: {
           className: 'pets-grid',
           children: all[section].map((e) =>
             el('div', {
-              className: `pets-pet-card town-card${e.found ? ' crayon-frame' : ' is-unknown'}`,
+              className: `pets-pet-card town-card${e.found ? '' : ' is-unknown'}`,
               children: [entryArt(e), el('strong', { text: e.name }), e.found ? null : el('span', { className: 'pets-muted', text: e.how })],
             })
           ),

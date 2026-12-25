@@ -386,7 +386,7 @@ body {
   color: var(--ink);
   background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
   border: var(--outline);
-  border-radius: 16px;
+  border-radius: 18px;
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.9), 0 4px 0 var(--ink);
   cursor: pointer;
   user-select: none;
@@ -428,7 +428,7 @@ body {
 }
 
 .dialog-speed-label {
-  font-size: 0.95rem;
+  font-size: 1rem;
   font-weight: 900;
   color: var(--ink-soft);
 }
@@ -506,8 +506,8 @@ body {
   align-items: center;
   gap: 12px;
   background: rgba(255, 254, 247, 0.92);
-  border: 2.5px solid var(--ink);
-  border-radius: 20px;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
   box-shadow: 0 4px 0 rgba(23, 46, 82, 0.16);
   font-weight: 800;
   font-size: 1rem;
@@ -544,7 +544,7 @@ body {
   font-size: 1.32rem;
   color: var(--ink);
   background: rgba(255, 254, 247, 0.88);
-  border: 2.5px solid var(--ink);
+  border: 3px solid var(--ink);
   border-radius: 999px;
   box-shadow: 0 4px 0 rgba(15, 31, 58, 0.18);
 }
@@ -566,7 +566,7 @@ body {
   flex-direction: column;
   overflow: hidden;
   background: var(--cream);
-  border: 3.5px solid var(--ink);
+  border: 3px solid var(--ink);
   border-radius: var(--radius-card);
   box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.75), var(--shadow-card);
 }
@@ -581,7 +581,7 @@ body {
 .island-card-hero {
   position: relative;
   padding: 14px 14px 10px;
-  border-bottom: 3px dashed var(--ink);
+  border-bottom: 3px solid var(--ink);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -619,7 +619,7 @@ body {
   align-items: center;
   padding: 5px 12px;
   background: var(--cream);
-  border: 2.5px solid var(--ink);
+  border: 3px solid var(--ink);
   border-radius: 999px;
   font-size: 1rem;
   font-weight: 900;
@@ -726,18 +726,6 @@ body {
 }
 
 /* Island Stage Select Screen */
-.island-header {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 18px;
-  padding: 12px 16px 16px;
-  background: rgba(255, 254, 247, 0.88);
-  border: 3.5px solid var(--ink);
-  border-radius: 28px;
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.9), var(--shadow-card);
-}
-
 .island-title-group {
   flex: 1;
   display: flex;
@@ -774,15 +762,25 @@ body {
   color: var(--ink);
 }
 
-.stage-grid {
+/* A chapter is one framed sheet: its name and its stages */
+.stage-chapters {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(242px, 1fr));
   gap: 16px;
 }
 
+.stage-chapter.crayon-frame {
+  padding: 6px 8px 12px;
+  border-width: 12px;
+}
+
+.stage-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(228px, 1fr));
+  gap: 14px;
+}
+
 .chapter-heading {
-  grid-column: 1 / -1;
-  margin: 10px 0 0;
+  margin: 0 0 8px;
   font-size: 1.3rem;
   color: var(--ink);
 }
@@ -797,8 +795,8 @@ body {
   font-family: inherit;
   color: var(--ink);
   background: linear-gradient(180deg, #ffffff 0%, #fffef7 100%);
-  border: 3.5px solid var(--ink);
-  border-radius: 24px;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.9), 0 7px 0 var(--ink);
   cursor: pointer;
 }
@@ -826,7 +824,7 @@ body {
   gap: 8px;
   padding: 12px 14px;
   background: linear-gradient(180deg, #ffffff 0%, var(--biome-tint, #dcfce7) 100%);
-  border-bottom: 2.5px solid var(--ink);
+  border-bottom: 3px solid var(--ink);
 }
 
 .stage-biome-icon {
@@ -861,7 +859,7 @@ body {
 }
 
 .stage-badge-i4.is-done {
-  color: var(--green);
+  color: #166534;
 }
 
 .stage-card-body {
@@ -1642,11 +1640,7 @@ body {
 .post-card,
 .beach-card {
   width: min(760px, 100%);
-  padding: 28px 24px;
-  background: linear-gradient(180deg, #ffffff 0%, #fffef5 100%);
-  border: 4px solid var(--ink);
-  border-radius: 32px;
-  box-shadow: inset 0 3px 0 #ffffff, 0 12px 0 rgba(15, 31, 58, 0.25);
+  padding: 20px 16px;
   text-align: center;
 }
 
@@ -1661,7 +1655,7 @@ body {
 .post-tap.is-waiting, .is-waiting > * { visibility: hidden; }
 /* Rewards still to come have an empty place, so the page has no blank half and no button moves */
 .screen-win .is-waiting:not(.post-tap) { border-radius: 18px; background: #faf4e0; box-shadow: 0 0 0 2px #fffdf2, 0 0 0 4px #ece2c4; }
-.screen-win .post-card { width: min(940px, 100%); padding: 12px 20px; }
+.screen-win .post-card { width: min(940px, 100%); padding: 4px 12px; }
 .screen-win .post-reward-strip { margin: 8px 0; }
 .screen-win .post-reward-strip .post-reward-strip { margin: 0; }
 .screen-win :is(.checkin-banner, .level-up-banner) { flex-basis: auto; }
@@ -1677,7 +1671,7 @@ body {
   margin: 0 0 6px;
   font-size: 1.1rem;
   font-weight: 900;
-  color: var(--green);
+  color: #166534;
 }
 
 .post-title {
@@ -1707,7 +1701,7 @@ body {
   gap: 2px;
   padding: 10px 8px;
   background: #f8fafc;
-  border: 2.5px solid var(--ink);
+  border: 3px solid var(--ink);
   border-radius: 18px;
   box-shadow: 0 4px 0 rgba(15, 31, 58, 0.14);
 }
@@ -1724,17 +1718,13 @@ body {
   color: var(--ink-soft);
 }
 
-.post-card-retry {
-  background: linear-gradient(180deg, #fffbeb 0%, #fff7ed 100%);
-}
-
 .retry-boss-pill {
   display: inline-flex;
   align-items: center;
   margin-top: 12px;
   padding: 8px 18px;
   background: #fee2e2;
-  border: 2.5px solid #dc2626;
+  border: var(--outline);
   border-radius: 999px;
   font-size: 1.05rem;
   font-weight: 900;
@@ -1746,7 +1736,7 @@ body {
   max-width: 560px;
   padding: 12px 16px;
   background: #fef9c3;
-  border: 2.5px solid #ca8a04;
+  border: var(--outline);
   border-radius: 18px;
   font-size: 1rem;
   font-weight: 800;
@@ -1775,8 +1765,8 @@ body {
   min-height: 120px;
   font-size: 3.6rem;
   background: linear-gradient(180deg, #ffffff 0%, #fef9c3 100%);
-  border: 3.5px solid var(--ink);
-  border-radius: 24px;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
   box-shadow: 0 6px 0 var(--ink);
   cursor: pointer;
 }
@@ -1819,8 +1809,8 @@ body {
   grid-template-columns: repeat(3, minmax(92px, 1fr));
   gap: 14px;
   padding: 20px;
-  border: 3.5px solid var(--ink);
-  border-radius: 24px;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
   background: linear-gradient(180deg, #7dd3fc 0%, #7dd3fc 32%, #38bdf8 32%, #0ea5e9 62%, #fde68a 62%, #fcd34d 100%);
 }
 
@@ -1835,7 +1825,7 @@ body {
   padding: 10px;
   background: rgba(255, 255, 255, 0.9);
   border: var(--outline);
-  border-radius: 22px;
+  border-radius: 18px;
   box-shadow: 0 5px 0 var(--ink);
   font-family: inherit;
   cursor: pointer;
@@ -1857,7 +1847,7 @@ dialog.app-dialog {
   width: min(500px, calc(100vw - 28px));
   max-height: calc(100dvh - 32px);
   padding: 0;
-  border: 4px solid var(--ink);
+  border: 3px solid var(--ink);
   border-radius: 28px;
   background: var(--cream);
   color: var(--ink);
@@ -1948,7 +1938,7 @@ dialog.app-dialog[open] {
   color: var(--ink);
   background: #ffffff;
   border: var(--outline);
-  border-radius: 16px;
+  border-radius: 18px;
 }
 
 .teacher-notice {
@@ -1988,7 +1978,7 @@ dialog.app-dialog[open] {
   min-height: 76px;
   font-size: 2.5rem;
   background: #fef9c3;
-  border: 2.5px solid var(--ink);
+  border: 3px solid var(--ink);
   border-radius: 18px;
 }
 
@@ -2014,7 +2004,7 @@ dialog.app-dialog[open] {
   font-family: inherit;
   color: var(--ink);
   background: #ffffff;
-  border: 2.5px solid var(--ink);
+  border: 3px solid var(--ink);
   border-radius: 18px;
   box-shadow: 0 4px 0 rgba(15, 31, 58, 0.16);
   cursor: pointer;
@@ -2052,8 +2042,8 @@ dialog.app-dialog[open] {
   padding: 14px 16px;
   text-align: left;
   background: #f0f9ff;
-  border: 2.5px solid var(--ink);
-  border-radius: 22px;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
 }
 
 .missed-review-heading {
@@ -2085,7 +2075,7 @@ dialog.app-dialog[open] {
 .missed-review-ans {
   font-size: 1rem;
   font-weight: 800;
-  color: var(--green);
+  color: #166534;
 }
 
 /* Click-to-Explain Dialog + Visual Soroban SVG */
@@ -2122,7 +2112,7 @@ dialog.app-dialog[open] {
   gap: 4px;
   padding: 12px 14px;
   border-radius: 18px;
-  border: 2.5px solid var(--ink);
+  border: 3px solid var(--ink);
 }
 
 .explain-pill.is-picked {
@@ -2149,7 +2139,7 @@ dialog.app-dialog[open] {
 .explain-why-card {
   padding: 14px 16px;
   background: #fef9c3;
-  border: 2.5px solid #ca8a04;
+  border: var(--outline);
   border-radius: 18px;
 }
 
@@ -2175,7 +2165,7 @@ dialog.app-dialog[open] {
   gap: 8px;
   padding: 12px 14px;
   background: #fffbeb;
-  border: 2.5px solid #92400e;
+  border: var(--outline);
   border-radius: 20px;
 }
 
@@ -2367,7 +2357,7 @@ dialog.app-dialog[open] {
   border-radius: 999px;
   border: 3px solid var(--ink);
   background: var(--coral);
-  color: #fff;
+  color: var(--ink);
   font-weight: 900;
 }
 .screen-rewards { display: grid; gap: 16px; }
@@ -2378,7 +2368,7 @@ dialog.app-dialog[open] {
   flex-wrap: wrap;
   padding: 14px 18px;
   background: rgba(255, 253, 246, 0.94);
-  border: 3.5px solid var(--ink);
+  border: 3px solid var(--ink);
   border-radius: 28px;
   box-shadow: var(--shadow-card);
 }
@@ -2393,8 +2383,8 @@ dialog.app-dialog[open] {
   flex-wrap: wrap;
   padding: 14px 18px;
   background: linear-gradient(180deg, #fff7ed 0%, #fed7aa 100%);
-  border: 3.5px solid var(--ink);
-  border-radius: 24px;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
   box-shadow: var(--shadow-card);
 }
 .chest-pile { display: flex; flex-wrap: wrap; gap: 6px; font-size: 2.2rem; }
@@ -2406,14 +2396,14 @@ dialog.app-dialog[open] {
   text-align: center;
   font-weight: 800;
   background: #dcfce7;
-  border: 3px solid var(--green);
+  border: var(--outline);
   border-radius: 16px;
 }
 .rewards-sections {
   padding: 16px;
   background: rgba(255, 253, 246, 0.94);
-  border: 3.5px solid var(--ink);
-  border-radius: 24px;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
 }
 .rewards-h2 { margin: 18px 0 10px; font-size: 1.3rem; }
 .rewards-h2:first-child { margin-top: 0; }
@@ -2433,19 +2423,15 @@ dialog.app-dialog[open] {
   text-align: center;
   background: #fff;
   border: 3px solid var(--ink);
-  border-radius: 20px;
+  border-radius: 18px;
   box-shadow: 0 4px 0 var(--ink);
 }
-.shop-card.rarity-rare { border-color: var(--blue); box-shadow: 0 4px 0 var(--blue); }
-.shop-card.rarity-epic {
-  border-color: var(--purple);
-  box-shadow: 0 4px 0 var(--purple);
-  background: linear-gradient(180deg, #fff 0%, #f5f3ff 100%);
-}
+.shop-card.rarity-rare { background: #e0f2fe; }
+.shop-card.rarity-epic { background: #ede9fe; }
 .shop-card.is-equipped { outline: 4px solid var(--sun); outline-offset: 2px; }
 .shop-name { margin: 0; font-size: 1.1rem; }
 .shop-blurb { margin: 0; font-size: 1rem; color: var(--ink-soft); }
-.shop-effect { margin: 0; font-weight: 900; color: var(--green); }
+.shop-effect { margin: 0; font-weight: 900; color: #166534; }
 .btn-price { min-height: 64px; margin-top: auto; width: 100%; }
 .btn.is-disabled { opacity: 0.55; cursor: not-allowed; }
 .item-art-md { width: 84px; height: 84px; }
@@ -2481,14 +2467,14 @@ dialog.app-dialog[open] {
   gap: 12px;
   padding: 8px 14px;
   background: #fff;
-  border: 3px dashed var(--ink);
+  border: 3px solid var(--ink);
   border-radius: 16px;
 }
 .my-coupon.is-used { opacity: 0.5; }
 .my-coupon-emoji { font-size: 2rem; }
 .my-coupon-title { flex: 1; font-weight: 800; }
 .my-coupon .btn-price { width: auto; margin: 0; }
-.my-coupon-state { font-weight: 900; color: var(--green); }
+.my-coupon-state { font-weight: 900; color: #166534; }
 .dialog-chest .dialog-body { display: grid; justify-items: center; gap: 10px; }
 .chest-stage { display: grid; justify-items: center; gap: 12px; min-height: 220px; }
 .chest-btn {
@@ -2509,8 +2495,8 @@ dialog.app-dialog[open] {
   gap: 4px;
   padding: 16px 22px;
   background: #fff;
-  border: 4px solid var(--ink);
-  border-radius: 24px;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
 }
 .chest-choices { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
 .app-dialog:has(.chest-choices) { width: min(740px, 94vw); max-width: none; }
@@ -2518,12 +2504,12 @@ dialog.app-dialog[open] {
 .chest-choices .prize-name { font-size: 1.2rem; text-align: center; }
 .chest-choices .prize-blurb { text-align: center; }
 .chest-choices .btn { grid-row: -1; min-height: 64px; width: 100%; }
-.prize-card.rarity-rare { border-color: var(--blue); }
-.prize-card.rarity-epic { border-color: var(--purple); background: linear-gradient(180deg, #fff 0%, #ede9fe 100%); }
+.prize-card.rarity-rare { background: #e0f2fe; }
+.prize-card.rarity-epic { background: #ede9fe; }
 .prize-rarity { font-weight: 900; text-transform: none; color: var(--purple); }
 .prize-name { margin: 0; font-size: 1.5rem; }
 .prize-blurb { margin: 0; color: var(--ink-soft); }
-.prize-effect { margin: 0; font-weight: 900; color: var(--green); }
+.prize-effect { margin: 0; font-weight: 900; color: #166534; }
 .post-reward-strip {
   display: flex;
   flex-wrap: wrap;
@@ -2558,7 +2544,7 @@ dialog.app-dialog[open] {
   gap: 8px;
   background: linear-gradient(180deg, #eef2ff 0%, #e0e7ff 100%);
   border: 3px solid var(--ink);
-  border-radius: 20px;
+  border-radius: 18px;
 }
 .level-board-title { margin: 0; font-size: 1.15rem; }
 .level-board-together { margin: 0; font-weight: 900; }
@@ -2636,7 +2622,7 @@ dialog.app-dialog[open] {
   min-height: 112px;
   padding: 16px 18px;
   border: 3px solid var(--ink);
-  border-radius: 22px;
+  border-radius: 18px;
   box-shadow: 0 6px 0 var(--ink), 0 10px 18px rgba(43, 45, 66, 0.14);
   color: var(--ink);
   font-family: inherit;
@@ -2701,10 +2687,6 @@ dialog.app-dialog[open] {
   gap: 12px;
   margin: 0 0 18px;
   padding: 12px 16px;
-  background: #fff7ed;
-  border: 3px solid var(--ink);
-  border-radius: 18px;
-  box-shadow: 0 5px 0 var(--ink);
   font-weight: 800;
   color: var(--ink);
 }
@@ -2719,16 +2701,6 @@ dialog.app-dialog[open] {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin: 12px 0 0;
-  padding: 14px 18px;
-  background: linear-gradient(135deg, #e0f2fe 0%, #f5f3ff 52%, #fef9c3 100%);
-  border: 3px solid var(--ink);
-  border-radius: 20px;
-  box-shadow: 0 5px 0 var(--ink);
-}
-
-.platinum-banner.is-ready {
-  background: linear-gradient(135deg, #bae6fd 0%, #e9d5ff 50%, #fde68a 100%);
 }
 
 .platinum-banner-copy {
@@ -2753,7 +2725,7 @@ dialog.app-dialog[open] {
   width: 100%;
   max-width: 320px;
   height: 12px;
-  border: 2.5px solid var(--ink);
+  border: 3px solid var(--ink);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.85);
   overflow: hidden;
@@ -2776,7 +2748,7 @@ dialog.app-dialog[open] {
   display: inline-flex;
   align-items: center;
   padding: 6px 12px;
-  border: 2.5px solid var(--ink);
+  border: 3px solid var(--ink);
   border-radius: 999px;
   background: #fef9c3;
   font-size: 1rem;
@@ -2797,7 +2769,7 @@ dialog.app-dialog[open] {
 
 .post-storm-tip {
   background: #fff7ed;
-  border: 2.5px solid #ea580c;
+  border: var(--outline);
   color: #7c2d12;
 }
 
@@ -2838,7 +2810,7 @@ dialog.app-dialog[open] {
   display: inline-flex;
   align-items: center;
   padding: 4px 10px;
-  border: 2.5px solid var(--ink);
+  border: 3px solid var(--ink);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.88);
   font-size: 1rem;
@@ -2873,10 +2845,6 @@ dialog.app-dialog[open] {
   gap: 14px;
   margin: 0 0 18px;
   padding: 12px 18px;
-  background: linear-gradient(90deg, #fce7f3 0%, #fffdf6 55%, #dbeafe 100%);
-  border: 3px solid var(--ink);
-  border-radius: 20px;
-  box-shadow: 0 5px 0 var(--ink);
 }
 
 .sister-cheer-sticker {
@@ -2916,7 +2884,7 @@ dialog.app-dialog[open] {
   padding: 14px 16px;
   background: linear-gradient(180deg, #fffdf6 0%, #f0f9ff 100%);
   border: 3px solid var(--ink);
-  border-radius: 20px;
+  border-radius: 18px;
   text-align: left;
 }
 
@@ -2933,8 +2901,8 @@ dialog.app-dialog[open] {
   gap: 2px;
   padding: 10px 8px;
   background: #ffffff;
-  border: 2.5px solid var(--ink);
-  border-radius: 16px;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
 }
 
 .today-stat-val {
@@ -2968,9 +2936,9 @@ dialog.app-dialog[open] {
   margin: 0;
   padding: 8px 12px;
   background: #fef9c3;
-  border: 2px dashed var(--amber);
-  border-radius: 14px;
-  font-size: 0.92rem;
+  border: var(--outline);
+  border-radius: 18px;
+  font-size: 1rem;
   font-weight: 800;
 }
 
@@ -3205,8 +3173,7 @@ dialog.app-dialog[open] {
 
   .post-card,
   .beach-card {
-    padding: 20px 14px;
-    border-radius: 24px;
+    padding: 12px 6px;
   }
 }
 
@@ -3486,7 +3453,7 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) { --nav-h: 0px
 body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { display: none; }
 
 /* ---------- Today's Adventure ---------- */
-.today-card, .today-head, .today-message, .today-foot, .weekly-head, .weekly-card, .weekly-merge-note {
+.weekly-head, .weekly-card, .weekly-merge-note {
   background: var(--cream);
   border: var(--outline);
   border-radius: 22px;
@@ -3526,7 +3493,7 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
 .home-continue strong { font-size: 2rem; font-weight: 900; }
 .home-continue span { font-size: 1.2rem; }
 .home-notes { display: flex; gap: 12px; margin-bottom: 14px; }
-.home-notes > * { flex: 1 1 0; margin: 0; padding: 4px 12px; }
+.home-notes > * { flex: 1 1 0; margin: 0; }
 .home-notes .btn { flex: none; }
 .home-notes .job-banner { flex-wrap: nowrap; }
 .home-notes .job-banner-copy { flex: 1; min-width: 0; }
@@ -3560,7 +3527,7 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
 .today-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px 18px; }
 .today-head > div:nth-child(2) { flex: 1 1 280px; }
 .today-head h1 { font-size: 1.6rem; }
-.today-message { padding: 12px 18px; background: #dcfce7; font-size: 1.1rem; font-weight: 800; }
+.today-message { font-size: 1.1rem; font-weight: 800; }
 .today-steps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .today-step {
   display: flex;
@@ -3568,12 +3535,7 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
   align-items: center;
   gap: 14px;
   padding: 14px 18px;
-  background: var(--cream);
-  border: var(--outline);
-  border-radius: 22px;
 }
-.today-step.is-next { background: #fef9c3; box-shadow: 0 6px 0 var(--ink); }
-.today-step.is-done { background: #dcfce7; }
 .today-step-icon { font-size: 2.2rem; line-height: 1; }
 .today-step-copy { flex: 1 1 200px; }
 .today-step h2 { font-size: 1.3rem; }
@@ -3584,19 +3546,15 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
 
 /* ---------- Santa's Christmas Challenge ---------- */
 .santa-card, .santa-head { background: linear-gradient(120deg, #fee2e2 0%, #fecaca 55%, #bbf7d0 100%); }
-.santa-preview { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: #e0f2fe; }
+.santa-preview { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .santa-prize {
   padding: 26px 22px;
   text-align: center;
   color: #fffdf6;
-  background: #b91c1c;
-  border: var(--outline);
-  border-radius: 26px;
-  box-shadow: 0 8px 0 var(--ink);
 }
 .santa-prize h2, .santa-prize p { margin: 0; }
 .santa-prize h2 { font-size: 2.4rem; }
-.santa-prize-art { font-size: 5rem; line-height: 1.2; }
+.santa-prize-art { padding-bottom: 14px; font-size: 5rem; line-height: 1.2; }
 .santa-prize-lead { margin-top: 8px; font-size: 1.5rem; font-weight: 800; }
 .santa-prize .santa-prize-go {
   display: inline-block;
@@ -3607,7 +3565,7 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
   color: var(--ink);
   background: #fef08a;
   border: var(--outline);
-  border-radius: 20px;
+  border-radius: 18px;
 }
 .santa-snow { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
 .screen-santa > :not(.santa-snow) { position: relative; z-index: 1; }
@@ -3645,8 +3603,9 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
 }
 
 /* ---------- Crayon frames ----------
- * Paper in a wooden frame: the answer boards of the island runs, cut in nine so any size works.
- * Only for the outermost cards of a page, never a frame inside a frame. --frame picks the colour. */
+ * The one rule for borders (docs/ART-STYLE.md): a panel that lies on the page gets this wooden pencil frame; small cards and
+ * buttons get --outline and an 18px corner. Never a frame inside a frame. --frame says which part of the game this is,
+ * never "done", "next" or "rare": those are the colour of the paper. */
 .crayon-frame {
   border: 18px solid transparent;
   border-image: var(--frame, var(--frame-amber)) 46 stretch;
@@ -3656,6 +3615,15 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
   box-shadow: 2px 5px 8px rgba(43, 45, 66, 0.25);
 }
 
+/* The parts of the game; amber is the plain one. A card that leads to a part has the part's own colour. */
+.island-age-6 { --frame: var(--frame-orange); }
+.island-age-7 { --frame: var(--frame-blue); }
+.island-age-8 { --frame: var(--frame-red); }
+.island-age-9 { --frame: var(--frame-purple); }
+.dock-town, .town-screen, .pets-screen, .fac-screen, .ch-root { --frame: var(--frame-green); }
+.dock-workshop { --frame: var(--frame-green); }
+.dock-coop, .dock-boss, .coop-root, .santa-card, .screen-santa { --frame: var(--frame-red); }
+
 /* Home, Today and Play: frame and padding together are as thick as the old line and padding */
 .home-top.crayon-frame { padding: 0 4px; border-width: 10px; }
 /* Upright iPads: the frame uses the page's edge, so the buttons still fit on one row */
@@ -3663,40 +3631,71 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
 .screen-world .home-go { margin: 8px 0 10px; }
 .screen-world .activity-dock { margin-top: 12px; }
 @media (min-width: 700px) { .screen-world .activity-dock { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.dock-boss { --frame: var(--frame-blue); }
 .today-card.crayon-frame { padding: 3px 7px; border-width: 12px; }
-.today-card.is-done { --frame: var(--frame-green); }
-.santa-card { --frame: var(--frame-red); }
 
 .island-card.crayon-frame { border-width: 12px; box-shadow: 2px 5px 8px rgba(43, 45, 66, 0.25); }
 .island-card .island-card-hero { padding: 4px 5px 8px; }
 .island-card .island-card-body { padding: 14px 8px 6px; }
 .island-card .island-card-footer { padding: 11px 7px 7px; }
-.island-age-6 { --frame: var(--frame-orange); }
-.island-age-7 { --frame: var(--frame-blue); }
-.island-age-8 { --frame: var(--frame-red); }
-.island-age-9 { --frame: var(--frame-purple); }
 
 .dock-card.crayon-frame { padding: 5px 7px; border-width: 14px; }
 .dock-card.crayon-frame:active { box-shadow: 1px 2px 4px rgba(43, 45, 66, 0.25); }
-.dock-workshop { --frame: var(--frame-green); }
-.dock-coop { --frame: var(--frame-red); }
-.dock-town { --frame: var(--frame-orange); }
 .story-banner.crayon-frame, .streak-card.crayon-frame, .level-board.crayon-frame { padding: 3px 9px; border-width: 12px; }
-.streak-card { --frame: var(--frame-green); }
-.level-board { --frame: var(--frame-blue); }
 
 .today-head.crayon-frame, .today-step.crayon-frame { padding: 3px 7px; border-width: 14px; }
 .today-foot.crayon-frame { padding: 1px 9px; border-width: 12px; }
-.today-step { --frame: var(--frame-blue); }
-.today-step.is-next { --frame: var(--frame-orange); }
-.today-step.is-next.crayon-frame { background-color: #fef9c3; box-shadow: 2px 5px 8px rgba(43, 45, 66, 0.25); }
-.today-step.is-done { --frame: var(--frame-green); }
+.today-step.is-next.crayon-frame { background-color: #fef9c3; }
+:is(.today-step, .today-card).is-done.crayon-frame, .today-message.crayon-frame { background-color: #dcfce7; }
+.today-message.crayon-frame { padding: 1px 7px; border-width: 12px; }
+.santa-preview.crayon-frame { background-color: #e0f2fe; }
+.santa-prize.crayon-frame { border-width: 14px; background-color: #b91c1c; }
 .section-heading.crayon-frame { padding: 0 8px; border-width: 10px; }
 
 /* Style Studio */
 .rewards-header.crayon-frame { padding: 5px 9px; border-width: 12px; }
-.style-mirror.crayon-frame { padding: 5px 4px 7px; border-width: 12px; --frame: var(--frame-blue); background-image: linear-gradient(180deg, #bae6fd 0%, #fef9c3 58%, #86efac 100%); }
+.style-mirror.crayon-frame { padding: 5px 4px 7px; border-width: 12px; background-image: linear-gradient(180deg, #bae6fd 0%, #fef9c3 58%, #86efac 100%); }
 .wish-bar.crayon-frame { padding: 3px 5px; border-width: 12px; }
-.chest-bar.crayon-frame { padding: 5px 9px; border-width: 12px; --frame: var(--frame-orange); background-image: linear-gradient(180deg, #fff7ed 0%, #fed7aa 100%); }
+.chest-bar.crayon-frame { padding: 5px 9px; border-width: 12px; background-image: linear-gradient(180deg, #fff7ed 0%, #fed7aa 100%); }
 .rewards-sections.crayon-frame { padding: 7px; border-width: 12px; }
+
+/* Stage select, the page after a stage, messages on the home page */
+.island-top { margin-bottom: 12px; }
+.island-top.home-top .hero-picker-group { margin: 0; }
+.island-go { display: flex; gap: 12px; }
+.island-go .island-next { flex: 1; width: auto; }
+.screen-island .subject-filter-bar { margin: 7px -7px 5px; }
+.platinum-banner.crayon-frame { margin-bottom: 14px; padding: 2px 8px; border-width: 12px; background-image: linear-gradient(135deg, #e0f2fe 0%, #f5f3ff 52%, #fef9c3 100%); }
+:is(.post-card, .beach-card).crayon-frame { border-width: 14px; }
+.post-card-retry.crayon-frame { background-color: #fffbeb; }
+:is(.job-banner, .sister-cheer-banner).crayon-frame { padding: 0 4px; border-width: 10px; }
+.sister-cheer-banner.crayon-frame { background-image: linear-gradient(90deg, #fce7f3 0%, #fffdf6 55%, #dbeafe 100%); }
+
+/* Cards that open over a page are panels too; the grown-ups' ones keep their plain line */
+dialog.app-dialog:not(.dialog-teacher, .dialog-sync, .dialog-save-safety, .dialog-credits, [aria-labelledby='dialog-confirm-books']) {
+  border: 12px solid transparent;
+  border-image: var(--frame-amber) 46 stretch;
+  border-radius: 0;
+  background-clip: padding-box;
+  box-shadow: none;
+}
+
+/* Play: three big cards fill the page above the menu bar */
+.screen-menu { display: flex; flex-direction: column; align-items: flex-start; min-height: calc(100dvh - var(--nav-h, 0px)); padding-bottom: 20px; }
+.screen-menu .activity-dock { flex: 1; width: 100%; grid-template-columns: 1fr; gap: 16px; margin: 0; }
+.screen-menu .dock-card { display: grid; grid-template-columns: auto minmax(0, 380px); align-content: center; justify-content: center; gap: 12px 28px; padding: 12px 24px; }
+.screen-menu :is(.dock-icon, .dock-art) { grid-row: span 2; }
+.screen-menu .dock-copy { align-self: end; }
+.screen-menu .dock-badges { align-self: start; margin-top: 0; }
+.screen-menu .dock-icon { font-size: 9rem; }
+.screen-menu :is(.dock-icon, .dock-art) { display: flex; align-items: center; justify-content: center; width: 230px; max-width: 100%; height: 210px; }
+.screen-menu .dock-title { font-size: 2rem; }
+.screen-menu .dock-sub { font-size: 1.3rem; }
+.screen-menu .dock-pill { font-size: 1.1rem; }
+@media (orientation: landscape) {
+  .screen-menu .activity-dock { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .screen-menu .dock-card { display: flex; gap: 20px; align-items: center; padding: 16px 12px; text-align: center; }
+  .screen-menu .dock-copy { align-self: auto; align-items: center; gap: 10px; }
+  /* Room for two lines each, so the three pictures and names stand level */
+  .screen-menu .dock-sub { min-height: 2.5em; line-height: 1.25; }
+  .screen-menu .dock-badges { justify-content: center; align-self: auto; align-content: flex-start; min-height: 92px; }
+}

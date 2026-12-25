@@ -132,7 +132,7 @@ export function tomorrowNote(level: number): string {
 export function celebrate(host: HTMLElement, scope: Scope, text: string, coins: number): void {
   host.querySelector('.mg-celebrate')?.remove();
   const banner = el('div', {
-    className: 'mg-celebrate',
+    className: 'mg-celebrate crayon-frame',
     attrs: { role: 'status' },
     children: [
       el('span', { className: 'mg-celebrate-sparkles', text: '✨🎉✨' }),

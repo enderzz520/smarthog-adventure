@@ -39,14 +39,21 @@
 }
 .mg-card:active { transform: translateY(3px); box-shadow: 1px 2px 4px rgba(43, 45, 66, 0.25); }
 .mg-card:focus-visible, .mg-chip:focus-visible, .mg-pad:focus-visible { outline: 4px solid #f59e0b; outline-offset: 3px; }
-.mg-card-tangram { background: #fee2e2; --frame: var(--frame-red); }
-.mg-card-coder { background: #dbeafe; --frame: var(--frame-blue); }
-.mg-card-balance { background: #ede9fe; --frame: var(--frame-purple); }
-.mg-card-rhythm { background: #ccfbf1; --frame: var(--frame-green); }
+.mg-card-tangram { background: #fee2e2; }
+.mg-card-coder { background: #dbeafe; }
+.mg-card-balance { background: #ede9fe; }
+.mg-card-rhythm { background: #ccfbf1; }
 .mg-card-starstruck { background: #fef3c7; }
-.mg-card-sudoku { background: #fce7f3; --frame: var(--frame-red); }
-.mg-card-jigsaw { background: #dcfce7; --frame: var(--frame-green); }
-.mg-card-wordwheel { background: #ffedd5; --frame: var(--frame-orange); }
+.mg-card-sudoku { background: #fce7f3; }
+.mg-card-jigsaw { background: #dcfce7; }
+.mg-card-wordwheel { background: #ffedd5; }
+/* Every game has its colour, on its card and on its own page */
+.mg-root { --frame: var(--frame-green); }
+.mg-card-starstruck, [data-game='starstruck'] { --frame: var(--frame-amber); }
+.mg-card-wordwheel, [data-game='wordwheel'] { --frame: var(--frame-orange); }
+.mg-card-coder, [data-game='coder'] { --frame: var(--frame-blue); }
+.mg-card-balance, [data-game='balance'] { --frame: var(--frame-purple); }
+:is(.mg-card-tangram, .mg-card-sudoku), [data-game='tangram'], [data-game='sudoku'] { --frame: var(--frame-red); }
 .mg-card-icon { font-size: clamp(3.2rem, 9vmin, 5.4rem); line-height: 1; }
 .mg-card-title { font-size: 1.5rem; line-height: 1.15; font-weight: 900; }
 .mg-card-blurb { font-size: 1.1rem; font-weight: 700; }
@@ -75,15 +82,15 @@
 .mg-chip.is-current { background: #fde047; }
 .mg-chip.is-done { border-style: double; border-width: 5px; }
 .mg-status {
-  margin: 0; min-height: 2.6em; padding: 8px 14px; border: 3px solid var(--mg-ink); border-radius: 16px;
+  margin: 0; min-height: 2.6em; padding: 8px 14px; border: 3px solid var(--mg-ink); border-radius: 18px;
   background: var(--mg-cream); font-weight: 800; font-size: 1.1rem;
 }
 .mg-body { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 
 .mg-celebrate {
   position: fixed; left: 50%; top: 22%; transform: translateX(-50%); z-index: 30; pointer-events: none;
-  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 30px;
-  border: 4px solid var(--mg-ink); border-radius: 26px; background: #fef9c3; box-shadow: 0 8px 0 var(--mg-ink);
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 18px;
+  border-width: 14px;
   font-size: 1.25rem; font-weight: 900; text-align: center;
 }
 .mg-celebrate-sparkles { font-size: 2rem; }
@@ -121,7 +128,7 @@
 /* Tangram */
 .mg-tangram-board {
   width: 100%; max-width: 1100px; aspect-ratio: 17.6 / 9; touch-action: none;
-  border: 3px solid var(--mg-ink); border-radius: 22px; background: #fffdf6;
+  border: 3px solid var(--mg-ink); border-radius: 18px; background: #fffdf6;
 }
 .mg-tray { fill: #e0f2fe; stroke: #2b2d42; stroke-width: 0.05; stroke-dasharray: 0.2 0.15; }
 .mg-target-edge { fill: #94a3b8; stroke: #2b2d42; stroke-width: 0.14; stroke-linejoin: round; }
@@ -152,7 +159,7 @@
 .mg-program-empty { font-weight: 700; opacity: 0.7; }
 .mg-block {
   min-width: 64px; min-height: 64px; display: grid; place-items: center; padding: 0 8px; font-size: 1.5rem; font-weight: 900;
-  border: 3px solid var(--mg-ink); border-radius: 14px; background: var(--mg-cream);
+  border: 3px solid var(--mg-ink); border-radius: 18px; background: var(--mg-cream);
 }
 .mg-block.is-running { background: #86efac; outline: 4px solid #16a34a; }
 .mg-block.is-flagged { background: #fed7aa; outline: 4px dashed #ea580c; }
@@ -195,7 +202,7 @@
 .mg-pad {
   --pad: #fb923c;
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  min-height: 140px; padding: 10px 6px; border: 3px solid var(--mg-ink); border-radius: 22px; background: var(--mg-cream);
+  min-height: 140px; padding: 10px 6px; border: 3px solid var(--mg-ink); border-radius: 18px; background: var(--mg-cream);
   box-shadow: 0 6px 0 var(--mg-ink); color: var(--mg-ink); cursor: pointer;
 }
 .mg-pad-shape { width: 70px; height: 70px; background: var(--pad); border: 3px solid var(--mg-ink); }
@@ -205,7 +212,7 @@
 .mg-pad-triangle .mg-pad-shape { border: 0; clip-path: polygon(50% 4%, 98% 96%, 2% 96%); }
 .mg-pad-hexagon .mg-pad-shape { border: 0; clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%); }
 .mg-pad-icon { position: absolute; top: 36px; font-size: 2rem; }
-.mg-pad-name { font-weight: 800; font-size: 0.95rem; }
+.mg-pad-name { font-weight: 800; font-size: 1rem; }
 .mg-pad.is-lit { background: var(--pad); transform: translateY(4px); box-shadow: 0 2px 0 var(--mg-ink); }
 .mg-beats { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; min-height: 48px; }
 .mg-beat {
