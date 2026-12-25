@@ -73,8 +73,7 @@ const ADVENTURE_BIOMES = [
 const TITLE_SUFFIXES = ['Adventure', 'Trail', 'Quest', 'Voyage'];
 
 function cleanEmoji(raw) {
-  const cleaned = String(raw || '').trim().replace(/[✅❌✨]/g, '').trim();
-  return cleaned || '🧮';
+  return String(raw || '').trim().replace(/[✅❌✨]/g, '').trim();
 }
 
 function loadBonusByAge() {

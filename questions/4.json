@@ -7,7 +7,7 @@
     "correct": "left",
     "why": "Birds fly tells who and what they do!",
     "emojiLeft": "🐦",
-    "emojiRight": "☁️💙"
+    "emojiRight": "☁️"
   },
   {
     "topicId": "mt_of2GggtxFl",
@@ -16,8 +16,8 @@
     "right": "red hat",
     "correct": "right",
     "why": "A space keeps red and hat easy to read!",
-    "emojiLeft": "😕🔤",
-    "emojiRight": "🎩"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_WBfj79OqXz",
@@ -26,8 +26,8 @@
     "right": "b",
     "correct": "right",
     "why": "Little b is a lowercase letter!",
-    "emojiLeft": "🔠",
-    "emojiRight": "✏️🔤"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_oAK9GXSfqV",
@@ -36,8 +36,8 @@
     "right": "B",
     "correct": "left",
     "why": "5 is a digit we write for counting!",
-    "emojiLeft": "5️⃣✏️",
-    "emojiRight": "🔤"
+    "emojiLeft": "5️⃣",
+    "emojiRight": "🅱️"
   },
   {
     "topicId": "mt__KHQttMde3",
@@ -46,8 +46,8 @@
     "right": "sit",
     "correct": "left",
     "why": "Putting s, u, and n together makes sun!",
-    "emojiLeft": "☀️",
-    "emojiRight": "🪑"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_9-OHslmt1g",
@@ -66,8 +66,8 @@
     "right": "Z",
     "correct": "left",
     "why": "The alphabet goes A, then B!",
-    "emojiLeft": "🅱️🐝",
-    "emojiRight": "🦓"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_PvU3eoikev",
@@ -126,8 +126,8 @@
     "right": "5 claps",
     "correct": "left",
     "why": "Ap-ple has two parts, so two claps!",
-    "emojiLeft": "🍎👏👏",
-    "emojiRight": "🍎✋"
+    "emojiLeft": "👏👏",
+    "emojiRight": "👏👏👏👏👏"
   },
   {
     "topicId": "mt_xIoQJbQ0yP",
@@ -146,8 +146,8 @@
     "right": "It rains",
     "correct": "right",
     "why": "Dark rain clouds tell us rain is coming!",
-    "emojiLeft": "☀️😎",
-    "emojiRight": "🌧️☂️"
+    "emojiLeft": "☀️",
+    "emojiRight": "🌧️"
   },
   {
     "topicId": "mt_OTFABm2xdf",
@@ -156,7 +156,7 @@
     "right": "Fall asleep",
     "correct": "left",
     "why": "Clapping hands helps us feel the steady beat!",
-    "emojiLeft": "👏🎶",
+    "emojiLeft": "👏",
     "emojiRight": "😴"
   },
   {
@@ -186,8 +186,8 @@
     "right": "Loud shouting",
     "correct": "left",
     "why": "Listening quietly helps us hear every story detail!",
-    "emojiLeft": "👂📖",
-    "emojiRight": "📢"
+    "emojiLeft": "👂",
+    "emojiRight": "🗣️"
   },
   {
     "topicId": "mt_aFvsj35QzC",
@@ -206,8 +206,8 @@
     "right": "Fluffy puppy",
     "correct": "right",
     "why": "Fluffy tells us how the puppy looks and feels!",
-    "emojiLeft": "❓",
-    "emojiRight": "🐶"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_n6GhzDPllD",
@@ -216,8 +216,8 @@
     "right": "Stop talking",
     "correct": "left",
     "why": "Asking what if helps us imagine new ideas!",
-    "emojiLeft": "💭",
-    "emojiRight": "🤐"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_S0hzjAeLSK",
@@ -226,8 +226,8 @@
     "right": "Goodbye",
     "correct": "left",
     "why": "We use because to explain why we think something!",
-    "emojiLeft": "💡🗣️",
-    "emojiRight": "👋"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_wwdRhPyz6s",
@@ -246,7 +246,7 @@
     "right": "Talk over",
     "correct": "left",
     "why": "Waiting your turn shows kind listening!",
-    "emojiLeft": "👂😊",
+    "emojiLeft": "👂",
     "emojiRight": "🗣️"
   },
   {
@@ -256,8 +256,8 @@
     "right": "a",
     "correct": "right",
     "why": "A, e, i, o, and u are vowels!",
-    "emojiLeft": "🔤",
-    "emojiRight": "🅰️"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_BhYJZUsErp",
@@ -266,8 +266,8 @@
     "right": "d-o-g",
     "correct": "right",
     "why": "Dog breaks into the sounds d, o, and g!",
-    "emojiLeft": "🐱🔤",
-    "emojiRight": "🐶🔤"
+    "emojiLeft": "🐱",
+    "emojiRight": "🐶"
   },
   {
     "topicId": "mt_6-MYToNZ39",
@@ -296,8 +296,8 @@
     "right": "Wash hands",
     "correct": "right",
     "why": "Washing hands with soap keeps food safe and clean!",
-    "emojiLeft": "🖐️🟤",
-    "emojiRight": "🧼💧"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_F62VTeHB4-",
@@ -316,8 +316,8 @@
     "right": "5 ducks",
     "correct": "right",
     "why": "3 ducks plus 2 more makes 5 ducks!",
-    "emojiLeft": "3️⃣🦆",
-    "emojiRight": "5️⃣🦆"
+    "emojiLeft": "🦆🦆🦆",
+    "emojiRight": "🦆🦆🦆🦆🦆"
   },
   {
     "topicId": "mt_OvyoRo47K-",
@@ -356,8 +356,8 @@
     "right": "4+2",
     "correct": "right",
     "why": "4 and 2 put together make 6!",
-    "emojiLeft": "🧱",
-    "emojiRight": "🧱"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_PgsHGYJMH-",
@@ -376,8 +376,8 @@
     "right": "3 cookies",
     "correct": "right",
     "why": "Taking 2 away from 5 leaves 3 cookies!",
-    "emojiLeft": "4️⃣🍪",
-    "emojiRight": "3️⃣🍪"
+    "emojiLeft": "🍪🍪🍪🍪",
+    "emojiRight": "🍪🍪🍪"
   },
   {
     "topicId": "mt_ZjIFGc6zPW",
@@ -406,7 +406,7 @@
     "right": "4",
     "correct": "left",
     "why": "Adding one more to 5 gives 6!",
-    "emojiLeft": "6️⃣🌟",
+    "emojiLeft": "6️⃣",
     "emojiRight": "4️⃣"
   },
   {
@@ -416,8 +416,8 @@
     "right": "Touch each",
     "correct": "right",
     "why": "Touch each toy once so none get missed!",
-    "emojiLeft": "🙈🧸",
-    "emojiRight": "👆🧸"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_pAcaehday5",
@@ -426,8 +426,8 @@
     "right": "●",
     "correct": "left",
     "why": "Three dots show the number 3!",
-    "emojiLeft": "🍓🍓🍓",
-    "emojiRight": "🍓"
+    "emojiLeft": "⚫⚫⚫",
+    "emojiRight": "⚫"
   },
   {
     "topicId": "mt_t9BICauBSI",
@@ -456,7 +456,7 @@
     "right": "Cube",
     "correct": "left",
     "why": "A sphere is round like a soccer ball!",
-    "emojiLeft": "⚽",
+    "emojiLeft": "🔮",
     "emojiRight": "🧊"
   },
   {
@@ -477,7 +477,7 @@
     "correct": "right",
     "why": "A hat sits on top of your head!",
     "emojiLeft": "⬇️",
-    "emojiRight": "🎩⬆️"
+    "emojiRight": "⬆️"
   },
   {
     "topicId": "mt_2VR963szuk",
@@ -486,7 +486,7 @@
     "right": "1 stick",
     "correct": "left",
     "why": "Three sticks connect to make a triangle!",
-    "emojiLeft": "🔺🪵",
+    "emojiLeft": "🪵🪵🪵",
     "emojiRight": "🪵"
   },
   {
@@ -516,8 +516,8 @@
     "right": "Draw dots",
     "correct": "right",
     "why": "Drawing dots shows everyone how you got your answer!",
-    "emojiLeft": "🙈",
-    "emojiRight": "✏️🔴"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_fLOkq-HfPB",
@@ -537,7 +537,7 @@
     "correct": "right",
     "why": "A big bucket has much more space for water!",
     "emojiLeft": "🥄",
-    "emojiRight": "🪣💧"
+    "emojiRight": "🪣"
   },
   {
     "topicId": "mt_TcG90kS8nu",
@@ -546,7 +546,7 @@
     "right": "Snail",
     "correct": "left",
     "why": "A rabbit hops much quicker than a snail!",
-    "emojiLeft": "🐇💨",
+    "emojiLeft": "🐇",
     "emojiRight": "🐌"
   },
   {
@@ -606,8 +606,8 @@
     "right": "Yes, maybe",
     "correct": "right",
     "why": "Friends can have different feelings about the very same sound.",
-    "emojiLeft": "🙅",
-    "emojiRight": "💛"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_FwI7q7DSIx",
@@ -616,8 +616,8 @@
     "right": "Push first",
     "correct": "left",
     "why": "Taking turns lets both friends play happily on the swing.",
-    "emojiLeft": "🤝",
-    "emojiRight": "😠"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_cxJRc15osy",
@@ -646,8 +646,8 @@
     "right": "Press harder",
     "correct": "right",
     "why": "Pressing harder puts more crayon colour onto the paper.",
-    "emojiLeft": "🖍️",
-    "emojiRight": "🖍️"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_AzNSWFgtxC",
@@ -666,8 +666,8 @@
     "right": "Listen again",
     "correct": "right",
     "why": "When thoughts pop up, you can gently listen again.",
-    "emojiLeft": "😞",
-    "emojiRight": "👂"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_2mb17lUCPD",
@@ -676,8 +676,8 @@
     "right": "Loud bangs",
     "correct": "left",
     "why": "Soft, gentle taps sound just like a quiet little mouse.",
-    "emojiLeft": "🐭🎵",
-    "emojiRight": "🥁💥"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_hu_OZPduxP",
@@ -686,8 +686,8 @@
     "right": "Light flutters",
     "correct": "right",
     "why": "Light, floaty arms show how softly a butterfly flies.",
-    "emojiLeft": "🐘👣",
-    "emojiRight": "🦋"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_2Kn5ianVWN",
@@ -696,8 +696,8 @@
     "right": "Dark grey",
     "correct": "left",
     "why": "Warm yellow makes your artwork feel bright, cheerful, and sunny.",
-    "emojiLeft": "☀️💛",
-    "emojiRight": "🌧️🩶"
+    "emojiLeft": "💛",
+    "emojiRight": "🩶"
   },
   {
     "topicId": "mt_mRJkC3ae3O",
@@ -706,7 +706,7 @@
     "right": "About 10",
     "correct": "right",
     "why": "A full basket holds many apples; then count to check!",
-    "emojiLeft": "🍎",
-    "emojiRight": "🍎🍎🍎"
+    "emojiLeft": "",
+    "emojiRight": ""
   }
 ]

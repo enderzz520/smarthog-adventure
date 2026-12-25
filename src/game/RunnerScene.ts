@@ -1362,9 +1362,9 @@ export class RunnerScene extends Phaser.Scene {
       postVoiceRemaining: POST_VOICE_SEC,
     };
 
-    this.leftEmojiTxt.setText(q.emojiLeft || '⭐');
+    this.leftEmojiTxt.setText(q.emojiLeft);
     this.fitGateLabel(this.leftLabelTxt, q.left);
-    this.rightEmojiTxt.setText(q.emojiRight || '⭐');
+    this.rightEmojiTxt.setText(q.emojiRight);
     this.fitGateLabel(this.rightLabelTxt, q.right);
 
     this.spawnMonsterWave(0.28);
@@ -1412,9 +1412,9 @@ export class RunnerScene extends Phaser.Scene {
   }
 
   private writeDoors(q: QuestionItem): void {
-    this.leftEmojiTxt.setText(q.emojiLeft || '⭐');
+    this.leftEmojiTxt.setText(q.emojiLeft);
     this.fitGateLabel(this.leftLabelTxt, q.left);
-    this.rightEmojiTxt.setText(q.emojiRight || '⭐');
+    this.rightEmojiTxt.setText(q.emojiRight);
     this.fitGateLabel(this.rightLabelTxt, q.right);
   }
 
@@ -3800,7 +3800,8 @@ export class RunnerScene extends Phaser.Scene {
     // The pencil board has a wide wooden frame; picture and words stay on the paper inside it
     const frameW = pencil ? gw * 0.085 : 0;
     const paperTop = y + (pencil ? gh * 0.1 : 0);
-    const plaqueH = gh * (pencil ? 0.42 : 0.5);
+    // Without a picture the words get the whole paper
+    const plaqueH = emojiTxt.text ? gh * (pencil ? 0.42 : 0.5) : pencil ? gh * 0.8 : gh - 20;
     const plaqueY = y + gh - plaqueH - (pencil ? gh * 0.1 : 8);
     if (pencil) {
       let colour = frameColor === 0xe11d48 ? 'red' : frameColor === 0xf97316 ? 'orange' : frameColor === 0x10b981 ? 'green' : 'blue';
@@ -3852,7 +3853,11 @@ export class RunnerScene extends Phaser.Scene {
       g.strokeRoundedRect(x + 10, plaqueY, gw - 20, plaqueH, 11);
     }
 
-    const emojiScale = Phaser.Math.Clamp((gh * (pencil ? 0.34 : 0.4)) / 84, 0.5, 1.25);
+    // Several pictures in a row shrink until they fit between the sides of the frame
+    const emojiScale = Math.min(
+      Phaser.Math.Clamp((gh * (pencil ? 0.3 : 0.4)) / 84, 0.5, 1.25),
+      (w * boost - 26 - frameW * 2) / Math.max(1, emojiTxt.width)
+    );
     const turn = this.gateTurn;
     const maxLabelScaleW = (w * boost - 26 - frameW * 2) / 248;
     const maxLabelScaleH = (plaqueH - 10) / Math.max(24, labelTxt.height);

@@ -96,7 +96,7 @@ for (const age of islands) {
       rightCount++;
     }
 
-    for (const field of ['prompt', 'left', 'right', 'why', 'emojiLeft', 'emojiRight']) {
+    for (const field of ['prompt', 'left', 'right', 'why']) {
       if (typeof q[field] !== 'string' || !q[field].trim()) {
         errors.push(`${id}: missing or empty "${field}"`);
       }
@@ -150,6 +150,59 @@ for (const age of islands) {
     );
   }
 }
+
+/* Pictures on the answer doors: every built island, with the bonus questions and the versions with other numbers */
+
+const NUMBER_WORDS = 'zero one two three four five six seven eight nine ten eleven twelve'.split(' ');
+const COUNTS_AS = { '✌️': 2, '👥': 2 };
+const MAX_PICTURES = 5; // more would be too small to see on a door
+const pictures = (s) => [...new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(s)].map((x) => x.segment).filter((x) => x.trim());
+/** The number a row of pictures shows: a keycap or a clock says it, one kind of picture is counted, anything else shows none */
+function numberShown(list) {
+  if (list.length === 1 && list[0] === '🔟') return 10;
+  if (list.every((x) => /^\d\uFE0F?\u20E3$/.test(x))) return list.length === 1 ? Number(list[0][0]) : NaN;
+  if (list.length === 1 && /[\u{1F550}-\u{1F55B}]/u.test(list[0])) return list[0].codePointAt(0) - 0x1f54f; // clock face
+  if (list.some((x) => x in COUNTS_AS)) return list.reduce((n, x) => n + (COUNTS_AS[x] ?? 1), 0);
+  return new Set(list).size === 1 ? list.length : NaN;
+}
+/** "3 frogs", "Two ideas", "9": the answer is an amount. "18 cm" and "1/2" cannot be counted, so they may have no picture. */
+function amount(text) {
+  const m = text.match(/^(?:(?:just|only|about) )?(\S+)(?: [a-z][a-z ]*)?$/i);
+  if (!m) return null;
+  const word = NUMBER_WORDS.indexOf(m[1].toLowerCase());
+  return word >= 0 ? word : /^\d+$/.test(m[1]) ? Number(m[1]) : /^\W*\d/.test(m[1]) ? NaN : null;
+}
+function pictureErrors(q) {
+  const errors = [];
+  if (!q.emojiLeft !== !q.emojiRight) return ['a picture on one door only'];
+  if (!q.emojiLeft) return errors;
+  if (q.emojiLeft === q.emojiRight) errors.push('the same picture on both doors');
+  for (const [text, emoji] of [[q.left, q.emojiLeft], [q.right, q.emojiRight]]) {
+    const list = pictures(emoji);
+    if (/[✅❌✨]/u.test(emoji)) errors.push(`${emoji} gives the answer away`);
+    if (list.length > MAX_PICTURES) errors.push(`${emoji} is too wide for a door (${list.length} pictures, max ${MAX_PICTURES})`);
+    const want = amount(text);
+    if (want !== null && numberShown(list) !== want) errors.push(`${emoji} does not show the number in "${text}"`);
+  }
+  return errors;
+}
+
+let doorsWith = 0;
+let doorsWithout = 0;
+for (const file of fs.readdirSync(path.join(ROOT, 'src/data/islands')).sort()) {
+  const island = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/islands', file), 'utf8'));
+  for (const base of island.stages.flatMap((s) => s.questions)) {
+    for (const q of [base, ...(base.variants ?? []).map((v) => ({ ...base, ...v }))]) {
+      if (q.emojiLeft) doorsWith++;
+      else doorsWithout++;
+      for (const e of pictureErrors(q)) {
+        console.error(`[Door pictures] ${island.age}/${q.topicId}: ${e} — ${q.prompt} [${q.left} ${q.emojiLeft} | ${q.right} ${q.emojiRight}]`);
+        totalErrors++;
+      }
+    }
+  }
+}
+console.log(`[Door pictures] ${doorsWith} questions with pictures, ${doorsWithout} without (all islands, all versions)`);
 
 if (totalErrors > 0) {
   console.error(`\nCoverage check FAILED with ${totalErrors} error(s).`);

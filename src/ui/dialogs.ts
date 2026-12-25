@@ -950,7 +950,7 @@ export function openReviewCoveDialog(opts: {
           className: 'review-item-btn',
           attrs: { type: 'button' },
           children: [
-            el('span', { className: 'review-item-emoji', text: emoji }),
+            el('span', { className: 'review-item-emoji', text: emoji || getSubjectVisual(q.subject ?? '').icon }),
             el('span', { className: 'review-item-text', text: q.prompt || q.topicName || q.topicId }),
             el('span', { className: `review-item-cue${isRestingToday(q) ? ' is-resting' : ''}`, text: isRestingToday(q) ? `🌙 ${t('reviewResting')}` : '🔎' }),
           ],
