@@ -48,6 +48,7 @@ import { GUEST_IDS, isGuest } from './guests';
 import { isMastered } from './learning';
 import { defaultHome, withCare } from './pets/care.ts';
 import { localDateKey } from './rewards';
+import { defaultTown, readTown } from './town/town.ts';
 
 const LIVE_KEY = 'marble_island_run_save_v1';
 /** Parents can try the Christmas challenge early with ?santa=preview. It plays on a copy, so the real save is never written. */
@@ -93,6 +94,7 @@ type ProfileKey =
   | 'portfolio'
   | 'contracts'
   | 'pets'
+  | 'town'
   | 'learning'
   | 'library'
   | 'adventure'
@@ -720,6 +722,7 @@ function normalizeEquipped(raw: Partial<Equipped> | undefined, ownedSet: Set<str
     glasses: keep(eq.glasses),
     makeup: keep(eq.makeup),
     cape: keep(eq.cape),
+    shoes: keep(eq.shoes),
   };
 }
 
@@ -845,6 +848,7 @@ function defaultProfile(): HeroProfile {
     portfolio: defaultPortfolio(),
     contracts: defaultContracts(),
     pets: defaultPets(),
+    town: defaultTown(),
     learning: defaultLearning(),
     library: defaultLibrary(),
     adventure: normalizeDayLog(undefined, ADVENTURE_STEPS),
@@ -896,6 +900,7 @@ function normalizeProfile(raw: Partial<HeroProfile> | undefined): HeroProfile {
     portfolio: normalizePortfolio(raw.portfolio),
     contracts: normalizeContracts(raw.contracts),
     pets: withCare(normalizePets(raw.pets), raw.pets, ownedSet),
+    town: readTown(raw.town),
     learning: normalizeLearning(raw.learning),
     library: normalizeLibrary(raw.library),
     adventure: normalizeDayLog(raw.adventure, ADVENTURE_STEPS),
@@ -1524,6 +1529,7 @@ function compactProfileForExport(p: HeroProfile): Partial<HeroProfile> {
   ) {
     out.pets = pt;
   }
+  if (Object.keys(p.town.built).length > 0 || p.town.made.length > 0) out.town = p.town;
   if (Object.keys(p.learning.topics).length > 0 || Object.keys(p.learning.daily).length > 0) {
     out.learning = p.learning;
   }
@@ -1624,6 +1630,7 @@ function compactStoredForExport(normalized: StoredSave): StoredSave {
       p.portfolio.trades.length === 0 &&
       p.portfolio.deposits.length === 0 &&
       Object.keys(p.portfolio.holdings).length === 0 &&
+      Object.keys(p.town.built).length === 0 &&
       Object.keys(p.stageStars).length === 0 &&
       p.stickers.length === 0 &&
       Object.keys(p.learning.topics).length === 0 &&

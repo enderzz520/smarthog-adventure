@@ -595,7 +595,7 @@
     "left": "Sad",
     "right": "Happy",
     "correct": "left",
-    "why": "Losing a favorite toy often makes us feel sad inside.",
+    "why": "Losing a favourite toy often makes us feel sad inside.",
     "emojiLeft": "😢",
     "emojiRight": "😄"
   },
@@ -645,7 +645,7 @@
     "left": "Press gently",
     "right": "Press harder",
     "correct": "right",
-    "why": "Pressing harder puts more crayon color onto the paper.",
+    "why": "Pressing harder puts more crayon colour onto the paper.",
     "emojiLeft": "🖍️",
     "emojiRight": "🖍️"
   },
@@ -691,9 +691,9 @@
   },
   {
     "topicId": "mt_2Kn5ianVWN",
-    "prompt": "Which color feels bright and sunny?",
+    "prompt": "Which colour feels bright and sunny?",
     "left": "Warm yellow",
-    "right": "Dark gray",
+    "right": "Dark grey",
     "correct": "left",
     "why": "Warm yellow makes your artwork feel bright, cheerful, and sunny.",
     "emojiLeft": "☀️💛",

@@ -105,11 +105,6 @@ const COSMETIC_SVG: Record<string, string> = {
     <path d="M90 40 L97 55 L113 55 L100 66 L105 84 L90 73 L75 84 L80 66 L67 55 L83 55 Z" fill="#fde047" fill-opacity="0.72" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
     <path d="M58 62 H70" stroke="${INK}" stroke-width="5"/>
   `, 56, 36),
-  glasses_heart: svg(`
-    <path d="M38 82 C12 62 20 39 38 50 C56 39 64 62 38 82 Z" fill="#fb7185" fill-opacity="0.7" stroke="${INK}" stroke-width="4"/>
-    <path d="M90 82 C64 62 72 39 90 50 C108 39 116 62 90 82 Z" fill="#fb7185" fill-opacity="0.7" stroke="${INK}" stroke-width="4"/>
-    <path d="M58 58 H70" stroke="${INK}" stroke-width="5"/>
-  `, 56, 36),
   glasses_cat: svg(`
     <path d="M14 70 L24 44 L58 51 L61 70 C48 84 26 84 14 70 Z" fill="#c4b5fd" fill-opacity="0.65" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
     <path d="M114 70 L104 44 L70 51 L67 70 C80 84 102 84 114 70 Z" fill="#c4b5fd" fill-opacity="0.65" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
@@ -144,13 +139,6 @@ const COSMETIC_SVG: Record<string, string> = {
     <path d="M36 80 Q64 50 92 80" fill="none" stroke="#4ade80" stroke-width="5"/>
     <path d="M43 80 Q64 58 85 80" fill="none" stroke="#38bdf8" stroke-width="5"/>
   `, 56, 38),
-  makeup_butterfly: svg(`
-    <ellipse cx="36" cy="60" rx="16" ry="11" fill="#c084fc" stroke="${INK}" stroke-width="3" transform="rotate(-20 36 60)"/>
-    <ellipse cx="54" cy="64" rx="13" ry="9" fill="#f0abfc" stroke="${INK}" stroke-width="3" transform="rotate(18 54 64)"/>
-    <ellipse cx="92" cy="60" rx="16" ry="11" fill="#c084fc" stroke="${INK}" stroke-width="3" transform="rotate(20 92 60)"/>
-    <ellipse cx="74" cy="64" rx="13" ry="9" fill="#f0abfc" stroke="${INK}" stroke-width="3" transform="rotate(-18 74 64)"/>
-    <circle cx="64" cy="62" r="4" fill="#fde047" stroke="${INK}" stroke-width="2"/>
-  `, 56, 38),
   makeup_whiskers: svg(`
     <path d="M12 60 H44 M10 71 H44 M14 82 H42" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
     <path d="M116 60 H84 M118 71 H84 M114 82 H86" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
@@ -162,11 +150,6 @@ const COSMETIC_SVG: Record<string, string> = {
     <circle cx="88" cy="78" r="2.8" fill="#7dd3fc"/>
     <circle cx="70" cy="84" r="2.5" fill="#fde047"/>
   `, 56, 38),
-  cape_hero: svg(`
-    <path d="M40 22 H88 L112 112 H16 Z" fill="#ef4444" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
-    <path d="M48 30 H80 L96 100 H32 Z" fill="#fca5a5"/>
-    <path d="M64 40 L70 54 L86 54 L74 64 L78 80 L64 70 L50 80 L54 64 L42 54 L58 54 Z" fill="#fde047" stroke="${INK}" stroke-width="3"/>
-  `),
   cape_fairy: svg(`
     <path d="M64 28 C28 36 18 78 30 112 C48 92 56 70 64 58 C72 70 80 92 98 112 C110 78 100 36 64 28 Z" fill="#a5f3fc" fill-opacity="0.9" stroke="${INK}" stroke-width="4"/>
     <path d="M64 40 C42 50 38 78 46 100" fill="none" stroke="#67e8f9" stroke-width="3"/>

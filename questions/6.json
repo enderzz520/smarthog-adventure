@@ -3,11 +3,11 @@
     "topicId": "mt_iqmt8wL26h",
     "prompt": "Which step is a repeat in an algorithm?",
     "left": "Hop 3 times",
-    "right": "Take an umbrella",
+    "right": "Hop, then clap",
     "correct": "left",
-    "why": "Repeating means doing the same step more than once!",
+    "why": "'Hop 3 times' repeats one step. 'Hop, then clap' is two steps!",
     "emojiLeft": "🦘🔁",
-    "emojiRight": "☂️🌧️"
+    "emojiRight": "🦘👏"
   },
   {
     "topicId": "mt_sPV503BQnI",
@@ -33,11 +33,11 @@
     "topicId": "mt_0sR1xhrn7W",
     "prompt": "What should you do when you finish on a computer?",
     "left": "Log out",
-    "right": "Share your password",
+    "right": "Turn screen off",
     "correct": "left",
-    "why": "Logging out keeps your account safe from other people!",
+    "why": "Turning the screen off leaves you logged in. Always log out!",
     "emojiLeft": "🚪🔒",
-    "emojiRight": "🔑🗣️"
+    "emojiRight": "🖥️"
   },
   {
     "topicId": "mt_QB4qIGJIIj",
@@ -52,11 +52,11 @@
   {
     "topicId": "mt_GugVunb2lI",
     "prompt": "You read a page but didn't understand it. What now?",
-    "left": "Skip ahead fast",
+    "left": "Turn the page",
     "right": "Read it again",
     "correct": "right",
     "why": "Re-reading helps your brain understand what the words mean!",
-    "emojiLeft": "⏩🤷",
+    "emojiLeft": "📖➡️",
     "emojiRight": "📖💡"
   },
   {
@@ -142,12 +142,12 @@
   {
     "topicId": "mt_sZXPK1FnRB",
     "prompt": "Which pronoun can replace 'Maya'?",
-    "left": "Table",
+    "left": "Girl",
     "right": "She",
     "correct": "right",
-    "why": "'She' is a pronoun that takes the place of Maya!",
-    "emojiLeft": "🪑",
-    "emojiRight": "👧👉"
+    "why": "'She' is a pronoun. 'Girl' is a noun, a naming word!",
+    "emojiLeft": "👧",
+    "emojiRight": "👉"
   },
   {
     "topicId": "mt_wtbCz5hBdw",
@@ -182,11 +182,11 @@
   {
     "topicId": "mt_02DH7sGXCi",
     "prompt": "When joining letters, what helps neat handwriting?",
-    "left": "Random huge letters",
+    "left": "Pressing very hard",
     "right": "Even letter sizes",
     "correct": "right",
     "why": "Keeping letters even and lined up makes writing clear!",
-    "emojiLeft": "📝😵",
+    "emojiLeft": "💪",
     "emojiRight": "✍️📏"
   },
   {
@@ -222,11 +222,11 @@
   {
     "topicId": "mt_V-ldQp56bF",
     "prompt": "How should your voice sound for 'Watch out!'?",
-    "left": "Flat like robot",
+    "left": "Calm and slow",
     "right": "Excited and clear",
     "correct": "right",
     "why": "An exclamation mark tells us to read with strong feeling!",
-    "emojiLeft": "🤖😐",
+    "emojiLeft": "😌",
     "emojiRight": "🗣️❗"
   },
   {
@@ -252,11 +252,11 @@
   {
     "topicId": "mt_YrDlg_J4kQ",
     "prompt": "On a website, which button takes you to the start?",
-    "left": "Volume button",
+    "left": "Back arrow",
     "right": "Home icon",
     "correct": "right",
-    "why": "The home icon takes you right back to the main page!",
-    "emojiLeft": "🔊",
+    "why": "Home takes you to the main page. Back only goes one page.",
+    "emojiLeft": "⬅️",
     "emojiRight": "🏠💻"
   },
   {
@@ -273,11 +273,11 @@
     "topicId": "mt_rQ2YJJi4uh",
     "prompt": "You read 'The cat barked.' Wait—what should you do?",
     "left": "Stop and re-read",
-    "right": "Keep going fast",
+    "right": "Keep reading on",
     "correct": "left",
     "why": "When a word doesn't make sense, stop and check it again!",
     "emojiLeft": "🛑👀",
-    "emojiRight": "🏃💨"
+    "emojiRight": "📖➡️"
   },
   {
     "topicId": "mt_xjl6AEhnjk",
@@ -292,32 +292,32 @@
   {
     "topicId": "mt_jIcgbCmziD",
     "prompt": "A bright cereal box shows cartoon lions. Who's it for?",
-    "left": "School teachers",
+    "left": "Grown-ups only",
     "right": "Young children",
     "correct": "right",
     "why": "Bright pictures and cartoon animals are clues it's made for kids!",
-    "emojiLeft": "👩‍🏫📋",
+    "emojiLeft": "🧑",
     "emojiRight": "🦁🥣"
   },
   {
     "topicId": "mt_QCWWmDMYZR",
     "prompt": "A page tells how frogs eat and jump. Main topic?",
-    "left": "How trains work",
+    "left": "What frogs eat",
     "right": "All about frogs",
     "correct": "right",
-    "why": "All the key details are facts about frogs!",
-    "emojiLeft": "🚂🛤️",
+    "why": "Eating is just one detail. Both facts are about frogs!",
+    "emojiLeft": "🪰",
     "emojiRight": "🐸🌿"
   },
   {
     "topicId": "mt_ZhUuT__i2H",
     "prompt": "Where do you look up tricky words in a book?",
     "left": "Glossary",
-    "right": "Front cover",
+    "right": "Contents page",
     "correct": "left",
-    "why": "A glossary explains what tricky words in the book mean!",
+    "why": "A glossary explains tricky words. The contents page lists the chapters.",
     "emojiLeft": "📖🔍",
-    "emojiRight": "📕"
+    "emojiRight": "📑"
   },
   {
     "topicId": "mt_TffvIu6VgG",
@@ -332,42 +332,42 @@
   {
     "topicId": "mt_aVZJhPbc_1",
     "prompt": "Why are some words printed in bold in non-fiction?",
-    "left": "Printer ran out",
+    "left": "To look pretty",
     "right": "Key vocabulary words",
     "correct": "right",
     "why": "Bold print makes important new words stand out to readers!",
-    "emojiLeft": "🖨️😅",
+    "emojiLeft": "🎀",
     "emojiRight": "🔤"
   },
   {
     "topicId": "mt_dALEWRHXnZ",
     "prompt": "How do you politely ask to use the glue?",
-    "left": "Give me that!",
+    "left": "I need glue!",
     "right": "May I please?",
     "correct": "right",
     "why": "Saying 'May I please?' with a smile is a polite request!",
-    "emojiLeft": "😠👉",
+    "emojiLeft": "👉",
     "emojiRight": "🙏😊"
   },
   {
     "topicId": "mt_ZBMcX2oRor",
     "prompt": "What makes reciting a poem aloud fun to hear?",
     "left": "Match the rhythm",
-    "right": "Whisper very quietly",
+    "right": "Read super fast",
     "correct": "left",
     "why": "Using clear voice and rhythm brings a poem's mood alive!",
     "emojiLeft": "🎤🎵",
-    "emojiRight": "🤫😶"
+    "emojiRight": "💨"
   },
   {
     "topicId": "mt_ds2TOtP8I1",
     "prompt": "When recounting your trip, how should you tell it?",
     "left": "In clear order",
-    "right": "All mixed up",
+    "right": "Best part only",
     "correct": "left",
     "why": "Telling beginning, middle, and end helps listeners follow your recount!",
     "emojiLeft": "1️⃣2️⃣3️⃣",
-    "emojiRight": "🔀❓"
+    "emojiRight": "⭐"
   },
   {
     "topicId": "mt_p_jxNLdus4",
@@ -403,11 +403,11 @@
     "topicId": "mt_f_dMmvzxwo",
     "prompt": "Which gives a clear definition of a duck?",
     "left": "Bird that swims",
-    "right": "Something outside",
+    "right": "A cute animal",
     "correct": "left",
     "why": "A good definition names its group and a key feature!",
     "emojiLeft": "🦆💧",
-    "emojiRight": "🌳❓"
+    "emojiRight": "🥰"
   },
   {
     "topicId": "mt_UEe3MC5RZc",
@@ -421,42 +421,42 @@
   },
   {
     "topicId": "mt_OyOYHlZ2_T",
-    "prompt": "Your teacher asks what color the dog was. What helps?",
-    "left": "Erase the story",
+    "prompt": "Your teacher asks what colour the dog was. What helps?",
+    "left": "Write more neatly",
     "right": "Add the detail",
     "correct": "right",
     "why": "Adding helpful details from feedback makes your writing stronger!",
-    "emojiLeft": "🗑️📄",
+    "emojiLeft": "✏️",
     "emojiRight": "✍️🐕"
   },
   {
     "topicId": "mt_lIs10UMkPG",
     "prompt": "Which words help order a recount of a trip?",
     "left": "First, then, next",
-    "right": "Red, blue, green",
+    "right": "Because, but, so",
     "correct": "left",
     "why": "Time words like first, then, and next guide your recount!",
     "emojiLeft": "⏱️📝",
-    "emojiRight": "🎨"
+    "emojiRight": "🔗"
   },
   {
     "topicId": "mt_9P9o6d0Qm3",
     "prompt": "What is a smart step before writing a story?",
     "left": "Draw story map",
-    "right": "Close the notebook",
+    "right": "Check the spelling",
     "correct": "left",
-    "why": "Planning with a story map or key words organizes your ideas!",
+    "why": "Planning with a story map or key words organises your ideas!",
     "emojiLeft": "🗺️✏️",
-    "emojiRight": "📕💤"
+    "emojiRight": "🔤"
   },
   {
     "topicId": "mt_I65kFjWwnF",
     "prompt": "You re-read your story and spot a missing full stop.",
-    "left": "Leave it out",
+    "left": "Add a comma",
     "right": "Fix the punctuation",
     "correct": "right",
     "why": "Editing means checking and fixing spelling, capitals, and full stops!",
-    "emojiLeft": "🙈📝",
+    "emojiLeft": "📝",
     "emojiRight": "🔍✏️"
   },
   {
@@ -473,30 +473,30 @@
     "topicId": "mt_61Pa4Eksva",
     "prompt": "What helps you find the library on a school plan?",
     "left": "Following a path",
-    "right": "Closing your eyes",
+    "right": "Counting the rooms",
     "correct": "left",
     "why": "Following directions and paths on a plan leads to places!",
     "emojiLeft": "🗺️👣",
-    "emojiRight": "🙈❓"
+    "emojiRight": "🔢"
   },
   {
     "topicId": "mt_w4cUnN_SsQ",
     "prompt": "What does a map key tell you?",
     "left": "What symbols mean",
-    "right": "How to sing",
+    "right": "How far away",
     "correct": "left",
     "why": "A map key explains what each picture or symbol stands for!",
     "emojiLeft": "🗝️🗺️",
-    "emojiRight": "🎤🎶"
+    "emojiRight": "📏"
   },
   {
     "topicId": "mt_svBtqePrBP",
     "prompt": "How can students help care for a local park?",
-    "left": "Drop litter",
+    "left": "Feed ducks bread",
     "right": "Plant trees",
     "correct": "right",
-    "why": "Planting trees and picking up rubbish keeps places healthy!",
-    "emojiLeft": "🗑️",
+    "why": "Planting trees keeps parks healthy. Bread can make ducks sick!",
+    "emojiLeft": "🦆🍞",
     "emojiRight": "🌱🌳"
   },
   {
@@ -513,11 +513,11 @@
     "topicId": "mt_BYl4sds1SM",
     "prompt": "Which farm animal gives us wool for warm jumpers?",
     "left": "Sheep",
-    "right": "Chicken",
+    "right": "Cows",
     "correct": "left",
     "why": "Farmers shear sheep for wool, which is spun into jumpers!",
     "emojiLeft": "🐑🧶",
-    "emojiRight": "🐔🥚"
+    "emojiRight": "🐄"
   },
   {
     "topicId": "mt__F_i67waLN",
@@ -532,11 +532,11 @@
   {
     "topicId": "mt_2qc_Kq63Le",
     "prompt": "Why is a local community hall important?",
-    "left": "Nobody goes there",
+    "left": "It sells groceries",
     "right": "People gather there",
     "correct": "right",
     "why": "Community halls bring neighbours together for events and meetings!",
-    "emojiLeft": "🚪🕸️",
+    "emojiLeft": "🛒",
     "emojiRight": "🏛️🤝"
   },
   {
@@ -553,11 +553,11 @@
     "topicId": "mt_9REmUc8r4D",
     "prompt": "Which gives real clues about the past?",
     "left": "An old photo",
-    "right": "A wild guess",
+    "right": "A new cartoon",
     "correct": "left",
     "why": "Old photos and objects are real clues about how people lived.",
     "emojiLeft": "📷",
-    "emojiRight": "🤷"
+    "emojiRight": "📺"
   },
   {
     "topicId": "mt_x08z0N0HX8",
@@ -572,42 +572,42 @@
   {
     "topicId": "mt_klyw-tdlhP",
     "prompt": "A story part feels confusing. What should you do?",
-    "left": "Skip right past",
+    "left": "Keep reading on",
     "right": "Stop and check",
     "correct": "right",
     "why": "Noticing when you feel confused helps you pause and understand.",
-    "emojiLeft": "⏩",
+    "emojiLeft": "📖➡️",
     "emojiRight": "🤔"
   },
   {
     "topicId": "mt_QR3vxbN1o4",
     "prompt": "What helps most before starting a big craft project?",
-    "left": "Rush right in",
+    "left": "Glue pieces first",
     "right": "Plan steps first",
     "correct": "right",
     "why": "Planning your steps and tools first makes big tasks much easier.",
-    "emojiLeft": "🏃",
+    "emojiLeft": "🧴",
     "emojiRight": "📝"
   },
   {
     "topicId": "mt_LE7nFEwS12",
     "prompt": "Before reading a book on frogs, what helps you learn?",
     "left": "Remember frog facts",
-    "right": "Close your eyes",
+    "right": "Skip the pictures",
     "correct": "left",
     "why": "Thinking about what you already know gets your brain ready.",
     "emojiLeft": "🐸💭",
-    "emojiRight": "🙈"
+    "emojiRight": "🖼️"
   },
   {
     "topicId": "mt_32B7xjUPwF",
     "prompt": "How does your brain remember a new idea best?",
     "left": "Connect old ideas",
-    "right": "Ignore old ideas",
+    "right": "Read it once",
     "correct": "left",
     "why": "Connecting new ideas to things you already know helps memory.",
     "emojiLeft": "🔗",
-    "emojiRight": "🗑️"
+    "emojiRight": "1️⃣"
   },
   {
     "topicId": "mt_Zx1xZM-RbX",
@@ -753,11 +753,11 @@
     "topicId": "mt_ebQURBOsM5",
     "prompt": "How can you find your class's favourite way to travel?",
     "left": "Do a survey",
-    "right": "Guess the answer",
+    "right": "Ask one friend",
     "correct": "left",
     "why": "Asking everyone and recording tallies gives real survey data.",
     "emojiLeft": "📋",
-    "emojiRight": "🎲"
+    "emojiRight": "🧍"
   },
   {
     "topicId": "mt_gTI7MuS-y8",
@@ -772,12 +772,12 @@
   {
     "topicId": "mt_u5HkSxZECM",
     "prompt": "Which chart uses little pictures to show how many?",
-    "left": "A ruler",
+    "left": "A bar graph",
     "right": "A pictogram",
     "correct": "right",
-    "why": "A pictogram uses pictures or symbols to show each count.",
-    "emojiLeft": "📏",
-    "emojiRight": "📊"
+    "why": "A pictogram uses little pictures. A bar graph uses bars.",
+    "emojiLeft": "📊",
+    "emojiRight": "🍎🍎🍎"
   },
   {
     "topicId": "mt_VhBH8wrFC6",
@@ -802,11 +802,11 @@
   {
     "topicId": "mt_JEtvvsAQjQ",
     "prompt": "Venn: 'Stripes' and '4 legs'. Where does zebra go?",
-    "left": "Outside both",
+    "left": "Only in 'Stripes'",
     "right": "Middle overlap",
     "correct": "right",
     "why": "A zebra has both stripes and four legs, so it overlaps.",
-    "emojiLeft": "⭕",
+    "emojiLeft": "🦓",
     "emojiRight": "🦓"
   },
   {
@@ -862,11 +862,11 @@
   {
     "topicId": "mt_UooUHC_V7U",
     "prompt": "What flat 2-D shape is on a cylinder's end?",
-    "left": "A triangle",
+    "left": "An oval",
     "right": "A circle",
     "correct": "right",
-    "why": "A cylinder has two flat circular faces at its ends.",
-    "emojiLeft": "🔺",
+    "why": "The ends are circles. They only look oval from the side.",
+    "emojiLeft": "🥚",
     "emojiRight": "⭕"
   },
   {
@@ -883,20 +883,20 @@
     "topicId": "mt_QNxFnxikCN",
     "prompt": "Put a cone on top of a cylinder. Looks like?",
     "left": "A rocket tower",
-    "right": "A flat book",
+    "right": "A drum",
     "correct": "left",
-    "why": "Combining 3-D shapes builds cool composite shapes like a rocket.",
+    "why": "A drum is just a cylinder. The pointy cone makes a rocket!",
     "emojiLeft": "🚀",
-    "emojiRight": "📖"
+    "emojiRight": "🥁"
   },
   {
     "topicId": "mt_bfhng6mOuy",
     "prompt": "Turn a blue triangle upside down. What shape is it?",
-    "left": "Now a square",
+    "left": "Now a diamond",
     "right": "Still a triangle",
     "correct": "right",
     "why": "A triangle still has 3 closed sides even when turned.",
-    "emojiLeft": "🟦",
+    "emojiLeft": "🔷",
     "emojiRight": "🔻"
   },
   {
@@ -922,22 +922,22 @@
   {
     "topicId": "mt_fEuoBYw6bU",
     "prompt": "Which 3-D shape has only curved surfaces, no flat faces?",
-    "left": "A cube",
+    "left": "A cylinder",
     "right": "A sphere",
     "correct": "right",
-    "why": "A sphere is completely round and has no flat faces.",
-    "emojiLeft": "🧊",
+    "why": "A sphere is round all over. A cylinder has two flat ends.",
+    "emojiLeft": "🥫",
     "emojiRight": "⚽"
   },
   {
     "topicId": "mt_8OAGVdeTJ_",
     "prompt": "Where two sides meet at a corner, what is formed?",
     "left": "An angle",
-    "right": "A circle",
+    "right": "An edge",
     "correct": "left",
     "why": "Two rays meeting at a vertex form an angle.",
     "emojiLeft": "📐",
-    "emojiRight": "⭕"
+    "emojiRight": "📏"
   },
   {
     "topicId": "mt_B1lPmwJz0h",
@@ -952,12 +952,12 @@
   {
     "topicId": "mt_f67qGDhyfi",
     "prompt": "A ribbon is 9 cm plus 6 cm. How long?",
-    "left": "15 apples",
+    "left": "15 ribbons",
     "right": "15 cm long",
     "correct": "right",
     "why": "Match your number back to the story: 15 centimetres long.",
-    "emojiLeft": "🍎",
-    "emojiRight": "🎀📏"
+    "emojiLeft": "🎀",
+    "emojiRight": "📏"
   },
   {
     "topicId": "mt_EBYGhd8X3x",
@@ -973,11 +973,11 @@
     "topicId": "mt_kJ5wYzO8qC",
     "prompt": "How can you prove 8 + 5 = 13?",
     "left": "Draw a picture",
-    "right": "Say 'trust me'",
+    "right": "Ask a friend",
     "correct": "left",
     "why": "Drawings and number sentences show clearly why an answer works.",
     "emojiLeft": "✏️",
-    "emojiRight": "🙊"
+    "emojiRight": "🧑‍🤝‍🧑"
   },
   {
     "topicId": "mt_fZTn0W_iZR",
@@ -993,21 +993,21 @@
     "topicId": "mt_O_UOTiMvT_",
     "prompt": "Your first maths drawing gets stuck. What do you do?",
     "left": "Try another way",
-    "right": "Give up fast",
+    "right": "Same way again",
     "correct": "left",
     "why": "Switching to a number line or new strategy helps solve problems.",
     "emojiLeft": "🧠",
-    "emojiRight": "🏳️"
+    "emojiRight": "🔁"
   },
   {
     "topicId": "mt_zMEvtigoM3",
     "prompt": "Which tool helps best to measure a pencil's length?",
     "left": "A ruler",
-    "right": "A clock",
+    "right": "Kitchen scales",
     "correct": "left",
-    "why": "A ruler is the right maths tool for measuring length.",
+    "why": "A ruler measures length. Scales measure how heavy things are.",
     "emojiLeft": "📏",
-    "emojiRight": "⏰"
+    "emojiRight": "⚖️"
   },
   {
     "topicId": "mt_TMoHjMhRS2",
@@ -1031,11 +1031,11 @@
   },
   {
     "topicId": "mt_AF2BeFQwfX",
-    "prompt": "Which coins make the exact same total as 50p?",
-    "left": "Five 10p coins",
-    "right": "Three 10p coins",
+    "prompt": "Which coins make the exact same total as 50c?",
+    "left": "Five 10c coins",
+    "right": "Three 10c coins",
     "correct": "left",
-    "why": "Five 10p coins add up to 50p: 10, 20, 30, 40, 50.",
+    "why": "Five 10c coins add up to 50c: 10, 20, 30, 40, 50.",
     "emojiLeft": "🪙",
     "emojiRight": "💰"
   },
@@ -1072,30 +1072,30 @@
   {
     "topicId": "mt_OzRZ89GrQW",
     "prompt": "About how wide is a child's fingertip?",
-    "left": "About 1 metre",
+    "left": "About 10 cm",
     "right": "About 1 cm",
     "correct": "right",
     "why": "A fingertip is about 1 centimetre wide—great for estimating!",
-    "emojiLeft": "🦒",
+    "emojiLeft": "✋",
     "emojiRight": "☝️"
   },
   {
     "topicId": "mt_skYly2Qm01",
     "prompt": "How can you compare two tall trees far apart?",
-    "left": "Move the trees",
+    "left": "Just by looking",
     "right": "Use a string",
     "correct": "right",
     "why": "A piece of string lets you compare lengths without moving objects.",
-    "emojiLeft": "🌳",
+    "emojiLeft": "👀",
     "emojiRight": "🧶"
   },
   {
     "topicId": "mt_6J1wmCWf41",
-    "prompt": "You pay 50p for a 35p sticker. What's your change?",
-    "left": "15p",
-    "right": "25p",
+    "prompt": "You pay 50c for a 35c sticker. What's your change?",
+    "left": "15c",
+    "right": "25c",
     "correct": "left",
-    "why": "35p + 15p = 50p, so you get 15p change.",
+    "why": "35c + 15c = 50c, so you get 15c change.",
     "emojiLeft": "🪙",
     "emojiRight": "🏷️"
   },
@@ -1112,11 +1112,11 @@
   {
     "topicId": "mt_6XCURuNwPw",
     "prompt": "Which activity usually takes a longer time?",
-    "left": "Blinking once",
+    "left": "Brushing your teeth",
     "right": "Eating dinner",
     "correct": "right",
-    "why": "Eating dinner takes many minutes, while blinking takes a second!",
-    "emojiLeft": "👀",
+    "why": "Dinner takes many minutes. Brushing your teeth takes about two.",
+    "emojiLeft": "🪥",
     "emojiRight": "🍽️"
   },
   {
@@ -1273,59 +1273,59 @@
     "topicId": "mt_iFFKZd-Vgv",
     "prompt": "Will the sun rise tomorrow morning?",
     "left": "Certain",
-    "right": "Impossible",
+    "right": "Likely",
     "correct": "left",
-    "why": "Certain means it will definitely happen, like sunrise tomorrow!",
+    "why": "Certain means it will definitely happen. Likely means it probably will.",
     "emojiLeft": "🎲",
-    "emojiRight": "🪙"
+    "emojiRight": "🤔"
   },
   {
     "topicId": "mt_Ytd8XC3eQr",
     "prompt": "Butterflies in your tummy often mean you feel...",
     "left": "Nervous",
-    "right": "Sleepy",
+    "right": "Hungry",
     "correct": "left",
     "why": "Our body gives clues, like tummy butterflies when we feel nervous.",
     "emojiLeft": "😟",
-    "emojiRight": "😴"
+    "emojiRight": "🍽️"
   },
   {
     "topicId": "mt_1kdEZRLyaZ",
     "prompt": "Why do communities celebrate festivals like Diwali or Eid?",
-    "left": "To be noisy",
+    "left": "Only for presents",
     "right": "Share joyful traditions",
     "correct": "right",
     "why": "Festivals celebrate special stories, food, and joyful family traditions.",
-    "emojiLeft": "📢",
+    "emojiLeft": "🎁",
     "emojiRight": "🏮"
   },
   {
     "topicId": "mt_QxsoqVUt6u",
     "prompt": "What helps a small group work well together?",
     "left": "Listen and share",
-    "right": "Do everything alone",
+    "right": "Let one decide",
     "correct": "left",
     "why": "Listening and sharing ideas helps everyone reach the team goal!",
     "emojiLeft": "🤝",
-    "emojiRight": "🧍"
+    "emojiRight": "☝️"
   },
   {
     "topicId": "mt_RhntJz7p_6",
     "prompt": "Before making a tricky choice, what should you do?",
-    "left": "Rush right in",
+    "left": "Copy a friend",
     "right": "Stop and think",
     "correct": "right",
     "why": "Stopping to think helps you pick a safe, smart choice.",
-    "emojiLeft": "🏃",
+    "emojiLeft": "👯",
     "emojiRight": "🤔"
   },
   {
     "topicId": "mt_FtCLISvSGw",
     "prompt": "How should you carry scissors safely?",
-    "left": "Open, pointing up",
+    "left": "Closed, pointing up",
     "right": "Closed, pointing down",
     "correct": "right",
-    "why": "Keeping scissors closed and pointing down keeps everyone safe.",
+    "why": "Closed and pointing down keeps everyone safe from the sharp tips.",
     "emojiLeft": "✂️",
     "emojiRight": "✂️"
   },
@@ -1333,50 +1333,50 @@
     "topicId": "mt_FfMBoU1jt7",
     "prompt": "Where do you keep a needle when not sewing?",
     "left": "In a pincushion",
-    "right": "On the floor",
+    "right": "In your pocket",
     "correct": "left",
     "why": "A pincushion holds sharp needles safely so nobody gets poked.",
     "emojiLeft": "🪡",
-    "emojiRight": "🪡"
+    "emojiRight": "👖"
   },
   {
     "topicId": "mt_KsKLVW_ssY",
     "prompt": "Which one is a body of water?",
     "left": "River",
-    "right": "Mountain",
+    "right": "Island",
     "correct": "left",
-    "why": "A river is flowing water; a mountain is high land.",
+    "why": "A river is flowing water. An island is land with water around.",
     "emojiLeft": "🏞️",
-    "emojiRight": "⛰️"
+    "emojiRight": "🏝️"
   },
   {
     "topicId": "mt_deexfCHU9m",
     "prompt": "Which choice helps protect nature and animals?",
-    "left": "Dropping litter",
+    "left": "Picking wildflowers",
     "right": "Planting trees",
     "correct": "right",
-    "why": "Planting trees gives animals homes and helps keep air clean!",
-    "emojiLeft": "🗑️",
+    "why": "Trees give animals homes. Picked wildflowers can't feed bees or make seeds.",
+    "emojiLeft": "💐",
     "emojiRight": "🌳"
   },
   {
     "topicId": "mt_cM8YS6NXqi",
     "prompt": "Which habitat gives a frog the water it needs?",
     "left": "A pond",
-    "right": "A dry desert",
+    "right": "A sandy beach",
     "correct": "left",
-    "why": "A pond gives frogs water, shelter, and insects to eat.",
+    "why": "Frogs need fresh water. A beach has salty water and hot sand.",
     "emojiLeft": "💧",
-    "emojiRight": "🌵"
+    "emojiRight": "🏖️"
   },
   {
     "topicId": "mt_Fw0bbM1e_g",
     "prompt": "What do we call a tiny habitat under a log?",
-    "left": "An ocean",
+    "left": "A microscope",
     "right": "A microhabitat",
     "correct": "right",
-    "why": "A microhabitat is a very small habitat inside a bigger one.",
-    "emojiLeft": "🌊",
+    "why": "A microhabitat is a tiny home. A microscope makes things look bigger.",
+    "emojiLeft": "🔬",
     "emojiRight": "🪵"
   },
   {
@@ -1392,22 +1392,22 @@
   {
     "topicId": "mt_ppENoD8vf1",
     "prompt": "Which little creature likes damp, dark spaces under stones?",
-    "left": "A woodlouse",
-    "right": "A desert camel",
+    "left": "A slater",
+    "right": "A butterfly",
     "correct": "left",
-    "why": "Woodlice love cool, damp microhabitats under stones and logs.",
+    "why": "Slaters love cool, damp microhabitats under stones and logs.",
     "emojiLeft": "🪲",
-    "emojiRight": "🐪"
+    "emojiRight": "🦋"
   },
   {
     "topicId": "mt_EygMHKs8Ed",
     "prompt": "What usually starts a sunlight-based food chain?",
     "left": "A green plant",
-    "right": "A hungry fox",
+    "right": "A tiny caterpillar",
     "correct": "left",
-    "why": "Green plants are producers that make food using sunlight!",
+    "why": "Plants make food using sunlight. The caterpillar comes next, eating the plant!",
     "emojiLeft": "🌱",
-    "emojiRight": "🦊"
+    "emojiRight": "🐛"
   },
   {
     "topicId": "mt_-p_xp4hMvh",
@@ -1423,11 +1423,11 @@
     "topicId": "mt_rTn43s8RNX",
     "prompt": "Why is glass a great material for windows?",
     "left": "It is see-through",
-    "right": "It is stretchy",
+    "right": "It never breaks",
     "correct": "left",
-    "why": "Glass is transparent, so sunlight shines right through windows!",
+    "why": "Glass is transparent, so light shines through. But glass can break!",
     "emojiLeft": "👀",
-    "emojiRight": "🎈"
+    "emojiRight": "🔨"
   },
   {
     "topicId": "mt_wf-SJhZ1kC",
@@ -1442,32 +1442,32 @@
   {
     "topicId": "mt_oR6dwRj2Ll",
     "prompt": "What does a fluffy little chick grow up to be?",
-    "left": "A puppy",
+    "left": "A duck",
     "right": "A hen",
     "correct": "right",
     "why": "Baby animals grow into adult animals of the same kind!",
-    "emojiLeft": "🐶",
+    "emojiLeft": "🦆",
     "emojiRight": "🐔"
   },
   {
     "topicId": "mt_cEzX5r7kp0",
     "prompt": "How do baby animals compare to their parents?",
     "left": "Similar, not identical",
-    "right": "Completely different",
+    "right": "Exactly the same",
     "correct": "left",
     "why": "Young animals look much like their parents, with small differences.",
     "emojiLeft": "🐾",
-    "emojiRight": "🔀"
+    "emojiRight": "👯"
   },
   {
     "topicId": "mt_obF-6VYRya",
     "prompt": "If an experiment surprises you, what does a scientist do?",
     "left": "Update their idea",
-    "right": "Ignore the result",
+    "right": "Change the results",
     "correct": "left",
     "why": "Good scientists change their mind when real evidence shows something new!",
     "emojiLeft": "🔬",
-    "emojiRight": "🙈"
+    "emojiRight": "✏️"
   },
   {
     "topicId": "mt_Hw70LI5xza",
@@ -1492,11 +1492,11 @@
   {
     "topicId": "mt_u3Y3Tb-G_n",
     "prompt": "What kind of space object is our Sun?",
-    "left": "A giant moon",
+    "left": "A planet",
     "right": "A star",
     "correct": "right",
     "why": "The Sun is our closest star at our solar system's centre.",
-    "emojiLeft": "🌕",
+    "emojiLeft": "🪐",
     "emojiRight": "⭐"
   },
   {
@@ -1513,11 +1513,11 @@
     "topicId": "mt_nwSWPTENmv",
     "prompt": "Which body part helps you hear music?",
     "left": "Your ears",
-    "right": "Your nose",
+    "right": "Your mouth",
     "correct": "left",
     "why": "Your ears detect sounds like music, voices, and singing birds!",
     "emojiLeft": "👂",
-    "emojiRight": "👃"
+    "emojiRight": "👄"
   },
   {
     "topicId": "mt_adpdEaKEBC",
@@ -1532,31 +1532,31 @@
   {
     "topicId": "mt_ZL9qVVnpwN",
     "prompt": "Which can send a secret message across the dark yard?",
-    "left": "A quiet pillow",
+    "left": "A written note",
     "right": "A flashing torch",
     "correct": "right",
-    "why": "A torch uses light signals to send messages across a distance.",
-    "emojiLeft": "🛏️",
+    "why": "Torch light crosses the dark yard. A note can't be read there.",
+    "emojiLeft": "📝",
     "emojiRight": "🔦"
   },
   {
     "topicId": "mt_4i-FKXDDXh",
     "prompt": "What do you need to see in the dark?",
     "left": "A light source",
-    "right": "A loud bell",
+    "right": "Good glasses",
     "correct": "left",
     "why": "We can only see objects when light shines on them.",
     "emojiLeft": "💡",
-    "emojiRight": "🔔"
+    "emojiRight": "👓"
   },
   {
     "topicId": "mt_YPSx5pbpVl",
     "prompt": "Which word describes how loud or quiet a sound is?",
-    "left": "Shadow",
+    "left": "Pitch",
     "right": "Volume",
     "correct": "right",
-    "why": "Volume tells us whether a sound is loud or quiet!",
-    "emojiLeft": "👤",
+    "why": "Volume is how loud or quiet. Pitch is how high or low!",
+    "emojiLeft": "🎵",
     "emojiRight": "🔊"
   },
   {
@@ -1573,7 +1573,7 @@
     "topicId": "mt_VBl1T1sFCM",
     "prompt": "What makes a guitar string create a sound?",
     "left": "Vibrating fast",
-    "right": "Staying completely still",
+    "right": "Being very thick",
     "correct": "left",
     "why": "Sounds happen when objects vibrate quickly back and forth!",
     "emojiLeft": "🎶",
@@ -1683,11 +1683,11 @@
     "topicId": "mt_w2_oralvis1",
     "prompt": "What helps listeners understand your talk about frogs?",
     "left": "Show a drawing",
-    "right": "Whisper quietly",
+    "right": "Talk very fast",
     "correct": "left",
     "why": "Showing a clear drawing helps listeners understand your spoken ideas.",
     "emojiLeft": "🐸🖼️",
-    "emojiRight": "🤫🔇"
+    "emojiRight": "💨"
   },
   {
     "topicId": "mt_w4_histvoc1",

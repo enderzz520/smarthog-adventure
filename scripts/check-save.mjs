@@ -30,6 +30,7 @@ for (const k of ['stageStars', 'missedByIsland', 'coins', 'xp', 'streakDays', 'l
   assert.deepEqual(save[k], oldHero[k], k);
 }
 assert.equal(save.equipped.hat, 'hat_crown');
+assert.equal(save.equipped.shoes, undefined, 'saves from before shoes existed');
 assert.deepEqual(save.learning, { daily: {}, topics: {} });
 assert.match(save.deviceId, /^[0-9a-f]{8}$/);
 assert.deepEqual([save.adventure, save.santa, save.lastMergedOn], [{ date: '', done: [] }, { date: '', done: [] }, '']);

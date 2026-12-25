@@ -575,7 +575,7 @@
     "topicId": "mt_kgTN6yk4oE",
     "prompt": "How did workers move the huge pyramid stones?",
     "left": "Horses and wagons",
-    "right": "Sledges, ramps and rollers",
+    "right": "Sledges and ramps",
     "correct": "right",
     "why": "Teams dragged stones on sledges up ramps, with lots of muscle.",
     "emojiLeft": "🐴",
@@ -742,10 +742,10 @@
     "left": "A runner carried news",
     "right": "A Greek god of running",
     "correct": "left",
-    "why": "A runner raced from Marathon to tell of the Greek victory.",
+    "why": "Legend says a runner raced from Marathon with news of victory.",
     "emojiLeft": "🏃",
     "emojiRight": "🧔",
-    "fact": "At Thermopylae, 300 Spartans stood against a huge Persian army."
+    "fact": "At Thermopylae, 300 Spartans and thousands of other Greeks faced a huge Persian army."
   },
   {
     "topicId": "mt_MlD0gwLSw9",
@@ -1394,7 +1394,7 @@
     "why": "200 + 50 = 250. Fifty is 5 tens, not 5 ones.",
     "emojiLeft": "🧗",
     "emojiRight": "🪜",
-    "fact": "You can find 8 × 7 from 8 × 5 plus 8 × 2."
+    "fact": "Two jumps of 50 make one jump of 100."
   },
   {
     "topicId": "mt_pyMD_SIiYO",
@@ -1427,7 +1427,7 @@
     "why": "200 is just 2 hundreds, so tens and ones stay.",
     "emojiLeft": "🔀",
     "emojiRight": "🏢",
-    "fact": "Squares and rectangles both have 4 right angles."
+    "fact": "Adding 20 changes the tens instead: 345 becomes 365."
   },
   {
     "topicId": "mt_dXq9VWm31W",
@@ -1497,11 +1497,11 @@
   },
   {
     "topicId": "mt_6oxQPNLHNv",
-    "prompt": "Pour 250 ml and 400 ml of juice. Total?",
-    "left": "150 ml",
-    "right": "650 ml",
+    "prompt": "Pour 250 mL and 400 mL of juice. Total?",
+    "left": "150 mL",
+    "right": "650 mL",
     "correct": "right",
-    "why": "Pouring together means adding: 250 + 400 = 650 ml.",
+    "why": "Pouring together means adding: 250 + 400 = 650 mL.",
     "emojiLeft": "🥛",
     "emojiRight": "🧃",
     "fact": "1000 millilitres fill 1 litre, like a big milk carton."
@@ -2421,7 +2421,7 @@
   },
   {
     "topicId": "mt_GQpqoR5YOc",
-    "prompt": "You rebuild a Lego car into a boat. What changed?",
+    "prompt": "You rebuild a toy-brick car into a boat. What changed?",
     "left": "The bricks themselves",
     "right": "Only the shape",
     "correct": "right",
@@ -2642,10 +2642,10 @@
   {
     "topicId": "mt_z9jn9HogfE",
     "prompt": "Who lives in Antarctica?",
-    "left": "Visiting scientists",
+    "left": "Visiting scientists and helpers",
     "right": "Towns of families",
     "correct": "left",
-    "why": "Only scientists stay there for a while, at research stations.",
+    "why": "People stay at research stations for a while. Nobody lives there forever.",
     "emojiLeft": "🧑‍🔬",
     "emojiRight": "🏡",
     "fact": "Antarctica is bigger than Australia, with ice up to 4 km thick."
@@ -2929,9 +2929,9 @@
     "topicId": "mt_7GwWplh-48",
     "prompt": "Why do we send rovers to Mars, not people?",
     "left": "Mars is too hot",
-    "right": "Too far, no air",
+    "right": "Too far, no breathable air",
     "correct": "right",
-    "why": "Mars is very far away and has no air to breathe.",
+    "why": "Mars is very far away, and people can't breathe its thin air.",
     "emojiLeft": "🔥",
     "emojiRight": "🤖",
     "fact": "The rover Perseverance brought a little helicopter that flew on Mars."
@@ -3176,7 +3176,7 @@
     "why": "The higher you go, the colder the air usually gets.",
     "emojiLeft": "⛅",
     "emojiRight": "🗻",
-    "fact": "Darwin, near the Equator, stays warm all year round."
+    "fact": "Darwin, much closer to the Equator than Hobart, stays warm all year round."
   },
   {
     "topicId": "mt_fhqVdj4BYr",

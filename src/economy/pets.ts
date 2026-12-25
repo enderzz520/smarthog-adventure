@@ -237,7 +237,7 @@ export function grantStagePetXp(save: SaveState, won: boolean): SaveState {
   return afterRun(next, petId, localDateKey(), Date.now());
 }
 
-function captureIdsForStage(age: number, stageIndex: number): Array<{ id: string; kind: 'monster' | 'boss' }> {
+export function captureIdsForStage(age: number, stageIndex: number): Array<{ id: string; kind: 'monster' | 'boss' }> {
   const out: Array<{ id: string; kind: 'monster' | 'boss' }> = [];
   const add = (id: string, kind: 'monster' | 'boss') => {
     if (!out.some((x) => x.id === id)) out.push({ id, kind });
