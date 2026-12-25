@@ -75,6 +75,7 @@ import { latestHeadline } from './economy/market/broker';
 import { advanceContractProgress, ensureScheduledJobs, settleExpiredContracts } from './economy/contracts';
 import { bringHome } from './pets/care';
 import { captureStageMonsterOrBoss, grantStagePetXp } from './economy/pets';
+import { rememberWorks } from './town/collection';
 import type { CoopCompletePayload } from './coop';
 import type { MiniGameAward } from './minigames';
 import { chestName, openChestDialog, openParentPinDialog, renderRewardsScreen } from './ui/rewards';
@@ -113,7 +114,7 @@ import {
 import { GUESTS, isGuest } from './guests';
 import { ART_ASSETS, SPEED_STEPS, createHeroAvatar, el, kidName, sisterOf, type SubjectFilterId } from './ui/dom';
 import { createHudOverlay, type HudView } from './ui/hud';
-import { createNavBar, renderPlayScreen, renderTownScreen, type NavTab } from './ui/menu';
+import { createNavBar, renderPlayScreen, townNotes, type NavTab } from './ui/menu';
 import {
   renderIslandScreen,
   renderPostStageScreen,
@@ -698,7 +699,7 @@ function showWorld() {
       void navigateToIsland(age);
     },
     onOpenRewards: () => showRewards(),
-    onOpenTown: () => showTown(),
+    onOpenTown: () => void showTown(),
     onStartToday: () => {
       if (adventureSteps(save).run) showToday();
       else void startAdventureRun();
@@ -1174,11 +1175,11 @@ async function showFactory() {
     creditHero: (heroId, fn) => updateHeroProfile(heroId, fn),
     onRequestParentPin: requestParentPin,
     onCrafted: (recipeId) => {
-      save = advanceContractProgress(save, { kind: 'craft', targetId: recipeId, delta: 1 });
+      save = rememberWorks(advanceContractProgress(save, { kind: 'craft', targetId: recipeId, delta: 1 }), recipeId);
       saveState(save);
     },
     heroName: heroName(save.heroId),
-    onBack: () => showTown(),
+    onBack: () => void showTown(),
   });
   activeCleanup = cleanup;
   uiEl.append(element);
@@ -1222,7 +1223,7 @@ async function showPets() {
         questions
       );
     },
-    onBack: () => showTown(),
+    onBack: () => void showTown(),
   });
   activeCleanup = cleanup;
   uiEl.append(element);
@@ -1246,7 +1247,7 @@ async function showStocks() {
     },
     onRequestParentPin: requestParentPin,
     heroName: heroName(save.heroId),
-    onBack: () => showTown(),
+    onBack: () => void showTown(),
   });
   activeCleanup = cleanup;
   uiEl.append(element);
@@ -1270,7 +1271,7 @@ async function showContracts() {
     },
     onRequestParentPin: requestParentPin,
     heroName: heroName(save.heroId),
-    onBack: () => showTown(),
+    onBack: () => void showTown(),
   });
   activeCleanup = cleanup;
   uiEl.append(element);
@@ -1504,14 +1505,23 @@ function showMenuPage(mode: ScreenMode, render: () => HTMLElement) {
   window.scrollTo(0, 0);
 }
 
-function showTown() {
+const TOWN_HOUSES = { factory: showFactory, pets: showPets, stocks: showStocks, contracts: showContracts };
+
+async function showTown() {
+  showMenuPage('town', () => createLoadingCard(t('townTitle')));
+  const token = navToken;
+  const { renderTown } = await import('./town');
+  if (token !== navToken) return;
   showMenuPage('town', () =>
-    renderTownScreen({
-      save,
-      onOpenFactory: () => void showFactory(),
-      onOpenPets: () => void showPets(),
-      onOpenStocks: () => void showStocks(),
-      onOpenContracts: () => void showContracts(),
+    renderTown({
+      getSave: () => save,
+      commit: (next) => {
+        save = next;
+        saveState(save);
+      },
+      notes: townNotes(save),
+      onOpen: (house) => void TOWN_HOUSES[house](),
+      onBack: () => showWorld(),
     })
   );
 }
