@@ -319,7 +319,7 @@ for (const rarity of ['gold', 'silver', 'wood']) {
   assert.equal(new Set(s.owned).size, s.owned.length);
 }
 
-// ---------- 5. Coupons: no iPad time unless a parent adds it, gift coupons are never for sale ----------
+// ---------- 5. Coupons: no screen time unless a parent adds it, gift coupons are never for sale ----------
 const shop = (s) => R.getActiveCoupons(s).map((c) => c.id);
 const oldGift = { id: 'cp_platinum_age_7', emoji: '💎', title: 'Island 7 Platinum Gift & +30m Playtime', detail: 'x', price: 1 };
 store.set('marble_island_run_save_v1', JSON.stringify({
@@ -344,6 +344,24 @@ const claimed = claimIslandPlatinumPack({ ...save, stageStars: { '7-0': 3 } }, 7
 assert.deepEqual(shop(claimed.save), shop(save), 'the gift is not put in the shop');
 const gift = claimed.save.customCoupons.find((c) => c.id === claimed.couponId);
 assert.ok(gift && !/play ?time|\bmin|iPad/i.test(gift.title + gift.detail));
+
+// The two screen-time coupons: off in a new save and in an old one, on once a parent says so, and still on after a restart
+const screenTime = ['cp_show', 'cp_ipad'];
+const oldSave = { heroId: 'marble', profiles: { marble: { coins: 500, coupons: screenTime.map((couponId, i) => ({ couponId, boughtAt: i + 1 })) } } };
+for (const raw of [null, JSON.stringify(oldSave)]) {
+  store.clear();
+  if (raw) store.set('marble_island_run_save_v1', raw);
+  save = S.loadSave();
+  for (const id of screenTime) {
+    assert.ok(!shop(save).includes(id), `${id} is off at first`);
+    assert.equal(R.buyCoupon({ ...save, coins: 500 }, id), null);
+    S.saveState(R.toggleCouponEnabled(save, id));
+    save = S.loadSave();
+    assert.ok(shop(save).includes(id), `${id} stays on after a restart`);
+  }
+}
+store.set('marble_island_run_save_v1', JSON.stringify(oldSave));
+for (const at of [1, 2]) assert.ok(R.markCouponUsed(S.loadSave(), at).coupons.find((c) => c.boughtAt === at).usedAt > 0, 'a coupon she holds still works');
 
 // ---------- 6. Short stages are filled to ten ----------
 for (const age of [4, 6, 7, 8, 9]) {
