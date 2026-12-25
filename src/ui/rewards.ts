@@ -724,7 +724,7 @@ export function renderRewardsScreen(opts: {
                 })
               : null,
             el('button', {
-              className: 'btn btn-accent',
+              className: 'btn btn-secondary',
               text: `✨ ${t('randomizeLook')}`,
               attrs: { type: 'button' },
               onClick: () => {

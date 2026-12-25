@@ -119,7 +119,7 @@ export function renderStarstruck(ctx: GameCtx): GameView {
 
   const rule = el('p', { className: 'ss-rule', text: RULE });
   const counter = el('span', { className: 'mg-pill ss-count' });
-  const modeBtn = el('button', { className: 'btn btn-accent ss-mode' });
+  const modeBtn = el('button', { className: 'btn btn-secondary ss-mode' });
   const grid = el('div', { className: 'ss-board', attrs: { role: 'grid', 'aria-label': 'Star Garden board' } });
   shell.body.append(
     el('div', { className: 'ss-strip', children: [rule, counter] }),
@@ -332,7 +332,7 @@ export function renderStarstruck(ctx: GameCtx): GameView {
   });
 
   shell.tools.append(
-    el('button', { className: 'btn btn-accent', text: '💡 Hint', onClick: hint }),
+    el('button', { className: 'btn btn-secondary', text: '💡 Hint', onClick: hint }),
     el('button', { className: 'btn btn-ghost', text: '↩ Undo', onClick: undo }),
     el('button', { className: 'btn btn-ghost', text: '🧹 Clear', onClick: clearBoard })
   );

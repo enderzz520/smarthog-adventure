@@ -18,8 +18,9 @@
   --amber-bg: #fef3c7;
   --blue: #0284c7;
   --purple: #7c3aed;
-  --hud-glass: rgba(30, 32, 48, 0.88);
-  --hud-glass-rim: rgba(255, 253, 246, 0.72);
+  --hud-paper: rgba(255, 254, 247, 0.96);
+  --hud-rim: 3.5px solid var(--ink);
+  --hud-shadow: inset 0 2px 0 #ffffff, 0 6px 0 rgba(15, 31, 58, 0.28);
   --outline: 3px solid var(--ink);
   --frame-amber: url('/assets/pencil/scene/gate-amber.webp');
   --frame-blue: url('/assets/pencil/scene/gate-blue.webp');
@@ -591,19 +592,19 @@ body {
 }
 
 .island-hero-6 {
-  background: linear-gradient(140deg, #fed7aa 0%, #facc15 58%, #fef9c3 100%);
+  background: url('/assets/art/bg/card-6.webp') center / cover;
 }
 
 .island-hero-7 {
-  background: linear-gradient(140deg, #bae6fd 0%, #38bdf8 55%, #5eead4 100%);
+  background: url('/assets/art/bg/card-7.webp') center / cover;
 }
 
 .island-hero-8 {
-  background: linear-gradient(140deg, #fbcfe8 0%, #f472b6 54%, #fde047 100%);
+  background: url('/assets/art/bg/card-8.webp') center / cover;
 }
 
 .island-hero-9 {
-  background: linear-gradient(140deg, #818cf8 0%, #4f46e5 52%, #facc15 100%);
+  background: url('/assets/art/bg/card-9.webp') center / cover;
 }
 
 .island-card-top {
@@ -617,7 +618,7 @@ body {
   display: inline-flex;
   align-items: center;
   padding: 5px 12px;
-  background: linear-gradient(180deg, #fef08a 0%, #facc15 100%);
+  background: var(--cream);
   border: 2.5px solid var(--ink);
   border-radius: 999px;
   font-size: 1rem;
@@ -680,6 +681,11 @@ body {
 
 .island-card-footer {
   padding: 12px 16px 16px;
+}
+
+/* Lighter than Keep playing, the one main button of the page */
+.island-play-btn {
+  background: #ccfbf1;
 }
 
 /* Coming Soon Archipelago Path */
@@ -954,16 +960,16 @@ body {
   align-items: center;
   gap: 10px;
   padding: 6px 12px 6px 8px;
-  background: var(--hud-glass);
-  border: 2.5px solid var(--hud-glass-rim);
+  background: var(--hud-paper);
+  border: var(--hud-rim);
   border-radius: 20px;
-  box-shadow: 0 5px 14px rgba(10, 22, 46, 0.35);
-  color: #ffffff;
+  box-shadow: var(--hud-shadow);
+  color: var(--ink);
 }
 
 .hud-avatar-img-wrap {
   background: radial-gradient(circle, #fef08a 0%, #38bdf8 100%);
-  border: 2.5px solid #ffffff;
+  border: 2.5px solid var(--ink);
   border-radius: 50%;
   padding: 2px;
 }
@@ -984,13 +990,12 @@ body {
   display: inline-flex;
   align-items: center;
   padding: 2px 10px;
-  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
-  border: 2px solid #e0f2fe;
+  background: #bae6fd;
+  border: 2px solid var(--ink);
   border-radius: 999px;
   font-size: 1rem;
   font-weight: 900;
-  color: #ffffff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  color: var(--ink);
 }
 
 .hud-hp-bar {
@@ -1008,8 +1013,8 @@ body {
   position: relative;
   width: 112px;
   height: 24px;
-  background: rgba(15, 23, 42, 0.85);
-  border: 2px solid rgba(255, 255, 255, 0.55);
+  background: #e7e5e4;
+  border: 2px solid var(--ink);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -1017,11 +1022,11 @@ body {
 .hud-hp-fill {
   height: 100%;
   width: 100%;
-  background: linear-gradient(90deg, #22c55e 0%, #4ade80 100%);
+  background: #86efac;
 }
 
 .hud-hp-fill.is-low {
-  background: linear-gradient(90deg, #ef4444 0%, #f97316 100%);
+  background: #fca5a5;
 }
 
 .hud-hp-text {
@@ -1031,8 +1036,7 @@ body {
   place-items: center;
   font-size: 1rem;
   font-weight: 900;
-  color: #ffffff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  color: var(--ink);
 }
 
 .hud-combo-badge {
@@ -1047,19 +1051,32 @@ body {
   box-shadow: 0 4px 10px rgba(249, 115, 22, 0.35);
 }
 
-/* Top-Center Dotted Stage Progress */
-.hud-progress-track {
+/* Top-Center Dotted Stage Progress; Combo hangs under it, so it never pushes the question down */
+.hud-top-center {
+  position: relative;
   justify-self: center;
+  min-width: 0;
+}
+
+.hud-top-center .hud-combo-badge {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.hud-progress-track {
   min-width: 0;
   display: flex; /* always one row: the dots get smaller instead */
   align-items: center;
   justify-content: center;
   gap: 6px;
   padding: 8px 12px;
-  background: var(--hud-glass);
-  border: 2.5px solid var(--hud-glass-rim);
+  background: var(--hud-paper);
+  border: var(--hud-rim);
   border-radius: 999px;
-  box-shadow: 0 4px 12px rgba(10, 22, 46, 0.3);
+  box-shadow: var(--hud-shadow);
 }
 
 .progress-dot {
@@ -1072,33 +1089,29 @@ body {
   border-radius: 50%;
   font-size: 0.78rem;
   font-weight: 900;
-  background: rgba(255, 255, 255, 0.22);
-  border: 2px solid rgba(255, 255, 255, 0.75);
+  background: #ffffff;
+  border: 2px solid var(--ink);
   color: #ffffff;
 }
 
 .progress-dot.is-current {
   background: #38bdf8;
-  border-color: #ffffff;
-  color: #ffffff;
+  color: var(--ink);
   transform: scale(1.18);
 }
 
 .progress-dot.is-correct {
-  background: var(--green);
-  border-color: #dcfce7;
+  background: #15803d;
   color: #ffffff;
 }
 
 .progress-dot.is-wrong {
-  background: var(--amber);
-  border-color: #fef3c7;
+  background: #b45309;
   color: #ffffff;
 }
 
 .progress-dot.is-gentle {
-  background: #ec4899;
-  border-color: #fce7f3;
+  background: #be185d;
   color: #ffffff;
 }
 
@@ -1116,13 +1129,13 @@ body {
   align-items: center;
   padding: 8px 14px;
   min-height: 48px;
-  background: var(--hud-glass);
-  border: 2.5px solid var(--hud-glass-rim);
+  background: var(--hud-paper);
+  border: var(--hud-rim);
   border-radius: 999px;
   font-size: 1rem;
   font-weight: 900;
-  color: #fef08a;
-  box-shadow: 0 4px 12px rgba(10, 22, 46, 0.3);
+  color: var(--ink);
+  box-shadow: var(--hud-shadow);
 }
 
 .hud-pause-btn {
@@ -1144,10 +1157,10 @@ body {
   justify-content: space-between;
   gap: 12px;
   padding: 8px 12px 8px 18px;
-  background: rgba(255, 254, 247, 0.96);
-  border: 3.5px solid var(--ink);
+  background: var(--hud-paper);
+  border: var(--hud-rim);
   border-radius: 26px;
-  box-shadow: inset 0 2px 0 #ffffff, 0 6px 0 rgba(15, 31, 58, 0.28);
+  box-shadow: var(--hud-shadow);
 }
 
 .hud-prompt-banner.is-math-bonus {
@@ -1261,18 +1274,17 @@ body {
 
 .hud-voice-btn {
   flex: 0 0 64px;
-  background: linear-gradient(180deg, #fef08a 0%, #facc15 55%, #eab308 100%);
 }
 
 /* Boss HP / Cuddle Giggle Meter */
 .hud-boss-wrap {
   width: min(540px, 94%);
   padding: 12px 18px;
-  background: var(--hud-glass);
-  border: 3px solid var(--hud-glass-rim);
+  background: var(--hud-paper);
+  border: var(--hud-rim);
   border-radius: 24px;
-  box-shadow: 0 8px 20px rgba(10, 22, 46, 0.35);
-  color: #ffffff;
+  box-shadow: var(--hud-shadow);
+  color: var(--ink);
 }
 
 .boss-bar-head {
@@ -1295,7 +1307,7 @@ body {
   padding: 2px 10px;
   background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
   color: #422006;
-  border: 2px solid #ffffff;
+  border: 2px solid var(--ink);
   border-radius: 999px;
   font-size: 1rem;
   font-weight: 900;
@@ -1303,17 +1315,16 @@ body {
 
 .boss-enrage-pill {
   padding: 2px 10px;
-  background: linear-gradient(90deg, #ef4444 0%, #f97316 100%);
+  background: #b91c1c;
   color: #ffffff;
-  border: 2px solid #fef08a;
+  border: 2px solid var(--ink);
   border-radius: 999px;
   font-size: 1rem;
   font-weight: 900;
 }
 
 .hud-boss-wrap.is-enraged {
-  border-color: #f97316;
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.45), 0 8px 20px rgba(10, 22, 46, 0.45);
+  border-color: #b91c1c;
 }
 
 .hud-boss-wrap.is-enraged .boss-bar-fill {
@@ -1416,8 +1427,8 @@ body {
 .boss-bar-track {
   width: 100%;
   height: 22px;
-  background: rgba(15, 23, 42, 0.85);
-  border: 2.5px solid #ffffff;
+  background: #e7e5e4;
+  border: 2.5px solid var(--ink);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -1437,7 +1448,6 @@ body {
   text-align: center;
   font-size: 1rem;
   font-weight: 800;
-  color: #e0f2fe;
 }
 
 /* Gate Feedback Toast (fits 15-word facts cleanly on 1–2 lines at 1024x768) */
@@ -1542,11 +1552,11 @@ body {
   align-items: center;
   gap: 10px;
   padding: 8px 14px 8px 10px;
-  background: var(--hud-glass);
-  border: 2.5px solid var(--hud-glass-rim);
+  background: var(--hud-paper);
+  border: var(--hud-rim);
   border-radius: 22px;
-  box-shadow: 0 6px 16px rgba(10, 22, 46, 0.38);
-  color: #ffffff;
+  box-shadow: var(--hud-shadow);
+  color: var(--ink);
   pointer-events: none;
 }
 
@@ -1557,7 +1567,7 @@ body {
   height: 44px;
   border-radius: 14px;
   background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
-  border: 2.5px solid #ffffff;
+  border: 2.5px solid var(--ink);
   font-size: 1.45rem;
 }
 
@@ -1576,13 +1586,12 @@ body {
 .loadout-level {
   font-size: 1rem;
   font-weight: 900;
-  color: #fde047;
+  color: #92400e;
 }
 
 .loadout-name {
   font-size: 1rem;
   font-weight: 900;
-  color: #ffffff;
 }
 
 .loadout-stats-row {
@@ -1598,32 +1607,26 @@ body {
   border-radius: 999px;
   font-size: 1rem;
   font-weight: 900;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1.5px solid rgba(255, 255, 255, 0.35);
-  color: #f8fafc;
+  border: 1.5px solid var(--ink);
 }
 
 .loadout-stat.is-power {
-  background: rgba(249, 115, 22, 0.32);
-  border-color: #fdba74;
+  background: #fed7aa;
 }
 
 .loadout-stat.is-size {
-  background: rgba(168, 85, 247, 0.35);
-  border-color: #d8b4fe;
+  background: #e9d5ff;
 }
 
 .loadout-stat.is-popped {
-  background: rgba(56, 189, 248, 0.3);
-  border-color: #7dd3fc;
+  background: #bae6fd;
 }
 
 .hud-controls-hint {
   margin-top: auto;
   padding: 8px 16px;
-  background: rgba(15, 29, 54, 0.82);
-  color: #ffffff;
-  border: 2px solid rgba(255, 255, 255, 0.3);
+  background: var(--hud-paper);
+  border: var(--hud-rim);
   border-radius: 999px;
   font-size: 1rem;
   font-weight: 700;
@@ -2291,7 +2294,7 @@ dialog.app-dialog[open] {
     grid-template-columns: 1fr auto;
   }
 
-  .hud-progress-track {
+  .hud-top-center {
     grid-column: 1 / -1;
     order: 3;
   }
@@ -3199,9 +3202,12 @@ dialog.app-dialog[open] {
     align-items: center;
   }
 
-  .hud-progress-track {
+  .hud-top-center {
     grid-column: auto;
     order: 0;
+  }
+
+  .hud-progress-track {
     padding: 4px 8px;
     gap: 4px;
   }
@@ -3265,6 +3271,22 @@ dialog.app-dialog[open] {
 
   .hud-controls-hint {
     display: none;
+  }
+}
+
+@media (max-width: 760px), (max-height: 480px) {
+  .hud-top-center {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .hud-top-center .hud-combo-badge {
+    position: static;
+    transform: none;
+    padding: 0 8px;
+    line-height: 1.2;
+    border-width: 2px;
   }
 }
 

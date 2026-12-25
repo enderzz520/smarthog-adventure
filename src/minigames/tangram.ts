@@ -206,7 +206,7 @@ export function renderTangram(ctx: GameCtx): GameView {
     );
   }
 
-  const hintBtn = el('button', { className: 'btn btn-accent', text: '💡 Ghost Hint', onClick: showHint });
+  const hintBtn = el('button', { className: 'btn btn-secondary', text: '💡 Ghost Hint', onClick: showHint });
   const madeBtn = el('button', {
     className: 'btn btn-primary',
     text: '🎉 I made it!',

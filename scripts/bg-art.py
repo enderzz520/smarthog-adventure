@@ -4,6 +4,7 @@
   python3 scripts/bg-art.py finish grove <png>                crop, resize, save bg-grove.webp (<= 300 KB)
   python3 scripts/bg-art.py keep grove <webp>                 use the picture byte for byte, with its AI marks (<= 1.5 MB)
   python3 scripts/bg-art.py props grove <png>                 cut a 3-item sheet into prop-1..3.webp
+  python3 scripts/bg-art.py cards                             small copies for the island cards: bg/card-6..9.webp (<= 60 KB each)
   python3 scripts/bg-art.py sheet <out.png> <img> <img> ...   pictures side by side for checking
 
 Needs pillow, numpy, scipy (props only). The reference is a PNG copy of bg-archipelago.webp.
@@ -19,6 +20,8 @@ OUT = Path(__file__).resolve().parent.parent / "public/assets/art"
 WORK = "/tmp/bgart"
 MAX_BYTES = 300_000
 KEEP_MAX_BYTES = 1_500_000
+CARD_MAX_BYTES = 60_000
+CARDS = {6: "grove", 7: "reef", 8: "market", 9: "ruins"}  # island: its picture
 SIZE = (1600, 900)
 
 TOOL = f"Use your image generation tool exactly once, with {WORK}/ref/archipelago.png as the only reference image, wide 16:9. Do not write code, do not make several versions, do not retry. Prompt:"
@@ -72,12 +75,12 @@ def prompt(biome, kind):
     return f"{TOOL} Keep this drawing's style, paper and pencil strokes, and change only the place: {scene} The horizon is at 42% of the picture height from the top. No people, no animals, no writing.\n\n{STYLE}\n\n{PLACEMENT}\n\nSave the picture as {WORK}/out/{biome}-land.png and answer with only the path."
 
 
-def save_webp(img, path):
+def save_webp(img, path, max_bytes=MAX_BYTES, **extra):
     path.parent.mkdir(parents=True, exist_ok=True)
     for quality in range(88, 40, -4):
         buf = io.BytesIO()
-        img.save(buf, "WEBP", quality=quality, method=6)
-        if buf.tell() <= MAX_BYTES:
+        img.save(buf, "WEBP", quality=quality, method=6, **extra)
+        if buf.tell() <= max_bytes:
             break
     path.write_bytes(buf.getvalue())
     print(f"{path}  {img.size[0]}x{img.size[1]}  {buf.tell() // 1000} KB  q{quality}")
@@ -104,6 +107,13 @@ def keep(biome, src):
     path = OUT / f"bg-{biome}.webp"
     path.write_bytes(data)
     print(f"{path}  {w}x{h}  {len(data) // 1000} KB  origin data: {'yes' if b'C2PA' in data else 'NO'}")
+
+
+def cards():
+    for age, biome in CARDS.items():
+        img = Image.open(OUT / f"bg-{biome}.webp")
+        # The note that says the picture is AI-made goes along
+        save_webp(img.convert("RGB").resize((640, 360), Image.LANCZOS), OUT / f"bg/card-{age}.webp", CARD_MAX_BYTES, xmp=img.info.get("xmp", b""))
 
 
 def cut_props(biome, src):
@@ -152,6 +162,8 @@ if __name__ == "__main__":
         keep(*a)
     elif cmd == "props":
         cut_props(*a)
+    elif cmd == "cards":
+        cards()
     elif cmd == "sheet":
         sheet(a[0], a[1:])
     else:

@@ -207,7 +207,7 @@ export function renderRhythm(ctx: GameCtx): GameView {
     shell.status.textContent = 'Stopped. ⏹';
   }
   const playBtn = el('button', { className: 'btn btn-primary', text: '▶️ Play', onClick: () => playJam(1) });
-  const loopBtn = el('button', { className: 'btn btn-accent', text: `🔁 Loop ×${LOOP_TIMES}`, onClick: () => playJam(LOOP_TIMES) });
+  const loopBtn = el('button', { className: 'btn btn-secondary', text: `🔁 Loop ×${LOOP_TIMES}`, onClick: () => playJam(LOOP_TIMES) });
   function syncJam(): void {
     recBtn.textContent = recording ? '⏸ Pause rec' : '⏺ Record';
     recBtn.classList.toggle('is-recording', recording);
@@ -217,7 +217,7 @@ export function renderRhythm(ctx: GameCtx): GameView {
   const nextBtn = el('button', { className: 'btn btn-primary', text: 'Next ▶', onClick: () => loadLevel(level < DAILY ? level + 1 : nextFixedLevel(ctx, ECHO_LENGTHS.length)) });
   const newBtn = el('button', { className: 'btn btn-ghost', text: '🎲 New Pattern', onClick: () => !busy && newPattern() });
   echoTools.append(
-    el('button', { className: 'btn btn-accent', text: '🔊 Replay Pattern', onClick: () => !busy && pattern.length && listen() }),
+    el('button', { className: 'btn btn-secondary', text: '🔊 Replay Pattern', onClick: () => !busy && pattern.length && listen() }),
     newBtn,
     nextBtn
   );

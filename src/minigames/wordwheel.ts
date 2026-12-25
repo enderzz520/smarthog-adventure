@@ -437,7 +437,7 @@ export function renderWordWheel(ctx: GameCtx): GameView {
   );
   shell.tools.append(
     el('button', { className: 'btn btn-ghost', text: '🔀 Shuffle', onClick: shuffle }),
-    el('button', { className: 'btn btn-accent', text: '💡 Hint', onClick: hint }),
+    el('button', { className: 'btn btn-secondary', text: '💡 Hint', onClick: hint }),
     el('button', { className: 'btn btn-ghost', text: '🔊 Clue', onClick: sayClue })
   );
   load(level);

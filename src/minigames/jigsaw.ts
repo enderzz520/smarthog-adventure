@@ -247,7 +247,7 @@ export function renderJigsaw(ctx: GameCtx): GameView {
     onClick: () => !loading && !solved && setPeek(!peekOpen),
   });
   const hintBtn = el('button', {
-    className: 'btn btn-accent mg-jigsaw-tool',
+    className: 'btn btn-secondary mg-jigsaw-tool',
     text: '💡 Hint',
     onClick: showHint,
   });
