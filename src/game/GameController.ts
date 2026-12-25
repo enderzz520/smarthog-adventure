@@ -10,7 +10,7 @@ import type {
 } from '../types';
 import type { AdaptivePool, BonusKind } from './adaptive';
 import { recordMathBoostAnswer } from './mathBoost';
-import { RunnerScene } from './RunnerScene';
+import { RENDER_SCALE, RunnerScene } from './RunnerScene';
 
 export type RewardKind = 'squad' | 'giant' | 'hp' | 'power' | 'weapon';
 
@@ -133,13 +133,19 @@ export function createGameController(
       callbacks.onGateFeedback(fb);
     },
   });
+  // Phaser sizes its canvas to the parent in CSS pixels, which is blurry on a 2x iPad. A parent
+  // RENDER_SCALE times too big gives it that many more pixels; the canvas is then shrunk back.
+  // (Shrink the canvas, not the parent: Phaser measures the parent after its CSS transform.)
+  const host = document.createElement('div');
+  host.style.cssText = `width:${RENDER_SCALE * 100}%;height:${RENDER_SCALE * 100}%;--shrink:${1 / RENDER_SCALE}`;
+  container.append(host);
 
   // ponytail: Phaser.CANVAS avoids heavy WebGL shader startup and stays silky 60fps on iPads
   const game = new Phaser.Game({
     type: Phaser.CANVAS,
-    parent: container,
-    width: container.clientWidth || window.innerWidth || 960,
-    height: container.clientHeight || window.innerHeight || 640,
+    parent: host,
+    width: host.clientWidth || window.innerWidth || 960,
+    height: host.clientHeight || window.innerHeight || 640,
     transparent: true, // #game-root shows the stage's backdrop until the scene draws its own
     antialias: true,
     roundPixels: false,
@@ -167,6 +173,7 @@ export function createGameController(
     destroy() {
       scene.cleanup();
       game.destroy(true);
+      host.remove();
     },
   };
 }

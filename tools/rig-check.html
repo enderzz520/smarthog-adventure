@@ -1,0 +1,76 @@
+<!doctype html>
+<!-- Dev only (not in the build). npm run dev, then open /tools/rig-check.html
+     ?hero=lucy        only that hero          ?gear=hat_wizard,cape_hero   only that gear
+     ?all=1            everything worn at once ?mounts=1                    show mounts and joints -->
+<meta charset="utf-8" />
+<base href="/" />
+<title>Rig check</title>
+<style>
+  body { margin: 8px; font: 700 13px system-ui; background: #cfe8b8; color: #2b2d42; }
+  table { border-collapse: collapse; }
+  td, th { border: 1px solid #7fa06a; padding: 0; text-align: center; }
+  canvas { display: block; }
+</style>
+<div id="root"></div>
+<script type="module">
+  import { drawHero, poseAt, REST } from '/src/heroPuppet.ts';
+  import { HERO_RIGS } from '/src/heroRig.ts';
+  import { GEAR_FITS } from '/src/gearFit.ts';
+  import { ITEM_BY_ID } from '/src/rewards.ts';
+
+  const q = new URLSearchParams(location.search);
+  const heroes = q.get('hero')?.split(',') ?? Object.keys(HERO_RIGS);
+  const gear = q.get('gear')?.split(',') ?? Object.keys(GEAR_FITS);
+  // The most stretched moment of each move
+  const POSES = {
+    run: poseAt('run', Math.PI / 2 / 13.5),
+    jump: poseAt('jump', 0.17),
+    slide: poseAt('slide', 0, 1),
+    hit: poseAt('hit', Math.PI / 2 / 34),
+    ...(q.get('rest') ? { rest: REST } : {}),
+  };
+  const looks = q.get('all')
+    ? [['everything', gear]]
+    : q.get('none')
+      ? [['no gear', []]]
+      : gear.map((id) => [ITEM_BY_ID.get(id)?.name ?? id, [id]]);
+  const W = Number(q.get('w') ?? 150);
+  const H = W * 1.25;
+  const table = document.createElement('table');
+  root.append(table);
+  const head = table.insertRow();
+  head.append(document.createElement('th'));
+  for (const hero of heroes) for (const pose of Object.keys(POSES)) head.append(Object.assign(document.createElement('th'), { textContent: `${hero} · ${pose}` }));
+  for (const [label, ids] of looks) {
+    const row = table.insertRow();
+    row.append(Object.assign(document.createElement('th'), { textContent: label }));
+    const look = Object.fromEntries(ids.map((id) => [ITEM_BY_ID.get(id).slot, id]));
+    for (const hero of heroes) {
+      for (const pose of Object.values(POSES)) {
+        const c = document.createElement('canvas');
+        c.width = W * 2;
+        c.height = H * 2;
+        c.style.width = `${W}px`;
+        c.style.height = `${H}px`;
+        row.insertCell().append(c);
+        const ctx = c.getContext('2d');
+        const height = W * 0.72;
+        const draw = () => {
+          ctx.setTransform(2, 0, 0, 2, 0, 0);
+          ctx.clearRect(0, 0, W, H);
+          drawHero(ctx, hero, look, pose, { footX: W / 2, footY: H - 8, height }, draw);
+          if (!q.get('mounts')) return;
+          const rig = HERO_RIGS[hero];
+          const k = height / rig.h;
+          const m = rig.mounts;
+          const dots = [m.hat, m.back, m.hand, ...rig.legs.map((l) => l.foot)].map((p) => [p.x, p.y]);
+          for (const [x, y] of [...dots, ...m.eyes, ...m.cheeks, ...rig.legs.map((l) => l.pivot), ...(rig.head ? [rig.head.pivot] : [])]) {
+            ctx.fillStyle = '#e11d48';
+            ctx.fillRect(W / 2 + (x - rig.w / 2) * k - 1.5, H - 8 + (y - rig.h) * k - 1.5, 3, 3);
+          }
+        };
+        draw();
+      }
+    }
+  }
+</script>

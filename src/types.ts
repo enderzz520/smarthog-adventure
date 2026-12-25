@@ -200,7 +200,7 @@ export interface LibraryProgress {
 }
 
 export type ChestRarity = 'wood' | 'silver' | 'gold';
-export type ItemSlot = 'hat' | 'wand' | 'shield' | 'pet' | 'hair' | 'glasses' | 'makeup' | 'cape';
+export type ItemSlot = 'hat' | 'wand' | 'shield' | 'pet' | 'hair' | 'glasses' | 'makeup' | 'cape' | 'shoes';
 
 export interface Equipped {
   hat?: string;
@@ -211,6 +211,7 @@ export interface Equipped {
   glasses?: string;
   makeup?: string;
   cape?: string;
+  shoes?: string;
   skin: string;
 }
 

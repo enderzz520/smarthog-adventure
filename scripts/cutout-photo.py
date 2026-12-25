@@ -4,11 +4,17 @@ Cuts a guest hero out of a photo of a child's paper drawing: hand-traced outline
 white balance, thin white paper rim, 384px tall transparent PNG. The drawing itself is not redrawn.
 
 Run with: uv run --with pillow --with numpy python3 scripts/cutout-photo.py lucy <photo.jpg>
+
+Monsters need no tracing. Draw on plain white paper with a dark outline, photograph it from above
+so the paper fills the picture, then:
+  uv run --with pillow --with numpy --with scipy python3 scripts/cutout-photo.py monster <id> <photo> [x0,y0,x1,y1]
+The four optional numbers (percent of the photo) crop to one drawing when a page has several.
+Writes public/assets/pencil/monster-<id>.webp and prints the line for src/game/monsterArt.ts.
 """
 import sys
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageOps
 
 HEIGHT = 384
 RIM = 1.6  # photo pixels
@@ -53,7 +59,68 @@ HEROES = {
 }
 
 
+def monster(name: str, photo: str, crop: str = "0,0,100,100") -> None:
+    from scipy import ndimage as nd
+
+    im = ImageOps.exif_transpose(Image.open(photo)).convert("RGB")
+    im = im.crop([round(float(v) / 100 * im.size[i % 2]) for i, v in enumerate(crop.split(","))])
+    im.thumbnail((1400, 1400), Image.Resampling.LANCZOS)
+    px = np.asarray(im, dtype=np.float32) / 255
+    h, w = px.shape[:2]
+
+    # Paper colour under uneven light: a smooth surface fitted to whatever looks like bare paper
+    yy, xx = np.mgrid[-1:1:h * 1j, -1:1:w * 1j].astype(np.float32)
+    basis = np.stack([np.ones_like(xx), xx, yy, xx * yy, xx * xx, yy * yy], -1)
+    thin = (slice(None, None, 6), slice(None, None, 6))
+    b, p = basis[thin].reshape(-1, 6), px[thin].reshape(-1, 3)
+    light = p.min(1)
+    keep = light > np.percentile(light, 55)
+    for _ in range(8):
+        fit = np.linalg.lstsq(b[keep], p[keep], rcond=None)[0]
+        off = np.abs(p - b @ fit).max(1)
+        keep = off < max(0.03, 2 * np.median(off[keep]))
+    paper = np.clip(basis @ fit, 0.05, None)
+
+    # Pencil = differs from the paper. Close small gaps in the outline, then fill what it encloses.
+    white = px / paper
+    ink = np.abs(nd.gaussian_filter(1 - white, (1.2, 1.2, 0))).max(2) > 0.13
+    disk = lambda r: np.hypot(*np.mgrid[-r:r + 1, -r:r + 1]) <= r
+    gap = max(3, round(max(h, w) * 0.007))
+    room = np.pad(ink, gap * 2)
+    solid = nd.binary_fill_holes(nd.binary_closing(room, disk(gap)))
+    solid = nd.binary_opening(solid, disk(2))[gap * 2:-gap * 2, gap * 2:-gap * 2]
+    labels, n = nd.label(solid)
+    if not n:
+        sys.exit("No drawing found: use plain paper and press harder on the outline")
+    sizes = np.bincount(labels.ravel())[1:]
+    shape = labels == 1 + sizes.argmax()
+    if shape[0].any() or shape[-1].any() or shape[:, 0].any() or shape[:, -1].any():
+        print("WARNING: the drawing touches the edge of the photo; crop closer or retake it with paper all round")
+
+    ys, xs = np.nonzero(shape)
+    rim = max(4, round((ys.max() - ys.min()) * 0.014))
+    pad = rim + 3
+    grown = nd.binary_dilation(np.pad(shape, pad), disk(rim))
+    art = np.pad(np.clip(white, 0, 1), ((pad, pad), (pad, pad), (0, 0)), constant_values=1)
+    inside = nd.gaussian_filter(np.pad(shape, pad).astype(np.float32), 1)[..., None]
+    art = art * inside + np.array([0.99, 0.985, 0.97]) * (1 - inside)
+    rgba = np.dstack([art, nd.gaussian_filter(grown.astype(np.float32), 1)])
+    out = Image.fromarray((np.clip(rgba, 0, 1) * 255).astype(np.uint8), "RGBA")
+    out = out.crop(out.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox())
+    foot = 1 - rim / out.height
+    out.thumbnail((340, 340), Image.Resampling.LANCZOS)
+    r, g, b_, a = out.split()
+    rgb = ImageEnhance.Color(Image.merge("RGB", (r, g, b_))).enhance(1.2)
+    out = Image.merge("RGBA", (*rgb.split(), a))
+    dst = Path(__file__).resolve().parent.parent / "public" / "assets" / "pencil" / f"monster-{name}.webp"
+    out.save(dst, quality=88)
+    print(f"OK {dst.name}: {out.width}x{out.height} ({dst.stat().st_size / 1024:.1f} KB). Add to MONSTERS in src/game/monsterArt.ts:")
+    print(f"  {{ id: '{name}', file: './assets/pencil/monster-{name}.webp', tier: 1, height: 78, foot: {foot:.2f} }},")
+
+
 def main() -> None:
+    if sys.argv[1] == "monster":
+        return monster(*sys.argv[2:])
     name, photo = sys.argv[1], sys.argv[2]
     hero = HEROES[name]
     ss = 8  # supersampling for the outline
