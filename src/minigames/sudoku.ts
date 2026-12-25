@@ -382,7 +382,7 @@ export function renderSudoku(ctx: GameCtx): GameView {
   });
 
   shell.tools.append(
-    el('button', { className: 'btn btn-accent', text: '💡 Hint', attrs: { type: 'button' }, onClick: hint }),
+    el('button', { className: 'btn btn-secondary', text: '💡 Hint', attrs: { type: 'button' }, onClick: hint }),
     el('button', { className: 'btn btn-ghost', text: '↩ Undo', attrs: { type: 'button' }, onClick: undo }),
     el('button', { className: 'btn btn-ghost', text: '🔄 Reset', attrs: { type: 'button' }, onClick: reset })
   );

@@ -220,7 +220,7 @@ export function renderBalance(ctx: GameCtx): GameView {
     el('button', { className: 'btn btn-ghost', text: '↩️ Undo', onClick: () => !solved && ((placed = placed.slice(0, -1)), update()) }),
     el('button', { className: 'btn btn-ghost', text: '🧹 Clear', onClick: () => !solved && ((placed = []), update()) }),
     el('button', {
-      className: 'btn btn-accent',
+      className: 'btn btn-secondary',
       text: '💡 Hint',
       onClick: () => {
         hints++;

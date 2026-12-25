@@ -54,7 +54,7 @@ export function renderReader(opts: {
       opts.onFinish();
     }
   });
-  const listenBtn = button('btn btn-accent', '', () => {
+  const listenBtn = button('btn btn-secondary', '', () => {
     if (isVoiceSpeaking()) stopSpeech();
     else readPage();
     paintListen();
