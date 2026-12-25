@@ -38,7 +38,7 @@
 .style-podium {
   position: relative;
   width: 196px;
-  height: 210px;
+  height: 246px; /* room for a tall hat under the title */
   display: grid;
   place-items: end center;
   padding-bottom: 12px;
