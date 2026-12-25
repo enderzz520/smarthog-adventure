@@ -358,7 +358,7 @@ export function createCareTab(ctx: PetCtx) {
             el('span', { text: FRIENDS[hearts] }),
           ],
         }),
-        next ? el('p', { className: 'pets-small pets-muted', text: `${hearts + 1} hearts open: ${next.name}` }) : null,
+        next ? el('p', { className: 'pets-small pets-muted', text: `${hearts + 1} ${hearts === 0 ? 'heart opens' : 'hearts open'}: ${next.name}` }) : null,
         el('p', {
           className: 'pets-small',
           text:

@@ -24,7 +24,7 @@ export function renderWorksheet(opts: {
     el('span', {
       className: 'sheet-option',
       children: [
-        el('span', { className: 'sheet-emoji', text: emoji, attrs: { 'aria-hidden': 'true' } }),
+        emoji ? el('span', { className: 'sheet-emoji', text: emoji, attrs: { 'aria-hidden': 'true' } }) : null,
         el('span', { text }),
       ],
     });

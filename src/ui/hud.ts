@@ -1,7 +1,8 @@
 import type { GateFeedback, HudState, RewardKind } from '../game/GameController';
 import { t, type I18nKey } from '../i18n';
 import type { Equipped, HeroId, SpeedMultiplier } from '../types';
-import { createHeroAvatar, el, getSpeedVisual, getSubjectVisual } from './dom';
+import { drawnParts } from './icons';
+import { createHeroAvatar, drawnEl as el, getSpeedVisual, getSubjectVisual, setDrawn } from './dom';
 
 export interface ReplayVoicePayload {
   age: number;
@@ -330,7 +331,7 @@ export function createHudOverlay(opts: {
 
   function setSpeedMultiplier(speed: SpeedMultiplier) {
     const v = getSpeedVisual(speed);
-    speedBtn.textContent = `${t('speedLabel')}\n${v.icon} ${v.label}`;
+    setDrawn(speedBtn, `${t('speedLabel')}\n${v.icon} ${v.label}`);
     speedBtn.className = `btn-utility hud-btn hud-speed-btn ${v.cls}`;
     speedBtn.setAttribute('aria-label', `${t('speedLabel')}: ${v.label}`);
   }
@@ -352,8 +353,8 @@ export function createHudOverlay(opts: {
       upgradeTimerId = null;
     }
 
-    upgradeIcon.textContent = UPGRADE_ICONS[up.kind] ?? '✨';
-    upgradeTitle.textContent = up.title;
+    setDrawn(upgradeIcon, UPGRADE_ICONS[up.kind] ?? '✨');
+    setDrawn(upgradeTitle, up.title);
     upgradeDelta.textContent =
       up.before && up.after ? `${up.before} → ${up.after}` : up.after || '';
     upgradeBanner.className = `hud-upgrade-banner is-${up.kind}`;
@@ -420,7 +421,7 @@ export function createHudOverlay(opts: {
     hpWrap.setAttribute('aria-label', `${t('hudHpLabel')}: ${Math.round(hp)} / ${Math.round(maxHp)}`);
 
     const squad = Math.max(1, hud.squadCount ?? 1);
-    squadBadge.textContent = `👥 ×${squad}`;
+    setDrawn(squadBadge, `👥 ×${squad}`);
     squadBadge.setAttribute('aria-label', `${t('hudSquad')}: ${squad}`);
     if (squad > prevSquadCount) pulseNode(squadBadge);
     prevSquadCount = squad;
@@ -429,13 +430,13 @@ export function createHudOverlay(opts: {
     const showCombo = combo >= 3 && (hud.phase === 'running' || hud.phase === 'boss');
     comboBadge.classList.toggle('is-hidden', !showCombo);
     if (showCombo) {
-      comboBadge.textContent = `🔥 ${t('hudCombo', { count: combo })}`;
+      setDrawn(comboBadge, `🔥 ${t('hudCombo', { count: combo })}`);
     }
 
     // Top-Right Stars or Stickers badge
-    rewardBadge.textContent = hud.isIsland4
+    setDrawn(rewardBadge, hud.isIsland4
       ? `🌟 ${progressCount}`
-      : `★ ${progressCount}`;
+      : `★ ${progressCount}`);
     rewardBadge.setAttribute(
       'aria-label',
       `${hud.isIsland4 ? t('hudStickers') : t('hudStars')}: ${progressCount}`
@@ -457,12 +458,12 @@ export function createHudOverlay(opts: {
     loadoutCard.classList.toggle('is-hidden', !showLoadout);
     if (showLoadout) {
       const lvText = t('hudWandLevel', { level: wandLv });
-      loadoutIcon.textContent = getWandIcon(wandLv);
-      loadoutLevel.textContent = `🪄 ${lvText}`;
+      setDrawn(loadoutIcon, getWandIcon(wandLv));
+      setDrawn(loadoutLevel, `🪄 ${lvText}`);
       loadoutName.textContent = getWandTierName(wandLv);
-      statPower.textContent = `💥 ${t('hudPowerPct', { pct: powerPct })}`;
-      statSize.textContent = `⬆️ ${t('hudSizeLevel', { level: sizeLv })}`;
-      statPopped.textContent = `✨ ${t('hudPopped', { count: cleared })}`;
+      setDrawn(statPower, `💥 ${t('hudPowerPct', { pct: powerPct })}`);
+      setDrawn(statSize, `⬆️ ${t('hudSizeLevel', { level: sizeLv })}`);
+      setDrawn(statPopped, `✨ ${t('hudPopped', { count: cleared })}`);
 
       if (wandLv > prevWandLevel || sizeLv > prevSizeLevel || powerPct > prevPowerPercent) {
         pulseNode(loadoutCard);
@@ -489,7 +490,7 @@ export function createHudOverlay(opts: {
 
     if (showPrompt) {
       if (isMathBonus) {
-        subjectChip.textContent = `⚡ ${t('mathBoostTitle')}`;
+        setDrawn(subjectChip, `⚡ ${t('mathBoostTitle')}`);
         subjectChip.className = 'hud-subject-chip is-math-bonus';
         nextRewardChip.className = 'hud-reward-chip is-hidden';
         promptText.textContent = t('mathBoostPrompt');
@@ -499,40 +500,39 @@ export function createHudOverlay(opts: {
         promptText.textContent = hud.prompt;
         if (hud.questionSubject) {
           const subj = getSubjectVisual(hud.questionSubject);
-          subjectChip.textContent = `${subj.icon} ${subj.label}`;
+          setDrawn(subjectChip, `${subj.icon} ${subj.label}`);
           subjectChip.className = `hud-subject-chip is-${subj.bucket}`;
         } else {
           subjectChip.className = 'hud-subject-chip is-hidden';
         }
 
         if (hud.bonusKind) {
-          subjectChip.textContent =
-            hud.bonusKind === 'easier' ? `🛟 ${t('helperGate')}` : `🚀 ${t('challengeGate')}`;
+          setDrawn(subjectChip, hud.bonusKind === 'easier' ? `🛟 ${t('helperGate')}` : `🚀 ${t('challengeGate')}`);
           subjectChip.className = 'hud-subject-chip is-math-bonus';
         }
 
         if (hud.cue) {
-          subjectChip.textContent = `${hud.cue.icon} ${hud.cue.title}`;
+          setDrawn(subjectChip, `${hud.cue.icon} ${hud.cue.title}`);
           subjectChip.className = 'hud-subject-chip is-math-bonus';
         }
 
         const kind = hud.nextRewardKind;
         if (kind === 'squad') {
           const amt = hud.nextRewardAmount ?? 2;
-          nextRewardChip.textContent = `👥 ${amt === 1 ? t('rewardBuddyOne') : t('rewardBuddies', { count: amt })}`;
+          setDrawn(nextRewardChip, `👥 ${amt === 1 ? t('rewardBuddyOne') : t('rewardBuddies', { count: amt })}`);
           nextRewardChip.className = 'hud-reward-chip is-squad';
         } else if (kind === 'giant') {
-          nextRewardChip.textContent = `⬆️ ${t('rewardGiantUp')}`;
+          setDrawn(nextRewardChip, `⬆️ ${t('rewardGiantUp')}`);
           nextRewardChip.className = 'hud-reward-chip is-giant';
         } else if (kind === 'hp') {
-          nextRewardChip.textContent = `❤️ ${t('rewardHpUp')}`;
+          setDrawn(nextRewardChip, `❤️ ${t('rewardHpUp')}`);
           nextRewardChip.className = 'hud-reward-chip is-hp';
         } else if (kind === 'power') {
-          nextRewardChip.textContent = `💥 ${t('rewardPowerUp')}`;
+          setDrawn(nextRewardChip, `💥 ${t('rewardPowerUp')}`);
           nextRewardChip.className = 'hud-reward-chip is-power';
         } else if (kind === 'weapon') {
           const nextLv = Math.min(5, wandLv + 1);
-          nextRewardChip.textContent = `🪄 ${t('rewardWeaponUp', { level: nextLv })}`;
+          setDrawn(nextRewardChip, `🪄 ${t('rewardWeaponUp', { level: nextLv })}`);
           nextRewardChip.className = 'hud-reward-chip is-wand';
         } else {
           nextRewardChip.className = 'hud-reward-chip is-hidden';
@@ -545,7 +545,7 @@ export function createHudOverlay(opts: {
     bossWarningSplash.classList.toggle('is-hidden', !showBossWarn);
     if (showBossWarn) {
       const lv = Math.max(1, hud.bossLevel ?? 1);
-      bossWarnTitle.textContent = `⚠️ ${t('bossWarningSplash', { level: lv })}`;
+      setDrawn(bossWarnTitle, `⚠️ ${t('bossWarningSplash', { level: lv })}`);
       bossWarnName.textContent = hud.bossName || t('bossIntro');
     }
 
@@ -559,17 +559,17 @@ export function createHudOverlay(opts: {
       bossWrap.classList.toggle('is-enraged', isEnraged);
 
       if (hud.isIsland4) {
-        bossLabel.textContent = `🤭 ${t('cuddleMeterLabel')}`;
+        setDrawn(bossLabel, `🤭 ${t('cuddleMeterLabel')}`);
         bossLvPill.classList.add('is-hidden');
         bossEnragePill.classList.add('is-hidden');
         bossHint.textContent = t('island4BossTap');
       } else {
         const lv = Math.max(1, hud.bossLevel ?? 1);
-        bossLabel.textContent = `👾 ${hud.bossName || t('bossHpLabel')}`;
+        setDrawn(bossLabel, `👾 ${hud.bossName || t('bossHpLabel')}`);
         bossLvPill.textContent = t('bossLevelBadge', { level: lv });
         bossLvPill.classList.remove('is-hidden');
         bossEnragePill.classList.toggle('is-hidden', !isEnraged);
-        bossHint.textContent = hud.bossWarning ? '' : t(hud.shieldBoss ? 'bossOpenHint' : 'bossDodgeHint');
+        setDrawn(bossHint, hud.bossWarning ? '' : t(hud.shieldBoss ? 'bossOpenHint' : 'bossDodgeHint'));
       }
       bossFill.style.width = `${fillPct}%`;
 
@@ -577,8 +577,7 @@ export function createHudOverlay(opts: {
       if (!hud.isIsland4) {
         const danger = hud.bossDanger ?? 0;
         const pct = `${Math.round(danger * 100)}%`;
-        approachLabel.textContent =
-          danger > 0.75 ? '⚠️ TOO CLOSE!' : danger >= 0.5 ? 'Getting close!' : 'Approaching...';
+        setDrawn(approachLabel, danger > 0.75 ? '⚠️ TOO CLOSE!' : danger >= 0.5 ? 'Getting close!' : 'Approaching...');
         approachFill.style.width = pct;
         approachFill.style.background =
           danger > 0.75 ? '#e11d48' : danger >= 0.5 ? '#f59e0b' : '#64748b';
@@ -603,10 +602,10 @@ export function createHudOverlay(opts: {
     }
 
     feedbackBanner.className = `hud-feedback is-${fb.kind}`;
-    feedbackBadge.textContent = fb.badge;
+    setDrawn(feedbackBadge, fb.badge);
 
     if (fb.rewardText) {
-      feedbackReward.textContent = fb.rewardText;
+      setDrawn(feedbackReward, fb.rewardText);
       feedbackReward.classList.remove('is-hidden');
     } else {
       feedbackReward.textContent = '';
@@ -614,7 +613,9 @@ export function createHudOverlay(opts: {
     }
 
     const showMsg = Boolean(fb.message) && fb.message !== fb.rewardText;
-    feedbackMsg.textContent = showMsg ? fb.message : '';
+    const fact = fb.message?.startsWith('💡 ');
+    if (showMsg && fact) feedbackMsg.replaceChildren(...drawnParts('💡'), fb.message.slice(2)); // the fact itself is lesson text
+    else setDrawn(feedbackMsg, showMsg ? fb.message : '');
     feedbackMsg.classList.toggle('is-hidden', !showMsg);
 
     if (fb.kind === 'correct') {
@@ -624,18 +625,17 @@ export function createHudOverlay(opts: {
       feedbackIcon.textContent = '✕';
       feedbackArrow.textContent = '';
     } else if (fb.kind === 'gentle') {
-      feedbackIcon.textContent = '✨';
-      feedbackArrow.textContent =
-        fb.targetSide === 'left'
+      setDrawn(feedbackIcon, '✨');
+      setDrawn(feedbackArrow, fb.targetSide === 'left'
           ? `⬅️ ${t('leftGateLabel')}`
           : fb.targetSide === 'right'
             ? `${t('rightGateLabel')} ➡️`
-            : '';
+            : '');
     } else if (fb.kind === 'bossFriend') {
-      feedbackIcon.textContent = '🎉';
+      setDrawn(feedbackIcon, '🎉');
       feedbackArrow.textContent = '';
     } else {
-      feedbackIcon.textContent = '⚡';
+      setDrawn(feedbackIcon, '⚡');
       feedbackArrow.textContent = '';
     }
   }

@@ -2,7 +2,7 @@ import { playSfx } from '../audio';
 import { t } from '../i18n';
 import { adventureSteps } from '../today';
 import type { AdventureStep, HeroId, SaveState } from '../types';
-import { createHeroAvatar, el, kidName, sisterOf } from './dom';
+import { createHeroAvatar, drawnEl as el, el as plainEl, kidName, sisterOf } from './dom';
 import { openNativeDialog, type DialogHandle } from './dialogs';
 import { createHeroPicker } from './screens';
 
@@ -148,7 +148,7 @@ export function openTellDialog(opts: {
     body: opts.sentences.map((sentence) =>
       el('button', {
         className: 'btn btn-secondary btn-block today-sentence',
-        text: `💡 ${sentence}`,
+        children: ['💡 ', plainEl('span', { text: sentence })],
         attrs: { type: 'button' },
         onClick: () => {
           handle.close();

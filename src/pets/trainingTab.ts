@@ -75,7 +75,7 @@ export function createTrainingTab(ctx: PetCtx) {
         className: `pet-answer${state}`,
         attrs: { type: 'button' },
         children: [
-          el('span', { className: 'pet-answer-mark', text: side === 'left' ? q.emojiLeft : q.emojiRight, attrs: { 'aria-hidden': 'true' } }),
+          q.emojiLeft ? el('span', { className: 'pet-answer-mark', text: side === 'left' ? q.emojiLeft : q.emojiRight, attrs: { 'aria-hidden': 'true' } }) : null,
           el('strong', { text: q[side] }),
         ],
         onClick: () => {

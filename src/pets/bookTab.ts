@@ -103,7 +103,7 @@ export function createBookTab(ctx: PetCtx) {
         children: [
           el('p', {
             className: 'pets-small pets-muted',
-            text: `${owned.length} friends found. This is game food only: wild animals find their own.`,
+            text: `${owned.length} ${owned.length === 1 ? 'friend' : 'friends'} found. This is game food only: wild animals find their own.`,
           }),
           el('div', {
             className: 'pets-grid',

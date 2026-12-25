@@ -229,6 +229,8 @@ export function doorQuestion(
     wrong = o.correct === 'left' ? { text: o.left, emoji: o.emojiLeft } : { text: o.right, emoji: o.emojiRight };
   }
   const correct = random() < 0.5 ? 'left' : 'right';
+  // A picture on one door only would point at it
+  if (!right.emoji || !wrong.emoji) right.emoji = wrong.emoji = '';
   const [l, r] = correct === 'left' ? [right, wrong] : [wrong, right];
   return { ...q, left: l.text, emojiLeft: l.emoji, right: r.text, emojiRight: r.emoji, correct, noClip: true };
 }

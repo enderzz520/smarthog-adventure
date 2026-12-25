@@ -15,7 +15,7 @@ export function describeEvent(what: string, name: string): string {
     case 'skill': return `${name} learned ${skill}, level ${level}.`;
     case 'friend': return `You and ${name} are best friends.`;
     case 'gift': return `Look on your Room shelf for the ${ROOM_ITEM_BY_ID.get(id)?.name ?? 'gift'}.`;
-    case 'hearts': return `${id} hearts! ${FRIEND_STEPS[Number(id) - 1]?.about.replace('{name}', name) ?? ''}`;
+    case 'hearts': return `${id} ${id === '1' ? 'heart' : 'hearts'}! ${FRIEND_STEPS[Number(id) - 1]?.about.replace('{name}', name) ?? ''}`;
     case 'day': return 'One more day together!';
     default: return '';
   }

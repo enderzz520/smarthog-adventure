@@ -35,8 +35,7 @@ function getLimits(age) {
 
 function cleanEmoji(raw) {
   // Strip giveaway emojis that spoil which gate is correct
-  const cleaned = String(raw || '').trim().replace(/[✅❌✨]/g, '').trim();
-  return cleaned || '🧮';
+  return String(raw || '').trim().replace(/[✅❌✨]/g, '').trim();
 }
 
 function swapSides(q) {
@@ -144,9 +143,10 @@ for (const age of [...byIsland.keys()].sort((a, b) => a - b)) {
       seen.add(q.topicId);
 
       if (q.correct !== 'left' && q.correct !== 'right') errors.push(`${q.topicId}: bad correct`);
-      for (const k of ['prompt', 'left', 'right', 'why', 'emojiLeft', 'emojiRight']) {
+      for (const k of ['prompt', 'left', 'right', 'why']) {
         if (!q[k]) errors.push(`${q.topicId}: empty ${k}`);
       }
+      if (!q.emojiLeft !== !q.emojiRight) errors.push(`${q.topicId}: a picture on one door only`);
       if (q.left.toLowerCase() === q.right.toLowerCase()) {
         errors.push(`${q.topicId}: duplicate left/right "${q.left}"`);
       }

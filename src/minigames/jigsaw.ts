@@ -4,6 +4,7 @@ import { mulberry32 } from '../random';
 import { ART_ASSETS, el } from '../ui/dom';
 import { DAILY } from './award';
 import { dailyJigsaw } from './daily';
+import { SCENES } from './pictures';
 import { celebrate, createScope, gameShell, levelChips, openingLevel, starText, tomorrowNote, type GameCtx, type GameView } from './types';
 
 export interface JigsawPuzzle {
@@ -13,14 +14,16 @@ export interface JigsawPuzzle {
   rows: number;
   fit: 'contain' | 'cover';
   bg: string;
+  /** Coloured-pencil scenery behind a picture that has none of its own */
+  scene?: string;
 }
 
 export const JIGSAW_PUZZLES: readonly JigsawPuzzle[] = [
-  { title: '⚔️ SmartHog', src: ART_ASSETS.smarthog, cols: 3, rows: 3, fit: 'contain', bg: '#e0f2fe' },
-  { title: '🥚 Eggyman', src: ART_ASSETS.marble, cols: 3, rows: 3, fit: 'contain', bg: '#fef3c7' },
+  { title: '⚔️ SmartHog', src: ART_ASSETS.smarthog, cols: 3, rows: 3, fit: 'contain', bg: '#e0f2fe', scene: SCENES.beach },
+  { title: '🥚 Eggyman', src: ART_ASSETS.marble, cols: 3, rows: 3, fit: 'contain', bg: '#fef3c7', scene: SCENES.grove },
   { title: '🏝️ Sunny Islands', src: ART_ASSETS.backdrop, cols: 3, rows: 3, fit: 'cover', bg: '#bae6fd' },
-  { title: '🐉 Cloud Dragon', src: ART_ASSETS.monsterT3, cols: 4, rows: 3, fit: 'contain', bg: '#ede9fe' },
-  { title: '🌹 Rosebud', src: ART_ASSETS.rosebud, cols: 4, rows: 3, fit: 'contain', bg: '#fce7f3' },
+  { title: '🐉 Cloud Dragon', src: ART_ASSETS.monsterT3, cols: 4, rows: 3, fit: 'contain', bg: '#ede9fe', scene: SCENES.ruins },
+  { title: '🌹 Rosebud', src: ART_ASSETS.rosebud, cols: 4, rows: 3, fit: 'contain', bg: '#fce7f3', scene: SCENES.market },
   { title: '🌈 Archipelago Master', src: ART_ASSETS.backdrop, cols: 4, rows: 4, fit: 'cover', bg: '#dcfce7' },
 ];
 
@@ -60,7 +63,7 @@ export function shuffleSlots(count: number, seed: number): number[] {
   return arr;
 }
 
-function drawPostcard(puzzle: JigsawPuzzle, img: HTMLImageElement | null): HTMLCanvasElement {
+function drawPostcard(puzzle: JigsawPuzzle, img: HTMLImageElement | null, scene: HTMLImageElement | null): HTMLCanvasElement {
   const w = 640;
   const h = puzzle.cols === puzzle.rows ? 640 : 480;
   const canvas = document.createElement('canvas');
@@ -79,49 +82,14 @@ function drawPostcard(puzzle: JigsawPuzzle, img: HTMLImageElement | null): HTMLC
     return canvas;
   }
 
-  // Warm pastel illustrated postcard backdrop so every tile has clear visual landmarks.
-  const sky = g.createLinearGradient(0, 0, 0, h);
-  sky.addColorStop(0, '#fffdf6');
-  sky.addColorStop(0.55, puzzle.bg);
-  sky.addColorStop(1, '#fef9c3');
-  g.fillStyle = sky;
+  g.fillStyle = puzzle.bg;
   g.fillRect(0, 0, w, h);
-
-  // Soft sun in top-right corner
-  g.fillStyle = '#fde047';
-  g.beginPath();
-  g.arc(w - 86, 82, 42, 0, Math.PI * 2);
-  g.fill();
-  g.strokeStyle = 'rgba(217, 119, 6, 0.35)';
-  g.lineWidth = 4;
-  g.stroke();
-
-  // Fluffy cloud in top-left corner
-  g.fillStyle = 'rgba(255, 255, 255, 0.85)';
-  g.beginPath();
-  g.arc(92, 86, 28, 0, Math.PI * 2);
-  g.arc(124, 78, 34, 0, Math.PI * 2);
-  g.arc(158, 88, 26, 0, Math.PI * 2);
-  g.fill();
-
-  // Gentle pastel hills along the bottom
-  g.fillStyle = '#bbf7d0';
-  g.beginPath();
-  g.ellipse(w * 0.26, h + 18, w * 0.45, h * 0.25, 0, Math.PI, 0);
-  g.fill();
-  g.fillStyle = '#86efac';
-  g.beginPath();
-  g.ellipse(w * 0.78, h + 24, w * 0.42, h * 0.24, 0, Math.PI, 0);
-  g.fill();
-
-  // Soft white postcard mat border + corner dots
-  const frame = 20;
-  g.strokeStyle = 'rgba(255, 253, 246, 0.92)';
-  g.lineWidth = 18;
-  g.strokeRect(frame / 2, frame / 2, w - frame, h - frame);
-  g.strokeStyle = 'rgba(43, 45, 66, 0.22)';
-  g.lineWidth = 3;
-  g.strokeRect(frame, frame, w - frame * 2, h - frame * 2);
+  if (scene && scene.naturalWidth > 0) {
+    // From the right edge: the sun, and the drawing at the side, stay in a square picture too
+    const scale = Math.max(w / scene.naturalWidth, h / scene.naturalHeight);
+    const [sw, sh] = [scene.naturalWidth * scale, scene.naturalHeight * scale];
+    g.drawImage(scene, w - sw, (h - sh) / 2, sw, sh);
+  }
 
   if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
     // Grounding shadow under character
@@ -479,15 +447,18 @@ export function renderJigsaw(ctx: GameCtx): GameView {
     stage.style.setProperty('--jigsaw-aspect', puzzle.cols === puzzle.rows ? '1 / 1' : '4 / 3');
 
     const token = ++loadToken;
-    const img = new Image();
-    img.decoding = 'async';
-    const finish = (loadedImg: HTMLImageElement | null) => {
-      if (token !== loadToken) return;
-      buildBoard(puzzle, drawPostcard(puzzle, loadedImg));
-    };
-    img.onload = () => finish(img);
-    img.onerror = () => finish(null);
-    img.src = puzzle.src;
+    const picture = (src?: string) =>
+      new Promise<HTMLImageElement | null>((resolve) => {
+        if (!src) return resolve(null);
+        const img = new Image();
+        img.decoding = 'async';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    void Promise.all([picture(puzzle.src), picture(puzzle.scene)]).then(([img, scene]) => {
+      if (token === loadToken) buildBoard(puzzle, drawPostcard(puzzle, img, scene));
+    });
   }
 
   function slotAtPoint(x: number, y: number): number {

@@ -526,7 +526,7 @@ function planCard(plan: SavingPlan, save: SaveState): HTMLElement {
     children: [
       el('h3', { className: 'stk-name', text: plan.title }),
       el('p', { text: `Save ${fmtCoins(plan.coins)} coins for ${days(plan.days)}. Get ${fmtCoins(plan.coins + plan.bonus)} back.` }),
-      el('p', { className: 'stk-hold', text: short > 0 ? `You need ${fmtCoins(short)} more coins to start.` : `That is ${fmtCoins(plan.bonus)} extra.` }),
+      el('p', { className: 'stk-hold', text: short > 0 ? `You need ${fmtCoins(short)} more ${short === 1 ? 'coin' : 'coins'} to start.` : `That is ${fmtCoins(plan.bonus)} extra.` }),
       button('Start saving', 'stk-btn stk-btn-buy', 'save-start', { 'data-id': plan.id, 'aria-label': `Start saving: ${plan.title}` }, short > 0),
     ],
   });
@@ -590,7 +590,7 @@ function cashBlockReason(save: SaveState, coins: number, quote: FxQuote): string
   const min = minCashOutCoins(quote.cashOutRate);
   if (!Number.isInteger(coins)) return 'Type a whole number of coins.';
   if (coins < min) return `Today’s smallest cash-out is ${min} coins. That is a quarter of the bank rate, and at least 10.`;
-  if (coins > save.coins) return `You only have ${fmtCoins(save.coins)} coins.`;
+  if (coins > save.coins) return `You only have ${fmtCoins(save.coins)} ${save.coins === 1 ? 'coin' : 'coins'}.`;
   return null;
 }
 

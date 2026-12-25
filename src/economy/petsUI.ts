@@ -361,7 +361,7 @@ export function renderPetsScreen(opts: {
         }),
         el('span', {
           className: 'pets-pill',
-          attrs: { 'aria-label': `${save.coins} coins` },
+          attrs: { 'aria-label': `${save.coins} ${save.coins === 1 ? 'coin' : 'coins'}` },
           children: [el('img', { attrs: { src: './assets/items/coin.png', alt: '' } }), String(save.coins)],
         }),
       ],

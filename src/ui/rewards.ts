@@ -151,6 +151,7 @@ export function openParentPinDialog(opts: {
   const handle = openNativeDialog({
     titleId: 'dialog-pin-title',
     titleText: opts.title,
+    plainTitle: true,
     className: 'dialog-teacher',
     body: [form],
     actions: [

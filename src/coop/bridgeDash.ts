@@ -238,8 +238,8 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
     progressEl.textContent = `Gate ${gateIdx + 1} / ${GATE_COUNT}`;
     promptEl.textContent = q.prompt;
     answersEl.replaceChildren(
-      el('span', { className: 'coop-ans', text: `⬅ ${q.emojiLeft} ${q.left}` }),
-      el('span', { className: 'coop-ans', text: `${q.emojiRight} ${q.right} ➡` })
+      el('span', { className: 'coop-ans', text: ['⬅', q.emojiLeft, q.left].filter(Boolean).join(' ') }),
+      el('span', { className: 'coop-ans', text: [q.emojiRight, q.right, '➡'].filter(Boolean).join(' ') })
     );
     tipEl.textContent = 'Each sister picks a side of her own track. Talk it over! 💬';
     nextBtn.hidden = true;
@@ -495,11 +495,14 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
       ctx.fillStyle = INK;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
+      const picture = side === 0 ? q.emojiLeft : q.emojiRight;
       ctx.font = `${32 * p.s}px system-ui, sans-serif`;
-      ctx.fillText(side === 0 ? q.emojiLeft : q.emojiRight, p.x, y + h * 0.29);
+      const wide = ctx.measureText(picture).width / (w * 0.78);
+      if (wide > 1) ctx.font = `${(32 * p.s) / wide}px system-ui, sans-serif`;
+      ctx.fillText(picture, p.x, y + h * 0.29);
       const { lines, size } = labels[side];
       ctx.font = `700 ${size * p.s}px system-ui, sans-serif`;
-      lines.forEach((line, n) => ctx.fillText(line, p.x, y + h * 0.66 + (n - (lines.length - 1) / 2) * size * 1.05 * p.s));
+      lines.forEach((line, n) => ctx.fillText(line, p.x, y + h * (picture ? 0.66 : 0.5) + (n - (lines.length - 1) / 2) * size * 1.05 * p.s));
     }
     if (phase === 'gate' && gateZ < 0.5 && lane.mia !== lane.zoe) {
       const pulse = o.reducedMotion ? 1 : 1 + Math.sin(clock * 6) * 0.06;

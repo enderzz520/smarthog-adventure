@@ -6,7 +6,7 @@
     "right": "Hop, then clap",
     "correct": "left",
     "why": "'Hop 3 times' repeats one step. 'Hop, then clap' is two steps!",
-    "emojiLeft": "🦘🔁",
+    "emojiLeft": "🦘🦘🦘",
     "emojiRight": "🦘👏"
   },
   {
@@ -16,8 +16,8 @@
     "right": "Number 6",
     "correct": "right",
     "why": "Three jumps of 2 go 2, 4, then 6!",
-    "emojiLeft": "🤖5️⃣",
-    "emojiRight": "🤖6️⃣"
+    "emojiLeft": "5️⃣",
+    "emojiRight": "6️⃣"
   },
   {
     "topicId": "mt_o0vTMl8vj5",
@@ -26,8 +26,8 @@
     "right": "Headphones",
     "correct": "right",
     "why": "Headphones send sound out to your ears!",
-    "emojiLeft": "🎤🗣️",
-    "emojiRight": "🎧🔊"
+    "emojiLeft": "🎤",
+    "emojiRight": "🎧"
   },
   {
     "topicId": "mt_0sR1xhrn7W",
@@ -36,8 +36,8 @@
     "right": "Turn screen off",
     "correct": "left",
     "why": "Turning the screen off leaves you logged in. Always log out!",
-    "emojiLeft": "🚪🔒",
-    "emojiRight": "🖥️"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_QB4qIGJIIj",
@@ -46,8 +46,8 @@
     "right": "Walked",
     "correct": "left",
     "why": "Authors pick sneaky words like tiptoed to build excitement!",
-    "emojiLeft": "🤫👣",
-    "emojiRight": "🚶🙂"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_GugVunb2lI",
@@ -57,7 +57,7 @@
     "correct": "right",
     "why": "Re-reading helps your brain understand what the words mean!",
     "emojiLeft": "📖➡️",
-    "emojiRight": "📖💡"
+    "emojiRight": "📖🔁"
   },
   {
     "topicId": "mt_j351evNNnB",
@@ -66,8 +66,8 @@
     "right": "quickly",
     "correct": "right",
     "why": "Quickly is an adverb that tells how the dog runs!",
-    "emojiLeft": "🐕❓",
-    "emojiRight": "🐕💨"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_mKAZTqItRG",
@@ -76,8 +76,8 @@
     "right": "Sams bag",
     "correct": "left",
     "why": "The apostrophe and s show the bag belongs to Sam!",
-    "emojiLeft": "🎒",
-    "emojiRight": "🎒"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_ntqNLHsj5n",
@@ -86,8 +86,8 @@
     "right": "cats dogs fish",
     "correct": "left",
     "why": "Commas separate items in a list so it is clear!",
-    "emojiLeft": "🐱🐶🐟",
-    "emojiRight": "📝❓"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_RioBUxHz1X",
@@ -96,8 +96,8 @@
     "right": "an orange",
     "correct": "right",
     "why": "We use 'an' before words starting with a vowel sound!",
-    "emojiLeft": "🍊",
-    "emojiRight": "🍊"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_cU3LcEVkBQ",
@@ -116,8 +116,8 @@
     "right": "Sit down now.",
     "correct": "left",
     "why": "A question asks something and ends with a question mark!",
-    "emojiLeft": "❓🙋",
-    "emojiRight": "🪑👇"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_qzwQAOfurw",
@@ -126,7 +126,7 @@
     "right": "apple",
     "correct": "left",
     "why": "Jump is a verb because it tells an action!",
-    "emojiLeft": "🦘⚡",
+    "emojiLeft": "🦘",
     "emojiRight": "🍎"
   },
   {
@@ -136,8 +136,8 @@
     "right": "She is jumping",
     "correct": "right",
     "why": "'Is jumping' shows an action happening right now!",
-    "emojiLeft": "⏪🦘",
-    "emojiRight": "▶️🦘"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_sZXPK1FnRB",
@@ -146,8 +146,8 @@
     "right": "She",
     "correct": "right",
     "why": "'She' is a pronoun. 'Girl' is a noun, a naming word!",
-    "emojiLeft": "👧",
-    "emojiRight": "👉"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_wtbCz5hBdw",
@@ -156,8 +156,8 @@
     "right": "One idea",
     "correct": "left",
     "why": "It joins two ideas with 'and', so it is not simple!",
-    "emojiLeft": "2️⃣💡",
-    "emojiRight": "1️⃣💡"
+    "emojiLeft": "💡💡",
+    "emojiRight": "💡"
   },
   {
     "topicId": "mt_u7Jxjjatkh",
@@ -166,8 +166,8 @@
     "right": "The dogs runs.",
     "correct": "left",
     "why": "More than one dog needs 'run', not 'runs'!",
-    "emojiLeft": "🐕🐕",
-    "emojiRight": "🐕🐕"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_wq-1OJ_8s5",
@@ -176,8 +176,8 @@
     "right": "because",
     "correct": "right",
     "why": "'Because' joins the reason why you stayed inside!",
-    "emojiLeft": "🔀❓",
-    "emojiRight": "🌧️🏠"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_02DH7sGXCi",
@@ -186,8 +186,8 @@
     "right": "Even letter sizes",
     "correct": "right",
     "why": "Keeping letters even and lined up makes writing clear!",
-    "emojiLeft": "💪",
-    "emojiRight": "✍️📏"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_oVnNR1lVv6",
@@ -227,7 +227,7 @@
     "correct": "right",
     "why": "An exclamation mark tells us to read with strong feeling!",
     "emojiLeft": "😌",
-    "emojiRight": "🗣️❗"
+    "emojiRight": "🤩"
   },
   {
     "topicId": "mt_7DEMuNxUTh",
@@ -236,8 +236,8 @@
     "right": "3 sounds",
     "correct": "left",
     "why": "'Stop' has four sounds: /s/ - /t/ - /o/ - /p/!",
-    "emojiLeft": "4️⃣🛑",
-    "emojiRight": "3️⃣🔇"
+    "emojiLeft": "4️⃣",
+    "emojiRight": "3️⃣"
   },
   {
     "topicId": "mt_kVzAFMuFc4",
@@ -246,8 +246,8 @@
     "right": "1 syllable",
     "correct": "left",
     "why": "Clap it out: rab-bit has two syllable chunks!",
-    "emojiLeft": "🐰👏👏",
-    "emojiRight": "🐰👏"
+    "emojiLeft": "👏👏",
+    "emojiRight": "👏"
   },
   {
     "topicId": "mt_YrDlg_J4kQ",
@@ -257,7 +257,7 @@
     "correct": "right",
     "why": "Home takes you to the main page. Back only goes one page.",
     "emojiLeft": "⬅️",
-    "emojiRight": "🏠💻"
+    "emojiRight": "🏠"
   },
   {
     "topicId": "mt_zlSoIKPyId",
@@ -266,8 +266,8 @@
     "right": "Meet the characters",
     "correct": "right",
     "why": "The beginning introduces the characters and where the story happens!",
-    "emojiLeft": "🏁🎉",
-    "emojiRight": "📖👋"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_rQ2YJJi4uh",
@@ -286,8 +286,8 @@
     "right": "A pig",
     "correct": "left",
     "why": "The word 'I' shows the wolf is telling the story!",
-    "emojiLeft": "🐺🗣️",
-    "emojiRight": "🐷🏠"
+    "emojiLeft": "🐺",
+    "emojiRight": "🐷"
   },
   {
     "topicId": "mt_jIcgbCmziD",
@@ -297,7 +297,7 @@
     "correct": "right",
     "why": "Bright pictures and cartoon animals are clues it's made for kids!",
     "emojiLeft": "🧑",
-    "emojiRight": "🦁🥣"
+    "emojiRight": "🧒"
   },
   {
     "topicId": "mt_QCWWmDMYZR",
@@ -307,7 +307,7 @@
     "correct": "right",
     "why": "Eating is just one detail. Both facts are about frogs!",
     "emojiLeft": "🪰",
-    "emojiRight": "🐸🌿"
+    "emojiRight": "🐸"
   },
   {
     "topicId": "mt_ZhUuT__i2H",
@@ -316,8 +316,8 @@
     "right": "Contents page",
     "correct": "left",
     "why": "A glossary explains tricky words. The contents page lists the chapters.",
-    "emojiLeft": "📖🔍",
-    "emojiRight": "📑"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_TffvIu6VgG",
@@ -336,8 +336,8 @@
     "right": "Key vocabulary words",
     "correct": "right",
     "why": "Bold print makes important new words stand out to readers!",
-    "emojiLeft": "🎀",
-    "emojiRight": "🔤"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_dALEWRHXnZ",
@@ -346,8 +346,8 @@
     "right": "May I please?",
     "correct": "right",
     "why": "Saying 'May I please?' with a smile is a polite request!",
-    "emojiLeft": "👉",
-    "emojiRight": "🙏😊"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_ZBMcX2oRor",
@@ -356,8 +356,8 @@
     "right": "Read super fast",
     "correct": "left",
     "why": "Using clear voice and rhythm brings a poem's mood alive!",
-    "emojiLeft": "🎤🎵",
-    "emojiRight": "💨"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_ds2TOtP8I1",
@@ -377,7 +377,7 @@
     "correct": "right",
     "why": "'Hear' has 'ear' in it—you hear sounds with your ears!",
     "emojiLeft": "📍",
-    "emojiRight": "👂🔔"
+    "emojiRight": "👂"
   },
   {
     "topicId": "mt_IntmJBg4VQ",
@@ -386,8 +386,8 @@
     "right": "didn't",
     "correct": "right",
     "why": "The apostrophe goes where the missing letter 'o' was!",
-    "emojiLeft": "✏️",
-    "emojiRight": "✏️"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_FYK8m6eHQm",
@@ -396,8 +396,8 @@
     "right": "runing",
     "correct": "left",
     "why": "Double the 'n' after a short vowel before adding '-ing'!",
-    "emojiLeft": "🏃",
-    "emojiRight": "🏃"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_f_dMmvzxwo",
@@ -406,8 +406,8 @@
     "right": "A cute animal",
     "correct": "left",
     "why": "A good definition names its group and a key feature!",
-    "emojiLeft": "🦆💧",
-    "emojiRight": "🥰"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_UEe3MC5RZc",
@@ -416,8 +416,8 @@
     "right": "play",
     "correct": "right",
     "why": "'Play' is the root word before '-ing' is added!",
-    "emojiLeft": "🧩",
-    "emojiRight": "⚽🌱"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_OyOYHlZ2_T",
@@ -426,8 +426,8 @@
     "right": "Add the detail",
     "correct": "right",
     "why": "Adding helpful details from feedback makes your writing stronger!",
-    "emojiLeft": "✏️",
-    "emojiRight": "✍️🐕"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_lIs10UMkPG",
@@ -436,8 +436,8 @@
     "right": "Because, but, so",
     "correct": "left",
     "why": "Time words like first, then, and next guide your recount!",
-    "emojiLeft": "⏱️📝",
-    "emojiRight": "🔗"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_9P9o6d0Qm3",
@@ -446,8 +446,8 @@
     "right": "Check the spelling",
     "correct": "left",
     "why": "Planning with a story map or key words organises your ideas!",
-    "emojiLeft": "🗺️✏️",
-    "emojiRight": "🔤"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_I65kFjWwnF",
@@ -456,8 +456,8 @@
     "right": "Fix the punctuation",
     "correct": "right",
     "why": "Editing means checking and fixing spelling, capitals, and full stops!",
-    "emojiLeft": "📝",
-    "emojiRight": "🔍✏️"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_YNe6siFTFq",
@@ -476,8 +476,8 @@
     "right": "Counting the rooms",
     "correct": "left",
     "why": "Following directions and paths on a plan leads to places!",
-    "emojiLeft": "🗺️👣",
-    "emojiRight": "🔢"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_w4cUnN_SsQ",
@@ -486,8 +486,8 @@
     "right": "How far away",
     "correct": "left",
     "why": "A map key explains what each picture or symbol stands for!",
-    "emojiLeft": "🗝️🗺️",
-    "emojiRight": "📏"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_svBtqePrBP",
@@ -506,8 +506,8 @@
     "right": "A creek",
     "correct": "right",
     "why": "A creek is made by nature, while people build roads!",
-    "emojiLeft": "🛣️🚗",
-    "emojiRight": "🏞️💧"
+    "emojiLeft": "🛣️",
+    "emojiRight": "🏞️"
   },
   {
     "topicId": "mt_BYl4sds1SM",
@@ -516,7 +516,7 @@
     "right": "Cows",
     "correct": "left",
     "why": "Farmers shear sheep for wool, which is spun into jumpers!",
-    "emojiLeft": "🐑🧶",
+    "emojiLeft": "🐑",
     "emojiRight": "🐄"
   },
   {
@@ -537,7 +537,7 @@
     "correct": "right",
     "why": "Community halls bring neighbours together for events and meetings!",
     "emojiLeft": "🛒",
-    "emojiRight": "🏛️🤝"
+    "emojiRight": "👥"
   },
   {
     "topicId": "mt_2GDBmKCJxs",
@@ -546,8 +546,8 @@
     "right": "One is lying",
     "correct": "left",
     "why": "Honest people notice different things based on what matters to them!",
-    "emojiLeft": "👀💭",
-    "emojiRight": "🤥"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_9REmUc8r4D",
@@ -566,8 +566,8 @@
     "right": "Is it red?",
     "correct": "left",
     "why": "Asking who used an old object helps us learn about history.",
-    "emojiLeft": "🕰️",
-    "emojiRight": "🔴"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_klyw-tdlhP",
@@ -577,7 +577,7 @@
     "correct": "right",
     "why": "Noticing when you feel confused helps you pause and understand.",
     "emojiLeft": "📖➡️",
-    "emojiRight": "🤔"
+    "emojiRight": "🛑🔍"
   },
   {
     "topicId": "mt_QR3vxbN1o4",
@@ -586,8 +586,8 @@
     "right": "Plan steps first",
     "correct": "right",
     "why": "Planning your steps and tools first makes big tasks much easier.",
-    "emojiLeft": "🧴",
-    "emojiRight": "📝"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_LE7nFEwS12",
@@ -596,8 +596,8 @@
     "right": "Skip the pictures",
     "correct": "left",
     "why": "Thinking about what you already know gets your brain ready.",
-    "emojiLeft": "🐸💭",
-    "emojiRight": "🖼️"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_32B7xjUPwF",
@@ -606,8 +606,8 @@
     "right": "Read it once",
     "correct": "left",
     "why": "Connecting new ideas to things you already know helps memory.",
-    "emojiLeft": "🔗",
-    "emojiRight": "1️⃣"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_Zx1xZM-RbX",
@@ -616,8 +616,8 @@
     "right": "7 + 3",
     "correct": "right",
     "why": "7 + 3 makes 10, then 10 + 5 = 15!",
-    "emojiLeft": "🔢",
-    "emojiRight": "🔟"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_glPPG-kTQY",
@@ -626,8 +626,8 @@
     "right": "78",
     "correct": "right",
     "why": "Adding 4 tens to 38 changes 3 tens to 7 tens.",
-    "emojiLeft": "🔢",
-    "emojiRight": "🧮"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_PpWSHA-0kv",
@@ -636,8 +636,8 @@
     "right": "5",
     "correct": "left",
     "why": "Start at 8 and count on three: 9, 10, 11.",
-    "emojiLeft": "⬆️",
-    "emojiRight": "⬇️"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_QCgbiVrwnp",
@@ -656,8 +656,8 @@
     "right": "2",
     "correct": "right",
     "why": "8 + 2 = 10, just like 10 - 8 = 2.",
-    "emojiLeft": "🎲",
-    "emojiRight": "🎯"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_ehGS_uVSJv",
@@ -666,8 +666,8 @@
     "right": "22 - 7",
     "correct": "right",
     "why": "Subtraction undoes addition: 22 - 7 brings you back to 15.",
-    "emojiLeft": "❓",
-    "emojiRight": "🧮"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_Eqk6oSbySH",
@@ -676,8 +676,8 @@
     "right": "15 pens",
     "correct": "left",
     "why": "Make 10 first: 4 + 6 = 10, plus 7 makes 17.",
-    "emojiLeft": "🖍️",
-    "emojiRight": "✏️"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_oIzycTBeE4",
@@ -686,8 +686,8 @@
     "right": "4+2 = 5+1",
     "correct": "right",
     "why": "Both sides equal 6, so the equals sign balances them.",
-    "emojiLeft": "⚖️",
-    "emojiRight": "🧮"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt__t4afSyZRm",
@@ -696,8 +696,8 @@
     "right": "9",
     "correct": "left",
     "why": "8 + 7 = 15, so 15 - 8 = 7.",
-    "emojiLeft": "⚡",
-    "emojiRight": "🐢"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_d4reBzaIRl",
@@ -706,7 +706,7 @@
     "right": "Riders on board",
     "correct": "left",
     "why": "Riders get on and off, but bus seats stay fixed.",
-    "emojiLeft": "🚌",
+    "emojiLeft": "💺",
     "emojiRight": "🧑‍🤝‍🧑"
   },
   {
@@ -716,8 +716,8 @@
     "right": "17",
     "correct": "right",
     "why": "The rule adds 3 each time, so 14 + 3 = 17.",
-    "emojiLeft": "🔢",
-    "emojiRight": "📈"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_0ZDouU664X",
@@ -736,8 +736,8 @@
     "right": "14",
     "correct": "left",
     "why": "Counting forward by 3s from 12 gives 15.",
-    "emojiLeft": "🐸",
-    "emojiRight": "🐌"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_OkSJfrmFb_",
@@ -746,8 +746,8 @@
     "right": "37",
     "correct": "right",
     "why": "Adding 10 changes the tens digit, keeping 7 ones: 37.",
-    "emojiLeft": "🔢",
-    "emojiRight": "🚀"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_ebQURBOsM5",
@@ -766,8 +766,8 @@
     "right": "Yes, always",
     "correct": "left",
     "why": "Different groups of kids can like different fruits, giving different counts.",
-    "emojiLeft": "🍎🍌",
-    "emojiRight": "🍎"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_u5HkSxZECM",
@@ -786,8 +786,8 @@
     "right": "3 more",
     "correct": "right",
     "why": "9 - 6 = 3, so cats got 3 more votes.",
-    "emojiLeft": "🐱🐶",
-    "emojiRight": "📊"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_1VSfm9yiLn",
@@ -796,8 +796,8 @@
     "right": "9 fruit",
     "correct": "left",
     "why": "Add all categories together: 5 + 4 + 3 = 12.",
-    "emojiLeft": "🧺",
-    "emojiRight": "🍐"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_JEtvvsAQjQ",
@@ -806,8 +806,8 @@
     "right": "Middle overlap",
     "correct": "right",
     "why": "A zebra has both stripes and four legs, so it overlaps.",
-    "emojiLeft": "🦓",
-    "emojiRight": "🦓"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_hyvHv2BCwb",
@@ -816,8 +816,8 @@
     "right": "One quarter",
     "correct": "left",
     "why": "Cutting into fewer equal shares makes each piece bigger.",
-    "emojiLeft": "🍕",
-    "emojiRight": "🍕✂️"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_vKcxX6iNOA",
@@ -826,8 +826,8 @@
     "right": "Denominator",
     "correct": "left",
     "why": "The numerator is the top number showing how many parts.",
-    "emojiLeft": "⬆️",
-    "emojiRight": "⬇️"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_cFltwUQi-d",
@@ -836,8 +836,8 @@
     "right": "4 strawberries",
     "correct": "right",
     "why": "Sharing 12 into 3 equal groups gives 4 in each.",
-    "emojiLeft": "🍓🍓",
-    "emojiRight": "🍓"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_gC-6JXAG5S",
@@ -846,8 +846,8 @@
     "right": "8 parts",
     "correct": "right",
     "why": "Halving makes 2, then 4, then 8 equal parts: eighths.",
-    "emojiLeft": "📄",
-    "emojiRight": "📄✂️"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_Xp-rj46S2w",
@@ -856,8 +856,8 @@
     "right": "A fourth",
     "correct": "left",
     "why": "Three equal shares of a whole are called thirds.",
-    "emojiLeft": "🥧",
-    "emojiRight": "🍰"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_UooUHC_V7U",
@@ -876,8 +876,8 @@
     "right": "5 sides",
     "correct": "left",
     "why": "Every hexagon is a 2-D shape with 6 straight sides.",
-    "emojiLeft": "⬡",
-    "emojiRight": "⬠"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_QNxFnxikCN",
@@ -906,8 +906,8 @@
     "right": "6 faces",
     "correct": "right",
     "why": "A cube, like a dice, has 6 flat square faces.",
-    "emojiLeft": "⬜",
-    "emojiRight": "🎲"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_TdV9YGJEoY",
@@ -916,8 +916,8 @@
     "right": "Full turn",
     "correct": "left",
     "why": "One right angle is the same as a quarter turn.",
-    "emojiLeft": "↪️",
-    "emojiRight": "🔄"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_fEuoBYw6bU",
@@ -936,8 +936,8 @@
     "right": "An edge",
     "correct": "left",
     "why": "Two rays meeting at a vertex form an angle.",
-    "emojiLeft": "📐",
-    "emojiRight": "📏"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_B1lPmwJz0h",
@@ -956,8 +956,8 @@
     "right": "15 cm long",
     "correct": "right",
     "why": "Match your number back to the story: 15 centimetres long.",
-    "emojiLeft": "🎀",
-    "emojiRight": "📏"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_EBYGhd8X3x",
@@ -967,7 +967,7 @@
     "correct": "right",
     "why": "5 more joining means adding: 14 + 5 = 19.",
     "emojiLeft": "➖",
-    "emojiRight": "🦆➕"
+    "emojiRight": "➕"
   },
   {
     "topicId": "mt_kJ5wYzO8qC",
@@ -986,8 +986,8 @@
     "right": "13",
     "correct": "right",
     "why": "6 + 7 is just one more than double 6: 13.",
-    "emojiLeft": "🎲",
-    "emojiRight": "💡"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_O_UOTiMvT_",
@@ -996,8 +996,8 @@
     "right": "Same way again",
     "correct": "left",
     "why": "Switching to a number line or new strategy helps solve problems.",
-    "emojiLeft": "🧠",
-    "emojiRight": "🔁"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_zMEvtigoM3",
@@ -1016,8 +1016,8 @@
     "right": "20 cm",
     "correct": "right",
     "why": "Always include units like cm so everyone knows the exact size.",
-    "emojiLeft": "❓",
-    "emojiRight": "📏"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_DW2D1c0fKx",
@@ -1026,8 +1026,8 @@
     "right": "9 + 3",
     "correct": "right",
     "why": "Starting at the bigger number 9 means fewer steps to count.",
-    "emojiLeft": "🐢",
-    "emojiRight": "🐇"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_AF2BeFQwfX",
@@ -1036,8 +1036,8 @@
     "right": "Three 10c coins",
     "correct": "left",
     "why": "Five 10c coins add up to 50c: 10, 20, 30, 40, 50.",
-    "emojiLeft": "🪙",
-    "emojiRight": "💰"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_DOe893F6gN",
@@ -1046,8 +1046,8 @@
     "right": "Litres",
     "correct": "right",
     "why": "We measure liquid capacity in litres or millilitres.",
-    "emojiLeft": "📏",
-    "emojiRight": "🫗"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_BFJ-ch_8QU",
@@ -1056,8 +1056,8 @@
     "right": "<",
     "correct": "left",
     "why": "45 cm is greater than 32 cm, so use >.",
-    "emojiLeft": "🐊",
-    "emojiRight": "📏"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_bnwHo5wfCD",
@@ -1076,8 +1076,8 @@
     "right": "About 1 cm",
     "correct": "right",
     "why": "A fingertip is about 1 centimetre wide—great for estimating!",
-    "emojiLeft": "✋",
-    "emojiRight": "☝️"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_skYly2Qm01",
@@ -1096,8 +1096,8 @@
     "right": "25c",
     "correct": "left",
     "why": "35c + 15c = 50c, so you get 15c change.",
-    "emojiLeft": "🪙",
-    "emojiRight": "🏷️"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_pbuhUQJjtt",
@@ -1106,8 +1106,8 @@
     "right": "50 cents",
     "correct": "left",
     "why": "100 cents make $1, so $1.50 equals 150 cents!",
-    "emojiLeft": "🪙",
-    "emojiRight": "🪙"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_6XCURuNwPw",
@@ -1126,8 +1126,8 @@
     "right": "9:15",
     "correct": "right",
     "why": "Quarter past means 15 minutes past, so it is 9:15!",
-    "emojiLeft": "🕰️",
-    "emojiRight": "⏰"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_EXlmTURK_o",
@@ -1136,8 +1136,8 @@
     "right": "24 minutes",
     "correct": "left",
     "why": "One hour has 60 minutes, and one day has 24 hours.",
-    "emojiLeft": "⏰",
-    "emojiRight": "⏱️"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_C9ZfT-4cgn",
@@ -1146,8 +1146,8 @@
     "right": "5 + 3",
     "correct": "left",
     "why": "Swapping numbers in multiplication gives the same answer: 15!",
-    "emojiLeft": "🔢",
-    "emojiRight": "🧮"
+    "emojiLeft": "✖️",
+    "emojiRight": "➕"
   },
   {
     "topicId": "mt_0u4KLbvBa1",
@@ -1176,8 +1176,8 @@
     "right": "15",
     "correct": "right",
     "why": "Counting by fives three times gives 5, 10, 15!",
-    "emojiLeft": "🔢",
-    "emojiRight": "🧮"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_kw7xmp68rU",
@@ -1186,8 +1186,8 @@
     "right": "66",
     "correct": "right",
     "why": "Adding 10 makes the tens digit go up by 1.",
-    "emojiLeft": "🔢",
-    "emojiRight": "🧮"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_8gy7uxRlF6",
@@ -1196,8 +1196,8 @@
     "right": "5 tens",
     "correct": "left",
     "why": "Ten bundles of ten make one whole hundred: 100!",
-    "emojiLeft": "🧱",
-    "emojiRight": "🧱"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_r0VXbfAmsH",
@@ -1206,8 +1206,8 @@
     "right": "2 ones",
     "correct": "left",
     "why": "Ten single cubes bundle together to make 1 ten.",
-    "emojiLeft": "🧱",
-    "emojiRight": "🧱"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_U0waNfD8PB",
@@ -1216,8 +1216,8 @@
     "right": "98 < 104",
     "correct": "right",
     "why": "104 has 1 hundred, so 98 is less than 104.",
-    "emojiLeft": "🐊",
-    "emojiRight": "🐊"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_76SPWvdI7r",
@@ -1226,8 +1226,8 @@
     "right": "75",
     "correct": "left",
     "why": "Fifty means 5 tens, and seven means 7 ones: 57!",
-    "emojiLeft": "🔢",
-    "emojiRight": "🧮"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_kJGCjnuelW",
@@ -1236,8 +1236,8 @@
     "right": "54",
     "correct": "right",
     "why": "Add 2 tens to 3 tens: 34 + 20 equals 54.",
-    "emojiLeft": "🔢",
-    "emojiRight": "🧮"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_Bt-iORUzdO",
@@ -1246,8 +1246,8 @@
     "right": "20 + 4",
     "correct": "left",
     "why": "Trading 1 ten makes 2 tens and 14 ones: still 34!",
-    "emojiLeft": "🧱",
-    "emojiRight": "🧩"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_9L3NQqgqRd",
@@ -1256,8 +1256,8 @@
     "right": "50",
     "correct": "right",
     "why": "47 is only 3 away from 50, but 7 from 40.",
-    "emojiLeft": "⬅️",
-    "emojiRight": "➡️"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_THl9GLxwoL",
@@ -1266,8 +1266,8 @@
     "right": "4 tens",
     "correct": "right",
     "why": "The first digit in 47 shows 4 tens, which is 40.",
-    "emojiLeft": "🧱",
-    "emojiRight": "🧱"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_iFFKZd-Vgv",
@@ -1276,8 +1276,8 @@
     "right": "Likely",
     "correct": "left",
     "why": "Certain means it will definitely happen. Likely means it probably will.",
-    "emojiLeft": "🎲",
-    "emojiRight": "🤔"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_Ytd8XC3eQr",
@@ -1306,8 +1306,8 @@
     "right": "Let one decide",
     "correct": "left",
     "why": "Listening and sharing ideas helps everyone reach the team goal!",
-    "emojiLeft": "🤝",
-    "emojiRight": "☝️"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_RhntJz7p_6",
@@ -1316,8 +1316,8 @@
     "right": "Stop and think",
     "correct": "right",
     "why": "Stopping to think helps you pick a safe, smart choice.",
-    "emojiLeft": "👯",
-    "emojiRight": "🤔"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_FtCLISvSGw",
@@ -1326,8 +1326,8 @@
     "right": "Closed, pointing down",
     "correct": "right",
     "why": "Closed and pointing down keeps everyone safe from the sharp tips.",
-    "emojiLeft": "✂️",
-    "emojiRight": "✂️"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_FfMBoU1jt7",
@@ -1336,8 +1336,8 @@
     "right": "In your pocket",
     "correct": "left",
     "why": "A pincushion holds sharp needles safely so nobody gets poked.",
-    "emojiLeft": "🪡",
-    "emojiRight": "👖"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_KsKLVW_ssY",
@@ -1366,8 +1366,8 @@
     "right": "A sandy beach",
     "correct": "left",
     "why": "Frogs need fresh water. A beach has salty water and hot sand.",
-    "emojiLeft": "💧",
-    "emojiRight": "🏖️"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_Fw0bbM1e_g",
@@ -1376,8 +1376,8 @@
     "right": "A microhabitat",
     "correct": "right",
     "why": "A microhabitat is a tiny home. A microscope makes things look bigger.",
-    "emojiLeft": "🔬",
-    "emojiRight": "🪵"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_Sa48W7KXB5",
@@ -1396,8 +1396,8 @@
     "right": "A butterfly",
     "correct": "left",
     "why": "Slaters love cool, damp microhabitats under stones and logs.",
-    "emojiLeft": "🪲",
-    "emojiRight": "🦋"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_EygMHKs8Ed",
@@ -1416,8 +1416,8 @@
     "right": "Rough carpet",
     "correct": "right",
     "why": "Rough surfaces like carpet make more friction and slow things down.",
-    "emojiLeft": "🧊",
-    "emojiRight": "🧶"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_rTn43s8RNX",
@@ -1426,8 +1426,8 @@
     "right": "It never breaks",
     "correct": "left",
     "why": "Glass is transparent, so light shines through. But glass can break!",
-    "emojiLeft": "👀",
-    "emojiRight": "🔨"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_wf-SJhZ1kC",
@@ -1436,8 +1436,8 @@
     "right": "Soft clay",
     "correct": "right",
     "why": "Soft clay changes shape easily when you squash or bend it.",
-    "emojiLeft": "🪵",
-    "emojiRight": "🏺"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_oR6dwRj2Ll",
@@ -1456,8 +1456,8 @@
     "right": "Exactly the same",
     "correct": "left",
     "why": "Young animals look much like their parents, with small differences.",
-    "emojiLeft": "🐾",
-    "emojiRight": "👯"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_obF-6VYRya",
@@ -1466,8 +1466,8 @@
     "right": "Change the results",
     "correct": "left",
     "why": "Good scientists change their mind when real evidence shows something new!",
-    "emojiLeft": "🔬",
-    "emojiRight": "✏️"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_Hw70LI5xza",
@@ -1476,8 +1476,8 @@
     "right": "The ice melted",
     "correct": "right",
     "why": "'The ice melted' is an observation you can directly see.",
-    "emojiLeft": "💭",
-    "emojiRight": "🧊"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_w2xiMNkyyX",
@@ -1576,8 +1576,8 @@
     "right": "Being very thick",
     "correct": "left",
     "why": "Sounds happen when objects vibrate quickly back and forth!",
-    "emojiLeft": "🎶",
-    "emojiRight": "🎸"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_Oru08pKlxd",
@@ -1586,8 +1586,8 @@
     "right": "Farther from light",
     "correct": "left",
     "why": "Moving closer to the light makes the shadow grow bigger!",
-    "emojiLeft": "🔦",
-    "emojiRight": "✋"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_gSBJxNBQh3",
@@ -1596,8 +1596,8 @@
     "right": "Teaching their languages",
     "correct": "right",
     "why": "Languages, songs and stories are still taught to kids today.",
-    "emojiLeft": "🏛",
-    "emojiRight": "🗣📚"
+    "emojiLeft": "🏛️",
+    "emojiRight": "🗣️"
   },
   {
     "topicId": "mt_zwiJAMjtMU",
@@ -1606,8 +1606,8 @@
     "right": "Sing much louder",
     "correct": "left",
     "why": "To match a pitch, adjust higher or lower—not just louder!",
-    "emojiLeft": "🎵",
-    "emojiRight": "📢"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_Winq7Tu99m",
@@ -1616,8 +1616,8 @@
     "right": "chat",
     "correct": "right",
     "why": "'Chat' means cat in French, and 'chien' means dog!",
-    "emojiLeft": "🐾",
-    "emojiRight": "🐾"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_wLroTdOoZh",
@@ -1626,8 +1626,8 @@
     "right": "sac",
     "correct": "left",
     "why": "'Chat' starts with the soft 'ch' sound; 'sac' starts with 's'.",
-    "emojiLeft": "🇫🇷",
-    "emojiRight": "🗣️"
+    "emojiLeft": "🐱",
+    "emojiRight": "👜"
   },
   {
     "topicId": "mt_mAschyjZAT",
@@ -1636,8 +1636,8 @@
     "right": "bon",
     "correct": "right",
     "why": "'Bon' has a nasal 'on' sound; 'beau' uses an oral vowel.",
-    "emojiLeft": "🇫🇷",
-    "emojiRight": "🎶"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_sPd4fWeY9x",
@@ -1646,8 +1646,8 @@
     "right": "ecoll",
     "correct": "left",
     "why": "'École' has an accent on the é and one l!",
-    "emojiLeft": "✏️",
-    "emojiRight": "📝"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_-STxLMqeqF",
@@ -1667,7 +1667,7 @@
     "correct": "right",
     "why": "Coal comes from underground and shrinks as we use it.",
     "emojiLeft": "☀️",
-    "emojiRight": "⛏️🪨"
+    "emojiRight": "🪨"
   },
   {
     "topicId": "mt_w2_authreas",
@@ -1686,8 +1686,8 @@
     "right": "Talk very fast",
     "correct": "left",
     "why": "Showing a clear drawing helps listeners understand your spoken ideas.",
-    "emojiLeft": "🐸🖼️",
-    "emojiRight": "💨"
+    "emojiLeft": "🖼️",
+    "emojiRight": "🗣️💨"
   },
   {
     "topicId": "mt_w4_histvoc1",
@@ -1696,7 +1696,7 @@
     "right": "An artefact",
     "correct": "right",
     "why": "An artefact is an old object giving evidence of the past.",
-    "emojiLeft": "📅➡️",
-    "emojiRight": "🏺🔍"
+    "emojiLeft": "",
+    "emojiRight": ""
   }
 ]

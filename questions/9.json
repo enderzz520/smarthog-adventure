@@ -6,8 +6,8 @@
     "right": "12",
     "correct": "right",
     "why": "The inner 4 claps happen 3 times: 3 × 4 = 12.",
-    "emojiLeft": "🔁",
-    "emojiRight": "👏",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Coders nest loops to draw patterns, like squares spun into a flower."
   },
   {
@@ -50,8 +50,8 @@
     "right": "Work equally for everyone",
     "correct": "left",
     "why": "AI only learns from its data, so missing groups get more mistakes.",
-    "emojiLeft": "👥",
-    "emojiRight": "🟰",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Testing AI with many different people helps find and fix bias."
   },
   {
@@ -61,8 +61,8 @@
     "right": "Who it might harm",
     "correct": "right",
     "why": "Good designers check who could be hurt, not just who benefits.",
-    "emojiLeft": "🎁",
-    "emojiRight": "🩹",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Some AI makers hire testers whose job is to find problems before launch."
   },
   {
@@ -105,8 +105,8 @@
     "right": "Preposition",
     "correct": "right",
     "why": "Prepositions show where or when, like under, over and beside.",
-    "emojiLeft": "🔗",
-    "emojiRight": "📍",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Interjections like 'Wow!' and 'Oops!' show sudden feelings."
   },
   {
@@ -116,8 +116,8 @@
     "right": "a wooden big table",
     "correct": "left",
     "why": "Size comes before material: big, then wooden.",
-    "emojiLeft": "🪑",
-    "emojiRight": "🪵",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "English order: opinion, size, age, shape, colour, origin, material, purpose."
   },
   {
@@ -127,8 +127,8 @@
     "right": "My dog (Max barked).",
     "correct": "left",
     "why": "Brackets go around only the extra bit you could remove.",
-    "emojiLeft": "🐕",
-    "emojiRight": "🐶",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Dashes make an aside stand out more; brackets make it quieter."
   },
   {
@@ -149,8 +149,8 @@
     "right": "Firstly",
     "correct": "left",
     "why": "'Therefore' means 'because of this', linking a cause to its result.",
-    "emojiLeft": "🎯",
-    "emojiRight": "🔢",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Pronouns and synonyms stop repeating nouns and link sentences smoothly."
   },
   {
@@ -160,7 +160,7 @@
     "right": "I sang and he played",
     "correct": "right",
     "why": "Two complete sentences joined by 'and' need a comma before it.",
-    "emojiLeft": "💃",
+    "emojiLeft": "🎤💃",
     "emojiRight": "🎤🎹",
     "fact": "FANBOYS – for, and, nor, but, or, yet, so – are joining words."
   },
@@ -171,8 +171,8 @@
     "right": "Let's eat, Grandma!",
     "correct": "right",
     "why": "The comma shows you are talking to Grandma, inviting her to eat.",
-    "emojiLeft": "📝",
-    "emojiRight": "👵🍲",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Commas after openers like 'After lunch,' also stop sentences being misread."
   },
   {
@@ -182,8 +182,8 @@
     "right": "Yes, I understand.",
     "correct": "right",
     "why": "A comma after 'yes' or 'no' sets it apart from the sentence.",
-    "emojiLeft": "💬",
-    "emojiRight": "🙋",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Names get commas too: 'Sarah, please pass the salt.'"
   },
   {
@@ -193,8 +193,8 @@
     "right": "simplise",
     "correct": "left",
     "why": "'Simple' takes the suffix -ify, making simplify.",
-    "emojiLeft": "🧩",
-    "emojiRight": "📐",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Pollen becomes pollinate with -ate, and advert becomes advertise with -ise."
   },
   {
@@ -216,7 +216,7 @@
     "correct": "left",
     "why": "It has a subject (the dog) and a verb (ran).",
     "emojiLeft": "🐕🏠",
-    "emojiRight": "🌳",
+    "emojiRight": "🏃🌳",
     "fact": "'I like cats I like dogs' is a run-on sentence."
   },
   {
@@ -226,8 +226,8 @@
     "right": "Modal verb",
     "correct": "right",
     "why": "Modal verbs like must and might show certainty or need.",
-    "emojiLeft": "💨",
-    "emojiRight": "📏",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "In 'the girl who sings', 'who' is a relative pronoun."
   },
   {
@@ -259,8 +259,8 @@
     "right": "In italics",
     "correct": "left",
     "why": "Short works like songs and poems go in quotation marks.",
-    "emojiLeft": "🎵💬",
-    "emojiRight": "📖",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Book and film titles go in italics, or are underlined when handwritten."
   },
   {
@@ -270,8 +270,8 @@
     "right": "Mia said I am tired.",
     "correct": "left",
     "why": "Reported speech changes 'I' to 'she' and 'am' to 'was'.",
-    "emojiLeft": "😴",
-    "emojiRight": "💬",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "News reports often report most speech and quote just one key sentence."
   },
   {
@@ -281,8 +281,8 @@
     "right": "which",
     "correct": "left",
     "why": "Use 'where' for places: the park where we play.",
-    "emojiLeft": "🛝",
-    "emojiRight": "📦",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Use 'who' for people and 'which' for things: the dog, which barked."
   },
   {
@@ -292,8 +292,8 @@
     "right": "unfrost",
     "correct": "left",
     "why": "'De-' means remove or reverse, so defrost removes the frost.",
-    "emojiLeft": "🧊💧",
-    "emojiRight": "🥶",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "'Over-' means too much: overreact means react too strongly."
   },
   {
@@ -303,8 +303,8 @@
     "right": "On the home row",
     "correct": "right",
     "why": "Home row keys are ASDF and JKL; fingers return there.",
-    "emojiLeft": "🔝",
-    "emojiRight": "🏠",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "The F and J keys have little bumps so you can find them without looking."
   },
   {
@@ -314,8 +314,8 @@
     "right": "Onomatopoeia",
     "correct": "right",
     "why": "Onomatopoeia words sound like the noise they describe.",
-    "emojiLeft": "🔤",
-    "emojiRight": "🍳💥",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "'The Man from Snowy River' uses a galloping rhythm, like horses racing."
   },
   {
@@ -336,8 +336,8 @@
     "right": "A line graph",
     "correct": "right",
     "why": "Line graphs show how something changes over time.",
-    "emojiLeft": "🥧",
-    "emojiRight": "📈",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Timelines help readers see the order of events at a glance."
   },
   {
@@ -347,8 +347,8 @@
     "right": "The main idea",
     "correct": "left",
     "why": "Quotes use the author's exact words inside quotation marks.",
-    "emojiLeft": "📖",
-    "emojiRight": "💭",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Signal phrases like 'According to the text' introduce quotes smoothly."
   },
   {
@@ -369,7 +369,7 @@
     "right": "The river flooding",
     "correct": "left",
     "why": "The cause happens first and makes the effect happen.",
-    "emojiLeft": "💦",
+    "emojiLeft": "🌧️",
     "emojiRight": "🌊",
     "fact": "Words like 'because', 'so' and 'as a result' signal cause and effect."
   },
@@ -391,8 +391,8 @@
     "right": "Friendship",
     "correct": "left",
     "why": "A theme is the story's message or lesson, not just one word.",
-    "emojiLeft": "🤝",
-    "emojiRight": "👭",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "A good summary leaves out your own opinions and tiny details."
   },
   {
@@ -403,7 +403,7 @@
     "correct": "right",
     "why": "Expert research is stronger evidence than one person's example.",
     "emojiLeft": "😠",
-    "emojiRight": "🔬😴",
+    "emojiRight": "🧑‍⚕️",
     "fact": "Strong arguments use facts, statistics and examples that match the point."
   },
   {
@@ -424,8 +424,8 @@
     "right": "Metaphor",
     "correct": "right",
     "why": "A metaphor says something IS something; similes use 'like' or 'as'.",
-    "emojiLeft": "🪞",
-    "emojiRight": "🦓",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Writers choose metaphors to create strong pictures and feelings for readers."
   },
   {
@@ -435,8 +435,8 @@
     "right": "Near the end",
     "correct": "right",
     "why": "The middle builds the problem; the resolution comes near the end.",
-    "emojiLeft": "🌉",
-    "emojiRight": "🏁",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Poems build meaning stanza by stanza, like chapters build a novel."
   },
   {
@@ -446,8 +446,8 @@
     "right": "Personification",
     "correct": "right",
     "why": "Stairs can't really groan like a person, so it's personification.",
-    "emojiLeft": "🪞",
-    "emojiRight": "🪜👄",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Talking animal characters, like Peter Rabbit, are called anthropomorphism."
   },
   {
@@ -468,8 +468,8 @@
     "right": "First person",
     "correct": "right",
     "why": "'I' tells you the narrator is in the story: first person.",
-    "emojiLeft": "👉",
-    "emojiRight": "🙋",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "An omniscient narrator knows every character's thoughts and feelings."
   },
   {
@@ -479,8 +479,8 @@
     "right": "Stanzas",
     "correct": "left",
     "why": "Stage directions tell actors how to move and speak.",
-    "emojiLeft": "🎭",
-    "emojiRight": "📜",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Poems use stanzas, while prose uses paragraphs and chapters."
   },
   {
@@ -490,8 +490,8 @@
     "right": "It rode too far",
     "correct": "left",
     "why": "A pun plays on words that sound alike but mean different things.",
-    "emojiLeft": "🚲",
-    "emojiRight": "😴",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "C. J. Dennis invented 'Triantiwontigongolope' for a nonsense poem."
   },
   {
@@ -501,8 +501,8 @@
     "right": "Its genre suits her",
     "correct": "right",
     "why": "Good recommendations match a book's genre and themes to the reader.",
-    "emojiLeft": "👥",
-    "emojiRight": "📚🎯",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Keeping a reading log helps you remember books worth recommending."
   },
   {
@@ -512,8 +512,8 @@
     "right": "Skim",
     "correct": "left",
     "why": "Scanning hunts for a specific detail; skimming gets the gist.",
-    "emojiLeft": "🔍",
-    "emojiRight": "📄",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "When skimming, read headings and first sentences to find the main idea."
   },
   {
@@ -523,8 +523,8 @@
     "right": "Matches and differences",
     "correct": "right",
     "why": "Adaptations follow some text details and change others; spot both.",
-    "emojiLeft": "🎬",
-    "emojiRight": "📖🎬",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Film makers use a book's setting and character descriptions to design sets and costumes."
   },
   {
@@ -534,8 +534,8 @@
     "right": "Over 100 years ago",
     "correct": "right",
     "why": "Old bush words like 'jumbuck' (sheep) show it's from long ago.",
-    "emojiLeft": "📱",
-    "emojiRight": "🐑",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "'Waltzing Matilda' by Banjo Paterson was written in 1895."
   },
   {
@@ -556,8 +556,8 @@
     "right": "Thoughts",
     "correct": "right",
     "why": "Cloud bubbles show thinking; spiky bubbles show shouting.",
-    "emojiLeft": "📢",
-    "emojiRight": "💭",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Comic artists use colour and panel size to change the story's mood."
   },
   {
@@ -567,8 +567,8 @@
     "right": "Share a new idea",
     "correct": "left",
     "why": "Follow-up questions show you listened and help the idea grow.",
-    "emojiLeft": "🙋",
-    "emojiRight": "🔀",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Phrases like 'Adding to what Sam said...' link your idea to others'."
   },
   {
@@ -589,8 +589,8 @@
     "right": "I see it differently",
     "correct": "right",
     "why": "Respectful words keep the group friendly while sharing your view.",
-    "emojiLeft": "😤",
-    "emojiRight": "🤝",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Inclusive words like 'we' and 'let's' help groups feel like a team."
   },
   {
@@ -600,8 +600,8 @@
     "right": "Same idea, your words",
     "correct": "right",
     "why": "Paraphrasing keeps the meaning but uses your own words.",
-    "emojiLeft": "📋",
-    "emojiRight": "🔄",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "A summary is shorter than a paraphrase – just the main ideas."
   },
   {
@@ -622,8 +622,8 @@
     "right": "refering",
     "correct": "left",
     "why": "The stress stays on 'fer', so double the r: referring.",
-    "emojiLeft": "📚",
-    "emojiRight": "📝",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "In 'reference' the stress moves to 'ref', so there is only one r."
   },
   {
@@ -633,8 +633,8 @@
     "right": "iland",
     "correct": "left",
     "why": "Island has a silent s, borrowed from the word 'isle'.",
-    "emojiLeft": "🌴",
-    "emojiRight": "📝",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "'Sign' has a silent g, but you hear it in 'signal'."
   },
   {
@@ -644,8 +644,8 @@
     "right": "comfortible",
     "correct": "left",
     "why": "'Comfort' is a whole word, so it usually takes -able.",
-    "emojiLeft": "🧸",
-    "emojiRight": "💺",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Comfortable becomes comfortably, and possible becomes possibly."
   },
   {
@@ -655,8 +655,8 @@
     "right": "separate",
     "correct": "right",
     "why": "Remember: there's 'a rat' in sep-a-rat-e.",
-    "emojiLeft": "🔀",
-    "emojiRight": "🧩",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "'Necessary' has one collar and two sleeves: one c, two s's."
   },
   {
@@ -666,8 +666,8 @@
     "right": "spacious",
     "correct": "right",
     "why": "Space ends in -ce, so it takes -cious: spacious.",
-    "emojiLeft": "📏",
-    "emojiRight": "🏠",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "-tial usually follows a consonant, as in essential and partial."
   },
   {
@@ -721,8 +721,8 @@
     "right": "Copy them word for word",
     "correct": "left",
     "why": "Paraphrasing and crediting sources avoids plagiarism.",
-    "emojiLeft": "📚🔄",
-    "emojiRight": "📋",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "When two sources agree on a fact, you can be more sure it's true."
   },
   {
@@ -743,8 +743,8 @@
     "right": "Up, then across",
     "correct": "left",
     "why": "Along the corridor, then up the stairs.",
-    "emojiLeft": "🚶🪜",
-    "emojiRight": "🪜🚶",
+    "emojiLeft": "➡️⬆️",
+    "emojiRight": "⬆️➡️",
     "fact": "Grid references help hikers and rescuers find exact places on maps."
   },
   {
@@ -754,8 +754,8 @@
     "right": "Prevent big bushfires",
     "correct": "right",
     "why": "Small cool burns clear dry fuel, so big fires can't spread.",
-    "emojiLeft": "🏠",
-    "emojiRight": "🔥🌿",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Indigenous rangers care for land and sea Country across Australia."
   },
   {
@@ -766,7 +766,7 @@
     "correct": "right",
     "why": "Mangrove roots shelter young fish and protect coasts from waves.",
     "emojiLeft": "🌾",
-    "emojiRight": "🐟🌳",
+    "emojiRight": "🐟",
     "fact": "The Murray–Darling Basin grows about 40 per cent of Australia's farm produce."
   },
   {
@@ -787,8 +787,8 @@
     "right": "Cleopatra VII",
     "correct": "right",
     "why": "Cleopatra ruled last; then Egypt became part of the Roman Empire.",
-    "emojiLeft": "🏺",
-    "emojiRight": "👑",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Cleopatra lived closer in time to us than to the Great Pyramid's building."
   },
   {
@@ -798,8 +798,8 @@
     "right": "More important",
     "correct": "right",
     "why": "Egyptian artists showed importance with size, not distance.",
-    "emojiLeft": "👀",
-    "emojiRight": "👑",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Faces were painted side-on, but eyes were drawn as if from the front."
   },
   {
@@ -842,8 +842,8 @@
     "right": "A living god",
     "correct": "right",
     "why": "Pharaohs were seen as gods linking the people and the gods.",
-    "emojiLeft": "🙋",
-    "emojiRight": "👑🌞",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Viziers were officials who ran the kingdom day to day for the pharaoh."
   },
   {
@@ -853,8 +853,8 @@
     "right": "Britain",
     "correct": "left",
     "why": "Alexander marched through Egypt and Persia as far as India.",
-    "emojiLeft": "🐘",
-    "emojiRight": "🏰",
+    "emojiLeft": "🇮🇳",
+    "emojiRight": "🇬🇧",
     "fact": "He founded many cities called Alexandria, like the famous one in Egypt."
   },
   {
@@ -864,8 +864,8 @@
     "right": "Ash preserved a whole town",
     "correct": "right",
     "why": "Volcanic ash in AD 79 froze everyday life in place.",
-    "emojiLeft": "📜",
-    "emojiRight": "🌋",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Historians can read the same evidence differently, so they compare views."
   },
   {
@@ -875,8 +875,8 @@
     "right": "AD 1453",
     "correct": "left",
     "why": "The last Western emperor was removed in AD 476.",
-    "emojiLeft": "🐺",
-    "emojiRight": "🕌",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "The Eastern (Byzantine) Empire lasted until 1453, nearly 1,000 years more."
   },
   {
@@ -886,8 +886,8 @@
     "right": "Doric",
     "correct": "left",
     "why": "Ionic tops curl like scrolls; Doric are plain; Corinthian are leafy.",
-    "emojiLeft": "🌀",
-    "emojiRight": "🧱",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Roman concrete helped build huge domes, like the Pantheon's in Rome."
   },
   {
@@ -897,8 +897,8 @@
     "right": "Democracy",
     "correct": "right",
     "why": "Athens invented democracy, where citizens voted on decisions.",
-    "emojiLeft": "🏢",
-    "emojiRight": "🙋",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "The Olympic Games began in ancient Greece about 2,800 years ago."
   },
   {
@@ -908,8 +908,8 @@
     "right": "He built the first hospital",
     "correct": "left",
     "why": "He taught that sickness came from natural causes, not angry gods.",
-    "emojiLeft": "🩺",
-    "emojiRight": "🏥",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Socrates taught by asking questions – now called the Socratic method."
   },
   {
@@ -952,8 +952,8 @@
     "right": "Flying buttresses",
     "correct": "right",
     "why": "Flying buttresses push back on walls, allowing huge windows.",
-    "emojiLeft": "🔩",
-    "emojiRight": "⛪",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Illuminated manuscripts were handwritten books decorated with gold, often by monks."
   },
   {
@@ -963,8 +963,8 @@
     "right": "Storing food supplies",
     "correct": "left",
     "why": "People locked in the stocks were punished in front of the village.",
-    "emojiLeft": "🪵",
-    "emojiRight": "📦",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "'Sheriff' comes from 'shire reeve', the king's officer in a county."
   },
   {
@@ -974,8 +974,8 @@
     "right": "He can make any law",
     "correct": "left",
     "why": "Magna Carta said even the king must follow the law.",
-    "emojiLeft": "📜",
-    "emojiRight": "👑",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "King John sealed Magna Carta in 1215 at Runnymede, near London."
   },
   {
@@ -996,8 +996,8 @@
     "right": "Egypt",
     "correct": "left",
     "why": "Mansa Musa ruled the Mali Empire in West Africa.",
-    "emojiLeft": "🌍👑",
-    "emojiRight": "🏺",
+    "emojiLeft": "🇲🇱",
+    "emojiRight": "🇪🇬",
     "fact": "'Algebra' comes from an Arabic word, from the Islamic Golden Age."
   },
   {
@@ -1007,8 +1007,8 @@
     "right": "William Caxton",
     "correct": "right",
     "why": "Gutenberg invented it in Germany; Caxton brought it to England.",
-    "emojiLeft": "🇩🇪",
-    "emojiRight": "🇬🇧",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Printed books made reading cheaper, so ideas spread much faster."
   },
   {
@@ -1029,8 +1029,8 @@
     "right": "Joan of Arc",
     "correct": "right",
     "why": "Joan of Arc led French troops when she was about 17.",
-    "emojiLeft": "👑",
-    "emojiRight": "🐴",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Eleanor of Aquitaine was queen of both France and England."
   },
   {
@@ -1040,8 +1040,8 @@
     "right": "Ships came to trade",
     "correct": "left",
     "why": "The British took Country without asking or making any treaty.",
-    "emojiLeft": "🌳",
-    "emojiRight": "⛵",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Pemulwuy, a Bidjigal man, led resistance against the colonists for years."
   },
   {
@@ -1051,8 +1051,8 @@
     "right": "6",
     "correct": "left",
     "why": "The First Fleet had 11 ships, reaching Botany Bay in January 1788.",
-    "emojiLeft": "🚢🚢",
-    "emojiRight": "🚢",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Food ran so short that the colony nearly starved in 1790."
   },
   {
@@ -1084,8 +1084,8 @@
     "right": "Making the most money",
     "correct": "left",
     "why": "Ethical businesses treat people and the planet fairly, not just chase profit.",
-    "emojiLeft": "🤝",
-    "emojiRight": "💰",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Honest advertising means never claiming things your product can't really do."
   },
   {
@@ -1107,7 +1107,7 @@
     "correct": "right",
     "why": "An entrepreneur has an idea and starts a business to sell it.",
     "emojiLeft": "🛒",
-    "emojiRight": "🍋💼",
+    "emojiRight": "💼",
     "fact": "Mikaila Ulmer started selling honey lemonade at age four to help save bees."
   },
   {
@@ -1117,7 +1117,7 @@
     "right": "Making and selling more",
     "correct": "right",
     "why": "Scaling up means growing: more products, more helpers, more customers.",
-    "emojiLeft": "💲🥤",
+    "emojiLeft": "💲",
     "emojiRight": "🍋🍋🍋",
     "fact": "Growing businesses often need more money first, to buy materials and pay workers."
   },
@@ -1139,8 +1139,8 @@
     "right": "10 weeks",
     "correct": "left",
     "why": "60 divided by 5 is 12, so it takes 12 weeks.",
-    "emojiLeft": "📅",
-    "emojiRight": "📆",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Saving $5 every week adds up to $260 in one year."
   },
   {
@@ -1150,8 +1150,8 @@
     "right": "An export",
     "correct": "right",
     "why": "Exports leave our country; imports come in from other countries.",
-    "emojiLeft": "📦🏠",
-    "emojiRight": "🚢🌏",
+    "emojiLeft": "📥",
+    "emojiRight": "📤",
     "fact": "Australia is one of the world's biggest exporters of iron ore."
   },
   {
@@ -1161,8 +1161,8 @@
     "right": "Go up",
     "correct": "right",
     "why": "When demand is high and supply is low, prices usually rise.",
-    "emojiLeft": "📉🍦",
-    "emojiRight": "📈🍦",
+    "emojiLeft": "📉",
+    "emojiRight": "📈",
     "fact": "Producers make goods and services; consumers buy and use them."
   },
   {
@@ -1172,7 +1172,7 @@
     "right": "Charity donations",
     "correct": "left",
     "why": "Working adults pay tax, and the government spends it for everyone.",
-    "emojiLeft": "🏫💰",
+    "emojiLeft": "💰",
     "emojiRight": "🎁",
     "fact": "Australia's tax office is called the ATO, the Australian Taxation Office."
   },
@@ -1183,8 +1183,8 @@
     "right": "4,178",
     "correct": "right",
     "why": "12,450 + 8,372 = 20,822, and 25,000 − 20,822 = 4,178.",
-    "emojiLeft": "🧴",
-    "emojiRight": "🍾",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Adding your answer back to check is called using the inverse operation."
   },
   {
@@ -1194,8 +1194,8 @@
     "right": "60,988",
     "correct": "left",
     "why": "48,000 + 23,000 is about 71,000, so 70,988 fits.",
-    "emojiLeft": "🎯",
-    "emojiRight": "🔢",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Rounding to the nearest thousand gives a quick check before using a calculator."
   },
   {
@@ -1205,8 +1205,8 @@
     "right": "62,512",
     "correct": "left",
     "why": "Carry 1 every time a column adds to 10 or more.",
-    "emojiLeft": "➕",
-    "emojiRight": "🧮",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Always line up the ones digits first so each column matches its place."
   },
   {
@@ -1216,8 +1216,8 @@
     "right": "6,800",
     "correct": "right",
     "why": "Count up: 3,200 + 6,800 makes 10,000.",
-    "emojiLeft": "💭",
-    "emojiRight": "🧠",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Near doubles help too: 2,500 + 2,600 is double 2,500 plus 100."
   },
   {
@@ -1227,8 +1227,8 @@
     "right": "Two pie charts",
     "correct": "left",
     "why": "Dot plots on one scale show how heights spread and cluster.",
-    "emojiLeft": "📏📊",
-    "emojiRight": "🥧🥧",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "A dot plot shows the shape of data: clusters, gaps and outliers."
   },
   {
@@ -1238,8 +1238,8 @@
     "right": "2",
     "correct": "right",
     "why": "Order them: 1, 2, 2, 2, 9. The middle value is 2.",
-    "emojiLeft": "➗",
-    "emojiRight": "🎯",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "With an even count, the median is halfway between the two middle values."
   },
   {
@@ -1249,8 +1249,8 @@
     "right": "10 out of 20",
     "correct": "right",
     "why": "10 of 20 is half; 12 of 30 is less than half.",
-    "emojiLeft": "⚽👦",
-    "emojiRight": "⚽👧",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "In a grouped bar graph, a key shows which colour belongs to which group."
   },
   {
@@ -1260,8 +1260,8 @@
     "right": "Mode",
     "correct": "right",
     "why": "Mode is the most common value; median is the middle value.",
-    "emojiLeft": "🎯",
-    "emojiRight": "🔁",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Range is the biggest value minus the smallest, and it shows the spread."
   },
   {
@@ -1271,8 +1271,8 @@
     "right": "5.2",
     "correct": "left",
     "why": "The stem is the tens digit and the leaf is the ones.",
-    "emojiLeft": "🌿",
-    "emojiRight": "🍃",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Repeated values, like 47 twice, each get their own leaf."
   },
   {
@@ -1282,7 +1282,7 @@
     "right": "Favourite fruits in class",
     "correct": "left",
     "why": "Line graphs show something changing continuously over time.",
-    "emojiLeft": "🕐📈",
+    "emojiLeft": "🌡️",
     "emojiRight": "🍎🍌",
     "fact": "You can read between plotted points on a line graph to estimate values."
   },
@@ -1293,8 +1293,8 @@
     "right": "3 2/5",
     "correct": "left",
     "why": "7/5 is 1 2/5, so 3 + 1 2/5 = 4 2/5.",
-    "emojiLeft": "🥧",
-    "emojiRight": "🍰",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "You can also use improper fractions: 13/5 + 9/5 = 22/5."
   },
   {
@@ -1304,8 +1304,8 @@
     "right": "2/9",
     "correct": "left",
     "why": "1/3 is 2/6, and 2/6 + 1/6 = 3/6, which is 1/2.",
-    "emojiLeft": "🍕",
-    "emojiRight": "🍩",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Only the top numbers are added once the bottoms match."
   },
   {
@@ -1315,8 +1315,8 @@
     "right": "4 metres",
     "correct": "right",
     "why": "3/8 + 5/8 makes one whole, so the total is 4.",
-    "emojiLeft": "🧵",
-    "emojiRight": "🎀",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "When denominators match, only numerators add; the denominator stays the same."
   },
   {
@@ -1326,8 +1326,8 @@
     "right": "0.405",
     "correct": "left",
     "why": "0.45 is 0.450, which beats 0.405 in the hundredths place.",
-    "emojiLeft": "🔵",
-    "emojiRight": "🟣",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "0.7, 0.70 and 0.700 are all the same amount."
   },
   {
@@ -1337,8 +1337,8 @@
     "right": "3/8",
     "correct": "left",
     "why": "In 24ths, 3/8 is 9/24 and 5/12 is 10/24.",
-    "emojiLeft": "🍫",
-    "emojiRight": "🍪",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Compare with 1/2: 5/8 is more than half, but 3/7 is less."
   },
   {
@@ -1348,8 +1348,8 @@
     "right": "34/100",
     "correct": "right",
     "why": "3/10 equals 30/100, and 30/100 + 4/100 = 34/100.",
-    "emojiLeft": "🟦",
-    "emojiRight": "🟩",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "As a decimal, 34/100 is written 0.34."
   },
   {
@@ -1359,8 +1359,8 @@
     "right": "3.4",
     "correct": "left",
     "why": "7 hundredths is 5 or more, so round up to 3.5.",
-    "emojiLeft": "🔼",
-    "emojiRight": "🔽",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "12.95 rounded to one decimal place is 13.0."
   },
   {
@@ -1370,8 +1370,8 @@
     "right": "1.275 litres",
     "correct": "left",
     "why": "Write 1.5 as 1.500, then subtract: 1.500 − 0.375 = 1.125.",
-    "emojiLeft": "🍶",
-    "emojiRight": "🥛",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "A thousandth of a litre is one millilitre, so 0.375 L is 375 mL."
   },
   {
@@ -1381,8 +1381,8 @@
     "right": "5/7",
     "correct": "left",
     "why": "Multiply top and bottom by 2: 3/5 = 6/10.",
-    "emojiLeft": "🍫",
-    "emojiRight": "🧁",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "9/15 and 12/20 are also equal to 3/5."
   },
   {
@@ -1392,8 +1392,8 @@
     "right": "2/6 + 3/6",
     "correct": "right",
     "why": "Same denominators: 2 sixths plus 3 sixths makes 5 sixths.",
-    "emojiLeft": "🥧",
-    "emojiRight": "🍕",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "5/6 can also be split as 1/6 + 1/6 + 3/6."
   },
   {
@@ -1403,8 +1403,8 @@
     "right": "2 pizzas",
     "correct": "right",
     "why": "5 × 3/8 = 15/8, nearly 2 pizzas, so buy 2.",
-    "emojiLeft": "🍕",
-    "emojiRight": "🍕🍕",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "15/8 is the same as 1 7/8, just 1/8 short of 2."
   },
   {
@@ -1414,8 +1414,8 @@
     "right": "11/5",
     "correct": "left",
     "why": "3 wholes are 15 fifths, plus 2 fifths makes 17/5.",
-    "emojiLeft": "🍰",
-    "emojiRight": "🎂",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Improper fractions have a numerator bigger than the denominator, like 7/4."
   },
   {
@@ -1425,8 +1425,8 @@
     "right": "12/8",
     "correct": "right",
     "why": "4 lots of 3 eighths is 12 eighths; the denominator stays.",
-    "emojiLeft": "🍬",
-    "emojiRight": "🍫",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "12/8 simplifies to 1 1/2, or one and a half."
   },
   {
@@ -1436,8 +1436,8 @@
     "right": "$15",
     "correct": "left",
     "why": "25% is a quarter. A quarter of $40 is $10 off.",
-    "emojiLeft": "🧸💵",
-    "emojiRight": "🪀",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "1/5 is 20% or 0.2, so 20% of $60 is $12."
   },
   {
@@ -1447,8 +1447,8 @@
     "right": "25/1000",
     "correct": "right",
     "why": "The 5 is in the thousandths place, so 0.025 = 25/1000.",
-    "emojiLeft": "🔍",
-    "emojiRight": "🔬",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "One tenth is the same as 100 thousandths."
   },
   {
@@ -1458,8 +1458,8 @@
     "right": "3.5",
     "correct": "left",
     "why": "Per cent means out of 100, so 35% = 35/100 = 0.35.",
-    "emojiLeft": "📊",
-    "emojiRight": "🔢",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "100% means the whole thing, and 50% means exactly half."
   },
   {
@@ -1469,8 +1469,8 @@
     "right": "A square pyramid",
     "correct": "left",
     "why": "Two triangle ends joined by three rectangles make a triangular prism.",
-    "emojiLeft": "🧀",
-    "emojiRight": "🔺",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "A cube has 11 different nets that fold up perfectly."
   },
   {
@@ -1491,8 +1491,8 @@
     "right": "125°",
     "correct": "left",
     "why": "Straight line angles add to 180°, and 180 − 65 = 115.",
-    "emojiLeft": "📐",
-    "emojiRight": "📏",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Angles all the way around a point add up to 360°."
   },
   {
@@ -1502,8 +1502,8 @@
     "right": "A triangular prism",
     "correct": "right",
     "why": "A triangle is flat; a solid roof is a triangular prism.",
-    "emojiLeft": "🔺",
-    "emojiRight": "🏠",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Many buildings can be described as prisms, pyramids and cylinders joined together."
   },
   {
@@ -1524,8 +1524,8 @@
     "right": "1/100",
     "correct": "left",
     "why": "A full turn is 360°, so one degree is 1/360 of it.",
-    "emojiLeft": "🔄",
-    "emojiRight": "📏",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "A right angle is 90 one-degree angles, a quarter of a turn."
   },
   {
@@ -1535,8 +1535,8 @@
     "right": "A line segment",
     "correct": "left",
     "why": "A ray starts at a point and goes on forever one way.",
-    "emojiLeft": "🔦",
-    "emojiRight": "📏",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "A line goes on forever both ways; a segment has two endpoints."
   },
   {
@@ -1546,8 +1546,8 @@
     "right": "47°",
     "correct": "left",
     "why": "Obtuse angles are bigger than 90°, so read 133°.",
-    "emojiLeft": "📐",
-    "emojiRight": "🔻",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Protractors have two scales; count from the 0 on your angle's arm."
   },
   {
@@ -1557,8 +1557,8 @@
     "right": "No, sides aren't equal",
     "correct": "right",
     "why": "Regular needs equal sides and equal angles; rectangles miss equal sides.",
-    "emojiLeft": "⬜",
-    "emojiRight": "🚪",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "A regular pentagon has 5 equal sides and 5 equal angles."
   },
   {
@@ -1568,8 +1568,8 @@
     "right": "Reflex",
     "correct": "right",
     "why": "Reflex angles are between 180° and 360°; obtuse are 90° to 180°.",
-    "emojiLeft": "📐",
-    "emojiRight": "🔄",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "A straight angle is 180°, and a full revolution is 360°."
   },
   {
@@ -1579,8 +1579,8 @@
     "right": "12 cm",
     "correct": "left",
     "why": "Half of 28 is 14, and 14 − 8 = 6.",
-    "emojiLeft": "📏",
-    "emojiRight": "📐",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Every angle inside a rectangle is exactly 90°."
   },
   {
@@ -1601,8 +1601,8 @@
     "right": "3,382",
     "correct": "left",
     "why": "4,832 is about 5,000, and 5,000 × 7 = 35,000.",
-    "emojiLeft": "🎯",
-    "emojiRight": "🔢",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Inverse operations check answers too: 33,824 ÷ 7 = 4,832."
   },
   {
@@ -1612,8 +1612,8 @@
     "right": "7.5%",
     "correct": "left",
     "why": "0.75 is 75 hundredths, and per cent means hundredths: 75%.",
-    "emojiLeft": "🥧",
-    "emojiRight": "🍰",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "0.75, 3/4 and 75% are three ways to write the same amount."
   },
   {
@@ -1623,8 +1623,8 @@
     "right": "0.35",
     "correct": "right",
     "why": "35 out of 100 is 35 hundredths, written 0.35.",
-    "emojiLeft": "🟦",
-    "emojiRight": "🟩",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "35/100, 0.35 and 35% all name the same shaded part."
   },
   {
@@ -1634,8 +1634,8 @@
     "right": "4",
     "correct": "right",
     "why": "A factor divides 12 exactly; 24 is a multiple of 12.",
-    "emojiLeft": "🔢",
-    "emojiRight": "🧩",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "5² is read 'five squared' and means 5 × 5 = 25."
   },
   {
@@ -1645,8 +1645,8 @@
     "right": "14 m",
     "correct": "left",
     "why": "Carpet covers area: 4 × 3 = 12 square metres.",
-    "emojiLeft": "🟫",
-    "emojiRight": "📏",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Perimeter is the distance around; area is the space inside."
   },
   {
@@ -1656,8 +1656,8 @@
     "right": "16",
     "correct": "left",
     "why": "5% is half of 10%, and half of 8 is 4.",
-    "emojiLeft": "➗",
-    "emojiRight": "👯",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "35% is just 10% + 10% + 10% + 5% added together."
   },
   {
@@ -1667,8 +1667,8 @@
     "right": "3 is more than 2",
     "correct": "left",
     "why": "Use a common denominator: 3/4 = 9/12 and 2/3 = 8/12.",
-    "emojiLeft": "🍕",
-    "emojiRight": "🔢",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Tear the corners off a triangle and they always make a straight line: 180°."
   },
   {
@@ -1678,8 +1678,8 @@
     "right": "The 2 kg bag",
     "correct": "right",
     "why": "Four 500 g bags cost $6.40, but 2 kg costs only $5.80.",
-    "emojiLeft": "🍚",
-    "emojiRight": "🍚🍚",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Bigger isn't always better value, especially if food gets wasted."
   },
   {
@@ -1689,8 +1689,8 @@
     "right": "12 cm³",
     "correct": "right",
     "why": "Volume counts cubes, so it uses cubic centimetres: 12 cm³.",
-    "emojiLeft": "⬛",
-    "emojiRight": "🧊",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "When counting cubes in a drawing, remember the hidden ones at the back."
   },
   {
@@ -1700,8 +1700,8 @@
     "right": "0.65 kg",
     "correct": "left",
     "why": "2.5 ÷ 4 = 0.625, which is 625 grams each.",
-    "emojiLeft": "🥣",
-    "emojiRight": "🍞",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "A 1 hour 45 minute trip leaving at 9:20 arrives at 11:05."
   },
   {
@@ -1711,8 +1711,8 @@
     "right": "4/8 cm",
     "correct": "right",
     "why": "Difference means subtract: 7/8 − 3/8 = 4/8, or 1/2.",
-    "emojiLeft": "🌿",
-    "emojiRight": "🌱",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "A line plot puts an X above the number line for each measurement."
   },
   {
@@ -1722,8 +1722,8 @@
     "right": "25 km",
     "correct": "left",
     "why": "5 miles ≈ 8 km, so 40 miles ≈ 64 km.",
-    "emojiLeft": "🚗",
-    "emojiRight": "🚲",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "One inch is about 2.5 centimetres."
   },
   {
@@ -1733,8 +1733,8 @@
     "right": "20 cm",
     "correct": "right",
     "why": "Add all six outside sides together to get 20 cm.",
-    "emojiLeft": "📏",
-    "emojiRight": "📐",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "An L-shape's perimeter equals the rectangle around it: 6 by 4 gives 20."
   },
   {
@@ -1744,8 +1744,8 @@
     "right": "450 g",
     "correct": "left",
     "why": "Halfway between 400 and 600 is 500, since the gap is 200.",
-    "emojiLeft": "🥣",
-    "emojiRight": "🍎",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "A jug marked every 50 mL shows 175 mL halfway between 150 and 200."
   },
   {
@@ -1755,8 +1755,8 @@
     "right": "5 minibuses",
     "correct": "left",
     "why": "5 buses carry 45; 7 kids still need a sixth bus.",
-    "emojiLeft": "🚐",
-    "emojiRight": "🚌",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Sometimes you round down: 52 cents buys only 5 stickers at 9 cents each."
   },
   {
@@ -1766,8 +1766,8 @@
     "right": "72",
     "correct": "left",
     "why": "12 divides both 24 and 36; 72 is a common multiple.",
-    "emojiLeft": "🧩",
-    "emojiRight": "🔢",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "97 is prime: its only factors are 1 and 97."
   },
   {
@@ -1777,8 +1777,8 @@
     "right": "36 + 64",
     "correct": "right",
     "why": "36 and 64 are squares; 50 is not a square number.",
-    "emojiLeft": "🟦",
-    "emojiRight": "🟩",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "A number is a multiple of 6 if it's even and divisible by 3."
   },
   {
@@ -1788,8 +1788,8 @@
     "right": "306",
     "correct": "left",
     "why": "Don't forget the zero: 34 × 20 is 680, not 68.",
-    "emojiLeft": "🧮",
-    "emojiRight": "➕",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "An area model splits 34 × 27 into four smaller rectangles to add."
   },
   {
@@ -1799,8 +1799,8 @@
     "right": "An odd number",
     "correct": "left",
     "why": "Odd plus odd always makes even, so 347 + 129 is even.",
-    "emojiLeft": "👯",
-    "emojiRight": "🧍",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Any whole number times an even number gives an even answer."
   },
   {
@@ -1810,8 +1810,8 @@
     "right": "15 bags",
     "correct": "right",
     "why": "8 × 15 = 120; the 5 left can't fill a bag.",
-    "emojiLeft": "📦",
-    "emojiRight": "🍪",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Check division with multiplication: 15 × 8 + 5 = 125."
   },
   {
@@ -1821,8 +1821,8 @@
     "right": "64",
     "correct": "right",
     "why": "4³ means 4 × 4 × 4, which is 64.",
-    "emojiLeft": "🔢",
-    "emojiRight": "🧊",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "The first square numbers are 1, 4, 9, 16, 25, 36, 49."
   },
   {
@@ -1832,8 +1832,8 @@
     "right": "$14",
     "correct": "left",
     "why": "1 kg costs $4, so 5 kg costs $20.",
-    "emojiLeft": "🍎",
-    "emojiRight": "🍏",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Finding the price of one unit first is called the unitary method."
   },
   {
@@ -1843,8 +1843,8 @@
     "right": "548,301",
     "correct": "right",
     "why": "Both start with 54; then 8 thousands beats 3 thousands.",
-    "emojiLeft": "🔣",
-    "emojiRight": "🔢",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "403,072 is read as four hundred and three thousand and seventy-two."
   },
   {
@@ -1854,8 +1854,8 @@
     "right": "463,000",
     "correct": "left",
     "why": "Adding 10,000 changes the ten thousands digit: 6 becomes 7.",
-    "emojiLeft": "🦘",
-    "emojiRight": "🐇",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Counting back in 100,000s from 800,000 goes 700,000, 600,000, 500,000."
   },
   {
@@ -1865,8 +1865,8 @@
     "right": "10 times",
     "correct": "right",
     "why": "Each place to the left is worth ten times more.",
-    "emojiLeft": "🔢",
-    "emojiRight": "🔟",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "700 ÷ 70 = 10, because hundreds are ten times bigger than tens."
   },
   {
@@ -1876,8 +1876,8 @@
     "right": "450,000",
     "correct": "left",
     "why": "The thousands digit is 6, so round up to 460,000.",
-    "emojiLeft": "🔼",
-    "emojiRight": "🔽",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "950,500 rounded to the nearest 100,000 is 1,000,000, a million!"
   },
   {
@@ -1887,8 +1887,8 @@
     "right": "68,000",
     "correct": "left",
     "why": "450 is less than 500, so 67,450 rounds down to 67,000.",
-    "emojiLeft": "📰",
-    "emojiRight": "🎫",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Never round in steps: rounding 67,450 twice can give the wrong answer."
   },
   {
@@ -1898,8 +1898,8 @@
     "right": "Independent",
     "correct": "left",
     "why": "Taking a marble out changes what's left, so the chances change.",
-    "emojiLeft": "🔴👜",
-    "emojiRight": "🪙",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Coin flips are independent: each flip is still a 1/2 chance of heads."
   },
   {
@@ -1909,8 +1909,8 @@
     "right": "1/6",
     "correct": "right",
     "why": "A die has 6 equal faces, and only one shows 6.",
-    "emojiLeft": "🪙",
-    "emojiRight": "🎲",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "A spinner with three equal colours gives each colour a 1/3 chance."
   },
   {
@@ -1920,8 +1920,8 @@
     "right": "$12",
     "correct": "right",
     "why": "5 blocks of $4: three blocks make $12.",
-    "emojiLeft": "🟨🟨",
-    "emojiRight": "🟦🟦🟦",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Draw the bar first: equal blocks make unequal sharing easy to see."
   },
   {
@@ -1931,8 +1931,8 @@
     "right": "2 out of 3",
     "correct": "left",
     "why": "Proportion compares a part to the whole: 2 of 5 cups.",
-    "emojiLeft": "🔵🎨",
-    "emojiRight": "🟡🎨",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "The ratio of blue to yellow is 2:3, comparing part to part."
   },
   {
@@ -1942,8 +1942,8 @@
     "right": "After cooling off",
     "correct": "right",
     "why": "Strong feelings cloud thinking; calmer minds make wiser choices.",
-    "emojiLeft": "😤",
-    "emojiRight": "🧘",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Counting to ten or breathing slowly gives your thinking brain time to catch up."
   },
   {
@@ -1953,8 +1953,8 @@
     "right": "No, never",
     "correct": "left",
     "why": "Mixed feelings are normal; we can hold two feelings together.",
-    "emojiLeft": "🎭",
-    "emojiRight": "🙂",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Feeling glad your friend won but sad you lost is a mixed emotion."
   },
   {
@@ -1964,8 +1964,8 @@
     "right": "More than 250",
     "correct": "right",
     "why": "There were over 250 First Nations languages across Australia.",
-    "emojiLeft": "💬",
-    "emojiRight": "📚🌏",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Aboriginal peoples have lived on this continent for more than 60,000 years."
   },
   {
@@ -1975,8 +1975,8 @@
     "right": "Ask questions first",
     "correct": "right",
     "why": "Asking questions helps us learn the truth before we judge.",
-    "emojiLeft": "🎯",
-    "emojiRight": "🙋",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Everyone has unconscious biases: quick ideas about people we don't even notice."
   },
   {
@@ -1987,7 +1987,7 @@
     "correct": "left",
     "why": "A fair helper hears everyone before suggesting a solution.",
     "emojiLeft": "👂",
-    "emojiRight": "🤝",
+    "emojiRight": "👉",
     "fact": "A compromise means each person gives a little so both can agree."
   },
   {
@@ -1997,8 +1997,8 @@
     "right": "Not always",
     "correct": "right",
     "why": "Some dilemmas have good points on both sides, so we weigh values.",
-    "emojiLeft": "🎯",
-    "emojiRight": "🔀",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Honesty and kindness can clash, like when a friend asks about their haircut."
   },
   {
@@ -2041,8 +2041,8 @@
     "right": "The federal government",
     "correct": "left",
     "why": "Councils run local services like bins, libraries, parks and pools.",
-    "emojiLeft": "🚛",
-    "emojiRight": "🇦🇺",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Councillors are elected by locals, and councils are funded partly by rates."
   },
   {
@@ -2052,8 +2052,8 @@
     "right": "They did it on purpose",
     "correct": "left",
     "why": "Our first guess isn't a fact; there may be another reason.",
-    "emojiLeft": "🚶",
-    "emojiRight": "😠",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Thinking of two possible reasons before reacting helps avoid arguments."
   },
   {
@@ -2075,7 +2075,7 @@
     "correct": "right",
     "why": "Rehearsing ahead makes new situations feel less scary.",
     "emojiLeft": "⏳",
-    "emojiRight": "👋🏫",
+    "emojiRight": "👋",
     "fact": "Talking to a trusted adult helps with big changes, like puberty or moving."
   },
   {
@@ -2085,8 +2085,8 @@
     "right": "Yes, with practice",
     "correct": "right",
     "why": "Resilience grows each time you bounce back from a setback.",
-    "emojiLeft": "👶",
-    "emojiRight": "🌱",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Struggling doesn't mean you're weak; it's how resilience gets stronger."
   },
   {
@@ -2096,8 +2096,8 @@
     "right": "The mirror test",
     "correct": "right",
     "why": "In the mirror test, animals notice a mark on their own body.",
-    "emojiLeft": "📦🐙",
-    "emojiRight": "🪞🐬",
+    "emojiLeft": "🧩",
+    "emojiRight": "🪞",
     "fact": "Meerkats teach their pups to handle scorpions safely, step by step."
   },
   {
@@ -2107,8 +2107,8 @@
     "right": "One many others depend on",
     "correct": "right",
     "why": "Losing a keystone species causes a chain reaction across the ecosystem.",
-    "emojiLeft": "🐘",
-    "emojiRight": "🦦",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Sea otters eat sea urchins, which keeps kelp forests healthy."
   },
   {
@@ -2118,8 +2118,8 @@
     "right": "The thylacine",
     "correct": "right",
     "why": "The last known thylacine died in a Hobart zoo in 1936.",
-    "emojiLeft": "🐾",
-    "emojiRight": "🐯🐕",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Scientists track threatened species on a list called the IUCN Red List."
   },
   {
@@ -2129,8 +2129,8 @@
     "right": "Comes from another country",
     "correct": "left",
     "why": "Invasive species were brought by people and harm the local environment.",
-    "emojiLeft": "🐸🌾",
-    "emojiRight": "🚢🌍",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Cane toads were brought to Queensland in 1935 and spread across northern Australia."
   },
   {
@@ -2140,8 +2140,8 @@
     "right": "Wildlife corridors",
     "correct": "right",
     "why": "Corridors connect patches of habitat, like bridges for wildlife.",
-    "emojiLeft": "🥚🏠",
-    "emojiRight": "🌳🌉🌳",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Captive breeding helped save the California condor and the Arabian oryx."
   },
   {
@@ -2151,8 +2151,8 @@
     "right": "Stretching during their lives",
     "correct": "left",
     "why": "Long-necked giraffes survived better and passed long necks to their babies.",
-    "emojiLeft": "🦒👪",
-    "emojiRight": "🦒🍃",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Some Antarctic fish have natural antifreeze in their blood, a physiological adaptation."
   },
   {
@@ -2162,8 +2162,8 @@
     "right": "Parasitism",
     "correct": "left",
     "why": "In mutualism both partners gain; in parasitism one is harmed.",
-    "emojiLeft": "🐠",
-    "emojiRight": "🦟",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Remora fish ride on sharks without hurting them; that's commensalism."
   },
   {
@@ -2173,8 +2173,8 @@
     "right": "A hacksaw",
     "correct": "left",
     "why": "A coping saw's thin blade turns easily to cut curves.",
-    "emojiLeft": "🪚🌀",
-    "emojiRight": "🔩",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "A bench hook holds wood steady so your cut stays straight and safe."
   },
   {
@@ -2184,8 +2184,8 @@
     "right": "A glue stick",
     "correct": "left",
     "why": "PVA soaks in and sets strong on wood and card.",
-    "emojiLeft": "🪵",
-    "emojiRight": "📎",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Hold or clamp parts still until the glue sets, then test the joint."
   },
   {
@@ -2195,8 +2195,8 @@
     "right": "Flying pterosaurs",
     "correct": "left",
     "why": "Birds come from theropod dinosaurs, like feathered fossils found in China.",
-    "emojiLeft": "🦖🪶",
-    "emojiRight": "🦇",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Birds and theropods share hollow bones, a wishbone and three-toed feet."
   },
   {
@@ -2206,8 +2206,8 @@
     "right": "Update the idea",
     "correct": "right",
     "why": "Science changes when new evidence shows a better explanation.",
-    "emojiLeft": "📕",
-    "emojiRight": "🔬🦴",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Scientists once drew dinosaurs as scaly; now we know many had feathers."
   },
   {
@@ -2218,7 +2218,7 @@
     "correct": "right",
     "why": "T. rex is a theropod, and theropods are lizard-hipped saurischians.",
     "emojiLeft": "🐦",
-    "emojiRight": "🦎🦖",
+    "emojiRight": "🦎",
     "fact": "Surprisingly, birds came from lizard-hipped dinosaurs, not bird-hipped ones!"
   },
   {
@@ -2228,7 +2228,7 @@
     "right": "Big digging machines",
     "correct": "left",
     "why": "Small tools stop fragile fossil bones from cracking or breaking.",
-    "emojiLeft": "🦴🪥",
+    "emojiLeft": "🖌️⛏️",
     "emojiRight": "🚜",
     "fact": "Fossils get wrapped in plaster jackets, like a cast, for the trip."
   },
@@ -2250,8 +2250,8 @@
     "right": "Most similar sizes",
     "correct": "left",
     "why": "Cladograms group animals by shared features, like feathers or hip bones.",
-    "emojiLeft": "🌳",
-    "emojiRight": "📐",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Birds sit on the dinosaur branch of the cladogram. They're living dinosaurs!"
   },
   {
@@ -2283,8 +2283,8 @@
     "right": "High to low ground",
     "correct": "right",
     "why": "Gravity pulls water downhill, from mountains towards the sea.",
-    "emojiLeft": "🧭",
-    "emojiRight": "🗻🌊",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Mountains often form in long chains where tectonic plates push together."
   },
   {
@@ -2294,8 +2294,8 @@
     "right": "Weathering",
     "correct": "left",
     "why": "Weathering breaks rock; erosion moves the broken bits elsewhere.",
-    "emojiLeft": "💨🪨",
-    "emojiRight": "🧊🪨",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "When the moved bits are dropped somewhere new, that's called deposition."
   },
   {
@@ -2305,8 +2305,8 @@
     "right": "About 97%",
     "correct": "right",
     "why": "Oceans hold almost all water; only about 3% is fresh.",
-    "emojiLeft": "🌍",
-    "emojiRight": "🌊🧂",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Most of Earth's fresh water is frozen in glaciers and ice caps."
   },
   {
@@ -2327,8 +2327,8 @@
     "right": "They cool the air",
     "correct": "left",
     "why": "Sunlight becomes electricity, so power stations burn less coal.",
-    "emojiLeft": "🌞⚡",
-    "emojiRight": "🧊",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Many Aussie towns share compost and community gardens to cut landfill waste."
   },
   {
@@ -2338,8 +2338,8 @@
     "right": "Runners",
     "correct": "right",
     "why": "Runners are stems that creep along and grow new baby plants.",
-    "emojiLeft": "🐝🌸",
-    "emojiRight": "🍓🌱",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Tulips and onions also grow new plants from underground bulbs."
   },
   {
@@ -2349,8 +2349,8 @@
     "right": "Movement to light",
     "correct": "right",
     "why": "Winding uses movement energy; the torch turns it into light.",
-    "emojiLeft": "🔦🌀",
-    "emojiRight": "🌀🔦",
+    "emojiLeft": "💡🌀",
+    "emojiRight": "🌀💡",
     "fact": "Engineers build, test, improve and test again until a design works well."
   },
   {
@@ -2371,8 +2371,8 @@
     "right": "Still one starts moving",
     "correct": "right",
     "why": "Energy transfers in a crash, so the still marble starts rolling.",
-    "emojiLeft": "🔴⏩",
-    "emojiRight": "⚪💨",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Some energy also becomes sound. That's the click you hear!"
   },
   {
@@ -2393,8 +2393,8 @@
     "right": "Makes things lighter",
     "correct": "left",
     "why": "The load weighs the same; a lever lets small force do more.",
-    "emojiLeft": "💪",
-    "emojiRight": "🪶",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "A flagpole pulley lets you pull down to raise the flag up."
   },
   {
@@ -2404,8 +2404,8 @@
     "right": "Moment",
     "correct": "left",
     "why": "The fulcrum is the point a lever turns around.",
-    "emojiLeft": "🔺",
-    "emojiRight": "⏳",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "A moment is a force's turning effect; longer levers give bigger moments."
   },
   {
@@ -2415,8 +2415,8 @@
     "right": "Earth's gravity pulls it",
     "correct": "right",
     "why": "Gravity is a pulling force between Earth and objects.",
-    "emojiLeft": "💨🍎",
-    "emojiRight": "🌍🍎",
+    "emojiLeft": "💨",
+    "emojiRight": "🌍",
     "fact": "Even on the Moon, with no air, dropped things still fall."
   },
   {
@@ -2426,8 +2426,8 @@
     "right": "Soot dyed their wings",
     "correct": "left",
     "why": "Dark moths blended in on sooty trees, so birds missed them.",
-    "emojiLeft": "🌳🦋",
-    "emojiRight": "🏭⚫",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "When the air got cleaner, pale peppered moths became common again!"
   },
   {
@@ -2437,8 +2437,8 @@
     "right": "Chews with mandibles",
     "correct": "left",
     "why": "A butterfly's long, tube-like proboscis sips nectar like a straw.",
-    "emojiLeft": "🦋",
-    "emojiRight": "🪲",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Insects breathe through tiny holes called spiracles along their sides."
   },
   {
@@ -2448,8 +2448,8 @@
     "right": "Where flowers are",
     "correct": "right",
     "why": "The dance shows direction and distance to the best flowers.",
-    "emojiLeft": "🔔",
-    "emojiRight": "🌸🧭",
+    "emojiLeft": "⚠️",
+    "emojiRight": "🌸",
     "fact": "Ants leave smelly pheromone trails so others can follow them to food."
   },
   {
@@ -2459,8 +2459,8 @@
     "right": "They eat aphids",
     "correct": "right",
     "why": "Ladybirds gobble aphids, tiny bugs that suck sap from plants.",
-    "emojiLeft": "🥀",
-    "emojiRight": "🐞",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Dung beetles recycle animal poo, putting nutrients back into soil."
   },
   {
@@ -2481,8 +2481,8 @@
     "right": "They make insects hot",
     "correct": "left",
     "why": "Moths circle lights all night instead of feeding and breeding.",
-    "emojiLeft": "🌃🦋",
-    "emojiRight": "🔥",
+    "emojiLeft": "😵‍💫",
+    "emojiRight": "🥵",
     "fact": "Planting native flowers gives bees and butterflies food in your garden."
   },
   {
@@ -2504,7 +2504,7 @@
     "correct": "right",
     "why": "Only the material changes; everything else stays the same for fairness.",
     "emojiLeft": "☕",
-    "emojiRight": "💧📏",
+    "emojiRight": "💧",
     "fact": "Saucepans are metal for quick heating, with plastic handles that stay cool."
   },
   {
@@ -2514,7 +2514,7 @@
     "right": "It's magnetic",
     "correct": "left",
     "why": "Copper lets electricity flow easily, and it isn't actually magnetic.",
-    "emojiLeft": "🔌",
+    "emojiLeft": "⚡",
     "emojiRight": "🧲",
     "fact": "The plastic coating on wires is an insulator, keeping you safe."
   },
@@ -2525,8 +2525,8 @@
     "right": "Evaporate the water",
     "correct": "right",
     "why": "Dissolved salt slips through filters but stays behind when water evaporates.",
-    "emojiLeft": "☕🧻",
-    "emojiRight": "🌞🥣",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Some Aussie salt farms let sunshine evaporate seawater, leaving salt behind."
   },
   {
@@ -2547,8 +2547,8 @@
     "right": "Translucent",
     "correct": "right",
     "why": "Translucent lets some light through; transparent you see clearly through.",
-    "emojiLeft": "🪟",
-    "emojiRight": "🪟🧊",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Opaque materials, like wood, let no light through at all."
   },
   {
@@ -2558,8 +2558,8 @@
     "right": "Cool it down",
     "correct": "right",
     "why": "Cooling turns liquid chocolate back into solid. It's reversible!",
-    "emojiLeft": "🔥🍫",
-    "emojiRight": "🧊🍫",
+    "emojiLeft": "🔥",
+    "emojiRight": "🧊",
     "fact": "Melting, freezing and dissolving are reversible because no new substance forms."
   },
   {
@@ -2569,8 +2569,8 @@
     "right": "Filtering",
     "correct": "right",
     "why": "Filter paper's tiny holes catch sand grains; sieve holes are too big.",
-    "emojiLeft": "🥣",
-    "emojiRight": "🧻💧",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Sieves suit bigger bits, like separating gravel from sand."
   },
   {
@@ -2580,8 +2580,8 @@
     "right": "Glowing from sunlight",
     "correct": "left",
     "why": "Bioluminescent animals make their own light with chemicals in their bodies.",
-    "emojiLeft": "🦑🔦",
-    "emojiRight": "🌞🐟",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Life at deep hydrothermal vents runs on chemical energy, not sunlight!"
   },
   {
@@ -2591,8 +2591,8 @@
     "right": "Most of it",
     "correct": "left",
     "why": "Darkness, crushing pressure and huge size make deep exploring hard.",
-    "emojiLeft": "🌊🤏",
-    "emojiRight": "🌊🌍",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Robot submarines called ROVs explore depths too dangerous for divers."
   },
   {
@@ -2613,7 +2613,7 @@
     "right": "Seaweed",
     "correct": "left",
     "why": "Temperature isn't alive, but it affects every living thing there.",
-    "emojiLeft": "🌊🔆",
+    "emojiLeft": "🌡️",
     "emojiRight": "🌿",
     "fact": "Warmer water can bleach coral, harming the fish that live there."
   },
@@ -2635,8 +2635,8 @@
     "right": "Carry warmth around",
     "correct": "right",
     "why": "Currents move warm water from the tropics towards colder places.",
-    "emojiLeft": "🌕🌊",
-    "emojiRight": "🌊🌞",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "The ocean has soaked up most of the extra heat from global warming."
   },
   {
@@ -2646,8 +2646,8 @@
     "right": "Limits fishing there",
     "correct": "right",
     "why": "Protected areas limit fishing so sea life can recover and grow.",
-    "emojiLeft": "🏊🚧",
-    "emojiRight": "🐢🐠",
+    "emojiLeft": "🏊🚫",
+    "emojiRight": "🎣🚫",
     "fact": "The Great Barrier Reef Marine Park is one of the world's largest."
   },
   {
@@ -2668,8 +2668,8 @@
     "right": "Respiratory",
     "correct": "right",
     "why": "The respiratory system is for breathing: nose, windpipe and lungs.",
-    "emojiLeft": "🫀",
-    "emojiRight": "🫁",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Enzymes in your digestive system break food into tiny nutrients."
   },
   {
@@ -2690,8 +2690,8 @@
     "right": "Gripping tree trunks",
     "correct": "right",
     "why": "Koalas eat leaves, so claws help them climb and hold on.",
-    "emojiLeft": "🐨🍖",
-    "emojiRight": "🐨🌳",
+    "emojiLeft": "🍖",
+    "emojiRight": "🌳",
     "fact": "Koalas have two thumb-like fingers on each front paw for extra grip!"
   },
   {
@@ -2701,8 +2701,8 @@
     "right": "Veins",
     "correct": "right",
     "why": "Arteries carry blood away; veins bring it back to the heart.",
-    "emojiLeft": "🔴",
-    "emojiRight": "🔵",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Capillaries are so thin that blood cells pass through in single file."
   },
   {
@@ -2712,7 +2712,7 @@
     "right": "Science research",
     "correct": "left",
     "why": "The treaty keeps Antarctica for peace and science, with no mining.",
-    "emojiLeft": "🪨🚜",
+    "emojiLeft": "⛏️",
     "emojiRight": "🔬",
     "fact": "Australia runs three Antarctic research stations: Casey, Davis and Mawson."
   },
@@ -2723,8 +2723,8 @@
     "right": "Ice gives off heat",
     "correct": "left",
     "why": "White ice reflects sunlight; dark water soaks it up, warming more.",
-    "emojiLeft": "🌊🌞",
-    "emojiRight": "🧊🔥",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Arctic summer sea ice has shrunk by about 13% each decade since 1979."
   },
   {
@@ -2745,8 +2745,8 @@
     "right": "Far from the Sun",
     "correct": "left",
     "why": "Sunlight hits the poles at a low slant, spreading its warmth thinly.",
-    "emojiLeft": "🌐",
-    "emojiRight": "🌞",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Antarctica counts as a desert because so little snow falls there."
   },
   {
@@ -2756,8 +2756,8 @@
     "right": "An international treaty",
     "correct": "right",
     "why": "The Antarctic Treaty system bans mining to protect Antarctica.",
-    "emojiLeft": "🦘",
-    "emojiRight": "🤝🐧",
+    "emojiLeft": "🇦🇺",
+    "emojiRight": "📜",
     "fact": "The Australian Antarctic Territory covers about 42% of Antarctica."
   },
   {
@@ -2767,8 +2767,8 @@
     "right": "Antarctica",
     "correct": "right",
     "why": "Antarctic animals depend on the sea; the Arctic has foxes and reindeer.",
-    "emojiLeft": "🦌",
-    "emojiRight": "🐧",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Tiny krill and phytoplankton are the base of polar food chains."
   },
   {
@@ -2779,7 +2779,7 @@
     "correct": "right",
     "why": "Satellites give GPS your exact spot; compasses get confused near poles.",
     "emojiLeft": "🧭",
-    "emojiRight": "📡",
+    "emojiRight": "🛰️",
     "fact": "Aussie explorer Douglas Mawson hauled sledges by hand across Antarctic ice."
   },
   {
@@ -2790,7 +2790,7 @@
     "correct": "right",
     "why": "Bright white ice bounces sunlight to space. That's the albedo effect.",
     "emojiLeft": "🧽",
-    "emojiRight": "🧊🪞",
+    "emojiRight": "🪞",
     "fact": "Cold, salty polar water sinks, driving a global conveyor belt of currents."
   },
   {
@@ -2811,8 +2811,8 @@
     "right": "Deep and rich",
     "correct": "left",
     "why": "Nutrients are stored in living plants, not in the soil.",
-    "emojiLeft": "🍂",
-    "emojiRight": "🌾",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Cleared rainforest farms often fail after a few years as nutrients vanish."
   },
   {
@@ -2822,8 +2822,8 @@
     "right": "About 6%",
     "correct": "left",
     "why": "Rainforests are packed: a small area, but home to most species.",
-    "emojiLeft": "🦜🐒",
-    "emojiRight": "🦜",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "One hectare of rainforest can hold more tree species than northern Europe."
   },
   {
@@ -2833,8 +2833,8 @@
     "right": "Forest cared for responsibly",
     "correct": "right",
     "why": "FSC means the forest is managed carefully and replanted.",
-    "emojiLeft": "💪🪵",
-    "emojiRight": "🌲🔖",
+    "emojiLeft": "💪",
+    "emojiRight": "🌲",
     "fact": "Forests on Indigenous lands are often among the best protected."
   },
   {
@@ -2855,7 +2855,7 @@
     "right": "Wheat flour",
     "correct": "left",
     "why": "Palm oil plantations often replace rainforest in South-East Asia.",
-    "emojiLeft": "🌴🍪",
+    "emojiLeft": "🌴",
     "emojiRight": "🌾",
     "fact": "Rubber for tyres and cocoa for chocolate come from rainforest trees too."
   },
@@ -2866,8 +2866,8 @@
     "right": "Turned into oxygen",
     "correct": "left",
     "why": "Burning releases stored carbon into the air, warming the planet.",
-    "emojiLeft": "🔥💨",
-    "emojiRight": "🫧",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Rainforest trees release water vapour that helps make their own rain!"
   },
   {
@@ -2877,8 +2877,8 @@
     "right": "Tasmania",
     "correct": "right",
     "why": "Temperate rainforests grow in cool, wet places like Tasmania.",
-    "emojiLeft": "🌴🦜",
-    "emojiRight": "🌲☔",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Tasmania's temperate rainforests have ancient myrtle beeches and tree ferns."
   },
   {
@@ -2888,8 +2888,8 @@
     "right": "The first is always wrong",
     "correct": "left",
     "why": "Repeats show if one reading was a mistake, so we trust results.",
-    "emojiLeft": "🔁📊",
-    "emojiRight": "🔂",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "A reading that doesn't fit the pattern is called an anomalous result."
   },
   {
@@ -2910,8 +2910,8 @@
     "right": "Many repeated trials",
     "correct": "right",
     "why": "More trials make it less likely a result was just luck.",
-    "emojiLeft": "🎯",
-    "emojiRight": "🔁📋",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Scientists say X caused Y only when the evidence supports it."
   },
   {
@@ -2921,7 +2921,7 @@
     "right": "One plant grew tall",
     "correct": "left",
     "why": "Many plants in a fair test rule out luck and other causes.",
-    "emojiLeft": "🌱🌱",
+    "emojiLeft": "🌱🌱🌱",
     "emojiRight": "🌱",
     "fact": "A claim is what someone says; evidence is what shows it's true."
   },
@@ -2943,8 +2943,8 @@
     "right": "Update their ideas",
     "correct": "right",
     "why": "Science improves by changing ideas when better evidence arrives.",
-    "emojiLeft": "📜",
-    "emojiRight": "🔄📖",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "People once believed the Sun orbited Earth, until evidence changed minds."
   },
   {
@@ -2954,8 +2954,8 @@
     "right": "Galileo",
     "correct": "left",
     "why": "Copernicus proposed it; Galileo later found telescope evidence supporting it.",
-    "emojiLeft": "🌞📜",
-    "emojiRight": "🔭",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Galileo saw moons orbiting Jupiter, so not everything circles Earth."
   },
   {
@@ -2965,8 +2965,8 @@
     "right": "Towards the South Pole",
     "correct": "left",
     "why": "Gravity pulls everyone towards Earth's centre, wherever they stand.",
-    "emojiLeft": "🌏🎯",
-    "emojiRight": "🧭🐧",
+    "emojiLeft": "🌏",
+    "emojiRight": "🐧",
     "fact": "Gravity also keeps the Moon orbiting Earth and Earth orbiting the Sun."
   },
   {
@@ -2987,8 +2987,8 @@
     "right": "The stars move around",
     "correct": "left",
     "why": "As Earth orbits, our night side faces different parts of space.",
-    "emojiLeft": "🌍🔄",
-    "emojiRight": "🌌",
+    "emojiLeft": "🌍",
+    "emojiRight": "⭐",
     "fact": "In Australia, Orion shines in summer skies and looks upside down!"
   },
   {
@@ -2998,8 +2998,8 @@
     "right": "Yuri Gagarin",
     "correct": "right",
     "why": "Gagarin orbited Earth in 1961; Armstrong walked on the Moon in 1969.",
-    "emojiLeft": "🌕",
-    "emojiRight": "🚀",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Sputnik, launched in 1957, was the very first satellite."
   },
   {
@@ -3020,8 +3020,8 @@
     "right": "It's much closer",
     "correct": "right",
     "why": "The Sun is a medium star that looks bright because it's close.",
-    "emojiLeft": "🌞💪",
-    "emojiRight": "🌞🌍",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Some stars give off thousands of times more light than our Sun."
   },
   {
@@ -3031,7 +3031,7 @@
     "right": "Sun circles Earth",
     "correct": "left",
     "why": "Earth spins towards the east, so the Sun seems to travel west.",
-    "emojiLeft": "🌏🌀",
+    "emojiLeft": "🌏🔄",
     "emojiRight": "🌞🔄",
     "fact": "Shadows are long at sunrise, shortest near midday, and long again at sunset."
   },
@@ -3042,8 +3042,8 @@
     "right": "Birds carried shells up",
     "correct": "left",
     "why": "Sea-floor layers were slowly pushed up into mountains over millions of years.",
-    "emojiLeft": "🐚🌊",
-    "emojiRight": "🐦🐚",
+    "emojiLeft": "🌊",
+    "emojiRight": "🐦",
     "fact": "Sea creature fossils are found near the top of Mount Everest!"
   },
   {
@@ -3053,8 +3053,8 @@
     "right": "The Moon looks round",
     "correct": "left",
     "why": "In lunar eclipses, Earth's shadow on the Moon is always curved.",
-    "emojiLeft": "🌑🌍",
-    "emojiRight": "🌕",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "The Moon orbits Earth, while Earth and Moon together orbit the Sun."
   },
   {
@@ -3064,8 +3064,8 @@
     "right": "Hormones",
     "correct": "right",
     "why": "Glands release hormones, chemical messengers that start puberty changes.",
-    "emojiLeft": "💊",
-    "emojiRight": "🧪",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "During a growth spurt, teens can grow around 8 centimetres in a year."
   },
   {
@@ -3075,8 +3075,8 @@
     "right": "Lungs",
     "correct": "right",
     "why": "Smoke goes straight into the lungs, damaging the airways.",
-    "emojiLeft": "🟫",
-    "emojiRight": "🫁",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Exercise makes your heart stronger, because the heart is a muscle too."
   },
   {
@@ -3098,7 +3098,7 @@
     "correct": "right",
     "why": "Working muscles need extra oxygen, so blood must pump faster.",
     "emojiLeft": "🧊",
-    "emojiRight": "💪🫁",
+    "emojiRight": "🫁",
     "fact": "Your blood carries carbon dioxide back to your lungs to breathe out."
   },
   {
@@ -3108,8 +3108,8 @@
     "right": "The windpipe",
     "correct": "left",
     "why": "Oxygen crosses into blood in alveoli, tiny air sacs in lungs.",
-    "emojiLeft": "🫧",
-    "emojiRight": "👃",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Your diaphragm muscle tightens and moves down to pull air in."
   },
   {
@@ -3120,7 +3120,7 @@
     "correct": "right",
     "why": "Vaccines teach white blood cells to recognise a germ early.",
     "emojiLeft": "🧼",
-    "emojiRight": "💉🦠",
+    "emojiRight": "🛡️",
     "fact": "Your skin is your body's first wall against germs."
   },
   {
@@ -3141,8 +3141,8 @@
     "right": "Flexible frames",
     "correct": "right",
     "why": "Flexible buildings sway and bend instead of cracking.",
-    "emojiLeft": "🧱",
-    "emojiRight": "🏢🌴",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Ocean sensors detect tsunamis and send warnings to coastal towns."
   },
   {
@@ -3152,8 +3152,8 @@
     "right": "Wide, gentle shield",
     "correct": "right",
     "why": "Runny lava spreads far before cooling, making wide gentle slopes.",
-    "emojiLeft": "🌋",
-    "emojiRight": "🐢",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Thick, gassy magma traps pressure, causing explosive eruptions."
   },
   {
@@ -3163,8 +3163,8 @@
     "right": "Ash freezes the air",
     "correct": "left",
     "why": "High sulphur gas and ash reflect sunlight, cooling Earth for a while.",
-    "emojiLeft": "🌋🌑",
-    "emojiRight": "🧊",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Iceland's 2010 eruption grounded flights across Europe for days."
   },
   {
@@ -3174,8 +3174,8 @@
     "right": "Barometer",
     "correct": "left",
     "why": "A seismometer detects ground shaking and records it as wavy lines.",
-    "emojiLeft": "📈",
-    "emojiRight": "🎈",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Each step up in magnitude means about 32 times more energy."
   },
   {
@@ -3185,8 +3185,8 @@
     "right": "Small earthquakes",
     "correct": "right",
     "why": "Rising magma swells the ground and causes small quakes.",
-    "emojiLeft": "☔",
-    "emojiRight": "📳🌋",
+    "emojiLeft": "🌧️",
+    "emojiRight": "📳",
     "fact": "Scientists combine gas, ground and quake data, but can't predict exact timing."
   },
   {
@@ -3218,8 +3218,8 @@
     "right": "A few cm per year",
     "correct": "right",
     "why": "Plates creep about as fast as your fingernails grow.",
-    "emojiLeft": "🚶",
-    "emojiRight": "🐌",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Australia moves north about 7 cm a year, one of the fastest!"
   },
   {
@@ -3229,8 +3229,8 @@
     "right": "Metamorphic",
     "correct": "right",
     "why": "Igneous forms from cooled melted rock; heat and pressure make metamorphic.",
-    "emojiLeft": "🌋",
-    "emojiRight": "🪨🔥",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Marble is metamorphic rock made from squeezed, heated limestone."
   },
   {
@@ -3240,8 +3240,8 @@
     "right": "Short and long signals",
     "correct": "right",
     "why": "Morse uses dots and dashes, as beeps or light flashes.",
-    "emojiLeft": "🌈",
-    "emojiRight": "🔦",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "SOS in Morse is three short, three long, three short."
   },
   {
@@ -3251,8 +3251,8 @@
     "right": "Light bounces into eyes",
     "correct": "right",
     "why": "Light reflects off objects into our eyes; eyes don't shine.",
-    "emojiLeft": "🔦👀",
-    "emojiRight": "📖👀",
+    "emojiLeft": "👀➡️",
+    "emojiRight": "➡️👀",
     "fact": "In total darkness, nothing reflects light, so we see nothing at all."
   },
   {
@@ -3262,8 +3262,8 @@
     "right": "Reflection",
     "correct": "left",
     "why": "Refraction is light bending as it passes between water and air.",
-    "emojiLeft": "🥤💧",
-    "emojiRight": "🪞",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "An echo is sound reflecting off a hard surface back to you."
   },
   {
@@ -3273,8 +3273,8 @@
     "right": "Taller wave, more energy",
     "correct": "right",
     "why": "Amplitude is wave height; wavelength is the distance between peaks.",
-    "emojiLeft": "🌊🌊",
-    "emojiRight": "🌊📏",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Big-amplitude ocean waves can move huge rocks along the beach."
   },
   {
@@ -3284,8 +3284,8 @@
     "right": "Oxygen",
     "correct": "left",
     "why": "Burning coal, oil and gas releases carbon dioxide, trapping more heat.",
-    "emojiLeft": "🏭💨",
-    "emojiRight": "🫧",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Melting land ice and warming oceans are making sea levels rise."
   },
   {
@@ -3295,8 +3295,8 @@
     "right": "Longitude",
     "correct": "left",
     "why": "Latitude is distance from the Equator, which changes how much sun arrives.",
-    "emojiLeft": "🌐🌞",
-    "emojiRight": "🌐🕒",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Darwin is tropical, while Hobart is temperate with four seasons."
   },
   {
@@ -3306,8 +3306,8 @@
     "right": "Over hot deserts",
     "correct": "left",
     "why": "Cyclones need warm sea water to feed them energy.",
-    "emojiLeft": "🌀🌊",
-    "emojiRight": "🌀🐪",
+    "emojiLeft": "🌊",
+    "emojiRight": "🏜️",
     "fact": "Cyclones, hurricanes and typhoons are the same storm with different names."
   },
   {
@@ -3318,7 +3318,7 @@
     "correct": "right",
     "why": "Wind keeps blowing; gas takes millions of years to form.",
     "emojiLeft": "🔥",
-    "emojiRight": "🪁",
+    "emojiRight": "💨",
     "fact": "Burning coal releases gases that pollute air and warm the planet."
   },
   {
@@ -3339,7 +3339,7 @@
     "right": "The sea",
     "correct": "left",
     "why": "Land heats quickly; water takes longer, which causes sea breezes.",
-    "emojiLeft": "🦀",
+    "emojiLeft": "🏖️",
     "emojiRight": "🌊",
     "fact": "Warm air rises, and cooler air rushes in to replace it. That's wind!"
   },
@@ -3350,8 +3350,8 @@
     "right": "Troposphere",
     "correct": "right",
     "why": "The troposphere is the lowest layer, where clouds and rain form.",
-    "emojiLeft": "🌌",
-    "emojiRight": "⛅",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Air has weight; the air above you is pushing on you all the time!"
   },
   {
@@ -3372,8 +3372,8 @@
     "right": "Primary",
     "correct": "left",
     "why": "Making or processing goods is secondary; farming the wool is primary.",
-    "emojiLeft": "🏭🧶",
-    "emojiRight": "🐑",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Primary is raw materials, tertiary is services, quaternary is information and knowledge work."
   },
   {
@@ -3394,8 +3394,8 @@
     "right": "Eels",
     "correct": "right",
     "why": "Gunditjmara people farmed eels in stone channels at Budj Bim.",
-    "emojiLeft": "🦘",
-    "emojiRight": "🐍🌊",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Budj Bim's eel traps are over 6,600 years old and World Heritage listed."
   },
   {
@@ -3416,8 +3416,8 @@
     "right": "Raises it a semitone",
     "correct": "right",
     "why": "A sharp raises a note a semitone; a flat lowers it.",
-    "emojiLeft": "🎵",
-    "emojiRight": "🎹",
+    "emojiLeft": "⬇️",
+    "emojiRight": "⬆️",
     "fact": "A natural sign cancels a sharp or flat earlier in the bar."
   },
   {
@@ -3427,8 +3427,8 @@
     "right": "Mixed number",
     "correct": "left",
     "why": "Top bigger than bottom makes it improper; 1 3/4 is mixed.",
-    "emojiLeft": "🍕",
-    "emojiRight": "🍕➕",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "A fraction is in simplest form when top and bottom share no factor except 1."
   },
   {
@@ -3438,8 +3438,8 @@
     "right": "It dissolves",
     "correct": "right",
     "why": "Melting needs heat alone; dissolving means mixing into a liquid.",
-    "emojiLeft": "🔥🧊",
-    "emojiRight": "🍵🥄",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Sand is insoluble: it never dissolves in water, however long you stir."
   },
   {
@@ -3450,7 +3450,7 @@
     "correct": "right",
     "why": "South America and Africa fit together, with matching fossils too.",
     "emojiLeft": "🗻",
-    "emojiRight": "🧩🌍",
+    "emojiRight": "🧩",
     "fact": "Pangaea began breaking apart about 200 million years ago."
   },
   {
@@ -3460,8 +3460,8 @@
     "right": "Constantine",
     "correct": "right",
     "why": "Constantine's Edict of Milan made Christianity legal in AD 313.",
-    "emojiLeft": "👑",
-    "emojiRight": "📜",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "In AD 380, Theodosius made Christianity the empire's official religion."
   }
 ]

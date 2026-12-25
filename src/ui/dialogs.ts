@@ -18,9 +18,11 @@ import {
   SPEED_STEPS,
   createHeroAvatar,
   createSorobanSvg,
+  drawnEl,
   el,
   getSpeedVisual,
   getSubjectVisual,
+  setDrawn,
 } from './dom';
 
 export interface DialogHandle {
@@ -37,6 +39,8 @@ export interface DialogHandle {
 export function openNativeDialog(opts: {
   titleId: string;
   titleText: string;
+  /** Grown-ups' pages and lesson cards keep their own emoji */
+  plainTitle?: boolean;
   className?: string;
   body: Node[];
   actions?: Node[];
@@ -53,7 +57,7 @@ export function openNativeDialog(opts: {
   const header = el('div', {
     className: 'dialog-header',
     children: [
-      el('h2', { className: 'dialog-title', text: opts.titleText, attrs: { id: opts.titleId } }),
+      (opts.plainTitle ? el : drawnEl)('h2', { className: 'dialog-title', text: opts.titleText, attrs: { id: opts.titleId } }),
     ],
   });
 
@@ -113,29 +117,29 @@ interface SettingsOptions {
 function createSettingsControls(opts: SettingsOptions): HTMLElement[] {
   let currentSpeed = opts.speedMultiplier;
 
-  const soundBtn = el('button', {
+  const soundBtn = drawnEl('button', {
     className: 'btn btn-secondary',
     text: opts.muted ? `🔇 ${t('soundOff')}` : `🔊 ${t('soundOn')}`,
     attrs: { type: 'button' },
     onClick: () => {
       const nextMuted = opts.onToggleMute();
-      soundBtn.textContent = nextMuted ? `🔇 ${t('soundOff')}` : `🔊 ${t('soundOn')}`;
+      setDrawn(soundBtn, nextMuted ? `🔇 ${t('soundOff')}` : `🔊 ${t('soundOn')}`);
     },
   });
 
-  const motionBtn = el('button', {
+  const motionBtn = drawnEl('button', {
     className: 'btn btn-secondary',
     text: opts.reducedMotion ? `🌿 ${t('calmMotionOn')}` : `✨ ${t('calmMotionOff')}`,
     attrs: { type: 'button' },
     onClick: () => {
       const nextCalm = opts.onToggleReducedMotion();
-      motionBtn.textContent = nextCalm ? `🌿 ${t('calmMotionOn')}` : `✨ ${t('calmMotionOff')}`;
+      setDrawn(motionBtn, nextCalm ? `🌿 ${t('calmMotionOn')}` : `✨ ${t('calmMotionOff')}`);
     },
   });
 
   const speedButtons = SPEED_STEPS.map((sp) => {
     const v = getSpeedVisual(sp);
-    const btn = el('button', {
+    const btn = drawnEl('button', {
       className: `btn-speed ${v.cls}${currentSpeed === sp ? ' is-selected' : ''}`,
       text: `${v.icon} ${v.label}`,
       attrs: {
@@ -158,7 +162,7 @@ function createSettingsControls(opts: SettingsOptions): HTMLElement[] {
   const speedBlock = el('div', {
     className: 'dialog-speed-block',
     children: [
-      el('div', { className: 'dialog-speed-label', text: `⚡ ${t('speedLabel')}` }),
+      drawnEl('div', { className: 'dialog-speed-label', text: `⚡ ${t('speedLabel')}` }),
       el('div', { className: 'speed-selector-grid', children: speedButtons }),
     ],
   });
@@ -260,7 +264,7 @@ export function openExplainDialog(
 
   if (subj) {
     body.push(
-      el('span', {
+      drawnEl('span', {
         className: `explain-subject-chip is-${subj.bucket}`,
         text: `${subj.icon} ${subj.label}`,
       })
@@ -275,7 +279,7 @@ export function openExplainDialog(
       el('div', {
         className: 'explain-pill is-picked',
         children: [
-          el('span', { className: 'explain-pill-kicker', text: `✕ ${t('explainYouPicked')}` }),
+          drawnEl('span', { className: 'explain-pill-kicker', text: `✕ ${t('explainYouPicked')}` }),
           el('span', {
             className: 'explain-pill-val',
             text: `${record.pickedEmoji ? `${record.pickedEmoji} ` : ''}${record.pickedText}`,
@@ -288,7 +292,7 @@ export function openExplainDialog(
     el('div', {
       className: 'explain-pill is-correct',
       children: [
-        el('span', { className: 'explain-pill-kicker', text: `✓ ${t('explainRightAnswer')}` }),
+        drawnEl('span', { className: 'explain-pill-kicker', text: `✓ ${t('explainRightAnswer')}` }),
         el('span', {
           className: 'explain-pill-val',
           text: `${record.correctEmoji ? `${record.correctEmoji} ` : ''}${record.correctText}`,
@@ -302,7 +306,7 @@ export function openExplainDialog(
     el('div', {
       className: 'explain-why-card',
       children: [
-        el('div', { className: 'explain-why-heading', text: `💡 ${t('explainWhyHeading')}` }),
+        drawnEl('div', { className: 'explain-why-heading', text: `💡 ${t('explainWhyHeading')}` }),
         el('p', { className: 'explain-why-body', text: explanationText }),
       ],
     })
@@ -320,7 +324,7 @@ export function openExplainDialog(
     dismissibleBackdrop: !run,
     body,
     actions: [
-      el('button', {
+      drawnEl('button', {
         className: 'btn btn-secondary',
         text: `🔊 ${t('explainListen')}`,
         attrs: { type: 'button' },
@@ -356,19 +360,20 @@ export function openTeachDialog(
   const handle = openNativeDialog({
     titleId: 'dialog-teach-title',
     titleText: `${card.emoji} ${card.title}`,
+    plainTitle: true,
     className: 'dialog-explain',
     dismissibleBackdrop: false,
     body: [
       el('div', {
         className: 'explain-why-card',
         children: [
-          el('div', { className: 'explain-why-heading', text: `🌱 ${t('teachHeading')}` }),
+          drawnEl('div', { className: 'explain-why-heading', text: `🌱 ${t('teachHeading')}` }),
           el('p', { className: 'explain-why-body teach-card-text', text: card.text }),
         ],
       }),
     ],
     actions: [
-      el('button', {
+      drawnEl('button', {
         className: 'btn btn-secondary',
         text: `🔊 ${t('teachListen')}`,
         attrs: { type: 'button' },
@@ -769,6 +774,7 @@ export function openTeacherDialog(opts: {
   const handle = openNativeDialog({
     titleId: 'dialog-teacher-title',
     titleText: `🔑 ${t('teacherTitle')}`,
+    plainTitle: true,
     className: 'dialog-teacher',
     body: [
       el('button', {
@@ -848,7 +854,7 @@ export function openStickerBookDialog(stickers: string[]): DialogHandle {
       el('div', {
         className: 'empty-state',
         children: [
-          el('div', { className: 'empty-emoji', text: '📔' }),
+          drawnEl('div', { className: 'empty-emoji', text: '📔' }),
           el('p', { className: 'dialog-copy', text: t('stickerBookEmpty') }),
         ],
       })
@@ -935,7 +941,7 @@ export function openReviewCoveDialog(opts: {
       el('div', {
         className: 'empty-state',
         children: [
-          el('div', { className: 'empty-emoji', text: '🏖️' }),
+          drawnEl('div', { className: 'empty-emoji', text: '🏖️' }),
           el('p', { className: 'dialog-copy', text: t('reviewCoveEmpty') }),
         ],
       })
@@ -950,9 +956,9 @@ export function openReviewCoveDialog(opts: {
           className: 'review-item-btn',
           attrs: { type: 'button' },
           children: [
-            el('span', { className: 'review-item-emoji', text: emoji }),
+            el('span', { className: 'review-item-emoji', text: emoji || getSubjectVisual(q.subject ?? '').icon }),
             el('span', { className: 'review-item-text', text: q.prompt || q.topicName || q.topicId }),
-            el('span', { className: `review-item-cue${isRestingToday(q) ? ' is-resting' : ''}`, text: isRestingToday(q) ? `🌙 ${t('reviewResting')}` : '🔎' }),
+            drawnEl('span', { className: `review-item-cue${isRestingToday(q) ? ' is-resting' : ''}`, text: isRestingToday(q) ? `🌙 ${t('reviewResting')}` : '🔎' }),
           ],
           onClick: () => {
             playSfx('click', opts.save.muted);
@@ -971,7 +977,7 @@ export function openReviewCoveDialog(opts: {
 
   if (dueQuestions.length > 0) {
     actions.push(
-      el('button', {
+      drawnEl('button', {
         className: 'btn btn-primary',
         text: `🧭 ${t('reviewCovePlay')}`,
         attrs: { type: 'button' },
@@ -1025,21 +1031,21 @@ function createTodaySummaryBlock(summary: SessionLog): HTMLElement {
           el('div', {
             className: 'today-stat-tile',
             children: [
-              el('span', { className: 'today-stat-val', text: `🏝️ ${summary.stagesCleared}` }),
+              drawnEl('span', { className: 'today-stat-val', text: `🏝️ ${summary.stagesCleared}` }),
               el('span', { className: 'today-stat-lbl', text: t('todayStatStages') }),
             ],
           }),
           el('div', {
             className: 'today-stat-tile',
             children: [
-              el('span', { className: 'today-stat-val', text: `🧩 ${summary.miniGamesPlayed}` }),
+              drawnEl('span', { className: 'today-stat-val', text: `🧩 ${summary.miniGamesPlayed}` }),
               el('span', { className: 'today-stat-lbl', text: t('todayStatWorkshop') }),
             ],
           }),
           el('div', {
             className: 'today-stat-tile',
             children: [
-              el('span', { className: 'today-stat-val', text: `👯 ${summary.coopPlayed}` }),
+              drawnEl('span', { className: 'today-stat-val', text: `👯 ${summary.coopPlayed}` }),
               el('span', { className: 'today-stat-lbl', text: t('todayStatCoop') }),
             ],
           }),
@@ -1049,7 +1055,7 @@ function createTodaySummaryBlock(summary: SessionLog): HTMLElement {
         ? el('div', {
             className: 'today-facts-wrap',
             children: [
-              el('div', { className: 'today-facts-title', text: `💡 ${t('todayFactsTitle')}` }),
+              drawnEl('div', { className: 'today-facts-title', text: `💡 ${t('todayFactsTitle')}` }),
               el('ul', {
                 className: 'today-facts-list',
                 children: facts.map((f) => el('li', { text: f })),
@@ -1057,7 +1063,7 @@ function createTodaySummaryBlock(summary: SessionLog): HTMLElement {
             ],
           })
         : null,
-      el('p', { className: 'today-parent-tip', text: `💬 ${t('todayParentPrompt')}` }),
+      drawnEl('p', { className: 'today-parent-tip', text: `💬 ${t('todayParentPrompt')}` }),
     ],
   });
 }
@@ -1379,6 +1385,7 @@ export function openSaveTransferDialog(opts: {
   handle = openNativeDialog({
     titleId: 'dialog-sync-save-title',
     titleText: `💾 ${t('syncSaveTitle')}`,
+    plainTitle: true,
     className: 'dialog-sync',
     body: opts.initialCode ? [importSection, exportSection] : [exportSection, importSection],
     actions: [

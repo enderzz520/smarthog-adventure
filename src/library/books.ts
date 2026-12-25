@@ -1,6 +1,7 @@
 /** Book list. Sources, rights check and open questions: LIBRARY-BOOKS.md (keep the two in step). */
 export interface BookText {
-  chapters: Array<{ title: string; pages: string[][] }>;
+  /** `art`: picture shown above the first page, a path under public/ */
+  chapters: Array<{ title: string; pages: string[][]; art?: string }>;
 }
 
 export interface LibraryBook {
@@ -11,7 +12,9 @@ export interface LibraryBook {
   illustrator?: string;
   blurb: string;
   emoji: string;
-  /** Cover colours, drawn in CSS: no publisher art */
+  /** Set once public/assets/library/cover-<id>.webp is there: 3:4, no words on it, our own drawing */
+  cover?: true;
+  /** Cover colours until then, drawn in CSS: no publisher art */
   colors: [string, string];
   /** Reading stars for finishing it: 1 = one sitting, 2 = short chapter book, 3 = long chapter book */
   stars: 1 | 2 | 3;
