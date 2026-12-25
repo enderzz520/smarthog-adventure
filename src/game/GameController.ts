@@ -38,6 +38,10 @@ export interface HudState {
   /** Island the question comes from */
   questionAge?: number;
   bonusKind?: BonusKind;
+  /** A twist on the road or a Boss move is announced or going on; `prompt` says what to do */
+  cue?: { icon: string; title: string };
+  /** The Boss has shields (islands with chapters): it does not walk closer */
+  shieldBoss?: boolean;
   sparkPower: number;
   squadCount: number;
   wandLevel: number;

@@ -6,6 +6,7 @@ import { createSantaCard } from './santa';
 import { createTodayCard } from './today';
 import { playSfx } from '../audio';
 import { GUEST_IDS, GUESTS, isGuest } from '../guests';
+import { stagePlan, STAGES_PER_CHAPTER } from '../game/chapters';
 import { t } from '../i18n';
 import { SHEET_SIZE } from '../practice';
 import { isStageUnlocked } from '../storage';
@@ -697,6 +698,17 @@ export function renderIslandScreen(opts: {
             ),
           });
 
+    const plan = isPracticeFilter ? null : stagePlan(opts.island.age, stage.index);
+    if (plan && stage.index % STAGES_PER_CHAPTER === 0) {
+      const num = stage.index / STAGES_PER_CHAPTER + 1;
+      stageGrid.append(
+        el('h2', {
+          className: 'chapter-heading',
+          text: `${plan.chapter.icon} ${t('chapterHeading', { num, name: t(plan.chapter.name) })}`,
+        })
+      );
+    }
+
     const cardBtn = el('button', {
       className: `stage-card biome-${stage.biome}${unlocked ? '' : ' is-locked'}`,
       attrs: {
@@ -720,9 +732,9 @@ export function renderIslandScreen(opts: {
             el('p', {
               className: 'stage-meta',
               text: unlocked
-                ? !isPracticeFilter && !isIsland4 && stage.questions.length < SHEET_SIZE
-                  ? t('topicsCountReview', { count: stage.questions.length, review: SHEET_SIZE - stage.questions.length })
-                  : t('topicsCount', { count: stage.questions.length })
+                ? (!isPracticeFilter && !isIsland4 && stage.questions.length < SHEET_SIZE
+                    ? t('topicsCountReview', { count: stage.questions.length, review: SHEET_SIZE - stage.questions.length })
+                    : t('topicsCount', { count: stage.questions.length })) + (plan?.ending === 'boss' ? ` • 👾 ${t('chapterBossTag')}` : '')
                 : t('lockedStage'),
             }),
           ],
@@ -1118,7 +1130,7 @@ export function renderPostStageScreen(opts: {
   const bossTips = (opts.result.bossTips ?? []).map((tip) =>
     el('p', {
       className: 'retry-tip-box',
-      text: tip === 'hold' ? `👆 ${t('bossTipHold')}` : `↔️ ${t('bossTipDodge')}`,
+      text: tip === 'read' ? `🚪 ${t('bossTipRead')}` : tip === 'hold' ? `👆 ${t('bossTipHold')}` : `↔️ ${t('bossTipDodge')}`,
     })
   );
 
