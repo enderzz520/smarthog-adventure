@@ -21,6 +21,7 @@ A bright, hand-drawn colored-pencil paper-cutout educational gate-runner built w
 - **Bottom Bar**: Today / Islands / Library / Play / Parent on every menu; hidden during runs and inside Workshop and co-op games. Factory, pets, stocks and contracts are under **Town** on the home screen.
 - **Island Exchange** (Town → Island Exchange & AU$ Bank): 12 made-up companies, an index, line and candle charts, market and limit orders, dividends, news and a portfolio. Prices are worked out from the time alone (`src/economy/market/engine.ts`), so nothing about them is saved and both iPads agree. Cash is whole coins plus 0–99 cents (`portfolio.cents`); all order sums are whole cents (`broker.ts`). The market clock never goes back. Company text is in `companies.ts`; changing a company's `start`, `temper`, `beta`, `dividend` or place in the list changes past prices of saves in use. News gives a heads-up first and the answer, with the price move, a day later; prices have no upward or downward drift.
 - **Family savings and AU$ Bank** (same screen): a parent (PIN) sets how many coins, how many days and how many extra coins. At the end the child gets coins plus extra once; taking them back early returns just the coins. The bank rate follows the market clock, not the iPad's date.
+- **Town** (home screen): a map with the Factory, Pets, Exchange and Jobs houses plus 12 places to build, one town per hero. Coins only ever leave through `buildPlace()` in `src/town/town.ts`; the town never pays. Prices, texts and positions are in `src/town/data.ts`. The drawings are placeholders: final art goes into `TOWN_FRAMES` in `src/town/art.ts`.
 - **Accessibility & Zero Runtime Network Calls**: Touch-first (`>=64px` targets), drag/swipe/tap or `←`/`→`/`A`/`D` + `Space`, color-blind-safe icon+color cues, Calm Motion (`reduced-motion`) toggle, Parent Menu (Parent tab or long-press the hero logo for ~1.2s, PIN `1234`), and 25-minute break reminder.
 
 ## Local Development
@@ -41,6 +42,9 @@ npm run check:save && npm run check:adaptive && npm run check:today
 
 # Island Exchange: exact coins, old saves, prices that agree, clock changes, savings paid once, bank rate
 npm run check:stocks
+
+# Town: coins leave exactly once, old saves, a full town through export and import
+npm run check:town
 ```
 
 ## Production Static Build (Cloudflare Pages)
