@@ -295,7 +295,7 @@ export interface StageResult {
   /** A Boss-only retry: its questions were already recorded with the lost run */
   bossOnly?: boolean;
   /** What would have helped against the Boss */
-  bossTips?: Array<'hold' | 'dodge'>;
+  bossTips?: Array<'hold' | 'dodge' | 'read'>;
 }
 
 export type MaterialId = 'wood' | 'shell' | 'crystal' | 'silk' | 'honey' | 'spark' | 'starlight' | 'platinum';

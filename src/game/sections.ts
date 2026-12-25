@@ -1,0 +1,383 @@
+import type { I18nKey } from '../i18n';
+
+/**
+ * The stretches of road between questions, as plain numbers: no drawing, no Phaser.
+ * x is -1..1 across the road; z is 0 at the horizon and grows toward the hero, as in RunnerScene.project().
+ */
+export type TwistId = 'rocks' | 'raft' | 'rope' | 'stones' | 'tide' | 'lilies';
+/** Used by Bosses only */
+export type BossSectionId = 'thunder' | 'compare';
+export type SectionId = TwistId | BossSectionId | 'bridge' | 'detour' | 'finish';
+
+export interface Piece {
+  kind: 'rock' | 'puddle' | 'stone' | 'lily' | 'raft' | 'sign' | 'finish';
+  x: number;
+  z: number;
+  /** Stepping pieces of one row: the nearest one counts, and only a good one holds */
+  row?: number;
+  good?: boolean;
+  label?: string;
+  lit?: boolean;
+  /** The hero stands on it */
+  ridden?: boolean;
+  done?: boolean;
+}
+
+/** Water across the road, from z `far` to z `near` */
+export interface Gap {
+  near: number;
+  far: number;
+  /** Boards laid so far, 0..1 */
+  built: number;
+  /** A way over the water: centre and half width at a distance `u` behind the near edge */
+  path?: (u: number, time: number) => { x: number; half: number };
+}
+
+/** Part of the road that is hit after a warning */
+export interface Strike {
+  x: number;
+  half: number;
+  /** Seconds until the warning, the hit and the end */
+  warnAt: number;
+  hitAt: number;
+  endAt: number;
+  done?: boolean;
+}
+
+export type SectionEvent = 'slip' | 'splash' | 'step' | null;
+
+export const GAP_LENGTH = 0.42;
+const LANES3 = [-0.58, 0, 0.58];
+const LANE2 = 0.46;
+const DETOUR = { x: 0.56, half: 0.42 };
+
+export interface SectionOptions {
+  /** 0..1, how far into the island */
+  level: number;
+  /** Worlds move faster at 1.5x, 2x and 3x; sections with something to read or remember ignore this */
+  pace: number;
+  calm: boolean;
+  /** Where the gap in front of the hero is now (bridge and detour) */
+  near?: number;
+  side?: -1 | 1;
+  rows?: number;
+  random?: () => number;
+}
+
+export class Section {
+  gaps: Gap[] = [];
+  pieces: Piece[] = [];
+  strikes: Strike[] = [];
+  time = 0;
+  slips = 0;
+  done = false;
+  /** Extra words for the cue, e.g. the counting step */
+  vars: Record<string, string | number> = {};
+  hint?: I18nKey;
+  private speed = 0.34;
+  /** The section is over when this point has passed the hero */
+  private end = 0;
+  private slipAt = -9;
+  private raftSwing = { size: 0, rate: 0 };
+  /** Lily pads: the glow is shown while the road stands still */
+  private show = 0;
+  private showing = false;
+
+  constructor(
+    readonly id: SectionId,
+    private opts: SectionOptions
+  ) {
+    const { level, pace } = opts;
+    const rnd = opts.random ?? Math.random;
+    const pick = <T>(list: T[]): T => list[Math.floor(rnd() * list.length)];
+    const near = opts.near ?? 0;
+    switch (id) {
+      case 'bridge':
+        this.gaps = [{ near, far: near - GAP_LENGTH, built: 0 }];
+        this.speed = 0.44 * pace;
+        this.end = near - GAP_LENGTH;
+        break;
+
+      case 'detour': {
+        const side = opts.side ?? 1;
+        const long = level > 0.3 ? 1.2 : 0.95;
+        this.gaps = [{ near, far: near - long, built: 0, path: () => ({ x: side * DETOUR.x, half: DETOUR.half }) }];
+        this.pieces.push({ kind: 'sign', x: -side * 0.12, z: near + 0.03 });
+        let inner = rnd() < 0.5;
+        for (let i = 0; i < (level > 0.3 ? 2 : 1); i++) {
+          this.pieces.push({ kind: rnd() < 0.5 ? 'rock' : 'puddle', x: side * (inner ? 0.34 : 0.8), z: near - 0.55 - i * 0.42 });
+          inner = !inner;
+        }
+        this.speed = 0.4 * pace;
+        this.end = near - long;
+        break;
+      }
+
+      case 'rocks': {
+        const rows = opts.rows ?? 4 + Math.round(level * 2);
+        let free = 1;
+        for (let i = 0; i < rows; i++) {
+          free = pick([0, 1, 2].filter((l) => l !== free));
+          const blocked = [0, 1, 2].filter((l) => l !== free);
+          if (rnd() > 0.35 + level * 0.6) blocked.splice(Math.floor(rnd() * 2), 1);
+          for (const l of blocked) this.pieces.push({ kind: rnd() < 0.6 ? 'rock' : 'puddle', x: LANES3[l], z: -i * 0.42 });
+        }
+        this.speed = (0.33 + level * 0.07) * pace;
+        this.end = -(rows - 1) * 0.42 - 0.08;
+        break;
+      }
+
+      case 'raft': {
+        const count = level > 0.45 ? 2 : 1;
+        this.raftSwing = { size: 0.34 + level * 0.2, rate: 1 + level * 0.7 };
+        for (let i = 0; i < count; i++) {
+          const from = 0.06 - i * 0.95;
+          this.gaps.push({ near: from, far: from - 0.5, built: 0 });
+          this.pieces.push({ kind: 'raft', x: 0, z: from - 0.02, row: i });
+        }
+        this.speed = 0.3 * pace;
+        this.end = this.gaps[count - 1].far;
+        break;
+      }
+
+      case 'rope': {
+        const long = 1.25 + level * 0.35;
+        const half = 0.44 - level * 0.12;
+        const turn = rnd() < 0.5 ? 1 : -1;
+        this.gaps = [{
+          near: 0.1,
+          far: 0.1 - long,
+          built: 0,
+          path: (u, time) => ({
+            x: turn * Math.sin(u * 5) * 0.42 * Math.min(1, u * 5) + (opts.calm ? 0 : Math.sin(time * 1.7) * 0.07),
+            half,
+          }),
+        }];
+        this.speed = 0.31 * pace;
+        this.end = 0.1 - long;
+        break;
+      }
+
+      case 'stones': {
+        const step = pick(level < 0.62 ? [2, 5, 10] : [3, 4, 5, 20]);
+        const start = step * Math.floor(rnd() * 3 + 1);
+        const rows = level > 0.75 ? 4 : 3;
+        for (let i = 0; i < rows; i++) {
+          const value = start + (i + 1) * step;
+          const wrong = value + pick(step === 2 ? [-1, 1] : [-1, 1, step - 1]);
+          const goodSide = rnd() < 0.5 ? -1 : 1;
+          const z = -0.02 - i * 0.44;
+          this.pieces.push(
+            { kind: 'stone', x: goodSide * LANE2, z, row: i, good: true, label: String(value) },
+            { kind: 'stone', x: -goodSide * LANE2, z, row: i, good: false, label: String(wrong) }
+          );
+        }
+        this.vars = { step, start };
+        this.gaps = [{ near: 0.2, far: -0.02 - (rows - 1) * 0.44 - 0.2, built: 0 }];
+        this.speed = 0.25;
+        this.end = this.gaps[0].far;
+        break;
+      }
+
+      case 'compare': {
+        const rows = 3;
+        const big = rnd() < 0.5;
+        this.hint = big ? 'moveCompareBig' : 'moveCompareSmall';
+        for (let i = 0; i < rows; i++) {
+          const base = 10 + Math.floor(rnd() * 80);
+          // Same digits the other way round, or close by: she has to look at the tens and the ones
+          const swap = (base % 10) * 10 + Math.floor(base / 10);
+          const nums = [...new Set([base, swap, base + 1 + Math.floor(rnd() * 9), base + 21])].slice(0, 3);
+          const target = big ? Math.max(...nums) : Math.min(...nums);
+          nums.sort(() => rnd() - 0.5);
+          nums.forEach((n, l) =>
+            this.pieces.push({ kind: 'stone', x: LANES3[l], z: 0.02 - i * 0.5, row: i, good: n === target, label: String(n) })
+          );
+        }
+        this.speed = 0.25;
+        this.end = 0.02 - (rows - 1) * 0.5 - 0.05;
+        break;
+      }
+
+      case 'tide':
+      case 'thunder': {
+        const lanes = id === 'tide' ? [-0.5, 0.5] : LANES3;
+        const half = id === 'tide' ? 0.5 : 0.27;
+        const warn = 1.35 - level * 0.3;
+        let at = 0.9;
+        let last = -1;
+        let same = 0;
+        for (let i = 0; i < (opts.rows ?? 3 + Math.round(level)); i++) {
+          let lane = Math.floor(rnd() * lanes.length);
+          same = lane === last ? same + 1 : 0;
+          if (same > 1) lane = (lane + 1) % lanes.length;
+          last = lane;
+          const hit = id === 'thunder' && level > 0.5 ? [lane, (lane + 1) % 3] : [lane];
+          for (const l of hit) this.strikes.push({ x: lanes[l], half, warnAt: at, hitAt: at + warn, endAt: at + warn + 0.6 });
+          at += warn + 0.85;
+        }
+        this.speed = 0.34;
+        break;
+      }
+
+      case 'lilies': {
+        const rows = level > 0.9 ? 4 : 3;
+        const start = rnd() < 0.5 ? -1 : 1;
+        // Never the same side three times, so there is something to remember
+        const sides = pick(rows === 3 ? [[1, -1, 1], [1, 1, -1], [1, -1, -1]] : [[1, -1, -1, 1], [1, 1, -1, 1], [1, -1, 1, 1]]);
+        sides.forEach((s, i) => {
+          for (const x of [-1, 1]) this.pieces.push({ kind: 'lily', x: x * LANE2, z: -0.02 - i * 0.17, row: i, good: x === s * start });
+        });
+        this.gaps = [{ near: 0.1, far: -0.02 - (rows - 1) * 0.17 - 0.13, built: 0 }];
+        this.speed = 0.42;
+        this.show = 0.7 + rows * 0.6 + 0.4;
+        this.showing = true;
+        this.end = this.gaps[0].far;
+        break;
+      }
+
+      case 'finish':
+        this.pieces = [{ kind: 'finish', x: 0, z: 0 }];
+        this.speed = 0.42 * pace;
+        this.end = -0.08;
+        break;
+    }
+  }
+
+  /** Road speed right now, in z per second */
+  get velocity(): number {
+    // The first board has to land before she runs on
+    if (this.id === 'bridge' && this.time < 0.4) return 0.08;
+    return this.showing && this.atWater ? 0 : this.speed;
+  }
+
+  /** Lily pads wait here, right in front of the hero, until the glow has been shown */
+  private get atWater(): boolean {
+    return this.gaps[0].near >= 0.76;
+  }
+
+  /** Water without boards or a path under the hero */
+  overWater(heroZ: number): boolean {
+    return this.gaps.some((g) => g.near > heroZ && g.far < heroZ && g.built < 1 && !g.path);
+  }
+
+  /** The hero cannot leave the way round */
+  range(): [number, number] {
+    if (this.id !== 'detour') return [-0.82, 0.82];
+    const side = this.opts.side ?? 1;
+    return side > 0 ? [0.24, 0.88] : [-0.88, -0.24];
+  }
+
+  /** Calm way of asking "is this lane hit right now": seconds of the strike cycle */
+  strikeState(s: Strike): 'none' | 'warn' | 'hit' {
+    return this.time < s.warnAt || this.time > s.endAt ? 'none' : this.time < s.hitAt ? 'warn' : 'hit';
+  }
+
+  update(dt: number, heroX: number, heroZ: number): SectionEvent {
+    this.time += dt;
+    const dz = this.velocity * dt;
+    let event: SectionEvent = null;
+    const slip = (kind: 'slip' | 'splash') => {
+      this.slips++;
+      this.slipAt = this.time;
+      event = kind;
+    };
+
+    if (this.id === 'bridge') this.gaps[0].built = Math.min(1, this.time / 0.75);
+    if (this.showing && this.atWater) {
+      this.show -= dt;
+      const rows = Math.max(...this.pieces.map((p) => p.row ?? 0)) + 1;
+      const shown = rows * 0.6 + 0.4 - this.show;
+      for (const p of this.pieces) p.lit = Boolean(p.good) && this.show > 0 && shown > (p.row ?? 0) * 0.6;
+      if (this.show <= 0) {
+        this.showing = false;
+        this.speed = 0.15;
+      }
+    }
+
+    this.end += dz;
+    for (const g of this.gaps) {
+      g.near += dz;
+      g.far += dz;
+    }
+
+    for (const p of this.pieces) {
+      const swinging = p.kind === 'raft' && !p.ridden && !p.done;
+      if (swinging) {
+        const { size, rate } = this.raftSwing;
+        // Calm Motion: the raft waits on one side instead of swinging
+        p.x = (this.opts.calm ? ((p.row ?? 0) % 2 ? -1 : 1) : Math.sin(this.time * rate + (p.row ?? 0) * 2)) * size;
+      }
+      if (p.ridden) {
+        p.x = heroX;
+        p.ridden = this.gaps[p.row ?? 0].far < heroZ;
+        if (p.ridden) continue;
+      }
+      p.z += dz;
+      if (p.done || p.z < heroZ - 0.02) continue;
+      if (p.kind === 'raft') {
+        p.done = true;
+        p.ridden = Math.abs(p.x - heroX) < 0.38;
+        if (p.ridden) {
+          p.z = heroZ;
+          event = 'step';
+        } else slip('splash');
+      } else if (p.row !== undefined) {
+        const row = this.pieces.filter((o) => o.row === p.row);
+        const near = row.reduce((a, b) => (Math.abs(b.x - heroX) < Math.abs(a.x - heroX) ? b : a));
+        for (const o of row) o.done = true;
+        near.lit = near.good;
+        if (near.good) event = 'step';
+        else slip('splash');
+      } else if (p.kind === 'rock' || p.kind === 'puddle') {
+        p.done = true;
+        if (Math.abs(p.x - heroX) < 0.25) slip(p.kind === 'rock' ? 'slip' : 'splash');
+      }
+    }
+
+    for (const s of this.strikes) {
+      if (s.done || this.strikeState(s) !== 'hit') continue;
+      if (Math.abs(s.x - heroX) < s.half - 0.02) {
+        // Two lanes hit together are one slip
+        for (const o of this.strikes) if (o.hitAt === s.hitAt) o.done = true;
+        slip(this.id === 'tide' ? 'splash' : 'slip');
+      }
+    }
+
+    if (this.id === 'rope') {
+      const at = this.ropeAt(heroZ);
+      if (at && Math.abs(at.x - heroX) > at.half + 0.06 && this.time - this.slipAt > 1.4) slip('splash');
+    }
+
+    const lastStrike = this.strikes.at(-1);
+    this.done = lastStrike ? this.time > lastStrike.endAt + 0.2 : this.end >= heroZ;
+    return event;
+  }
+
+  private ropeAt(z: number): { x: number; half: number } | null {
+    const g = this.gaps[0];
+    return g?.path && g.near >= z && g.far <= z ? g.path(g.near - z, this.time) : null;
+  }
+
+  /** Where a player who does everything right would steer. After a rope slip the hero is helped back here. */
+  bestX(heroX: number, heroZ: number): number {
+    const ahead = this.pieces.filter((p) => !p.done && !p.ridden && p.kind !== 'sign' && p.kind !== 'finish');
+    if (this.id === 'rope') return (this.ropeAt(heroZ) ?? this.gaps[0].path!(0, 0)).x;
+    if (this.strikes.length > 0) {
+      const hot = this.strikes.filter((s) => this.strikeState(s) !== 'none');
+      if (hot.length === 0) return heroX;
+      const lanes = this.id === 'tide' ? [-0.5, 0.5] : LANES3;
+      const safe = lanes.filter((x) => hot.every((s) => Math.abs(s.x - x) > s.half));
+      return safe.reduce((a, b) => (Math.abs(b - heroX) < Math.abs(a - heroX) ? b : a), safe[0] ?? heroX);
+    }
+    if (ahead.length === 0) return heroX;
+    const next = Math.max(...ahead.map((p) => p.z));
+    const row = ahead.filter((p) => p.z > next - 0.01);
+    if (row[0].kind === 'raft') return row[0].x;
+    if (row[0].row !== undefined) return row.find((p) => p.good)!.x;
+    const side = this.opts.side ?? 1;
+    const lanes = this.id === 'detour' ? [side * 0.34, side * 0.8] : LANES3;
+    const free = lanes.filter((x) => row.every((p) => Math.abs(p.x - x) > 0.3));
+    return free.reduce((a, b) => (Math.abs(b - heroX) < Math.abs(a - heroX) ? b : a), free[0]);
+  }
+}

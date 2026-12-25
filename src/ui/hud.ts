@@ -429,7 +429,7 @@ export function createHudOverlay(opts: {
     // Prompt banner (Knowledge Gate vs Action Math Boost Gate)
     const isMathBonus = Boolean(hud.isMathBonus);
     const showPrompt =
-      hud.phase === 'running' && (isMathBonus || Boolean(hud.prompt.trim()));
+      (hud.phase === 'running' || Boolean(hud.cue)) && (isMathBonus || Boolean(hud.prompt.trim()));
     const readingPrompt = showPrompt && !isMathBonus;
 
     // Bottom-Left Active Loadout Card (hidden during knowledge prompts for calmer reading focus)
@@ -493,6 +493,11 @@ export function createHudOverlay(opts: {
           subjectChip.className = 'hud-subject-chip is-math-bonus';
         }
 
+        if (hud.cue) {
+          subjectChip.textContent = `${hud.cue.icon} ${hud.cue.title}`;
+          subjectChip.className = 'hud-subject-chip is-math-bonus';
+        }
+
         const kind = hud.nextRewardKind;
         if (kind === 'squad') {
           const amt = hud.nextRewardAmount ?? 2;
@@ -526,7 +531,7 @@ export function createHudOverlay(opts: {
       bossWarnName.textContent = hud.bossName || t('bossIntro');
     }
 
-    const showBoss = hud.phase === 'boss' && hud.bossMaxHp > 0;
+    const showBoss = hud.phase === 'boss' && hud.bossMaxHp > 0 && !hud.cue;
     bossWrap.classList.toggle('is-hidden', !showBoss);
     if (showBoss) {
       const ratio = Math.max(0, Math.min(1, hud.bossHp / hud.bossMaxHp));
@@ -546,11 +551,11 @@ export function createHudOverlay(opts: {
         bossLvPill.textContent = t('bossLevelBadge', { level: lv });
         bossLvPill.classList.remove('is-hidden');
         bossEnragePill.classList.toggle('is-hidden', !isEnraged);
-        bossHint.textContent = t('bossDodgeHint');
+        bossHint.textContent = t(hud.shieldBoss ? 'bossOpenHint' : 'bossDodgeHint');
       }
       bossFill.style.width = `${fillPct}%`;
 
-      approachStrip.style.display = hud.isIsland4 ? 'none' : '';
+      approachStrip.style.display = hud.isIsland4 || hud.shieldBoss ? 'none' : '';
       if (!hud.isIsland4) {
         const danger = hud.bossDanger ?? 0;
         const pct = `${Math.round(danger * 100)}%`;

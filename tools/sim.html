@@ -1,0 +1,103 @@
+<!doctype html>
+<!-- Dev only (not in the build). Plays whole stages with the real RunnerScene, without drawing, as fast as the computer can.
+     npm run dev, open /tools/sim.html, then in the console: await sim({ age: 7, index: 0, wrong: 2 })
+     Same seed = same run, so results can be compared before and after a change. -->
+<meta charset="utf-8" />
+<base href="/" />
+<title>Stage simulator</title>
+<div id="box" style="width: 1180px; height: 820px"></div>
+<script type="module">
+  import Phaser from 'phaser';
+  import { RunnerScene } from '/src/game/RunnerScene.ts';
+  import { buildAdaptivePool } from '/src/game/adaptive.ts';
+  import { awardStage } from '/src/rewards.ts';
+  import { loadSave } from '/src/storage.ts';
+
+  const islands = {};
+  const load = async (age) => (islands[age] ??= (await import(`/src/data/islands/${age}.json`)).default);
+  let result = null;
+  let hud = null;
+  const cards = [];
+  const scene = new RunnerScene({
+    onHudUpdate: (h) => (hud = h),
+    onGateFeedback() {},
+    onCard: (card, done) => cards.push(done),
+    onStageComplete: (r) => (result = r),
+  });
+  new Phaser.Game({ type: Phaser.CANVAS, parent: 'box', width: 1180, height: 820, audio: { noAudio: true }, scene: [scene] });
+  const ready = new Promise((ok) => {
+    const wait = () => (scene.ready ? ok() : setTimeout(wait, 50));
+    wait();
+  });
+
+  const seeded = (seed) => () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+
+  /** wrong: how many of the stage's questions are missed. hold: fire by holding. play: 'good' steers well, 'idle' never dodges. */
+  window.sim = async ({ age, index, wrong = 0, speed = 1.5, hold = false, play = 'good', mode = 'stage', seed = 1, calm = false, extra = {} }) => {
+    await ready;
+    const island = await load(age);
+    const stage = island.stages[index];
+    const adaptive = mode === 'stage' ? await buildAdaptivePool(stage, load, () => true) : null;
+    const realRandom = Math.random;
+    Math.random = seeded(seed * 1000 + index);
+    scene.sys.game.loop.stop();
+    const render = scene.renderFrame;
+    scene.renderFrame = () => {};
+    result = null;
+    cards.length = 0;
+    // Left over from the run before; without this the order of the runs would matter
+    for (const k of ['elapsed', 'autoFireTimer', 'buddyFireTimer', 'turretFireTimer', 'manualFireTimer', 'lastSparkSfxTime']) scene[k] = 0;
+    scene.bossFlashAt = scene.bossDmgShownAt = -1;
+    scene.startStage({
+      age, stage, isReview: mode === 'review', gentleBoss: mode === 'adventure', adaptive,
+      muted: true, reducedMotion: calm, speedMultiplier: speed, heroId: 'smarthog', ...extra,
+    });
+    const n = stage.questions.length;
+    // Misses are spread evenly over the stage
+    const miss = new Set(Array.from({ length: wrong }, (_, i) => Math.floor(((i + 0.5) * n) / wrong)));
+    let t = 0;
+    let bossAt = 0;
+    const seen = {};
+    try {
+      while (!result && t < 900) {
+        while (cards.length) cards.shift()();
+        const g = scene.activeGate;
+        scene.keys.fire = hold && scene.phase === 'boss';
+        if (scene.phase === 'boss' && !bossAt) bossAt = t;
+        const auto = play === 'good' ? scene.chapterRun?.bestX?.() : undefined;
+        if (g && !g.resolved) {
+          let side = g.isMathBonus ? g.mathGate.betterSide : g.question.correct;
+          if (!g.isMathBonus && !g.bonus && scene.phase === 'running' && miss.has(g.index)) side = side === 'left' ? 'right' : 'left';
+          if (play === 'idle' && scene.phase === 'boss') side = null;
+          if (side) scene.targetX = side === 'left' ? -0.56 : 0.56;
+        } else if (auto !== undefined) {
+          scene.targetX = auto;
+        } else if (scene.phase === 'boss' && play === 'good') {
+          const bad = [...scene.telegraphs.map((x) => x.laneCenter), ...scene.bossOrbs.filter((o) => o.z < 0.95).map((o) => o.lane)];
+          const safe = [0, -0.58, 0.58].filter((x) => bad.every((b) => Math.abs(b - x) > 0.3));
+          if (bad.length && safe.length) scene.targetX = safe.sort((a, b) => Math.abs(a - scene.marbleX) - Math.abs(b - scene.marbleX))[0];
+        }
+        const step = scene.chapterRun?.label?.();
+        if (step) seen[step] = (seen[step] ?? 0) + 1 / 60;
+        scene.update(0, 1000 / 60);
+        t += 1 / 60;
+      }
+    } finally {
+      Math.random = realRandom;
+      scene.renderFrame = render;
+    }
+    const award = result && awardStage({ ...loadSave(), lastCheckIn: '2000-01-01' }, result).award;
+    return {
+      age, index, wrong, mode, stuck: !result, sec: +t.toFixed(1), bossSec: bossAt ? +(t - bossAt).toFixed(1) : 0,
+      won: result?.won, stars: result?.stars, fled: Boolean(result?.bossFled), correct: result?.correctCount, coins: award?.coins,
+      chest: award?.chest, xp: award?.xp, popped: result?.monstersCleared, hp: Math.round(scene.hp), combo: result?.maxCombo, seen,
+    };
+  };
+  window.scene = scene;
+  window.simReady = ready.then(() => true);
+</script>

@@ -48,7 +48,22 @@ import {
   type MathBoostGate,
   type MathBoostSide,
 } from './mathBoost';
-import { AdaptiveTracker, type BonusKind } from './adaptive';
+import { AdaptiveTracker, swapSides, type BonusKind } from './adaptive';
+import {
+  BOSS_ART,
+  BOSS_CONTACT_Z,
+  BOSS_LANES,
+  BOSS_MARCH_SEC,
+  BOSS_START_Z,
+  bossHpFor,
+  classicBoss,
+  classicBossSeconds,
+  OPEN_SEC,
+  STORM_ARMOR_WRONGS,
+} from './bosses';
+import { BridgeRoad, type RoadView } from './bridgeRoad';
+import { ChapterRun } from './chapterRun';
+import { chaptersOf, stagePlan } from './chapters';
 import { MONSTERS, monsterKey, pickMonster } from './monsterArt';
 import { PencilWorld } from './pencilWorld';
 import type {
@@ -140,6 +155,8 @@ interface ActiveGate {
   isMathBonus: boolean;
   /** Set on Helper / Challenge gates, which are not part of the stage's own questions */
   bonus?: BonusKind;
+  /** The two doors of a shield Boss; `swapAt` is the moment they trade places */
+  bossDoor?: { swapAt: number | null };
   index: number;
   question?: QuestionItem;
   mathGate?: MathBoostGate;
@@ -198,47 +215,10 @@ const REWARD_COLORS: Record<RewardKind, number> = {
   giant: 0xc084fc,
   hp: 0x2dd4bf,
 };
-const BOSS_LANES = [-0.58, 0, 0.58];
 const SPARK_COLORS = [0xfde047, 0x38bdf8, 0xf472b6, 0x4ade80, 0xc084fc];
 const TICKLE_WORDS = ['Tee-hee!', 'Hehe!', 'Giggle!', 'Yay!'];
-const BOSS_START_Z = 0.24;
-const BOSS_CONTACT_Z = 0.84;
-const STORM_ARMOR_WRONGS = 2;
-/** Seconds the Boss needs to reach the hero */
-const BOSS_MARCH_SEC = 22;
-/** Boss HP in seconds of plain auto-fire: a clean run, plus the only cost of each open miss */
-const BOSS_HP_SEC = 12;
-const BOSS_HP_SEC_PER_MISS = 1.75;
-const BOSS_HP_MAX_MISSES = 5;
-/** Shop gear, training and pets shorten the Boss fight by up to a quarter, never more */
-const GEAR_MIN_FIGHT = 0.75;
 /** Helpers asked back to back after the last question, right before the Boss */
 const MAX_FINAL_HELPERS = 2;
-/** Hero wand shot damage per tier; kept in sync with fireHeroVolley patterns */
-const WAND_SHOT_DAMAGE = [[9], [11, 11], [13, 14, 13], [17, 20, 17], [19, 21, 24, 21, 19]];
-
-/**
- * Sustained boss DPS of auto-fire alone, without holding (hero + buddies + Lv.5 turrets, ~10% crit average).
- * Measured in boss time (dt * fireSpeedScale), so it holds at every speed multiplier.
- */
-export function estimatePlayerBossDps(opts: {
-  wandLevel: number;
-  squadCount: number;
-  sizeLevel: number;
-  powerPercent: number;
-}): number {
-  const { wandLevel, squadCount, sizeLevel, powerPercent } = opts;
-  const powerMult = powerPercent / 100;
-  const rateBoost = 1 + (powerPercent - 100) * 0.0022;
-  const heroMult = powerMult * (1 + (sizeLevel - 1) * 0.15);
-  const shots = WAND_SHOT_DAMAGE[wandLevel - 1] ?? WAND_SHOT_DAMAGE[0];
-  const heroVolley = shots.reduce((sum, dmg) => sum + Math.round(dmg * heroMult), 0);
-  const buddyShots = Math.max(0, Math.min(squadCount - 1, 6));
-  const buddyVolley = buddyShots * Math.round((5 + wandLevel * 1.5) * powerMult);
-  const turretVolley = wandLevel >= 5 ? 2 * Math.round(14 * powerMult) : 0;
-  return (heroVolley / 0.3 + buddyVolley / 0.55 + turretVolley / 0.42) * rateBoost * 1.1;
-}
-
 /** Canvas pixels per CSS pixel. 1.5 is the sharpness/speed trade-off for 2x iPads; the scene itself works in CSS pixels. */
 export const RENDER_SCALE = typeof window === 'undefined' ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
 
@@ -261,6 +241,11 @@ export class RunnerScene extends Phaser.Scene {
   private heroPose: Pose = REST;
   /** Layered pencil scenery, road, gates and monsters; only PENCIL_ISLAND uses them so far */
   private pencilWorld?: PencilWorld;
+  /** Bridges, twists and the shield Boss on islands with chapters; null everywhere else */
+  private chapterRun: ChapterRun | null = null;
+  private bridgeRoad?: BridgeRoad;
+  /** The pencil boardwalk and gate boards: every run on an island with chapters */
+  private boardwalk = false;
   private gateSprites: Phaser.GameObjects.Image[] = [];
   private gearPet?: Phaser.GameObjects.Image | Phaser.GameObjects.Text;
   private bossSprite?: Phaser.GameObjects.Image;
@@ -279,6 +264,10 @@ export class RunnerScene extends Phaser.Scene {
   private warnIcons: Phaser.GameObjects.Text[] = [];
   private callouts: FloatCallout[] = [];
   private calloutCursor = 0;
+  /** Lower edge of the answer boards on screen */
+  private gateBottom = 0;
+  /** Width of the boards while Boss doors turn round to swap; 1 = facing the child */
+  private gateTurn = 1;
 
   private ready = false;
   private pendingStart: StartStageOptions | null = null;
@@ -426,7 +415,9 @@ export class RunnerScene extends Phaser.Scene {
     this.load.image('boss-storm-king', './assets/art/boss-storm-king.png');
     // Worn gear is loaded by the puppet; only pets are sprites of their own
     for (const id of ITEM_ART) if (id.startsWith('pet_')) this.load.image(`item-${id}`, `./assets/items/${id}.png`);
+    for (const { key, file } of BOSS_ART) if (!this.textures.exists(key)) this.load.image(key, file);
     PencilWorld.preload(this);
+    BridgeRoad.preload(this);
     for (const c of ['blue', 'orange', 'green', 'amber', 'purple', 'red']) this.load.image(`gate-${c}`, `./assets/pencil/scene/gate-${c}.webp`);
   }
 
@@ -751,6 +742,17 @@ export class RunnerScene extends Phaser.Scene {
     this.pylons = [{ z: 0.15 }, { z: 0.55 }, { z: 0.95 }];
   }
 
+  /** Pointer position as a place on the road */
+  private roadX(px: number): number {
+    return (px - this.viewW * 0.5) / Math.max(100, this.getRoadBottomHalfW() * 0.85);
+  }
+
+  /** Arrow keys pick a side at a question, and go one lane over where there are three */
+  private keyLane(dir: -1 | 1): number {
+    if (!this.chapterRun?.section) return dir * 0.58;
+    return Phaser.Math.Clamp((Math.round(this.targetX / 0.58) + dir) * 0.58, -0.58, 0.58);
+  }
+
   private bindInputs(): void {
     this.inputAbort?.abort();
     const ac = new AbortController();
@@ -787,12 +789,11 @@ export class RunnerScene extends Phaser.Scene {
             this.manualFireTimer = 0.22;
           }
           // Tapping left/center/right during boss also steers Marble cleanly to dodge lanes!
-          const roadBottomHalfW = this.getRoadBottomHalfW();
-          const norm = (px - this.viewW * 0.5) / Math.max(100, roadBottomHalfW * 0.85);
-          this.targetX = Phaser.Math.Clamp(norm, -0.78, 0.78);
+          this.targetX = Phaser.Math.Clamp(this.roadX(px), -0.78, 0.78);
         }
         if (this.phase === 'running') {
           this.targetX = px < this.viewW * 0.5 ? -0.56 : 0.56;
+          if (this.chapterRun?.section) this.targetX = this.roadX(px);
         }
       },
       sig
@@ -810,9 +811,7 @@ export class RunnerScene extends Phaser.Scene {
           this.pointerDragged = true;
         }
         if (this.pointerDragged) {
-          const roadBottomHalfW = this.getRoadBottomHalfW();
-          const norm = (px - this.viewW * 0.5) / Math.max(100, roadBottomHalfW * 0.85);
-          this.targetX = Phaser.Math.Clamp(norm, -0.82, 0.82);
+          this.targetX = Phaser.Math.Clamp(this.roadX(px), -0.82, 0.82);
         }
       },
       sig
@@ -823,7 +822,7 @@ export class RunnerScene extends Phaser.Scene {
       this.activePointerId = null;
       this.pointerActive = false;
       this.pointerDragged = false;
-      if (this.phase === 'running' && Math.abs(this.targetX) < 0.1) {
+      if (this.phase === 'running' && !this.chapterRun?.section && Math.abs(this.targetX) < 0.1) {
         this.targetX = this.targetX < 0 ? -0.45 : 0.45;
       }
     };
@@ -839,11 +838,11 @@ export class RunnerScene extends Phaser.Scene {
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
         e.preventDefault();
         this.keys.left = true;
-        if (this.phase === 'running') this.targetX = -0.58;
+        if (this.phase === 'running' || this.chapterRun?.section) this.targetX = this.keyLane(-1);
       } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
         e.preventDefault();
         this.keys.right = true;
-        if (this.phase === 'running') this.targetX = 0.58;
+        if (this.phase === 'running' || this.chapterRun?.section) this.targetX = this.keyLane(1);
       } else if (e.code === 'Space' || e.code === 'Enter') {
         if (this.phase === 'boss' && !this.bossFriend && !this.bossLost) {
           e.preventDefault();
@@ -904,6 +903,7 @@ export class RunnerScene extends Phaser.Scene {
     this.applyBackdropTexture();
     this.applyHeroTexture();
     this.applyPencilWorld();
+    this.startChapterRun(opts);
 
     this.paused = false;
     this.activePointerId = null;
@@ -967,7 +967,7 @@ export class RunnerScene extends Phaser.Scene {
     this.gateCooldown = 0.3;
     this.waveSpawnTimer = 0.4;
     this.bossLevel = (opts.stage.index ?? 0) + 1;
-    this.bossName = this.age === 4 ? 'Cuddly Puff' : this.bossLevel <= 2 ? 'Cloud-Dragon' : 'Storm King';
+    this.bossName = classicBoss(this.age, this.bossLevel).name;
     this.bossEnraged = false;
     this.bossWarning = false;
     this.bossWarningTimer = 0;
@@ -1001,6 +1001,59 @@ export class RunnerScene extends Phaser.Scene {
       this.startKnowledgeGate(0);
     }
 
+    this.emitHud();
+  }
+
+  /** Review Cove, Today's Adventure and Santa keep the classic run, on every island */
+  private startChapterRun(opts: StartStageOptions): void {
+    this.chapterRun = null;
+    this.boardwalk = chaptersOf(opts.age).length > 0 && BridgeRoad.ready(this);
+    this.bridgeRoad?.setVisible(this.boardwalk);
+    if (!this.boardwalk) return;
+    this.bridgeRoad ??= new BridgeRoad(this);
+    const plan = opts.isReview || opts.gentleBoss ? null : stagePlan(opts.age, opts.stage.index);
+    if (!plan || opts.stage.questions.length === 0) return;
+    this.chapterRun = new ChapterRun(plan, opts.stage.questions, {
+      heroX: () => this.marbleX,
+      heroZ: () => this.heroZ(),
+      steer: (x) => (this.targetX = x),
+      pace: () => Math.sqrt(this.getSpeedProfile().worldSpeed),
+      calm: () => this.reducedMotion,
+      sfx: (kind) => playSfx(kind, this.muted),
+      say: (text) => speakPrompt(text, this.age, this.muted),
+      callout: (text, color) => {
+        const pos = this.getMarbleScreenPos();
+        this.showCallout(text, pos.x, pos.y - 90, color);
+      },
+      stumble: (kind, free) => this.stumble(kind, free),
+      reward: () => {
+        const { kind, amount } = this.pickKnowledgeReward(this.gateIndex + 2);
+        playSfx('levelUp', this.muted);
+        this.applyReward(kind, 'add', amount);
+        this.emitHud();
+      },
+      openDoors: (q) => this.spawnBossDoors(q),
+      hud: () => this.emitHud(),
+    }, this.bridgeRoad);
+  }
+
+  /** Where the hero stands on the road, as z */
+  private heroZ(): number {
+    const horizonY = this.getHorizonY();
+    return Math.pow((this.getMarbleScreenPos().y - horizonY) / (this.viewH - horizonY), 1 / 1.75);
+  }
+
+  /** A bump or a splash: a wobble and a few hearts, never the end of the run */
+  private stumble(kind: 'slip' | 'splash', free: boolean): void {
+    const pos = this.getMarbleScreenPos();
+    this.marbleMood = 'oops';
+    this.moodTimer = 0.6;
+    playSfx(kind === 'splash' ? 'wave' : 'gentle', this.muted);
+    this.spawnSplashRing(pos.x, pos.y, kind === 'splash' ? 0x5cbcce : 0xfb923c, 100);
+    this.showCallout(kind === 'splash' ? t('calloutSplash') : t('calloutBump'), pos.x, pos.y - 70, kind === 'splash' ? '#bae6fd' : '#fed7aa');
+    if (free) return;
+    this.combo = 0;
+    this.hp = Math.min(this.hp, Math.max(20, this.hp - 6));
     this.emitHud();
   }
 
@@ -1087,6 +1140,9 @@ export class RunnerScene extends Phaser.Scene {
     this.bossWarning = false;
     this.bossEnraged = false;
     this.upgradeFx = null;
+    this.chapterRun = null;
+    this.bridgeRoad?.setVisible(false);
+    this.boardwalk = false;
     this.hideGateText();
     this.bossSprite?.setVisible(false);
     this.bossBubbleTxt?.setVisible(false);
@@ -1113,8 +1169,14 @@ export class RunnerScene extends Phaser.Scene {
   private emitHud(): void {
     const isMathBonus = Boolean(this.activeGate?.isMathBonus && this.phase === 'running');
     const q = this.activeGate?.question ?? this.stage?.questions[this.gateIndex];
-    const prompt =
-      this.phase === 'boss'
+    const run = this.chapterRun;
+    const cue = this.bossWarning ? null : (run?.cue ?? null);
+    // On chapter islands nothing is asked while boards, twists or the finish are on
+    const idleRoad = Boolean(run) && (!this.activeGate || this.activeGate.resolved);
+    const asking = !idleRoad && (this.phase === 'running' || Boolean(this.activeGate?.bossDoor)) && !isMathBonus;
+    const prompt = idleRoad
+      ? cue?.hint ?? ''
+      : this.phase === 'boss' && !this.activeGate?.bossDoor
         ? this.age === 4
           ? t('island4BossTap')
           : t('bossTap')
@@ -1130,10 +1192,12 @@ export class RunnerScene extends Phaser.Scene {
       totalGates: this.stage?.questions.length ?? 0,
       gateResults: [...this.gateResults],
       prompt,
-      questionSubject: this.phase === 'running' && !isMathBonus ? q?.subject : undefined,
-      leftOption: this.phase === 'running' && !isMathBonus ? q?.left : undefined,
-      rightOption: this.phase === 'running' && !isMathBonus ? q?.right : undefined,
-      topicId: this.phase === 'running' && !isMathBonus && !q?.swapped ? q?.topicId : undefined,
+      questionSubject: asking ? q?.subject : undefined,
+      leftOption: asking ? q?.left : undefined,
+      rightOption: asking ? q?.right : undefined,
+      topicId: asking && !q?.swapped ? q?.topicId : undefined,
+      cue: cue ? { icon: cue.icon, title: cue.title } : undefined,
+      shieldBoss: Boolean(run?.fight),
       questionAge: q?.age ?? this.age,
       bonusKind: this.phase === 'running' ? this.activeGate?.bonus : undefined,
       sparkPower: this.wandLevel,
@@ -1145,7 +1209,7 @@ export class RunnerScene extends Phaser.Scene {
       powerPercent: this.powerPercent,
       combo: this.combo,
       monstersCleared: this.monstersCleared,
-      nextRewardKind: this.phase === 'running' ? this.activeGate?.rewardKind : undefined,
+      nextRewardKind: this.phase === 'running' && !cue ? this.activeGate?.rewardKind : undefined,
       nextRewardAmount: this.phase === 'running' ? this.activeGate?.rewardAmount : undefined,
       isMathBonus,
       bossHp: Math.max(0, Math.ceil(this.bossHp)),
@@ -1324,6 +1388,93 @@ export class RunnerScene extends Phaser.Scene {
     }
   }
 
+  /** Two doors in front of a shield Boss, read at the same pace as a question gate */
+  private spawnBossDoors(q: QuestionItem): void {
+    const swaps = Boolean(this.chapterRun?.fight?.move.door?.swap);
+    this.activeGate = {
+      isMathBonus: false,
+      bossDoor: { swapAt: swaps ? 0.4 : null },
+      index: this.gateIndex,
+      question: q,
+      z: 0.04,
+      resolved: false,
+      rewardKind: 'power',
+      rewardAmount: 0,
+      fadeTimer: 0,
+      postVoiceRemaining: POST_VOICE_SEC,
+    };
+    this.writeDoors(q);
+    this.gateRewardTxt.setText(`🚪 ${t('oneDoorIsFake')}`);
+    speakQuestion({ age: q.age ?? this.age, prompt: q.prompt, left: q.left, right: q.right, muted: this.muted, rateMultiplier: 1 });
+  }
+
+  private writeDoors(q: QuestionItem): void {
+    this.leftEmojiTxt.setText(q.emojiLeft || '⭐');
+    this.fitGateLabel(this.leftLabelTxt, q.left);
+    this.rightEmojiTxt.setText(q.emojiRight || '⭐');
+    this.fitGateLabel(this.rightLabelTxt, q.right);
+  }
+
+  /** How far shut the swapping doors are: 1 open, 0 closed. Calm Motion changes them without the turn. */
+  private doorOpenness(gate: ActiveGate): number {
+    const at = gate.bossDoor?.swapAt;
+    if (!at || this.reducedMotion) return 1;
+    return Math.min(1, Math.abs(gate.z - at) / 0.025);
+  }
+
+  private updateBossDoors(gate: ActiveGate, dt: number): void {
+    if (gate.resolved) {
+      gate.fadeTimer -= dt;
+      if (gate.fadeTimer <= 0) {
+        this.activeGate = null;
+        this.hideGateText();
+      }
+      return;
+    }
+    const before = gate.z;
+    this.advanceKnowledgeGate(gate, dt);
+    const swapAt = gate.bossDoor!.swapAt;
+    if (swapAt !== null && before < swapAt - 0.09 && gate.z >= swapAt - 0.09) {
+      this.gateRewardTxt.setText(`🔄 ${t('doorsSwapping')}`);
+      playSfx('bossWarn', this.muted);
+    }
+    if (swapAt !== null && before < swapAt && gate.z >= swapAt) {
+      gate.question = swapSides(gate.question!);
+      this.writeDoors(gate.question);
+      this.gateRewardTxt.setText(`👀 ${t('doorsSwapped')}`);
+      this.emitHud();
+    }
+    if (gate.z >= 0.96) this.resolveBossDoors(gate);
+  }
+
+  private resolveBossDoors(gate: ActiveGate): void {
+    const q = gate.question!;
+    gate.resolved = true;
+    gate.chosenSide = this.marbleX < 0 ? 'left' : 'right';
+    const ok = gate.chosenSide === q.correct;
+    gate.outcome = ok ? 'correct' : 'wrong';
+    gate.fadeTimer = 0.6;
+    stopSpeech();
+    if (ok) {
+      this.bumpCombo();
+      this.marbleMood = 'happy';
+      this.moodTimer = 0.9;
+    } else {
+      this.marbleMood = 'oops';
+      this.moodTimer = 1;
+      playSfx('wrong', this.muted);
+      // The next move waits behind this card
+      this.showCard({ kind: 'missed', record: this.answerRecord(q, gate.chosenSide) }, () => this.afterBossDoors(false));
+      return;
+    }
+    this.afterBossDoors(ok);
+  }
+
+  private afterBossDoors(ok: boolean): void {
+    if (this.chapterRun?.doorAnswered(ok) === 'flyHome') this.loseBoss('boss_contact');
+    this.emitHud();
+  }
+
   private spawnMathBonusGate(): void {
     stopSpeech();
     const mathGate = createMathBoostGate(this.age, this.mathBonusCount);
@@ -1383,7 +1534,9 @@ export class RunnerScene extends Phaser.Scene {
     const stageIdx = this.stage?.index ?? 0;
     this.bossLevel = stageIdx + 1;
 
-    if (this.age === 4) {
+    if (this.chapterRun) {
+      this.enterShieldBoss(this.chapterRun);
+    } else if (this.age === 4) {
       // Gentle cuddly tickle boss on Island 4!
       this.bossName = 'Cuddly Puff';
       this.bossWarning = false;
@@ -1405,27 +1558,12 @@ export class RunnerScene extends Phaser.Scene {
     } else {
       // Real Escalating Tactical Boss Battle on Islands 6, 7, 8!
       this.sparkShieldUsed = false;
-      this.bossName = this.bossLevel <= 2 ? 'Cloud-Dragon' : 'Storm King';
-      const bossTex =
-        this.bossLevel >= 3 && this.hasTex('boss-storm-king')
-          ? 'boss-storm-king'
-          : 'monster-t3';
-      if (this.bossSprite && this.hasTex(bossTex)) {
-        this.bossSprite.setTexture(bossTex);
-      }
+      const boss = classicBoss(this.age, this.bossLevel);
+      this.bossName = boss.name;
+      if (this.bossSprite && this.hasTex(boss.texture)) this.bossSprite.setTexture(boss.texture);
 
-      // HP follows the power earned in this run, so gear makes the fight shorter but answers decide it.
       const { sizeLevel, wandLevel, squadCount, powerPercent } = this;
-      const lo = this.loadout;
-      const withGear = estimatePlayerBossDps({ wandLevel, squadCount, sizeLevel, powerPercent });
-      const withoutGear = estimatePlayerBossDps({
-        wandLevel: Math.max(1, wandLevel - ((lo?.startWand ?? 1) - 1)),
-        squadCount: Math.max(1, squadCount - (lo?.bonusBuddies ?? 0)),
-        sizeLevel,
-        powerPercent: powerPercent - (lo?.bonusPower ?? 0),
-      });
-      const hpSeconds = BOSS_HP_SEC + BOSS_HP_SEC_PER_MISS * Math.min(BOSS_HP_MAX_MISSES, this.bossWrongs());
-      this.bossMaxHp = Math.round(Math.max(withoutGear, withGear * GEAR_MIN_FIGHT) * hpSeconds);
+      this.bossMaxHp = bossHpFor({ wandLevel, squadCount, sizeLevel, powerPercent }, this.loadout, classicBossSeconds(this.bossWrongs()));
       this.bossHp = this.bossMaxHp;
 
       this.bossWarning = true;
@@ -1445,6 +1583,40 @@ export class RunnerScene extends Phaser.Scene {
     }
 
     this.emitHud();
+  }
+
+  private enterShieldBoss(run: ChapterRun): void {
+    run.startBoss(this.missedTopicIds);
+    const def = run.bossDef;
+    this.bossName = t(def.name);
+    if (this.bossSprite && this.hasTex(def.art.key)) this.bossSprite.setTexture(def.art.key);
+    const { sizeLevel, wandLevel, squadCount, powerPercent } = this;
+    const perShield = bossHpFor({ wandLevel, squadCount, sizeLevel, powerPercent }, this.loadout, OPEN_SEC);
+    this.bossMaxHp = perShield * def.moves.length;
+    this.bossHp = this.bossMaxHp;
+    this.bossWarning = true;
+    this.bossWarningTimer = 1.5;
+    playSfx('bossWarn', this.muted);
+    speakPrompt(t('bossAhead', { name: this.bossName }), this.age, this.muted);
+  }
+
+  /** HP left when the shield that is open now has been used up */
+  private shieldFloor(run: ChapterRun): number {
+    return (this.bossMaxHp / run.bossDef.moves.length) * (run.fight?.shieldsLeft ?? 0);
+  }
+
+  private updateShieldBoss(run: ChapterRun, dt: number): void {
+    if (this.activeGate) this.updateBossDoors(this.activeGate, dt);
+    if (this.card) return;
+    this.bossLaneX = this.reducedMotion || run.step === 'open' ? this.bossLaneX * 0.9 : Math.sin(this.elapsed * 1.1) * 0.4;
+    // Open: it comes a little closer. Otherwise it stays back, behind the doors and the road pieces
+    const goal = run.step === 'open' ? 0.36 : BOSS_START_Z;
+    this.bossZ += (goal - this.bossZ) * Math.min(1, dt * 5);
+    if (run.step === 'open') this.fireAtBoss(dt);
+    else this.sparks = [];
+    const todo = run.updateBoss(dt);
+    if (todo === 'flyHome') this.loseBoss('hp_zero');
+    else if (todo === 'spent') this.hitBoss(this.bossHp, false);
   }
 
   update(_time: number, deltaMs: number): void {
@@ -1502,7 +1674,12 @@ export class RunnerScene extends Phaser.Scene {
 
     // Hero steering + spring-lagged squad row trailing
     const keySteerSpeed = this.phase === 'boss' ? 1.85 : 1.45;
-    if (this.keys.left && !this.keys.right) {
+    if (this.chapterRun?.section) {
+      const [min, max] = this.chapterRun.section.range();
+      // One lane per key press; holding a key steers only where the way is not in lanes
+      const drift = this.chapterRun.section.id === 'rope' ? Number(this.keys.right) - Number(this.keys.left) : 0;
+      this.targetX = Phaser.Math.Clamp(this.targetX + drift * dt * 0.9, min, max);
+    } else if (this.keys.left && !this.keys.right) {
       this.targetX = Math.max(-0.78, this.targetX - dt * keySteerSpeed);
     } else if (this.keys.right && !this.keys.left) {
       this.targetX = Math.min(0.78, this.targetX + dt * keySteerSpeed);
@@ -1529,7 +1706,7 @@ export class RunnerScene extends Phaser.Scene {
     for (const c of this.callouts) {
       if (c.timer > 0) {
         c.timer -= dt;
-        c.y -= 42 * dt;
+        if (!this.chapterRun || !this.activeGate || this.activeGate.resolved || c.y > this.gateBottom + 26) c.y -= 42 * dt;
         c.txt.setPosition(c.x, c.y).setAlpha(Phaser.Math.Clamp(c.timer / 0.35, 0, 1));
         if (c.timer <= 0) c.txt.setVisible(false);
       }
@@ -1543,7 +1720,7 @@ export class RunnerScene extends Phaser.Scene {
     const sp = this.getSpeedProfile();
     const speedMult = (this.phase === 'boss' && (this.bossFriend || this.bossLost) ? 0.3 : 1) * sp.worldSpeed;
     this.roadScroll = (this.roadScroll + dt * 1.6 * speedMult) % 1;
-    this.advanceScenery(dt * 0.58 * speedMult);
+    this.advanceScenery(this.chapterRun ? dt * this.chapterRun.speed : dt * 0.58 * speedMult);
 
     if (this.phase === 'running') {
       this.updateRunning(dt);
@@ -1559,6 +1736,7 @@ export class RunnerScene extends Phaser.Scene {
 
   private advanceScenery(dz: number): void {
     if (this.pencil) this.pencilWorld?.advance(dz);
+    if (this.boardwalk && !this.chapterRun && this.bridgeRoad) this.bridgeRoad.scroll += dz;
     for (const p of this.props) {
       p.z += dz;
       if (p.z > 1.15) p.z -= 1.15;
@@ -1569,7 +1747,127 @@ export class RunnerScene extends Phaser.Scene {
     }
   }
 
+  /** Boards, ways round, twists and the finish line. Nothing is fired here: the road needs both eyes. */
+  private updateSection(run: ChapterRun, dt: number): void {
+    const gate = this.activeGate;
+    if (gate) {
+      gate.fadeTimer -= dt * 1.6;
+      gate.z += dt * 0.35;
+      if (gate.fadeTimer <= 0) {
+        this.activeGate = null;
+        this.hideGateText();
+      }
+    }
+    const id = run.section?.id;
+    if (!run.update(dt)) return;
+    this.activeGate = null;
+    this.hideGateText();
+    if (id === 'finish') this.celebrateFinish();
+    else if (this.sectionGate) {
+      const { wasExtra, index } = this.sectionGate;
+      this.sectionGate = null;
+      this.afterGate(wasExtra, index);
+    }
+    this.emitHud();
+  }
+
+  private celebrateFinish(): void {
+    this.bossFriend = true; // the same short cheer as after a Boss, without one
+    this.bossCelebrateTimer = 1.4;
+    this.marbleMood = 'cheer';
+    this.moodTimer = 2;
+    playSfx('victory', this.muted);
+    const pos = this.getMarbleScreenPos();
+    this.spawnBurst(pos.x, pos.y - 60, 30, SPARK_COLORS);
+    this.pushFeedback(
+      {
+        kind: 'bossFriend',
+        badge: t('finishBadge'),
+        message: t('stageCompleteScore', { correct: this.correctCount, total: this.stage?.questions.length ?? 0 }),
+      },
+      1.5
+    );
+  }
+
+  /** The answered gate a bridge or a way round belongs to */
+  private sectionGate: { wasExtra: boolean; index: number } | null = null;
+
+  private leaveGate(gate: ActiveGate, ok: boolean): void {
+    if (!this.chapterRun) return;
+    this.sectionGate = { wasExtra: Boolean(gate.bonus), index: gate.index };
+    // Monsters still on the road hop off before the boards move
+    for (const m of this.monsters) {
+      const pos = this.project(m.lane, m.z);
+      this.spawnBurst(pos.x, pos.y - 16 * pos.scale, 5, SPARK_COLORS);
+    }
+    this.monsters = [];
+    this.sparks = [];
+    this.chapterRun.answered(ok, gate.chosenSide === 'left' ? -1 : 1);
+  }
+
+  /** Chooses what comes after an answered gate: a twist, a bonus gate, the next question or the end */
+  private afterGate(wasExtra: boolean, finishedIdx: number): void {
+    const run = this.chapterRun;
+    const nextIdx = finishedIdx + 1;
+    const hasMore = Boolean(this.stage && nextIdx < this.stage.questions.length);
+    const extraSlot = hasMore && !wasExtra && nextIdx % 2 === 0;
+    // Open misses still get their Helper after the last question, before the Boss
+    const finalHelper =
+      !hasMore && this.adaptive.helperDue && this.finalHelpers < MAX_FINAL_HELPERS;
+    if (finalHelper) this.finalHelpers++;
+    if (extraSlot || finalHelper) this.nextBonus = this.adaptive.take();
+    if (run && this.nextBonus?.kind === 'harder' && !run.allowChallenge()) this.nextBonus = null;
+    if (!hasMore && !this.nextBonus) {
+      if (run?.plan.ending === 'finish') run.startFinish();
+      else this.enterBossPhase();
+      return;
+    }
+    this.pendingMathBonus = extraSlot && !this.nextBonus && (!run || run.mathAfter(nextIdx));
+    this.gateCooldown = 0.25;
+    const twist = extraSlot ? run?.twistAfter(nextIdx) : null;
+    if (twist) run!.startTwist(twist);
+  }
+
   private updateRunning(dt: number): void {
+    if (this.bossFriend) {
+      this.bossCelebrateTimer -= dt;
+      this.chapterRun?.update(dt);
+      if (this.bossCelebrateTimer <= 0) this.finishStage(true);
+      return;
+    }
+    if (this.chapterRun?.section) {
+      this.updateSection(this.chapterRun, dt);
+      return;
+    }
+    const gateBefore = this.activeGate?.z ?? 0;
+    this.updateGates(dt);
+    const gate = this.activeGate;
+    if (!this.chapterRun?.section) {
+      const open = gate && !gate.resolved && !gate.isMathBonus;
+      this.chapterRun?.approachGate(open ? gate.z : null, dt, open ? gate.z - gateBefore : 0);
+      this.chapterRun?.update(dt);
+    }
+  }
+
+  /** A question gate comes closer; it waits in the reading zone while the voice is on. Same pace at every speed. */
+  private advanceKnowledgeGate(gate: ActiveGate, dt: number): void {
+    let speedMult = 1;
+    const inReadingZone = gate.z >= 0.48 && gate.z <= 0.62;
+
+    // The slow zone alone lasts up to 9.7 s, so even the longest clip (17.6 s) ends before the gate arrives
+    if (inReadingZone) {
+      if (isVoiceSpeaking()) {
+        speedMult = 0.18;
+        gate.postVoiceRemaining = POST_VOICE_SEC;
+      } else if (gate.postVoiceRemaining > 0) {
+        speedMult = 0.18;
+        gate.postVoiceRemaining -= dt;
+      }
+    }
+    gate.z += (dt / GATE_SEC) * speedMult;
+  }
+
+  private updateGates(dt: number): void {
     const sp = this.getSpeedProfile();
     const fireSpeedScale = Math.pow(sp.worldSpeed, 0.72);
     const rateBoost = (1 + (this.powerPercent - 100) * 0.0022) * fireSpeedScale;
@@ -1616,20 +1914,7 @@ export class RunnerScene extends Phaser.Scene {
           const mathSec = this.age === 4 ? sp.mathGateSec * 1.12 : sp.mathGateSec;
           this.activeGate.z += dt / mathSec;
         } else {
-          let speedMult = 1;
-          const inReadingZone = this.activeGate.z >= 0.48 && this.activeGate.z <= 0.62;
-
-          // The slow zone alone lasts up to 9.7 s, so even the longest clip (17.6 s) ends before the gate arrives
-          if (inReadingZone) {
-            if (isVoiceSpeaking()) {
-              speedMult = 0.18;
-              this.activeGate.postVoiceRemaining = POST_VOICE_SEC;
-            } else if (this.activeGate.postVoiceRemaining > 0) {
-              speedMult = 0.18;
-              this.activeGate.postVoiceRemaining -= dt;
-            }
-          }
-          this.activeGate.z += (dt / GATE_SEC) * speedMult;
+          this.advanceKnowledgeGate(this.activeGate, dt);
         }
 
         if (this.activeGate.z >= 0.96) {
@@ -1647,21 +1932,7 @@ export class RunnerScene extends Phaser.Scene {
           const finishedIdx = this.activeGate.index;
           this.activeGate = null;
           this.hideGateText();
-
-          const nextIdx = finishedIdx + 1;
-          const hasMore = Boolean(this.stage && nextIdx < this.stage.questions.length);
-          const extraSlot = hasMore && !wasExtra && nextIdx % 2 === 0;
-          // Open misses still get their Helper after the last question, before the Boss
-          const finalHelper =
-            !hasMore && this.adaptive.helperDue && this.finalHelpers < MAX_FINAL_HELPERS;
-          if (finalHelper) this.finalHelpers++;
-          if (extraSlot || finalHelper) this.nextBonus = this.adaptive.take();
-          if (!hasMore && !this.nextBonus) {
-            this.enterBossPhase();
-          } else {
-            this.pendingMathBonus = extraSlot && !this.nextBonus;
-            this.gateCooldown = 0.25;
-          }
+          this.afterGate(wasExtra, finishedIdx);
         }
       }
     } else if (this.gateCooldown > 0) {
@@ -1770,7 +2041,8 @@ export class RunnerScene extends Phaser.Scene {
   }
 
   /** What would have helped in this Boss fight, judged by what the child really did */
-  private bossTips(): Array<'hold' | 'dodge'> {
+  private bossTips(): Array<'hold' | 'dodge' | 'read'> {
+    if (this.chapterRun) return this.chapterRun.fight?.mini ? [] : ['read'];
     const tips: Array<'hold' | 'dodge'> = [];
     if (this.hp <= 0) tips.push('dodge');
     if (this.bossHeldVolleys < this.bossVolleys / 2) tips.push('hold');
@@ -2061,6 +2333,7 @@ export class RunnerScene extends Phaser.Scene {
     gate.chosenSide = chosenSide;
     if (gate.bonus) {
       this.resolveBonusGate(gate, chosenSide);
+      this.leaveGate(gate, chosenSide === q.correct);
       this.emitHud();
       return;
     }
@@ -2164,6 +2437,7 @@ export class RunnerScene extends Phaser.Scene {
       this.showCard({ kind: 'missed', record });
     }
 
+    this.leaveGate(gate, isCorrect);
     this.emitHud();
   }
 
@@ -2197,45 +2471,14 @@ export class RunnerScene extends Phaser.Scene {
       return;
     }
 
-    const sp = this.getSpeedProfile();
-    const fireSpeedScale = Math.pow(sp.worldSpeed, 0.72);
-    const rateBoost = (1 + (this.powerPercent - 100) * 0.0022) * fireSpeedScale;
-    const manualActive = this.pointerActive || this.keys.fire;
-    // Carry frame overshoot into the next shot so real DPS matches estimatePlayerBossDps at any frame rate/speed.
-    const nextShot = (timer: number, interval: number) =>
-      this.age === 4 ? interval : Math.max(0, timer + interval);
-
-    // Eliminate double-fire melt exploit: holding/tapping fires boosted manualFireTimer ONLY (no simultaneous autoFireTimer!)
-    if (manualActive) {
-      this.manualFireTimer -= dt * rateBoost;
-      if (this.manualFireTimer <= 0) {
-        this.fireHeroVolley(true);
-        this.manualFireTimer = nextShot(this.manualFireTimer, 0.22);
-      }
-    } else {
-      this.manualFireTimer = Math.max(0, this.manualFireTimer - dt * fireSpeedScale);
-      this.autoFireTimer -= dt * rateBoost;
-      if (this.autoFireTimer <= 0) {
-        this.fireHeroVolley(false);
-        this.autoFireTimer = nextShot(this.autoFireTimer, this.age === 4 ? 0.31 : 0.3);
-      }
+    if (this.chapterRun) {
+      if (this.chapterRun.step === 'over') this.chapterRun.nextMove(); // the entrance is over
+      this.updateShieldBoss(this.chapterRun, dt);
+      return;
     }
 
-    if (this.squadCount > 1) {
-      this.buddyFireTimer -= dt * rateBoost;
-      if (this.buddyFireTimer <= 0) {
-        this.fireBuddyVolley();
-        this.buddyFireTimer = nextShot(this.buddyFireTimer, this.age === 4 ? 0.34 : 0.55);
-      }
-    }
-
-    if (this.wandLevel >= 5) {
-      this.turretFireTimer -= dt * rateBoost;
-      if (this.turretFireTimer <= 0) {
-        this.fireTurretVolley();
-        this.turretFireTimer = nextShot(this.turretFireTimer, 0.42);
-      }
-    }
+    this.fireAtBoss(dt);
+    const fireSpeedScale = Math.pow(this.getSpeedProfile().worldSpeed, 0.72);
 
     // Island 4 stays cozy & gentle (no attacks, no advance loss)
     if (this.age === 4) {
@@ -2334,6 +2577,48 @@ export class RunnerScene extends Phaser.Scene {
 
       if (orb.z > 1.06) {
         this.bossOrbs.splice(i, 1);
+      }
+    }
+  }
+
+  private fireAtBoss(dt: number): void {
+    const sp = this.getSpeedProfile();
+    const fireSpeedScale = Math.pow(sp.worldSpeed, 0.72);
+    const rateBoost = (1 + (this.powerPercent - 100) * 0.0022) * fireSpeedScale;
+    const manualActive = this.pointerActive || this.keys.fire;
+    // Carry frame overshoot into the next shot so real DPS matches estimatePlayerBossDps at any frame rate/speed.
+    const nextShot = (timer: number, interval: number) =>
+      this.age === 4 ? interval : Math.max(0, timer + interval);
+
+    // Eliminate double-fire melt exploit: holding/tapping fires boosted manualFireTimer ONLY (no simultaneous autoFireTimer!)
+    if (manualActive) {
+      this.manualFireTimer -= dt * rateBoost;
+      if (this.manualFireTimer <= 0) {
+        this.fireHeroVolley(true);
+        this.manualFireTimer = nextShot(this.manualFireTimer, 0.22);
+      }
+    } else {
+      this.manualFireTimer = Math.max(0, this.manualFireTimer - dt * fireSpeedScale);
+      this.autoFireTimer -= dt * rateBoost;
+      if (this.autoFireTimer <= 0) {
+        this.fireHeroVolley(false);
+        this.autoFireTimer = nextShot(this.autoFireTimer, this.age === 4 ? 0.31 : 0.3);
+      }
+    }
+
+    if (this.squadCount > 1) {
+      this.buddyFireTimer -= dt * rateBoost;
+      if (this.buddyFireTimer <= 0) {
+        this.fireBuddyVolley();
+        this.buddyFireTimer = nextShot(this.buddyFireTimer, this.age === 4 ? 0.34 : 0.55);
+      }
+    }
+
+    if (this.wandLevel >= 5) {
+      this.turretFireTimer -= dt * rateBoost;
+      if (this.turretFireTimer <= 0) {
+        this.fireTurretVolley();
+        this.turretFireTimer = nextShot(this.turretFireTimer, 0.42);
       }
     }
   }
@@ -2621,9 +2906,12 @@ export class RunnerScene extends Phaser.Scene {
 
   private hitBoss(dmg: number, splash: boolean): void {
     if (this.bossFriend || this.bossLost) return;
+    const run = this.chapterRun;
+    if (run && run.step !== 'open') return;
     const isCrit = this.combo >= 5 && Math.random() < 0.25;
     const actual = Math.max(1, Math.round(dmg * (isCrit ? 1.4 : 1)));
-    this.bossHp = Math.max(0, this.bossHp - actual);
+    this.bossHp = Math.max(run ? this.shieldFloor(run) : 0, this.bossHp - actual);
+    if (run && this.bossHp <= this.shieldFloor(run)) run.shieldSpent();
     this.bossDmgSum += actual;
     // One flash per 0.35 s (under 3 a second), however fast the hits land
     const flash = this.elapsed - this.bossFlashAt >= 0.35;
@@ -2633,7 +2921,7 @@ export class RunnerScene extends Phaser.Scene {
     }
 
     // Micro-recoil on heavy bursts: <10% of march speed even at ~30 hits/s, so it can never stall the Boss
-    if (this.age !== 4 && actual >= 28) {
+    if (this.age !== 4 && !run && actual >= 28) {
       this.bossZ = Math.max(BOSS_START_Z, this.bossZ - 0.00005);
     }
 
@@ -2644,7 +2932,7 @@ export class RunnerScene extends Phaser.Scene {
     }
 
     // 50% HP Enrage Trigger on Islands 6, 7, 8!
-    if (this.age !== 4 && !this.bossEnraged && this.bossHp > 0 && this.bossHp <= this.bossMaxHp * 0.5) {
+    if (this.age !== 4 && !run && !this.bossEnraged && this.bossHp > 0 && this.bossHp <= this.bossMaxHp * 0.5) {
       this.bossEnraged = true;
       this.bossHitFlash = 1.4;
       playSfx('enrage', this.muted);
@@ -2733,8 +3021,8 @@ export class RunnerScene extends Phaser.Scene {
     const total = this.stage?.questions.length ?? 0;
     const pct = total > 0 ? this.correctCount / total : 1;
     const answerStars = pct >= 0.9 ? 3 : pct >= 0.7 ? 2 : 1;
-    // A Boss that flew home unbeaten costs one star, but a cleared stage always keeps one
-    const stars = !won ? 0 : this.age === 4 ? 1 : Math.max(1, answerStars - (this.bossFled ? 1 : 0));
+    // A Boss that flew home unbeaten costs one star, but a cleared stage always keeps one. Small Bosses never cost one.
+    const stars = !won ? 0 : this.age === 4 ? 1 : Math.max(1, answerStars - (this.bossFled && !this.chapterRun?.fight?.mini ? 1 : 0));
     const bossHpLeftPct = won
       ? 0
       : Math.max(1, Math.round((this.bossHp / Math.max(1, this.bossMaxHp)) * 100));
@@ -2757,7 +3045,7 @@ export class RunnerScene extends Phaser.Scene {
       ...(this.bonusAnswers.length ? { bonusAnswers: [...this.bonusAnswers] } : {}),
       wrongCount: this.bossWrongs(),
       ...(this.lossReason ? { lossReason: this.lossReason } : {}),
-      ...(this.bossFled ? { bossFled: true } : {}),
+      ...(this.bossFled && !this.chapterRun?.fight?.mini ? { bossFled: true } : {}),
       ...(this.bossOnly ? { bossOnly: true } : {}),
       ...(this.lossReason || this.bossFled ? { bossTips: this.bossTips() } : {}),
     };
@@ -2802,6 +3090,7 @@ export class RunnerScene extends Phaser.Scene {
   private showCallout(text: string, x: number, y: number, color: string): void {
     const slot = this.callouts[this.calloutCursor % this.callouts.length];
     this.calloutCursor++;
+    if (this.chapterRun && this.activeGate && !this.activeGate.resolved) y = Math.max(y, this.gateBottom + 26);
     slot.x = x;
     slot.y = y;
     slot.timer = 0.9;
@@ -2892,7 +3181,7 @@ export class RunnerScene extends Phaser.Scene {
 
   /** 0 = far away, 1 = touching the hero; always 0 outside the Islands 6–9 Boss */
   private getBossDanger(): number {
-    return this.phase === 'boss' && this.age !== 4
+    return this.phase === 'boss' && this.age !== 4 && !this.chapterRun
       ? Phaser.Math.Clamp((this.bossZ - BOSS_START_Z) / (BOSS_CONTACT_Z - BOSS_START_Z), 0, 1)
       : 0;
   }
@@ -2930,9 +3219,23 @@ export class RunnerScene extends Phaser.Scene {
 
     if (this.pencil) {
       this.pencilWorld?.render({ w, h, horizonY, lookX: this.marbleX, project: (x, z) => this.project(x, z) }, this.elapsed, this.reducedMotion);
-    } else {
+    } else if (!this.boardwalk) {
       drawPerspectiveRoad(wg, w, h, horizonY, topHalfW, bottomHalfW, this.biome, this.roadScroll);
     }
+
+    const run = this.chapterRun;
+    const view: RoadView = {
+      w,
+      h,
+      horizonY,
+      heroX: this.marbleX,
+      heroZ: this.heroZ(),
+      time: this.elapsed,
+      calm: this.reducedMotion,
+      project: (x, z) => this.project(x, z),
+    };
+    if (run) run.render(view);
+    else if (this.boardwalk) this.bridgeRoad?.render(view, null, null);
 
     if (!this.bgImg) {
       const sortedProps = [...this.props].sort((a, b) => a.z - b.z);
@@ -2942,7 +3245,7 @@ export class RunnerScene extends Phaser.Scene {
       }
     }
 
-    const sortedPylons = (this.pencil ? [] : [...this.pylons]).sort((a, b) => a.z - b.z);
+    const sortedPylons = (this.pencil || this.boardwalk ? [] : [...this.pylons]).sort((a, b) => a.z - b.z);
     for (const py of sortedPylons) {
       const pl = this.project(-1.18, py.z);
       const pr = this.project(1.18, py.z);
@@ -3045,7 +3348,7 @@ export class RunnerScene extends Phaser.Scene {
 
       const bossTexKey = this.bossSprite?.texture.key ?? '';
       if (this.bossSprite && bossTexKey && this.hasTex(bossTexKey)) {
-        const targetH = (isParade ? 92 : 190) * bPos.scale;
+        const targetH = (isParade ? 92 : 190 * (run?.bossDef.size ?? 1)) * bPos.scale;
         const baseS = targetH / Math.max(1, this.bossSprite.height);
         const squashX = this.bossHitFlash > 0 ? 1 + this.bossHitFlash * 0.16 : 1;
         const squashY = this.bossHitFlash > 0 ? 1 - this.bossHitFlash * 0.12 : 1;
@@ -3056,7 +3359,10 @@ export class RunnerScene extends Phaser.Scene {
           .setPosition(bPos.x, bPos.y)
           .setScale(baseS * squashX, baseS * squashY)
           .setRotation(bossWobble)
+          // Doors and their words always stand in front of a shield Boss
+          .setDepth(run ? 2.9 : 4.2)
           .setVisible(true);
+        if (run?.fight && !this.bossFriend && !this.bossLost) this.drawShields(gg, bPos, targetH, run);
 
         wg.fillStyle(INK, 0.28);
         wg.fillEllipse(bPos.x, bPos.y + 62 * bPos.scale, 122 * bPos.scale, 26 * bPos.scale);
@@ -3065,7 +3371,7 @@ export class RunnerScene extends Phaser.Scene {
           : this.bossEnraged
             ? 0xf43f5e
             : 0xa855f7;
-        wg.fillStyle(auraCol, this.bossEnraged ? 0.28 : 0.2);
+        wg.fillStyle(auraCol, run ? 0 : this.bossEnraged ? 0.28 : 0.2);
         wg.fillCircle(bPos.x, bPos.y, (this.bossEnraged ? 90 : 78) * bPos.scale);
         if (this.bossEnraged) {
           wg.lineStyle(4, 0xfacc15, 0.8);
@@ -3132,7 +3438,14 @@ export class RunnerScene extends Phaser.Scene {
       const dispH = 104 * mPos.scale;
       const dispW = (dispH * HERO_RIGS[this.heroId].w) / HERO_RIGS[this.heroId].h;
       this.drawHeroPuppet(tilt);
-      this.heroSprite.setPosition(mPos.x, mPos.y).setScale(dispH / HERO_TEX_H).setVisible(true);
+      const wet = Boolean(run?.heroInWater());
+      this.heroSprite.setPosition(mPos.x, mPos.y + (wet ? dispH * 0.12 : 0)).setScale(dispH / HERO_TEX_H).setVisible(true);
+      if (wet) {
+        fg.fillStyle(0x8ad5df, 0.85);
+        fg.fillEllipse(mPos.x, mPos.y + dispH * 0.14, dispW * 0.95, dispH * 0.2);
+        fg.lineStyle(3, 0xf2fafa, 0.95);
+        fg.strokeEllipse(mPos.x, mPos.y + dispH * 0.14, dispW * 1.1, dispH * 0.24);
+      }
       const petHop = this.reducedMotion ? 0 : -Math.abs(Math.sin(this.elapsed * 11 + 1)) * 6 * mPos.scale;
       this.placePet(mPos.x, mPos.y, dispW, dispH, petHop);
       this.gearPet?.setScale(this.gearPet.scale * (this.loadout?.petScale ?? 1));
@@ -3189,7 +3502,7 @@ export class RunnerScene extends Phaser.Scene {
     }
 
     // Running Pebble Buddy Squad (up to 16 buddies)
-    const totalBuddies = Math.min(this.squadCount - 1, MAX_SQUAD - 1);
+    const totalBuddies = run?.buddiesHidden ? 0 : Math.min(this.squadCount - 1, MAX_SQUAD - 1);
     const buddyBaseScale = Math.min(1.08, Math.max(0.82, this.viewW / 780));
     for (const sp of this.buddySprites) sp.setVisible(false);
 
@@ -3252,6 +3565,31 @@ export class RunnerScene extends Phaser.Scene {
     }
   }
 
+  /** One ring and one star badge per shield that is still up; none while the Boss is open */
+  private drawShields(g: Phaser.GameObjects.Graphics, at: { x: number; y: number; scale: number }, height: number, run: ChapterRun): void {
+    const open = run.step === 'open';
+    const total = run.bossDef.moves.length;
+    const left = run.fight!.shieldsLeft;
+    if (!open) {
+      g.lineStyle(Math.max(4, 7 * at.scale), 0x5ca4dc, 0.75);
+      g.strokeCircle(at.x, at.y, height * 0.6);
+      g.lineStyle(3, INK, 0.5);
+      g.strokeCircle(at.x, at.y, height * 0.6 + 6 * at.scale);
+    }
+    for (let i = 0; i < total; i++) {
+      const x = at.x + (i - (total - 1) / 2) * 34;
+      const y = at.y + height * 0.5;
+      g.fillStyle(i < left ? 0x5ca4dc : 0xe7e2d3, 1);
+      g.fillCircle(x, y, 13);
+      g.lineStyle(3, INK, 0.9);
+      g.strokeCircle(x, y, 13);
+      if (i >= left) {
+        g.lineBetween(x - 6, y - 6, x + 6, y + 6);
+        g.lineBetween(x + 6, y - 6, x - 6, y + 6);
+      }
+    }
+  }
+
   private drawGatePair(g: Phaser.GameObjects.Graphics, gate: ActiveGate): void {
     const p = this.project(0, gate.z);
     const alpha = gate.resolved
@@ -3283,9 +3621,13 @@ export class RunnerScene extends Phaser.Scene {
     const leftX = cx - gap * 0.5 - cardW * 0.5;
     const rightX = cx + gap * 0.5 + cardW * 0.5;
     const steeredSide: 'left' | 'right' = this.marbleX < 0 ? 'left' : 'right';
+    this.gateBottom = baseY + cardH * 0.5;
+    this.gateTurn = Math.max(0.04, this.doorOpenness(gate));
 
     const ribbonY = baseY - cardH * 0.5 - 18;
-    const ribbonCol = gate.isMathBonus
+    const ribbonCol = gate.bossDoor
+      ? 0x7c3aed
+      : gate.isMathBonus
       ? 0x0ea5e9
       : gate.rewardKind === 'squad'
         ? 0x0284c7
@@ -3379,7 +3721,7 @@ export class RunnerScene extends Phaser.Scene {
     labelTxt: Phaser.GameObjects.Text
   ): void {
     const boost = selected || highlightTarget ? 1.04 : 1;
-    const gw = w * boost;
+    const gw = w * boost * this.gateTurn;
     const gh = h * boost;
     const x = cx - gw * 0.5;
     const y = cy - gh * 0.5;
@@ -3398,7 +3740,7 @@ export class RunnerScene extends Phaser.Scene {
     }
 
     const board = this.gateSprites[emojiTxt === this.leftEmojiTxt ? 0 : 1];
-    const pencil = this.pencil && Boolean(board);
+    const pencil = (this.pencil || this.boardwalk) && Boolean(board);
     // The pencil board has a wide wooden frame; picture and words stay on the paper inside it
     const frameW = pencil ? gw * 0.085 : 0;
     const paperTop = y + (pencil ? gh * 0.1 : 0);
@@ -3455,18 +3797,19 @@ export class RunnerScene extends Phaser.Scene {
     }
 
     const emojiScale = Phaser.Math.Clamp((gh * (pencil ? 0.34 : 0.4)) / 84, 0.5, 1.25);
-    const maxLabelScaleW = (gw - 26 - frameW * 2) / 248;
+    const turn = this.gateTurn;
+    const maxLabelScaleW = (w * boost - 26 - frameW * 2) / 248;
     const maxLabelScaleH = (plaqueH - 10) / Math.max(24, labelTxt.height);
     const labelScale = Phaser.Math.Clamp(Math.min(maxLabelScaleW, maxLabelScaleH), 0.58, 1.4);
 
     emojiTxt
-      .setScale(emojiScale)
+      .setScale(emojiScale * turn, emojiScale)
       .setPosition(cx, (paperTop + (pencil ? plaqueY : y + gh - plaqueH)) * 0.5)
       .setAlpha(alpha)
       .setVisible(true);
 
     labelTxt
-      .setScale(labelScale)
+      .setScale(labelScale * turn, labelScale)
       .setPosition(cx, plaqueY + plaqueH * 0.5)
       .setAlpha(alpha)
       .setVisible(true);
