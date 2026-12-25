@@ -33,6 +33,7 @@ const digits = (row: string) => [...row].map((ch) => Number(ch));
 export function renderSudoku(ctx: GameCtx): GameView {
   const scope = createScope();
   const shell = gameShell('🔢', 'Mini Sudoku', ctx.back);
+  shell.root.classList.add('mg-split');
   if (ctx.reducedMotion) shell.root.classList.add('mg-calm');
 
   const puzzleAt = (i: number) =>

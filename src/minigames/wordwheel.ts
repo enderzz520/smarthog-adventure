@@ -84,7 +84,7 @@ export function renderWordWheel(ctx: GameCtx): GameView {
   const abort = new AbortController();
   const { signal } = abort;
   const shell = gameShell('🎡', 'Word Wheel', ctx.back);
-  shell.root.classList.add('ww-game');
+  shell.root.classList.add('ww-game', 'mg-split');
 
   const puzzleAt = (i: number) =>
     i < DAILY ? WORDWHEEL_PUZZLES[i] : dailyWheel(ctx.daily.date, ctx.daily.grade + i - DAILY);

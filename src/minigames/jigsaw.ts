@@ -194,6 +194,7 @@ export function renderJigsaw(ctx: GameCtx): GameView {
   const scope = createScope();
   const ac = new AbortController();
   const shell = gameShell('🧩', 'Island Jigsaw', ctx.back);
+  shell.root.classList.add('mg-split');
 
   let levelIdx = openingLevel(ctx, JIGSAW_PUZZLES.length);
   let puzzle: JigsawPuzzle & { seed?: number } = JIGSAW_PUZZLES[0];
@@ -440,7 +441,7 @@ export function renderJigsaw(ctx: GameCtx): GameView {
 
     board.style.setProperty('--jigsaw-cols', String(puzzle.cols));
     board.style.setProperty('--jigsaw-rows', String(puzzle.rows));
-    board.style.setProperty('--jigsaw-aspect', puzzle.cols === puzzle.rows ? '1 / 1' : '4 / 3');
+    stage.style.setProperty('--jigsaw-aspect', puzzle.cols === puzzle.rows ? '1 / 1' : '4 / 3');
 
     const count = puzzle.cols * puzzle.rows;
     slotBtns = Array.from({ length: count }, (_, i) =>
@@ -475,7 +476,7 @@ export function renderJigsaw(ctx: GameCtx): GameView {
     shell.status.textContent = `Loading ${puzzle.title}…`;
     board.style.setProperty('--jigsaw-cols', String(puzzle.cols));
     board.style.setProperty('--jigsaw-rows', String(puzzle.rows));
-    board.style.setProperty('--jigsaw-aspect', puzzle.cols === puzzle.rows ? '1 / 1' : '4 / 3');
+    stage.style.setProperty('--jigsaw-aspect', puzzle.cols === puzzle.rows ? '1 / 1' : '4 / 3');
 
     const token = ++loadToken;
     const img = new Image();

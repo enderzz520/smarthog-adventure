@@ -165,8 +165,6 @@ export function renderCoder(ctx: GameCtx): GameView {
 
   const drawChips = () => {
     levelChips(shell.levels, CODER_LEVELS.length, level, ctx.levelsDone(), load, undefined, ctx.daily);
-    const chip = shell.levels.querySelector<HTMLElement>('.is-current');
-    if (chip) shell.levels.scrollLeft = chip.offsetLeft - shell.levels.offsetLeft - shell.levels.clientWidth / 2;
   };
 
   const changeLast = (change: Partial<Block>, what: string) => {

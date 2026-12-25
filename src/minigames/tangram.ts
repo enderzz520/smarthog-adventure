@@ -16,6 +16,7 @@ interface Piece { type: PieceType; rot: number; x: number; y: number; g: SVGGEle
 export function renderTangram(ctx: GameCtx): GameView {
   const scope = createScope();
   const shell = gameShell('🧩', 'Tangram Island Builder', ctx.back);
+  shell.root.classList.add('mg-split');
   let level = openingLevel(ctx, TANGRAM_PUZZLES.length);
   let puzzle: TangramPuzzle & { placed?: number } = TANGRAM_PUZZLES[0];
   let freeMilestone = false;

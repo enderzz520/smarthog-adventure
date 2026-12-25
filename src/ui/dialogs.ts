@@ -100,19 +100,17 @@ export function openNativeDialog(opts: {
   };
 }
 
-export function openPauseDialog(opts: {
+interface SettingsOptions {
   muted: boolean;
   reducedMotion: boolean;
   speedMultiplier: SpeedMultiplier;
-  onResume: () => void;
-  onRestart: () => void;
   onToggleMute: () => boolean;
   onToggleReducedMotion: () => boolean;
   onSelectSpeed: (speed: SpeedMultiplier) => void;
-  exitLabel?: string;
-  onExit: () => void;
-}): DialogHandle {
-  let resolvedByAction = false;
+}
+
+/** Speed, sound and calm motion, for the pause card and the settings card. */
+function createSettingsControls(opts: SettingsOptions): HTMLElement[] {
   let currentSpeed = opts.speedMultiplier;
 
   const soundBtn = el('button', {
@@ -165,6 +163,37 @@ export function openPauseDialog(opts: {
     ],
   });
 
+  return [speedBlock, el('div', { className: 'dialog-toggle-row', children: [soundBtn, motionBtn] })];
+}
+
+/** Behind the gear on the home and island screens. */
+export function openSettingsDialog(opts: SettingsOptions): DialogHandle {
+  const handle = openNativeDialog({
+    titleId: 'dialog-settings-title',
+    titleText: `⚙️ ${t('settingsTitle')}`,
+    body: [el('div', { className: 'dialog-stack', children: createSettingsControls(opts) })],
+    actions: [
+      el('button', {
+        className: 'btn btn-primary',
+        text: t('close'),
+        attrs: { type: 'button' },
+        onClick: () => handle.close(),
+      }),
+    ],
+  });
+  return handle;
+}
+
+export function openPauseDialog(
+  opts: SettingsOptions & {
+    onResume: () => void;
+    onRestart: () => void;
+    exitLabel?: string;
+    onExit: () => void;
+  }
+): DialogHandle {
+  let resolvedByAction = false;
+
   const handle = openNativeDialog({
     titleId: 'dialog-pause-title',
     titleText: t('pauseTitle'),
@@ -193,8 +222,7 @@ export function openPauseDialog(opts: {
               opts.onRestart();
             },
           }),
-          speedBlock,
-          el('div', { className: 'dialog-toggle-row', children: [soundBtn, motionBtn] }),
+          ...createSettingsControls(opts),
           el('button', {
             className: 'btn btn-ghost btn-block',
             text: `← ${opts.exitLabel ?? t('exitToIsland')}`,
@@ -398,6 +426,8 @@ export function openTeacherDialog(opts: {
   onConfirmBooks: () => void;
   onPreviewSanta: () => void;
   onOpenSafety: () => void;
+  onOpenSaveTransfer: () => void;
+  onOpenCredits: () => void;
   /** Asks for the PIN, then resets */
   onResetProgress: () => void;
   undoLabel: string | null;
@@ -772,11 +802,28 @@ export function openTeacherDialog(opts: {
       parentGateForm,
       parentSection,
       statusEl,
+      el('div', {
+        className: 'dialog-toggle-row',
+        children: [
+          el('button', {
+            className: 'btn btn-secondary',
+            text: `🛟 ${t('safetyTitle')}`,
+            attrs: { type: 'button' },
+            onClick: () => opts.onOpenSafety(),
+          }),
+          el('button', {
+            className: 'btn btn-secondary',
+            text: `💾 ${t('syncSaveBtn')}`,
+            attrs: { type: 'button' },
+            onClick: () => opts.onOpenSaveTransfer(),
+          }),
+        ],
+      }),
       el('button', {
-        className: 'btn btn-secondary btn-block',
-        text: `🛟 ${t('safetyTitle')}`,
+        className: 'btn btn-ghost btn-block',
+        text: `ℹ️ ${t('creditsBtn')}`,
         attrs: { type: 'button' },
-        onClick: () => opts.onOpenSafety(),
+        onClick: () => opts.onOpenCredits(),
       }),
     ],
     actions: [
