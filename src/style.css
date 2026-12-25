@@ -1656,6 +1656,21 @@ body {
   margin-bottom: 8px;
 }
 
+.post-head { display: flex; align-items: center; justify-content: center; gap: 24px; }
+.post-tap { margin: 0; font-size: 1rem; font-weight: 700; color: var(--ink-soft); }
+.is-waiting { visibility: hidden; }
+.screen-win .post-card { width: min(940px, 100%); padding: 12px 20px; }
+.screen-win .post-reward-strip { margin: 8px 0; }
+.screen-win .post-reward-strip .post-reward-strip { margin: 0; }
+.screen-win :is(.checkin-banner, .level-up-banner) { flex-basis: auto; }
+.screen-win .post-wishlist-btn { margin-top: 0; }
+.screen-win .post-stats-grid { margin-top: 10px; }
+.screen-win .celebration-stars { margin: 8px 0 4px; }
+.screen-win .post-actions { margin-top: 10px; }
+/* The page's main button is never under the bottom bar */
+.post-next { position: sticky; bottom: var(--nav-h, 0px); z-index: 2; margin-top: 4px; padding: 8px 0 10px; background: #fffdf2; }
+.post-next .btn { width: min(420px, 100%); min-height: 72px; font-size: 1.5rem; }
+
 .post-kicker {
   margin: 0 0 6px;
   font-size: 1.1rem;
@@ -1668,8 +1683,7 @@ body {
   font-size: clamp(1.7rem, 4vw, 2.35rem);
 }
 
-.post-sub,
-.post-score {
+.post-sub {
   margin: 8px 0 0;
   font-size: 1.1rem;
   font-weight: 700;
@@ -2786,6 +2800,8 @@ dialog.app-dialog[open] {
   line-height: 1;
 }
 
+.dock-art { height: 64px; object-fit: contain; }
+
 .dock-copy {
   display: flex;
   flex-direction: column;
@@ -3640,6 +3656,8 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
 @media (max-width: 900px) { .home-top.crayon-frame { margin: 0 -8px; padding: 0; border-width: 8px; } }
 .screen-world .home-go { margin: 8px 0 10px; }
 .screen-world .activity-dock { margin-top: 12px; }
+@media (min-width: 700px) { .screen-world .activity-dock { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.dock-boss { --frame: var(--frame-blue); }
 .today-card.crayon-frame { padding: 3px 7px; border-width: 12px; }
 .today-card.is-done { --frame: var(--frame-green); }
 .santa-card { --frame: var(--frame-red); }

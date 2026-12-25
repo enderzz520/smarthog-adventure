@@ -12,10 +12,13 @@ import type { CoopGameOptions, CoopView, Sister } from './types';
 /** Smallest scene; a wider or taller screen shows more around it */
 const MIN_W = 960;
 const MIN_H = 540;
-const LANE_W = 170;
 /** Boards stand on posts this tall, so a stopped gate is above the heroes' heads */
 const POST = 136;
-const BOARD_H = 122;
+/** A board never looks smaller than this, so its words can be read as soon as the question is there */
+const READ_SCALE = 0.84;
+const READ_DEPTH = 0.35;
+const RISE_SECONDS = 0.6;
+const FRAME = 46; // wood of the board pictures, in their own pixels
 /** Place for the day's three runs: the picture and the roadside things of the islands */
 const PLACES: BiomeId[] = ['lighthouse', 'meadow', 'volcano'];
 const SCENE = './assets/pencil/scene/';
@@ -28,6 +31,38 @@ const GATE_STOP = 0.12; // gate halts just ahead of the heroes so signs stay rea
 const INK = '#2b2d42';
 const MIA_COLOR = '#3b82f6';
 const ZOE_COLOR = '#f472b6';
+const LANE_TINT: Record<Sister, string> = { mia: 'rgba(59,130,246,0.38)', zoe: 'rgba(244,114,182,0.46)' };
+const PAPER_TINT: Record<Sister, string> = { mia: '#dbeafe', zoe: '#fce7f3' };
+const SVG_ARROW = '<svg viewBox="0 0 64 48" aria-hidden="true"><path d="M4 24 28 4v11h32v18H28v11z" fill="#facc15" stroke="#2b2d42" stroke-width="4" stroke-linejoin="round"/></svg>';
+
+/** The big arrow, pointing left; CSS turns the ones to the right */
+function arrow(): HTMLElement {
+  const box = el('span', { className: 'coop-arrow' });
+  box.innerHTML = SVG_ARROW;
+  return box;
+}
+
+/** Mia's blue circle or Zoe's pink diamond; the colour comes from the coop-mia or coop-zoe around it */
+export const badge = () => el('span', { className: 'coop-badge-shape', attrs: { 'aria-hidden': 'true' } });
+
+/** A question's own ➡️ or ⬅️ would argue with the big arrow that shows the lane */
+const plainEmoji = (emoji = '') => emoji.replace(/[←→⬅➡◀▶👈👉]\uFE0F?/gu, '');
+
+/** The biggest letters (at most `size`) that fit a space, broken into lines */
+export function fitLabel(ctx: CanvasRenderingContext2D, text: string, room: number, height: number, size: number): { lines: string[]; size: number } {
+  for (; ; size -= 1) {
+    ctx.font = `700 ${size}px system-ui, sans-serif`;
+    const lines: string[] = [];
+    // A line may also end after a hyphen, a plus or an underscore
+    for (const part of text.match(/[^\s\-+_]*(?:[-+_]|\s+|$)/g) ?? []) {
+      const longer = (lines[lines.length - 1] ?? '') + part;
+      if (lines.length && ctx.measureText(longer.trimEnd()).width <= room) lines[lines.length - 1] = longer;
+      else if (part) lines.push(part);
+    }
+    const fits = lines.length * size * 1.1 <= height && lines.every((l) => ctx.measureText(l.trimEnd()).width <= room);
+    if (fits || size <= 8) return { lines: lines.map((l) => l.trimEnd()), size };
+  }
+}
 
 const FALLBACK_QUESTIONS: QuestionItem[] = [
   { topicId: 'coop-add', prompt: 'What is 7 + 5?', left: '12', right: '11', correct: 'left', why: '7 + 3 makes 10, then 2 more makes 12.', emojiLeft: '🍎', emojiRight: '🍐' },
@@ -58,6 +93,8 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
   let W = MIN_W;
   let H = MIN_H;
   let HORIZON = MIN_H * 0.34;
+  let LANE_W = 170;
+  let BOARD_H = 190;
   /** Bridge lane index 0..3: Mia owns 0-1, Zoe owns 2-3. Depth t: 0 = near heroes, 1 = horizon. */
   const proj = (idx: number, t: number): { x: number; y: number; s: number } => {
     const s = 1 - 0.78 * t;
@@ -108,8 +145,8 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
   const scene = {
     backdrop: loadImg(`./assets/art/${file}.webp`),
     path: loadImg(`${SCENE}path.webp`),
-    blue: loadImg(`${SCENE}gate-blue.webp`),
-    orange: loadImg(`${SCENE}gate-orange.webp`),
+    mia: loadImg(`${SCENE}gate-blue.webp`),
+    zoe: loadImg(`${SCENE}gate-red.webp`),
     green: loadImg(`${SCENE}gate-green.webp`),
     amber: loadImg(`${SCENE}gate-amber.webp`),
   };
@@ -150,6 +187,9 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
     W = clientWidth / scale;
     H = clientHeight / scale;
     HORIZON = H * 0.34;
+    LANE_W = Math.min(235, W * 0.225);
+    BOARD_H = Math.min(230, H * 0.36);
+    if (questions[gateIdx]) fitLabels();
     canvas.width = Math.round(clientWidth * dpr);
     canvas.height = Math.round(clientHeight * dpr);
     ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
@@ -160,8 +200,8 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
 
   const moveBtn = (who: Sister, dir: -1 | 1) => {
     const b = el('button', {
-      className: `coop-btn coop-move coop-${who}`,
-      text: `${who === 'mia' ? '●' : '◆'} ${dir < 0 ? '◀' : '▶'}`,
+      className: `coop-btn coop-move coop-${who}${dir < 0 ? '' : ' is-right'}`,
+      children: dir < 0 ? [arrow(), badge()] : [badge(), arrow()],
       attrs: { 'aria-label': `${who === 'mia' ? o.mia.name : o.zoe.name} ${dir < 0 ? 'left' : 'right'}` },
     });
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); setLane(who, dir < 0 ? 0 : 1); }, sig);
@@ -184,8 +224,8 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
       el('div', {
         className: 'coop-controls',
         children: [
-          el('div', { className: 'coop-ctrl coop-mia', children: [moveBtn('mia', -1), el('span', { children: [`● ${o.mia.name}`, el('span', { className: 'coop-keys', text: '  (A / D)' })] }), moveBtn('mia', 1)] }),
-          el('div', { className: 'coop-ctrl coop-zoe', children: [moveBtn('zoe', -1), el('span', { children: [`◆ ${o.zoe.name}`, el('span', { className: 'coop-keys', text: '  (← / →)' })] }), moveBtn('zoe', 1)] }),
+          el('div', { className: 'coop-ctrl coop-mia', children: [moveBtn('mia', -1), el('span', { children: [badge(), ` ${o.mia.name}`, el('span', { className: 'coop-keys', text: '  (A / D)' })] }), moveBtn('mia', 1)] }),
+          el('div', { className: 'coop-ctrl coop-zoe', children: [moveBtn('zoe', -1), el('span', { children: [badge(), ` ${o.zoe.name}`, el('span', { className: 'coop-keys', text: '  (← / →)' })] }), moveBtn('zoe', 1)] }),
         ],
       }),
     ],
@@ -232,16 +272,31 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
   canvas.addEventListener('pointercancel', release, sig);
 
   // ---------- flow ----------
+  /** An answer beside a big arrow to its lane */
+  function answerCard(side: 'left' | 'right', emoji: string, text: string): HTMLElement {
+    const words = el('span', { text: `${plainEmoji(emoji)} ${text}`.trim() });
+    return el('span', { className: `coop-ans coop-ans-${side}`, attrs: { 'aria-label': `${side}: ${text}` }, children: side === 'left' ? [arrow(), words] : [words, arrow()] });
+  }
+
+  /** Paper inside the wood of a board */
+  const paper = () => ({ w: LANE_W * 0.98 - 26, h: BOARD_H - 26 });
+
+  function fitLabels(): void {
+    const q = questions[gateIdx];
+    const { w, h } = paper();
+    labels = [q.left, q.right].map((text) => fitLabel(ctx, text, w - 6, h - 44, 34));
+  }
+
   function showQuestion(): void {
     const q = questions[gateIdx];
-    labels = [wrapLabel(q.left), wrapLabel(q.right)];
+    fitLabels();
     progressEl.textContent = `Gate ${gateIdx + 1} / ${GATE_COUNT}`;
     promptEl.textContent = q.prompt;
     answersEl.replaceChildren(
-      el('span', { className: 'coop-ans', text: `⬅ ${q.emojiLeft} ${q.left}` }),
-      el('span', { className: 'coop-ans', text: `${q.emojiRight} ${q.right} ➡` })
+      answerCard('left', q.emojiLeft, q.left),
+      answerCard('right', q.emojiRight, q.right)
     );
-    tipEl.textContent = 'Each sister picks a side of her own track. Talk it over! 💬';
+    tipEl.textContent = 'Go to the left or right lane of your own colour. Talk it over! 💬';
     nextBtn.hidden = true;
     gateZ = 1;
     phase = 'gate';
@@ -305,8 +360,8 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
       progressEl.textContent = 'Boss Finale';
       promptEl.textContent = '⛈️ Twin-Shield Boss!';
       answersEl.replaceChildren(
-        el('span', { className: 'coop-ans coop-mia', text: `● ${o.mia.name} blocks Blue Circles` }),
-        el('span', { className: 'coop-ans coop-zoe', text: `◆ ${o.zoe.name} blocks Pink Diamonds` })
+        el('span', { className: 'coop-ans coop-mia', children: [badge(), ` ${o.mia.name} blocks Blue Circles`] }),
+        el('span', { className: 'coop-ans coop-zoe', children: [badge(), ` ${o.zoe.name} blocks Pink Diamonds`] })
       );
       tipEl.textContent = 'When ⭐ pads light up, BOTH stand on your star for a 🌈 SISTER MEGA-BEAM!';
       nextBtn.textContent = 'Let’s go! ▶';
@@ -418,7 +473,7 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
     for (const who of ['mia', 'zoe'] as Sister[]) {
       const a = proj(laneIdx(who, 0) - 0.5, 0), b = proj(laneIdx(who, 1) + 0.5, 0);
       const c = proj(laneIdx(who, 1) + 0.5, 1), d = proj(laneIdx(who, 0) - 0.5, 1);
-      ctx.fillStyle = who === 'mia' ? 'rgba(59,130,246,0.12)' : 'rgba(244,114,182,0.14)';
+      ctx.fillStyle = LANE_TINT[who];
       ctx.beginPath(); ctx.moveTo(a.x, H); ctx.lineTo(b.x, H); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); ctx.fill();
     }
     const m0 = proj(1.5, 0), m1 = proj(1.5, 1);
@@ -448,63 +503,86 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
     ctx.roundRect(x, y, w, h, r);
   }
 
-  /** The biggest letters that fit the paper of a board, on up to 3 lines */
-  function wrapLabel(text: string): { lines: string[]; size: number } {
-    const room = LANE_W * 0.96 * 0.74;
-    for (let size = 30; ; size -= 2) {
-      ctx.font = `700 ${size}px system-ui, sans-serif`;
-      const lines: string[] = [];
-      for (const word of text.split(' ')) {
-        const longer = lines.length ? `${lines[lines.length - 1]} ${word}` : word;
-        if (lines.length && ctx.measureText(longer).width <= room) lines[lines.length - 1] = longer;
-        else lines.push(word);
-      }
-      const fits = lines.length * size * 1.05 <= BOARD_H * 0.44 && lines.every((l) => ctx.measureText(l).width <= room);
-      if (fits || size <= 12) return { lines, size };
-    }
+  /** Rises from the horizon to reading distance, then comes slowly nearer until the lanes are locked */
+  function gateDepth(): number {
+    const seconds = (1 - gateZ) * GATE_SECONDS;
+    if (seconds < RISE_SECONDS && !o.reducedMotion) return 1 - (1 - READ_DEPTH) * (seconds / RISE_SECONDS);
+    const left = (gateZ - GATE_STOP) / (1 - RISE_SECONDS / GATE_SECONDS - GATE_STOP);
+    return GATE_STOP + (READ_DEPTH - GATE_STOP) * Math.min(1, Math.max(0, left));
+  }
+
+  /** A board picture in nine parts, so the wood stays thin at any shape */
+  function drawBoard(img: HTMLImageElement, x: number, y: number, w: number, h: number, wood: number): void {
+    const [iw, ih] = [img.naturalWidth, img.naturalHeight];
+    const cut = (size: number, at: number, len: number) => [[0, FRAME, at, wood], [FRAME, size - 2 * FRAME, at + wood, len - 2 * wood], [size - FRAME, FRAME, at + len - wood, wood]];
+    for (const [sx, sw, dx, dw] of cut(iw, x, w)) for (const [sy, sh, dy, dh] of cut(ih, y, h)) ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+  }
+
+  function drawArrow(side: number, x: number, y: number, r: number): void {
+    const d = side === 0 ? -1 : 1;
+    ctx.beginPath();
+    for (const [px, py] of [[1, 0], [0, -0.75], [0, -0.34], [-1, -0.34], [-1, 0.34], [0, 0.34], [0, 0.75]]) ctx.lineTo(x + d * px * r, y + py * r);
+    ctx.closePath();
+    ctx.fillStyle = '#facc15';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = Math.max(1.5, r * 0.14);
+    ctx.lineJoin = 'round';
+    ctx.fill(); ctx.stroke();
   }
 
   function drawGate(): void {
     const q = questions[gateIdx];
     if (!q) return;
-    const t = Math.max(0, gateZ);
+    const t = gateDepth();
     const right = q.correct === 'left' ? 0 : 1;
+    const reveal = phase === 'feedback';
     for (let idx = 0; idx < 4; idx++) {
       const side = idx % 2;
+      const who: Sister = idx < 2 ? 'mia' : 'zoe';
       const p = proj(idx, t);
-      const w = LANE_W * 0.96 * p.s;
-      const h = BOARD_H * p.s;
-      const x = p.x - w / 2;
-      const y = p.y - POST * p.s - h;
-      const reveal = phase === 'feedback';
+      // At reading distance a board is a little wider than its lane
+      const s = t > READ_DEPTH ? p.s : Math.max(p.s, READ_SCALE);
+      const cx = W / 2 + (idx - 1.5) * LANE_W * s;
+      const w = LANE_W * 0.98 * s;
+      const h = BOARD_H * s;
+      const x = cx - w / 2;
+      const y = p.y - POST * s - h;
       ctx.fillStyle = '#a9774a';
       ctx.strokeStyle = INK;
-      ctx.lineWidth = Math.max(1, 2 * p.s);
-      for (const post of [x + w * 0.1, x + w * 0.9 - 9 * p.s]) {
-        ctx.fillRect(post, y + h * 0.9, 9 * p.s, POST * p.s + h * 0.1);
-        ctx.strokeRect(post, y + h * 0.9, 9 * p.s, POST * p.s + h * 0.1);
+      ctx.lineWidth = Math.max(1, 2 * s);
+      for (const post of [x + w * 0.1, x + w * 0.9 - 9 * s]) {
+        ctx.fillRect(post, y + h * 0.9, 9 * s, POST * s + h * 0.1);
+        ctx.strokeRect(post, y + h * 0.9, 9 * s, POST * s + h * 0.1);
       }
-      const board = scene[reveal ? (side === right ? 'green' : 'amber') : side === 0 ? 'blue' : 'orange'];
-      if (ready(board)) ctx.drawImage(board, x, y, w, h);
+      const wood = 13 * s;
+      const board = scene[reveal ? (side === right ? 'green' : 'amber') : who];
+      if (ready(board)) drawBoard(board, x, y, w, h, wood);
       else {
-        ctx.fillStyle = reveal ? (side === right ? '#bbf7d0' : '#fef3c7') : '#fffdf6';
-        roundRect(x, y, w, h, 12 * p.s);
-        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = INK;
+        roundRect(x, y, w, h, 12 * s);
+        ctx.fill();
       }
-      // picture and words stay on the paper inside the wooden frame
+      ctx.fillStyle = reveal ? (side === right ? '#dcfce7' : '#fef3c7') : PAPER_TINT[who];
+      ctx.fillRect(x + wood, y + wood, w - 2 * wood, h - 2 * wood);
+      // arrow and picture on top, the words below them
+      const emoji = plainEmoji(side === 0 ? q.emojiLeft : q.emojiRight);
+      const d = side === 0 ? -1 : 1;
+      const top = y + wood + 23 * s;
+      drawArrow(side, cx + (emoji ? d * 40 * s : 0), top, 20 * s);
       ctx.fillStyle = INK;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = `${32 * p.s}px system-ui, sans-serif`;
-      ctx.fillText(side === 0 ? q.emojiLeft : q.emojiRight, p.x, y + h * 0.29);
+      ctx.font = `${32 * s}px system-ui, sans-serif`;
+      if (emoji) ctx.fillText(emoji, cx - d * 22 * s, top, 80 * s);
       const { lines, size } = labels[side];
-      ctx.font = `700 ${size * p.s}px system-ui, sans-serif`;
-      lines.forEach((line, n) => ctx.fillText(line, p.x, y + h * 0.66 + (n - (lines.length - 1) / 2) * size * 1.05 * p.s));
+      ctx.font = `700 ${size * s}px system-ui, sans-serif`;
+      const middle = (top + 18 * s + y + h - wood) / 2;
+      lines.forEach((line, n) => ctx.fillText(line, cx, middle + (n - (lines.length - 1) / 2) * size * 1.1 * s));
     }
     if (phase === 'gate' && gateZ < 0.5 && lane.mia !== lane.zoe) {
       const pulse = o.reducedMotion ? 1 : 1 + Math.sin(clock * 6) * 0.06;
       ctx.save();
-      ctx.translate(W / 2, HORIZON - 70);
+      ctx.translate(W / 2, 60);
       ctx.scale(pulse, pulse);
       ctx.fillStyle = '#fffdf6';
       ctx.strokeStyle = INK;
@@ -552,11 +630,11 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
     const at = { footX: p.x, footY: p.y, height: 118, skin: SKIN_BY_ID.get(equipped.skin) };
     if (!drawPuppet(ctx, heroId, equipped, pose, at)) drawShape(who, p.x, p.y - 50, 40);
     ctx.fillStyle = INK;
-    ctx.font = '700 18px system-ui, sans-serif';
+    ctx.font = '700 23px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(who === 'mia' ? o.mia.name : o.zoe.name, p.x, p.y + 26);
     // Beside the name: hats need the room above the head
-    drawShape(who, p.x - ctx.measureText(o[who].name).width / 2 - 14, p.y + 20, 8);
+    drawShape(who, p.x - ctx.measureText(o[who].name).width / 2 - 18, p.y + 20, 11);
   }
 
   function rainbowLine(x1: number, y1: number, x2: number, y2: number, alpha: number): void {
@@ -592,13 +670,13 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
     ctx.fillStyle = '#fffdf6';
     ctx.strokeStyle = INK;
     ctx.lineWidth = 3;
-    roundRect(W - 250, 16, 230, 30, 15); ctx.fill(); ctx.stroke();
+    roundRect(W - 250, 16, 230, 36, 18); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#a78bfa';
-    roundRect(W - 246, 20, 222 * (bossHp / 100), 22, 11); ctx.fill();
+    roundRect(W - 246, 20, 222 * (bossHp / 100), 28, 14); ctx.fill();
     ctx.fillStyle = INK;
-    ctx.font = '700 15px system-ui, sans-serif';
+    ctx.font = '700 22px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('Storm Boss', W - 135, 32);
+    ctx.fillText('Storm Boss', W - 135, 35);
 
     if (pads) {
       for (const who of ['mia', 'zoe'] as Sister[]) {
@@ -651,11 +729,11 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
       ctx.fillStyle = '#fce7f3';
       ctx.strokeStyle = INK;
       ctx.lineWidth = 3;
-      roundRect(16, 16, 190, 34, 17); ctx.fill(); ctx.stroke();
+      roundRect(16, 16, 250, 40, 20); ctx.fill(); ctx.stroke();
       ctx.fillStyle = INK;
-      ctx.font = '700 17px system-ui, sans-serif';
+      ctx.font = '700 22px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`💖 Team Combo ×${combo}`, 111, 34);
+      ctx.fillText(`💖 Team Combo ×${combo}`, 141, 37);
     }
   }
 

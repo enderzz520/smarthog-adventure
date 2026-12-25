@@ -82,6 +82,9 @@ function itemVisual(def: ItemDef | SkinDef, size = 'md'): HTMLElement {
   return sw;
 }
 
+/** Pets walk beside the hero; everything else is worn */
+const isBuddy = (id: string) => ITEM_BY_ID.get(id)?.slot === 'pet';
+
 /** PIN pad dialog: mode 'set' asks twice; 'check' compares against pin. */
 export function openParentPinDialog(opts: {
   mode: 'set' | 'check';
@@ -201,12 +204,12 @@ export function openChestDialog(opts: {
       ],
     });
 
-  const reveal = (card: HTMLElement, wearId?: string) => {
+  const reveal = (card: HTMLElement, wearId?: string, buddy?: string) => {
     stage.replaceChildren(el('div', { className: 'chest-opened', children: [chestVisual(rarity, true)] }), card);
     hint.textContent = t(wearId ? 'chestYours' : 'chestYay');
     if (wearId) {
       actions.append(
-        button('btn-primary', `✨ ${t('wearIt')}`, () => {
+        button('btn-primary', `✨ ${buddy ? t('bringBuddy', { name: buddy }) : t('wearIt')}`, () => {
           opts.onWear(wearId);
           handle.close();
         })
@@ -239,7 +242,7 @@ export function openChestDialog(opts: {
             button('btn-primary', t('chestPick'), () => {
               playSfx('correct', opts.muted);
               opts.onTake(item.id);
-              reveal(itemCard(item, null), item.id);
+              reveal(itemCard(item, null), item.id, item.slot === 'pet' ? item.name : undefined);
             })
           )
         ),
@@ -287,7 +290,7 @@ export function renderRewardsScreen(opts: {
       offer,
       muted: muted(),
       onTake: (id) => commit(takeFromChest(opts.getSave(), offer, id) ?? opts.getSave()),
-      onWear: (id) => commit(equip(opts.getSave(), id), t('nowWearing', { name: ITEM_BY_ID.get(id)?.name ?? '' })),
+      onWear: (id) => commit(equip(opts.getSave(), id), t(isBuddy(id) ? 'nowWithYou' : 'nowWearing', { name: ITEM_BY_ID.get(id)?.name ?? '' })),
     });
   };
 
@@ -388,7 +391,7 @@ export function renderRewardsScreen(opts: {
   const wearBtn = (id: string, on: boolean) =>
     el('button', {
       className: `btn ${on ? 'btn-primary' : 'btn-secondary'} btn-price`,
-      text: on ? `✓ ${t('wearing')}` : t('wear'),
+      text: isBuddy(id) ? (on ? `✓ ${t('withYou')}` : t('bringAlong')) : on ? `✓ ${t('wearing')}` : t('wear'),
       attrs: { type: 'button' },
       onClick: () => {
         playSfx('click', muted());
@@ -462,7 +465,7 @@ export function renderRewardsScreen(opts: {
           const next = buyWithPrice(opts.getSave(), def.id, price);
           if (next) {
             tryOn = null;
-            commit(equip(next, def.id), t('bought', { name: def.name }));
+            commit(equip(next, def.id), t(isBuddy(def.id) ? 'boughtBuddy' : 'bought', { name: def.name }));
           }
         }),
       ],

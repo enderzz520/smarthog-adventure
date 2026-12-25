@@ -3,7 +3,7 @@ import { careOf, stageOf } from '../pets/care';
 import { petFrame } from '../pets/frames';
 import { ITEM_BY_ID, SKIN_BY_ID, checkedInToday, itemArtUrl, levelFromXp, type StageAward } from '../rewards';
 import { MATERIALS, type IslandPlatinumStatus } from '../economy/factory';
-import { dockCard } from './menu';
+import { bossCard, dockCard } from './menu';
 import { chestIcon, chestName } from './rewards';
 import { createSantaCard } from './santa';
 import { createTodayCard } from './today';
@@ -180,6 +180,7 @@ export function renderWorldScreen(opts: {
   /** Set on Christmas Day only */
   onOpenSanta?: () => void;
   onDismissCheers: () => void;
+  onOpenBossBridge: () => void;
   jobNotice?: string;
   onDismissJobNotice?: () => void;
   heroXp: Record<HeroId, number>;
@@ -332,6 +333,7 @@ export function renderWorldScreen(opts: {
         muted: opts.save.muted,
         onClick: opts.onOpenTown,
       }),
+      bossCard(opts.save.muted, opts.onOpenBossBridge),
     ],
   });
 
@@ -857,45 +859,42 @@ function createLevelBoard(
   });
 }
 
-function createRewardStrip(award: StageAward, chests: ChestRarity[], onOpenChest: () => void): HTMLElement {
+/** What the stage gave, and the chest with its button. All of it is saved before this page opens. */
+function createRewards(award: StageAward, chests: ChestRarity[], onOpenChest: () => void): { earned: HTMLElement; chest: HTMLElement | null } {
   const chestCount = chests.length;
   const leveled = award.levelAfter > award.levelBefore;
-  const openBtn = chestCount > 0
-    ? el('button', {
-        className: 'btn btn-accent btn-open-chest',
-        children: [artText(`🎁 ${chestCount === 1 ? t('postOpenChestOne') : t('postOpenChests', { count: chestCount })}`, '🎁', () => chestIcon(chests[0]))],
-        attrs: { type: 'button' },
-        onClick: () => onOpenChest(),
-      })
-    : null;
-  return el('div', {
-    className: 'post-reward-strip',
-    children: [
-      leveled
-        ? el('p', {
-            className: 'level-up-banner',
-            text: `🎉 ${t('levelUp', { level: award.levelAfter })}`,
-          })
-        : null,
+  const row = (children: Array<HTMLElement | null>) => el('div', { className: 'post-reward-strip', children });
+  const chestRow = [
+    award.checkIn?.chest
+      ? el('p', {
+          className: 'checkin-banner',
+          children: [chestIcon(award.checkIn.chest), ` ${t('checkInChest', { days: award.checkIn.days, chest: chestName(award.checkIn.chest) })}`],
+        })
+      : null,
+    award.chest ? el('span', { className: 'post-chest-won', children: [chestIcon(award.chest), ` ${t('postChest', { chest: chestName(award.chest) })}`] }) : null,
+    chestCount > 0
+      ? el('button', {
+          className: 'btn btn-accent btn-open-chest',
+          children: [artText(`🎁 ${chestCount === 1 ? t('postOpenChestOne') : t('postOpenChests', { count: chestCount })}`, '🎁', () => chestIcon(chests[0]))],
+          attrs: { type: 'button' },
+          onClick: () => onOpenChest(),
+        })
+      : null,
+  ];
+  return {
+    earned: row([
+      leveled ? el('p', { className: 'level-up-banner', text: `🎉 ${t('levelUp', { level: award.levelAfter })}` }) : null,
       award.checkIn
-        ? el('p', {
-            className: 'checkin-banner',
-            text: `📅 ${t('checkInBanner', { days: award.checkIn.days, coins: award.checkIn.coins })}`,
-          })
-        : null,
-      award.checkIn?.chest
-        ? el('p', {
-            className: 'checkin-banner',
-            children: [chestIcon(award.checkIn.chest), ` ${t('checkInChest', { days: award.checkIn.days, chest: chestName(award.checkIn.chest) })}`],
-          })
+        ? el('p', { className: 'checkin-banner', text: `📅 ${t('checkInBanner', { days: award.checkIn.days, coins: award.checkIn.coins })}` })
         : null,
       el('span', { className: 'coin-pill coin-pill-lg', children: [artText(`🪙 ${t('postCoins', { coins: award.coins })}`)] }),
       el('span', { className: 'xp-pill', children: [artText(`⚔️ ${t('postXp', { xp: award.xp })}`, '⚔️', () => inlineArt(uiArt('xp')))] }),
-      award.chest ? el('span', { className: 'post-chest-won', children: [chestIcon(award.chest), ` ${t('postChest', { chest: chestName(award.chest) })}`] }) : null,
-      openBtn,
-    ],
-  });
+    ]),
+    chest: chestRow.some(Boolean) ? row(chestRow) : null,
+  };
 }
+
+const CARD_EVERY_MS = 900;
 
 export function renderPostStageScreen(opts: {
   result: StageResult;
@@ -914,6 +913,8 @@ export function renderPostStageScreen(opts: {
   onOpenRewards?: () => void;
   wishlistReadyName?: string;
   stageExtras?: StagePostExtras;
+  /** Back from a chest: the cards were shown before, so all are there at once */
+  allShown?: boolean;
 }): { element: HTMLElement; cleanup: () => void } {
   let cleanupFn = () => {};
   const heroId = opts.save.heroId ?? 'smarthog';
@@ -1070,6 +1071,8 @@ export function renderPostStageScreen(opts: {
     opts.onExplainMissed
   );
 
+  const rewards = createRewards(opts.award, opts.save.chests, opts.onOpenChest);
+
   const statsSummary = el('div', {
     className: 'post-stats-grid',
     children: [
@@ -1104,20 +1107,22 @@ export function renderPostStageScreen(opts: {
     })
   );
 
+  const mainBtn = (text: string, onClick: () => void) =>
+    el('button', {
+      className: 'btn btn-primary',
+      text,
+      attrs: { type: 'button' },
+      onClick: () => {
+        playSfx('click', opts.save.muted);
+        onClick();
+      },
+    });
+
   if (!didWin) {
     const bossPct = Math.max(1, Math.min(100, Math.round(opts.result.bossHpLeftPct ?? 1)));
     const retryActions = el('div', {
       className: 'post-actions',
       children: [
-        el('button', {
-          className: 'btn btn-primary',
-          text: `⚔️ ${t('retryBossBtn')}`,
-          attrs: { type: 'button' },
-          onClick: () => {
-            playSfx('click', opts.save.muted);
-            opts.onRetryBoss();
-          },
-        }),
         el('button', {
           className: 'btn btn-secondary',
           text: `🔄 ${t('retryStageBtn')}`,
@@ -1169,7 +1174,8 @@ export function renderPostStageScreen(opts: {
       children: [
         el('div', { className: 'post-hero-art', children: [createHeroAvatar(heroId, 108, 'marble-art-img', opts.save.equipped)] }),
         el('h1', { className: 'post-title', text: retryTitle }),
-        createRewardStrip(opts.award, opts.save.chests, opts.onOpenChest),
+        rewards.earned,
+        rewards.chest,
         el('div', {
           className: 'retry-boss-pill',
           text: `👾 ${t('retryBossHpLeft', { pct: bossPct })}`,
@@ -1177,9 +1183,10 @@ export function renderPostStageScreen(opts: {
         ...bossTips,
         stormArmorTip,
         el('p', { className: 'post-sub', text: t('retryBossKeeps', { correct: opts.result.correctCount }) }),
-        retryActions,
         statsSummary,
         missedSection,
+        retryActions,
+        el('div', { className: 'post-next', children: [mainBtn(`⚔️ ${t('retryBossBtn')}`, opts.onRetryBoss)] }),
       ],
     });
 
@@ -1200,20 +1207,15 @@ export function renderPostStageScreen(opts: {
     ),
   });
 
+  const hasNext = !opts.result.isReview && opts.hasNextStage;
+  // Stays above the bottom bar, however long the page is
+  const nextBar = el('div', {
+    className: 'post-next',
+    children: [hasNext ? mainBtn(`▶ ${t('nextStage')}`, opts.onNextStage) : mainBtn(`🗺️ ${t('backToIsland')}`, opts.onBackToIsland)],
+  });
   const actions = el('div', {
     className: 'post-actions',
     children: [
-      !opts.result.isReview && opts.hasNextStage
-        ? el('button', {
-            className: 'btn btn-primary',
-            text: `▶ ${t('nextStage')}`,
-            attrs: { type: 'button' },
-            onClick: () => {
-              playSfx('click', opts.save.muted);
-              opts.onNextStage();
-            },
-          })
-        : null,
       el('button', {
         className: 'btn btn-secondary',
         text: `↻ ${t('replayStage')}`,
@@ -1245,15 +1247,17 @@ export function renderPostStageScreen(opts: {
             },
           })
         : null,
-      el('button', {
-        className: 'btn btn-secondary',
-        text: `🗺️ ${t('backToIsland')}`,
-        attrs: { type: 'button' },
-        onClick: () => {
-          playSfx('click', opts.save.muted);
-          opts.onBackToIsland();
-        },
-      }),
+      hasNext
+        ? el('button', {
+            className: 'btn btn-secondary',
+            text: `🗺️ ${t('backToIsland')}`,
+            attrs: { type: 'button' },
+            onClick: () => {
+              playSfx('click', opts.save.muted);
+              opts.onBackToIsland();
+            },
+          })
+        : null,
     ],
   });
 
@@ -1276,11 +1280,12 @@ export function renderPostStageScreen(opts: {
     return src ? inlineArt(src) : el('span', { text: emoji });
   };
   const materialIcon = (id: MaterialId) => inlineArt(`./assets/pencil/food/mat_${id}.webp`);
+  const buddyPills: Node[] = [];
   const extrasPills: Node[] = [];
   const ex = opts.stageExtras;
   if (ex) {
     for (const c of ex.capturedPets ?? []) {
-      extrasPills.push(
+      buddyPills.push(
         el('span', {
           className: 'post-extra-pill is-capture',
           children: [
@@ -1290,7 +1295,7 @@ export function renderPostStageScreen(opts: {
       );
     }
     if (ex.petLeveledUp) {
-      extrasPills.push(
+      buddyPills.push(
         el('span', {
           className: 'post-extra-pill is-capture',
           children: [artText(`🎉 ${ex.petLeveledUp.name} → ${t('postPetLevelUp', { level: ex.petLeveledUp.level })}`, '🎉', () => petIcon(opts.save.equipped.pet, '🎉'))],
@@ -1298,7 +1303,7 @@ export function renderPostStageScreen(opts: {
       );
     }
     if (ex.petCoins) {
-      extrasPills.push(el('span', { className: 'post-extra-pill is-capture', children: [artText(`🐾 ${t('postPetCoins', { coins: ex.petCoins })}`, '🐾', () => petIcon(opts.save.equipped.pet, '🐾'))] }));
+      buddyPills.push(el('span', { className: 'post-extra-pill is-capture', children: [artText(`🐾 ${t('postPetCoins', { coins: ex.petCoins })}`, '🐾', () => petIcon(opts.save.equipped.pet, '🐾'))] }));
     }
     if (ex.materialsGained) {
       for (const [matId, amt] of Object.entries(ex.materialsGained)) {
@@ -1319,44 +1324,63 @@ export function renderPostStageScreen(opts: {
       extrasPills.push(el('span', { className: 'post-extra-pill is-news', text: `📰 ${ex.marketNews}` }));
     }
   }
-  const extrasStrip = extrasPills.length > 0 ? el('div', { className: 'post-extras-strip', children: extrasPills }) : null;
+  const strip = (pills: Node[]) => (pills.length > 0 ? el('div', { className: 'post-extras-strip', children: pills }) : null);
+
+  // One card after the other; a tap shows them all. They keep their place, so nothing jumps.
+  const cards = [
+    rewards.earned,
+    strip(buddyPills),
+    strip(extrasPills),
+    rewards.chest || wishlistBtn ? el('div', { className: 'post-reward-strip', children: [rewards.chest, wishlistBtn] }) : null,
+    el('div', { children: [statsSummary, missedSection] }),
+  ].filter((c) => c !== null);
+  const tapHint = el('p', { className: 'post-tap', text: `👆 ${t('postTapAll')}` });
+  let timer = 0;
+  const showCards = (count: number) => {
+    cards.forEach((c, i) => c.classList.toggle('is-waiting', i >= count));
+    tapHint.classList.toggle('is-waiting', count >= cards.length);
+    window.clearTimeout(timer);
+    if (count < cards.length) timer = window.setTimeout(() => showCards(count + 1), CARD_EVERY_MS);
+  };
+  showCards(opts.allShown ? cards.length : 0);
 
   const card = el('div', {
     className: 'post-card',
     children: [
-      el('div', { className: 'post-hero-art', children: [createHeroAvatar(heroId, 108, 'marble-art-img', opts.save.equipped)] }),
-      el('h1', {
-        className: 'post-title',
-        text: opts.result.isReview ? t('reviewClearedAll') : t('stageCompleteTitle'),
+      el('div', {
+        className: 'post-head',
+        children: [
+          createHeroAvatar(heroId, 108, 'marble-art-img', opts.save.equipped),
+          el('div', {
+            children: [
+              el('h1', {
+                className: 'post-title',
+                text: opts.result.isReview ? t('reviewClearedAll') : t('stageCompleteTitle'),
+              }),
+              opts.result.isReview ? null : starRow,
+              tapHint,
+            ],
+          }),
+        ],
       }),
-      opts.result.isReview ? null : starRow,
       ...(opts.result.bossFled
         ? [
             el('p', { className: 'post-sub', text: `🌈 ${t('bossFledMessage')} ${opts.result.isReview || opts.result.stars >= 3 ? '' : t('bossFledStarTip')}` }),
             ...bossTips,
           ]
         : []),
-      createRewardStrip(opts.award, opts.save.chests, opts.onOpenChest),
-      extrasStrip,
-      wishlistBtn,
-      el('p', {
-        className: 'post-score',
-        text: t('stageCompleteScore', {
-          correct: opts.result.correctCount,
-          total: opts.result.totalCount,
-        }),
-      }),
-      statsSummary,
-      missedSection,
+      ...cards,
       actions,
+      nextBar,
     ],
   });
+  card.addEventListener('click', () => showCards(cards.length));
 
   return {
     element: el('main', {
-      className: 'screen screen-post',
+      className: 'screen screen-post screen-win',
       children: [card],
     }),
-    cleanup: () => {},
+    cleanup: () => window.clearTimeout(timer),
   };
 }
