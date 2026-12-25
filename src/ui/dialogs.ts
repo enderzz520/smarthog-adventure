@@ -393,6 +393,9 @@ export function openTeacherDialog(opts: {
   parentPin?: string;
   onUnlockAll: () => void;
   onOpenWeekly: () => void;
+  /** Finished borrowed books waiting for a grown-up, per girl */
+  booksWaiting: Array<{ name: string; count: number }>;
+  onConfirmBooks: () => void;
   onPreviewSanta: () => void;
   onResetProgress: () => void;
   onResetPin: () => void;
@@ -737,6 +740,24 @@ export function openTeacherDialog(opts: {
           handle.close();
           opts.onOpenWeekly();
         },
+      }),
+      el('div', {
+        className: 'teacher-section',
+        children: [
+          el('div', { className: 'teacher-section-title', text: `📚 ${t('confirmTitle')}` }),
+          el('p', {
+            className: 'dialog-copy',
+            text: opts.booksWaiting.map(({ name, count }) => `${name}: ${count}`).join(' · '),
+          }),
+          opts.booksWaiting.some(({ count }) => count > 0)
+            ? el('button', {
+                className: 'btn btn-secondary btn-block',
+                text: `🔑 ${t('confirmOpen')}`,
+                attrs: { type: 'button' },
+                onClick: opts.onConfirmBooks,
+              })
+            : null,
+        ],
       }),
       pinSection,
       teacherSection,

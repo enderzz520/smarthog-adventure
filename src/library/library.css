@@ -147,3 +147,12 @@
 .library-stars.is-earned { color: #b45309; }
 .library-screen .library-star-total { margin-top: 4px; font-weight: 800; }
 .library-stars-line { margin: 0; font-weight: 700; }
+
+/* Borrowed books that wait for a grown-up */
+.library-waiting { display: flex; flex-direction: column; gap: 10px; }
+.library-waiting p, .confirm-kid h3, .confirm-kid p, .confirm-kid ul { margin: 0; }
+.confirm-kid { display: flex; flex-direction: column; gap: 10px; }
+.confirm-kid ul { display: flex; flex-direction: column; gap: 10px; padding: 0; list-style: none; }
+.confirm-kid li { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: #fff; border: var(--outline); border-radius: 16px; }
+.confirm-answer:empty { display: none; }
+.confirm-answer { font-weight: 800; }

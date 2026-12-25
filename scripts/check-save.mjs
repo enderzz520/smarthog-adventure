@@ -226,4 +226,54 @@ lib = moveBook(lib, 'rabbit', 'reading', '2027-01-05');
 assert.equal(lib.books.rabbit.finishedOn, '2027-01-01');
 assert.deepEqual(libraryBadges(lib).map((b) => b.earned), [true, true, false, false, false]);
 
+
+// Borrowed books: nothing is earned until a grown-up confirms, and then only once
+const { answerWaitingBook, readingStars, waitingBooks, waitingSince } = await import('../src/library/progress.ts');
+const noBooks = { books: {}, readDays: [], timer: { date: '', seconds: 0 } };
+const earned = (l) => [readingStars(l), libraryBadges(l).filter((b) => b.earned).map((b) => b.key), waitingBooks(l).map((b) => b.id)];
+const waiting = moveBook(noBooks, 'matilda', 'done');
+assert.deepEqual(earned(waiting), [0, [], ['matilda']]);
+assert.equal(waiting.books.matilda.finishedOn, undefined);
+assert.deepEqual(earned(stampDay(waiting, localDateKey())), [0, ['libraryBadgeFirst'], ['matilda']], 'the daily stamp does not wait');
+waiting.books.matilda.at -= 3 * 86_400; // marked three days ago
+const askedOn = waitingSince(waiting, 'matilda');
+const confirmed = answerWaitingBook(waiting, 'matilda', true);
+assert.equal(confirmed.books.matilda.finishedOn, askedOn, 'the certificate shows the day she finished');
+assert.notEqual(askedOn, localDateKey());
+assert.deepEqual(earned(confirmed), [3, ['libraryBadgeBook'], []]);
+assert.equal(answerWaitingBook(confirmed, 'matilda', true), confirmed, 'a second answer changes nothing');
+assert.equal(answerWaitingBook(confirmed, 'matilda', false), confirmed, 'nor does it take a confirmed book back');
+const again = moveBook(moveBook(confirmed, 'matilda', 'reading'), 'matilda', 'done');
+assert.deepEqual(earned(again), earned(confirmed), 'reading it again needs no second answer');
+const sentBack = answerWaitingBook(waiting, 'matilda', false);
+assert.deepEqual([sentBack.books.matilda.shelf, ...earned(sentBack)], ['reading', 0, [], []]);
+assert.deepEqual(earned(moveBook(sentBack, 'matilda', 'done')), earned(waiting), 'she can ask again');
+assert.deepEqual(earned(moveBook(noBooks, 'peter-rabbit', 'done')), [1, ['libraryBadgeBook'], []], 'books read here need no answer');
+
+// An old save has finished borrowed books: they stay finished. A waiting book survives saving and export, for its own girl only
+const libOf = (book) => ({ library: { ...noBooks, books: { matilda: book } } });
+const oldDone = { shelf: 'done', page: 0, finishedOn: '2026-12-24', at: 100 };
+store.set(KEY, JSON.stringify({ profiles: { marble: libOf(oldDone), smarthog: libOf(waiting.books.matilda) } }));
+const savedCode = await S.exportSaveCode();
+store.set(KEY, JSON.stringify({ deviceId: '0badcafe' }));
+S.applyImportedSave(await S.parseSaveCode(savedCode));
+assert.deepEqual(earned(S.loadHeroProfile('marble').library), [3, ['libraryBadgeBook'], []]);
+assert.deepEqual(earned(S.loadHeroProfile('smarthog').library), [0, [], ['matilda']]);
+
+// Two iPads: confirmed on either one is confirmed on both, whichever changed last, and merging again adds nothing
+const ipad = (deviceId, book) => ({ deviceId, profiles: { marble: { coins: 5, ...libOf(book) } } });
+const at = waiting.books.matilda.at;
+for (const other of [{ shelf: 'done', page: 0, at: at - 50 }, { shelf: 'done', page: 0, at: at + 999_999 }, { shelf: 'reading', page: 0, at: at + 999_999 }]) {
+  const [yes, no] = [ipad('aaaaaaaa', confirmed.books.matilda), ipad('bbbbbbbb', other)];
+  const onYes = await mergeInto(yes, await exportOf(no));
+  const onNo = await mergeInto(no, await exportOf(yes));
+  for (const merged of [onYes, onNo, await mergeInto(onNo, await exportOf(onYes))]) {
+    assert.deepEqual(earned(merged.profiles.marble.library), [3, ['libraryBadgeBook'], []]);
+    assert.equal(merged.profiles.marble.coins, 5);
+  }
+}
+const both = await mergeInto(ipad('aaaaaaaa', waiting.books.matilda), await exportOf(ipad('bbbbbbbb', { shelf: 'reading', at: at - 9 })));
+assert.deepEqual(earned(both.profiles.marble.library), [0, [], ['matilda']], 'waiting on one iPad stays waiting');
+const back2 = await mergeInto(ipad('aaaaaaaa', waiting.books.matilda), await exportOf(ipad('bbbbbbbb', { shelf: 'reading', at: at + 9 })));
+assert.deepEqual([back2.profiles.marble.library.books.matilda.shelf, ...earned(back2.profiles.marble.library)], ['reading', 0, [], []], '"still reading" on one iPad reaches the other');
 console.log(`save check passed (worst-case code ${Math.round(big.length / 1000)}k chars)`);

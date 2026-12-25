@@ -7,7 +7,7 @@ import { openNativeDialog, type DialogHandle } from '../ui/dialogs';
 import { createHeroAvatar, el, kidName } from '../ui/dom';
 import { BOOKS, BORROW_LINKS, type LibraryBook } from './books';
 import { renderCertificate } from './certificate';
-import { libraryBadges, moveBook, readingStars, secondsToday, shelfOf, stampDay, stampableDays } from './progress';
+import { libraryBadges, moveBook, readingStars, secondsToday, shelfOf, stampDay, stampableDays, waitingBooks } from './progress';
 import { renderReader } from './reader';
 
 const READERS = [
@@ -29,6 +29,8 @@ export function renderLibrary(opts: {
   heroEquipped: Record<HeroId, Equipped>;
   onPickReader: (heroId: HeroId) => void;
   onRequestParentPin: (title: string, onOk: () => void) => void;
+  /** Asks for the PIN, then lists the books that wait for a grown-up */
+  onConfirmBooks: (onClose: () => void) => void;
   onBack: () => void;
 }): { element: HTMLElement; cleanup: () => void } {
   const root = el('div', { className: 'library-root' });
@@ -109,6 +111,8 @@ export function renderLibrary(opts: {
       attrs: { role: 'img', 'aria-label': t(earned ? 'libraryStarsEarned' : 'libraryStarsToEarn', { count: book.stars }) },
     });
   }
+
+  const isWaiting = (book: LibraryBook) => waitingBooks(lib()).includes(book);
 
   function showCertificate(book: LibraryBook) {
     const { finishedOn } = lib().books[book.id];
@@ -251,7 +255,11 @@ export function renderLibrary(opts: {
                           createStars(book),
                           el('span', {
                             className: 'library-book-kind',
-                            text: book.load ? `📖 ${t('libraryReadHere')}` : `🏛️ ${t('libraryBorrow')}`,
+                            text: isWaiting(book)
+                              ? `⏳ ${t('libraryWaiting')}`
+                              : book.load
+                                ? `📖 ${t('libraryReadHere')}`
+                                : `🏛️ ${t('libraryBorrow')}`,
                           })
                         );
                         return btn;
@@ -287,6 +295,15 @@ export function renderLibrary(opts: {
           ? button('btn btn-accent btn-block', `🏅 ${t('certificateOpen')}`, () => {
               dialog?.close();
               showCertificate(book);
+            })
+          : null,
+        isWaiting(book)
+          ? el('div', {
+              className: 'library-note library-waiting',
+              children: [
+                el('p', { text: `⏳ ${t('libraryWaitingNote')}` }),
+                button('btn btn-accent btn-block', `🔑 ${t('confirmOpen')}`, () => opts.onConfirmBooks(() => showShelves())),
+              ],
             })
           : null,
         book.grownUpNote ? el('p', { className: 'library-note', text: `👋 ${book.grownUpNote}` }) : null,
@@ -330,6 +347,10 @@ export function renderLibrary(opts: {
   function moveTo(book: LibraryBook, shelf: LibraryShelf) {
     dialog?.close();
     opts.update((l) => moveBook(l, book.id, shelf));
+    if (isWaiting(book)) {
+      showShelves(`🎉 ${t('libraryWaitingDone', { title: book.title })}`);
+      return;
+    }
     if (shelf === 'done') {
       showCertificate(book);
       return;

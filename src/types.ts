@@ -181,7 +181,10 @@ export type LibraryShelf = 'want' | 'reading' | 'done';
 export interface LibraryBookRecord {
   shelf: LibraryShelf;
   page?: number;
-  /** First day the book was finished; stays set when it is read again */
+  /**
+   * First day the book was finished; stays set when it is read again. A borrowed book gets it only when a
+   * grown-up confirms: on the `done` shelf without it, the book is waiting for that.
+   */
   finishedOn?: string;
   /** Last change, epoch seconds; the newer record wins when two devices are merged */
   at: number;
