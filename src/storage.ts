@@ -904,7 +904,7 @@ function defaultSettings(): Settings {
  * Raise this by one in every release that adds a save field. An older page then only reads the save and
  * asks for a refresh; without that it would write the save back without the fields it does not know.
  */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 /** Yesterday's good save, taken at the first read of each day: "YYYY-MM-DD" + the save text */
 const DAY_KEY = `${STORAGE_KEY}_day`;
