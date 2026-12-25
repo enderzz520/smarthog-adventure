@@ -1,0 +1,70 @@
+<!doctype html>
+<!-- Dev only (not in the build). A real stage with its HUD, moved forward by hand, for screenshots of one moment.
+     await begin({ age: 7, index: 6 }); await until({ label: 'raft', after: 1.5 }) -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<base href="/" />
+<title>Shot</title>
+<div id="game-root" class="is-active"></div>
+<div id="ui-root"></div>
+<script type="module">
+  import '/src/style.css';
+  import Phaser from 'phaser';
+  import { RunnerScene } from '/src/game/RunnerScene.ts';
+  import { createHudOverlay } from '/src/ui/hud.ts';
+  import { openExplainDialog } from '/src/ui/dialogs.ts';
+  import { computeLoadout } from '/src/rewards.ts';
+  import { loadSave } from '/src/storage.ts';
+
+  const save = { ...loadSave(), muted: true };
+  const root = document.getElementById('game-root');
+  const hud = createHudOverlay({ heroId: 'smarthog', equipped: save.equipped, speedMultiplier: 1, onReplayVoice() {}, onCycleSpeed: () => 1, onPause() {} });
+  document.getElementById('ui-root').append(hud.root);
+  let close = null;
+  let result = null;
+  let opts = {};
+  const scene = new RunnerScene({
+    onHudUpdate: (h) => hud.updateHud(h, 3),
+    onGateFeedback: (f) => hud.updateFeedback(f),
+    onCard: (card, done) => {
+      if (opts.cards && card.record) openExplainDialog({ ...card.record, explain: undefined }, 7, true, done, { title: '💛', action: '👍' });
+      close = done;
+    },
+    onStageComplete: (r) => (result = r),
+  });
+  const game = new Phaser.Game({ type: Phaser.CANVAS, parent: root, width: innerWidth, height: innerHeight, transparent: true, audio: { noAudio: true }, scale: { mode: Phaser.Scale.RESIZE }, scene: [scene] });
+  const wait = () => (scene.ready ? (window.shotReady = true) : setTimeout(wait, 50));
+  wait();
+
+  window.begin = async (o) => {
+    opts = o;
+    const island = (await import(`/src/data/islands/${o.age ?? 7}.json`)).default;
+    const update = scene.update.bind(scene);
+    scene.update = () => {}; // time moves in until() only
+    scene.step = (dt) => update(0, dt * 1000);
+    scene.startStage({ age: o.age ?? 7, stage: island.stages[o.index], isReview: Boolean(o.review), muted: true, reducedMotion: Boolean(o.calm), speedMultiplier: o.speed ?? 1, heroId: o.hero ?? 'smarthog', loadout: computeLoadout(save), adaptive: null });
+  };
+  /** Plays until `label` has been on for `after` seconds. wrong: answer this many questions wrong first. bad: play the section badly. */
+  window.until = ({ label, phase, after = 0, gateZ, wrong = false, bad = false, door, max = 400 }) => {
+    let on = 0;
+    let slept = 0;
+    for (let t = 0; t < max && !result; t += 1 / 60) {
+      if (close && !opts.cards) [close, slept] = [close(), 0];
+      close = opts.cards ? close : null;
+      if (scene.card && opts.cards) return true;
+      const g = scene.activeGate;
+      const best = scene.chapterRun?.bestX();
+      if (g && !g.resolved) {
+        const right = g.isMathBonus ? g.mathGate.betterSide : g.question.correct;
+        const side = wrong ? (right === 'left' ? 'right' : 'left') : right;
+        scene.targetX = side === 'left' ? -0.56 : 0.56;
+      } else if (best !== undefined) scene.targetX = bad ? (Math.abs(best) < 0.2 ? 0.58 : -best) : best;
+      scene.step(1 / 60);
+      const now = scene.chapterRun?.label() || (g && !g.resolved ? 'gate' : '');
+      on = now === label && (!phase || scene.phase === phase) ? on + 1 / 60 : 0;
+      if (on > after && (!gateZ || (scene.activeGate?.z ?? 0) >= gateZ) && (!door || scene.activeGate?.bossDoor)) return true;
+    }
+    return false;
+  };
+  window.scene = scene;
+</script>
