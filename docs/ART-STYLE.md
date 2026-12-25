@@ -8,6 +8,7 @@
 |---|---|---|
 | **背景、路边物** | **细腻彩铅**（Ian 选定，见下节） | `public/assets/art/bg-archipelago.webp` |
 | **装备** | **细腻彩铅**（Ian 选定，见“装备：细笔”） | `public/assets/items/hat_crown.png`、`hat_flower.png` |
+| **小镇** | **细腻彩铅**（见“小镇”） | `public/assets/pencil/town/` |
 | 木栈道、答题木牌 | 粗蜡笔（见“五条规则”） | `public/assets/pencil/` |
 | 怪物 | 孩子自己画，拍照抠图 | 孩子的原画 |
 
@@ -37,6 +38,16 @@
 身上穿的装备已全部换成这种画法。
 
 眼镜用 `specs()`：给一片镜片的外框和内框，两片镜片自动对准眼珠。镜片是透明的，眼睛要看得见；镜框要粗、颜色要深，在跑图的实际大小下也认得出是哪一副。会碰到嘴的英雄在 `rig` 里用 `specs` 缩小。脸彩只画一边脸颊，另一边自动镜像。
+
+## 小镇
+
+`scripts/pencil-town.py` 画全部 100 张，笔刷从 `pencil-draw.py` 引用。文件名就是编号：`bakery-2`（地点和级数）、`plot`、`house-`、`resident-`、`decor-`、`fx-`、`treat-`。`check:town` 查每张都在、没有多余的。
+
+- **坐标**：房子画在 100×100 的格子里，脚在底边；地图 400×300。`zoom` 把低级的房子整体画小。
+- **升级**：每一级都要在 iPad 实际大小（约 110 px）看得出变大。不要只加小细节。
+- **底图的树**没有白边、颜色偏淡，只站在第一排房子之间的后方和沙滩外圈。装饰和居民的脚最高在地图 26% 处，所以树永远在它们后面。中间的草地只画草和小花点。
+- **天空和海**：横向 22–77% 留给每天的小变化（彩虹、鲸鱼、鱼形云、风筝），云、远山、帆船画在两边或空档里。
+- **主色**：砖红橙只给 Factory 和 Bakery。其余：Garden 玻璃和玫瑰粉、Park 青绿、Post Office 浅蓝、Bookshop 紫、Playground 粉黄、Treehouse 树绿、Bandstand 玫红和淡紫、Dock 奶黄和深蓝、Clock Tower 灰石和金、Star House 夜蓝、Lighthouse 蓝绿条纹。
 
 ## 五条规则（木栈道、木牌）
 

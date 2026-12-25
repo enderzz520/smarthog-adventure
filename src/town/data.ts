@@ -88,13 +88,13 @@ export const PLACES: readonly PlaceDef[] = [
       { name: 'Lookout', price: 160, brings: 'Rusty the cockatoo keeps watch.', resident: 'cockatoo' },
       { name: 'Tree Room', price: 280, brings: 'A bird house to put anywhere.', decor: 'bird_house' },
       { name: 'Second Tree', price: 400, brings: 'A toadstool seat to put anywhere.', decor: 'toadstool' },
-      { name: 'Rope Bridge', price: 520, brings: 'Tiny lanterns in the leaves.', fx: { id: 'twinkle', x: 50, y: 28, w: 80 } },
+      { name: 'Rope Bridge', price: 520, brings: 'Tiny lanterns in the leaves.', fx: { id: 'twinkle', x: 50, y: 21, w: 84 } },
     ],
   },
   {
     id: 'bandstand', name: 'Bandstand', x: 38, y: 96,
     levels: [
-      { name: 'Wooden Stage', price: 220, brings: 'Music in the air.', fx: { id: 'notes', x: 50, y: 14, w: 50 } },
+      { name: 'Wooden Stage', price: 220, brings: 'Music in the air.', fx: { id: 'notes', x: 51, y: 57, w: 26 } },
       { name: 'Round Roof', price: 380, brings: 'Melody the lyrebird sings here.', resident: 'lyrebird' },
       { name: 'Festival Stage', price: 540, brings: 'Paper lanterns to put anywhere.', decor: 'lanterns' },
     ],
@@ -103,7 +103,7 @@ export const PLACES: readonly PlaceDef[] = [
     id: 'dock', name: 'Dock', x: 87, y: 96,
     levels: [
       { name: 'Little Pier', price: 240, brings: 'An old anchor to put anywhere.', decor: 'anchor' },
-      { name: 'Rowing Boat', price: 360, brings: 'Ripples around the boat.', fx: { id: 'ripple', x: 50, y: 79, w: 84 } },
+      { name: 'Rowing Boat', price: 360, brings: 'Ripples around the boat.', fx: { id: 'ripple', x: 50, y: 81, w: 84 } },
       { name: 'Fishing Hut', price: 460, brings: 'Pip the little penguin waddles in.', resident: 'penguin' },
       { name: 'Sailing Ship', price: 580, brings: 'A beach chair to put anywhere.', decor: 'beach_chair' },
     ],
@@ -113,7 +113,7 @@ export const PLACES: readonly PlaceDef[] = [
     levels: [
       { name: 'Stone Base', price: 260, brings: 'Moss the gecko suns on the warm stones.', resident: 'gecko' },
       { name: 'Town Clock', price: 380, brings: 'A sundial to put anywhere.', decor: 'sundial' },
-      { name: 'Big Bell', price: 480, brings: 'The bell plays a tune.', fx: { id: 'notes', x: 50, y: 10, w: 50 } },
+      { name: 'Big Bell', price: 480, brings: 'The bell plays a tune.', fx: { id: 'notes', x: 85, y: 22, w: 34 } },
       { name: 'Golden Roof', price: 580, brings: 'A weather vane to put anywhere.', decor: 'weather_vane' },
     ],
   },
@@ -217,9 +217,9 @@ export interface TreatDef {
 /** One of these is in town on a day when Today's Adventure is finished. Without it nothing is missing. */
 export const TREATS: readonly TreatDef[] = [
   { id: 'rainbow', text: 'A rainbow came out over the sea today.', x: 50, y: 8, w: 34 },
-  { id: 'whale', text: 'A whale swam past to say hello today.', x: 27, y: 14, w: 9 },
+  { id: 'whale', text: 'A whale swam past to say hello today.', x: 27, y: 12.5, w: 9 },
   { id: 'sunflower', text: 'A giant sunflower opened today.', x: 50, y: 61, w: 8 },
-  { id: 'kite', text: 'Someone is flying a kite today.', x: 73, y: 11, w: 9 },
+  { id: 'kite', text: 'Someone is flying a kite today.', x: 71.5, y: 8.5, w: 8 },
   { id: 'traveller', text: 'Wanda the wombat is visiting with her backpack today.', x: 50, y: 62, w: 9 },
   { id: 'cloud', text: 'A cloud shaped like a fish is floating by today.', x: 50, y: 6, w: 14 },
 ];
