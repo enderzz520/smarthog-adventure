@@ -19,6 +19,7 @@ A bright, hand-drawn colored-pencil paper-cutout educational gate-runner built w
 - **Today's Adventure**: One tap on the home card starts a 5-question run (3 weak topics + 2 known ones from that girl's own record, no Storm Armor, no stars), then a short read and a look back or a message to her sister. The logic is in `src/today.ts`. Adventure days are a running total that never resets.
 - **Weekly Report** (Parent tab): the last 7 days for Mia or Zoe: mastered, practising, stuck, right answers by subject, reading days. The rules are in `src/learning.ts`.
 - **Bottom Bar**: Today / Islands / Library / Play / Parent on every menu; hidden during runs and inside Workshop and co-op games. Factory, pets, stocks and contracts are under **Town** on the home screen.
+- **Island Exchange** (Town → Island Exchange & AU$ Bank): 12 made-up companies, an index, line and candle charts, market and limit orders, dividends, news and a portfolio. Prices are worked out from the time alone (`src/economy/market/engine.ts`), so nothing about them is saved and both iPads agree. Cash is whole coins plus 0–99 cents (`portfolio.cents`); all order sums are whole cents (`broker.ts`). The market clock never goes back. Company text is in `companies.ts`; changing a company's `start`, `temper`, `beta`, `dividend` or place in the list changes past prices of saves in use.
 - **Accessibility & Zero Runtime Network Calls**: Touch-first (`>=64px` targets), drag/swipe/tap or `←`/`→`/`A`/`D` + `Space`, color-blind-safe icon+color cues, Calm Motion (`reduced-motion`) toggle, Parent Menu (Parent tab or long-press the hero logo for ~1.2s, PIN `1234`), and 25-minute break reminder.
 
 ## Local Development
@@ -36,6 +37,9 @@ node scripts/check-coverage.mjs --islands 6,7,8,9
 
 # Saves, adaptive gates, Today's Adventure and the weekly report
 npm run check:save && npm run check:adaptive && npm run check:today
+
+# Island Exchange: exact coins, old saves, prices that agree, clock changes
+npm run check:stocks
 ```
 
 ## Production Static Build (Cloudflare Pages)

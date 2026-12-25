@@ -318,21 +318,12 @@ export interface FactoryProgress {
   perfectMilestonesClaimed: number;
 }
 
+/** Tickers from before the Island Exchange. Only read to convert old saves. */
 export type StockId = 'AAPL' | 'DIS' | 'NTDOY' | 'LEGO' | 'TSLA' | 'GOOG' | 'MARS' | 'PIRATE';
 
 export interface StockQuote {
   price: number;
-  prevPrice: number;
-  history: number[];
   busted?: boolean;
-}
-
-export interface MarketNewsItem {
-  id: string;
-  stockId: StockId | 'FX';
-  headline: string;
-  deltaPct: number;
-  date: string;
 }
 
 export interface ParentOffer {
@@ -371,11 +362,10 @@ export interface CashOutRecord {
 }
 
 export interface MarketState {
-  quotes: Record<StockId, StockQuote>;
-  news: MarketNewsItem[];
-  tickCount: number;
-  lastTickDate: string;
-  dailyTicksUsed: number;
+  /** Last prices of the old tickers, kept until every hero's old shares are converted. */
+  quotes: Partial<Record<StockId, StockQuote>>;
+  /** Latest time (ms) the market has reached. It never goes back, so changing the iPad's clock shows no future prices. */
+  clock: number;
   fx: FxSettings;
   parentOffers: ParentOffer[];
   cashOuts: CashOutRecord[];
@@ -395,9 +385,52 @@ export interface OfferBet {
   won: boolean;
 }
 
+export interface Position {
+  shares: number;
+  /** Total paid for these shares, in cents of a coin. */
+  cost: number;
+}
+
+export interface LimitOrder {
+  id: number;
+  side: 'buy' | 'sell';
+  sym: string;
+  qty: number;
+  /** Cents of a coin for one share. A waiting buy order has qty × limit already taken out of the cash. */
+  limit: number;
+  at: number;
+}
+
+export interface TradeRecord {
+  at: number;
+  kind: 'buy' | 'sell' | 'dividend' | 'convert';
+  sym: string;
+  qty: number;
+  /** Cents for one share. */
+  px: number;
+  /** Cents that moved: paid, received, or left over from a conversion. */
+  amt: number;
+  /** Cost of the shares bought or sold, in cents. */
+  basis: number;
+  limit?: true;
+  /** Conversion only: how many old shares there were. */
+  old?: number;
+}
+
 export interface PortfolioState {
+  /** Shares with old tickers, waiting to be converted. */
   holdings: Partial<Record<StockId, StockHolding>>;
+  /** Coins, to the cent. */
   realizedPnl: number;
+  /** 0–99 cents of change that go with the hero's whole coins. */
+  cents: number;
+  positions: Record<string, Position>;
+  orders: LimitOrder[];
+  trades: TradeRecord[];
+  watch: string[];
+  theme: '' | 'light' | 'dark';
+  /** Market tick up to which dividends and orders are done. */
+  settledTo: number;
   offerHistory: OfferBet[];
   claimedOfferIds: string[];
 }
