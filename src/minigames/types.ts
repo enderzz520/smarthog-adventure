@@ -172,6 +172,8 @@ export function levelChips(
       })
     )
   );
+  // Buttons that slid off to the left fade out, so they never look covered by the title beside them
+  host.onscroll = () => host.classList.toggle('is-scrolled', host.scrollLeft > 4);
   // One row to swipe on a wide screen: bring the open level into view once the row is on the page
   queueMicrotask(() => {
     const chip = host.querySelector<HTMLElement>('.is-current');

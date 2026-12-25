@@ -84,9 +84,14 @@
     display: grid; grid-template-columns: auto minmax(0, 1fr) var(--side, 340px); grid-template-rows: auto repeat(5, auto) 1fr;
     align-items: start; gap: 10px 14px;
   }
-  .mg-split .mg-game-title { font-size: 1.4rem; }
+  /* On one line, so the level buttons beside it start after the whole title */
+  .mg-split .mg-game-head { flex-wrap: nowrap; }
+  .mg-split .mg-game-title { font-size: 1.4rem; white-space: nowrap; }
   .mg-split .mg-levels { grid-column: 2 / -1; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; }
   .mg-split .mg-levels .mg-chip { flex: none; }
+  .mg-split .mg-levels.is-scrolled, .mg-coder .mg-levels.is-scrolled {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 90px); mask-image: linear-gradient(90deg, transparent, #000 90px);
+  }
   .mg-split .mg-body, .mg-split .mg-sudoku { display: contents; }
   .mg-split > :not(.mg-game-head, .mg-levels, .mg-celebrate), .mg-split .mg-body > *, .mg-split .mg-sudoku > * { grid-column: 3; width: 100%; max-width: none; }
   .mg-split .mg-sudoku-grid, .mg-split .ss-board, .mg-split .mg-jigsaw-stage, .mg-split .mg-tangram-board, .mg-split .mg-balance-svg, .mg-split .ww-board {
