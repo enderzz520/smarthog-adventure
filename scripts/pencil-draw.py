@@ -391,20 +391,20 @@ def monster_snail():
 
 def glasses_heart():
     s = Fine(1200, 640, seed=3)
-    rose, deep = (240, 112, 158), (176, 44, 104)
+    rose, deep = (230, 66, 130), (140, 16, 78)
     s.paint(curve([(520, 262), (560, 226), (600, 214), (640, 226), (680, 262), (672, 300), (636, 268), (600, 258), (564, 268), (528, 300)]), rose, 8, dark=deep, bulge=22, stroke=(26, 4))
     for sx in (-1, 1):
         s.paint(curve([(600 + sx * 520, 200), (600 + sx * 566, 196), (600 + sx * 574, 238), (600 + sx * 520, 262)]), rose, 80, dark=deep, bulge=18, stroke=(24, 4))
         cx = 600 + sx * 292
-        s.paint(heart(cx, 300, 214), (255, 150, 190), 60, line=0, solid=0.16, relief=0.3)
-        s.paint(heart(cx, 300, 268), rose, away_from(cx, 290, 78), holes=[heart(cx, 297, 198)], dark=deep, bulge=34, stroke=(34, 4), relief=1.3)
+        s.paint(heart(cx, 300, 214), (255, 120, 176), 60, line=0, solid=0.36, relief=0.3)
+        s.paint(heart(cx, 300, 276), rose, away_from(cx, 290, 78), holes=[heart(cx, 298, 186)], dark=deep, bulge=34, stroke=(34, 4), relief=1.3, line=10)
         # Light catching the rim
         s.line(curve([(cx - 212, 210), (cx - 176, 140), (cx - 112, 112)], False), (255, 246, 248), 13, 1, 1, press=205)
         s.line(curve([(cx + 62, 126), (cx + 108, 112)], False), (255, 246, 248), 11, 1, 1, press=190)
     return fit(trim(s.cut_out(20)), 360)
 
 
-def specs(seed, rim, hole, frame, deep, glass, see=0.18, bridge=(250, 40), arm=230, thin=1.0):
+def specs(seed, rim, hole, frame, deep, glass, see=0.42, bridge=(250, 40), arm=230, line=11):
     """A pair of glasses. rim and hole: outlines of one lens round (0, 0), x pointing outwards. Lens centres land on the pupils."""
     s = Fine(1300, 760, seed=seed)
     y, thick = bridge
@@ -416,10 +416,10 @@ def specs(seed, rim, hole, frame, deep, glass, see=0.18, bridge=(250, 40), arm=2
         win, wx, wy, w, h = s._window(at(rim), 0)
         s.alpha[win] *= 1 - np.asarray(s._area(wx, wy, w, h, at(rim)), np.float32) / 255  # nothing shows through the glass but the hero
         s.paint(at(hole), glass, 60, line=0, solid=see, relief=0.4)
-        s.paint(at(rim), frame, away_from(cx, 340, 78), holes=[at(hole)], dark=deep, bulge=30, stroke=(32, 4), relief=1.3)
+        s.paint(at(rim), frame, away_from(cx, 340, 78), holes=[at(hole)], dark=deep, bulge=30, stroke=(32, 4), relief=1.3, line=line)
         x0, y0 = min(p[0] for p in at(hole)), min(p[1] for p in at(hole))
-        s.line([(x0 + 46, y0 + 128), (x0 + 112, y0 + 56)], (255, 255, 255), 12 * thin, 1, 1, press=150)
-        s.line([(x0 + 84, y0 + 138), (x0 + 128, y0 + 90)], (255, 255, 255), 8 * thin, 1, 1, press=130)
+        s.line([(x0 + 46, y0 + 128), (x0 + 112, y0 + 56)], (255, 255, 255), 12, 1, 1, press=150)
+        s.line([(x0 + 84, y0 + 138), (x0 + 128, y0 + 90)], (255, 255, 255), 8, 1, 1, press=130)
     return s
 
 
@@ -432,19 +432,19 @@ def ring(r, n=60, sy=1.0):
 
 
 def glasses_round():
-    return finish(specs(61, ring(222), ring(170), (166, 108, 66), (92, 52, 38), (196, 228, 244)))
+    return finish(specs(61, ring(236), ring(160), (142, 76, 42), (72, 34, 26), (150, 206, 238)))
 
 
 def glasses_star():
-    big = curve([(x * 1.02, y + 22) for x, y in star(0, 0, 300, inner=0.6)], steps=5)
-    small = curve([(x, y + 22) for x, y in star(0, 0, 222, inner=0.62)], steps=5)
-    return finish(specs(62, big, small, (250, 202, 66), (196, 120, 30), (255, 236, 150), bridge=(290, 40), arm=296))
+    big = curve([(x * 1.02, y + 22) for x, y in star(0, 0, 312, inner=0.62)], steps=5)
+    small = curve([(x, y + 22) for x, y in star(0, 0, 206, inner=0.66)], steps=5)
+    return finish(specs(62, big, small, (255, 204, 16), (128, 50, 6), (255, 250, 150), see=0.5, bridge=(290, 40), arm=296, line=17))
 
 
 def glasses_cat():
     lens = [(-206, -70), (-90, -118), (60, -128), (180, -176), (262, -212), (250, -90), (206, 60), (110, 146), (-30, 162), (-150, 112), (-206, 20)]
     hole = [(-152, -44), (-70, -78), (60, -84), (150, -112), (186, -118), (184, -50), (152, 40), (76, 98), (-28, 110), (-116, 74), (-154, 16)]
-    s = specs(63, curve(lens), curve(hole), (170, 140, 226), (96, 66, 158), (222, 206, 250), bridge=(290, 40), arm=250)
+    s = specs(63, curve(lens), curve(hole), (132, 86, 210), (66, 34, 132), (194, 166, 246), bridge=(290, 40), arm=250)
     for sx in (-1, 1):
         for x, y, r in ((214, -164, 17), (176, -138, 11)):
             s.paint(blob(650 + sx * (292 + x), 340 + y, r, n=16, wob=0), (255, 240, 200), 40, bulge=10, stroke=(12, 3), line=3)
@@ -453,8 +453,8 @@ def glasses_cat():
 
 def glasses_aviator():
     drop = lambda k: curve([(x * k, y * k + 6) for x, y in ((-206, -120), (-60, -146), (110, -146), (232, -118), (246, -10), (196, 120), (84, 184), (-50, 168), (-160, 78), (-214, -30))])
-    s = specs(64, drop(1.0), drop(0.86), (236, 188, 84), (150, 98, 34), (120, 190, 232), see=0.3, bridge=(290, 26), arm=240)
-    s.paint(curve([(500, 214), (650, 196), (800, 214), (800, 240), (650, 222), (500, 240)]), (236, 188, 84), 4, dark=(150, 98, 34), bulge=14, stroke=(26, 4))
+    s = specs(64, drop(1.04), drop(0.78), (168, 92, 18), (78, 38, 10), (72, 156, 220), see=0.5, bridge=(290, 26), arm=240)
+    s.paint(curve([(500, 214), (650, 196), (800, 214), (800, 240), (650, 222), (500, 240)]), (168, 92, 18), 4, dark=(78, 38, 10), bulge=14, stroke=(26, 4), line=9)
     return finish(s)
 
 
@@ -463,7 +463,7 @@ def glasses_pixel():
         q = [(w, h - 2 * c), (w - c, h - 2 * c), (w - c, h - c), (w - 2 * c, h - c), (w - 2 * c, h)]
         return dense([*q, *[(-x, y) for x, y in q[::-1]], *[(-x, -y) for x, y in q], *[(x, -y) for x, y in q[::-1]]], 10)
 
-    s = specs(65, block(232, 180, 36), block(176, 124, 30), (104, 190, 104), (38, 110, 74), (190, 240, 190), bridge=(330, 44), arm=290)
+    s = specs(65, block(240, 188, 36), block(164, 112, 30), (48, 152, 66), (14, 78, 48), (140, 226, 140), bridge=(330, 44), arm=290)
     for sx in (-1, 1):
         for i, (x, y) in enumerate(((-150, -152), (-60, -152), (30, -152), (120, -152), (-105, 152), (-15, 152), (75, 152))):
             c = ((158, 222, 130), (72, 156, 92))[i % 2]
@@ -473,23 +473,23 @@ def glasses_pixel():
 
 def glasses_sun_shades():
     box = lambda w, h: [(w * math.copysign(abs(math.cos(a)) ** 0.55, math.cos(a)), h * math.copysign(abs(math.sin(a)) ** 0.55, math.sin(a))) for a in np.linspace(0, 2 * math.pi, 80, endpoint=False)]
-    s = specs(66, box(236, 176), box(186, 126), (54, 142, 206), (22, 70, 132), (40, 104, 160), see=0.42, bridge=(300, 44), arm=270, thin=1.3)
+    s = specs(66, box(240, 182), box(172, 114), (28, 108, 184), (10, 44, 104), (26, 84, 146), see=0.36, bridge=(300, 44), arm=270)
     return finish(s)
 
 
 def glasses_crystal_visor():
     s = Fine(1300, 760, seed=67)
     half = [(0, 176), (250, 160), (470, 176), (590, 236), (566, 420), (470, 520), (250, 538), (110, 480), (0, 420)]
-    inner = [(0, 226), (250, 212), (440, 224), (534, 268), (514, 400), (440, 470), (262, 486), (136, 432), (0, 368)]
+    inner = [(0, 246), (250, 232), (430, 242), (510, 282), (492, 392), (428, 450), (268, 464), (150, 414), (0, 344)]
     both = lambda pts: dense([(650 + x, y) for x, y in pts] + [(650 - x, y) for x, y in pts[-2:0:-1]], 12)
-    ice, deep = (134, 212, 232), (62, 122, 178)
-    s.paint(both(inner), (176, 230, 244), 60, line=0, solid=0.26, relief=0.4)
+    ice, deep = (48, 158, 212), (20, 74, 142)
+    s.paint(both(inner), (120, 210, 240), 60, line=0, solid=0.42, relief=0.4)
     # Facets of the crystal, faint so the eyes show through
     for sx in (-1, 1):
         for a, b in (((250, 212), (190, 330)), ((190, 330), (136, 432)), ((190, 330), (0, 300)), ((440, 224), (470, 340)), ((470, 340), (440, 470)), ((470, 340), (534, 268))):
             s.trace([(650 + sx * a[0], a[1]), (650 + sx * b[0], b[1])], 4, (96, 164, 202), press=120)
         s.line([(650 + sx * 330 - 70, 300), (650 + sx * 330 - 10, 244)], (255, 255, 255), 13, 1, 1, press=150)
-    s.paint(both(half), ice, away_from(650, 340, 78), holes=[both(inner)], light=(244, 254, 255), dark=deep, bulge=30, stroke=(32, 4), relief=1.4)
+    s.paint(both(half), ice, away_from(650, 340, 78), holes=[both(inner)], light=(190, 238, 252), dark=deep, bulge=30, stroke=(32, 4), relief=1.3, line=11)
     for sx in (-1, 1):
         for x, y, r in ((555, 250, 34), (250, 188, 20)):
             s.paint([(650 + sx * x, y - r * 1.2), (650 + sx * x + r, y), (650 + sx * x, y + r * 1.2), (650 + sx * x - r, y)], (188, 166, 238), 60, bulge=12, stroke=(16, 3), line=4)
@@ -665,13 +665,50 @@ def cape_leaf_cloak():
             leaf(700 + sx * 18, 118, d, 104, -sx * lean, greens[1 if d > 150 else 3])
     s.paint(blob(700, 122, 56, wob=0.01), (248, 196, 62), 50, dark=(186, 116, 30), bulge=26, stroke=(22, 4), relief=1.4)
     s.line(curve([(672, 110), (682, 92), (700, 84)], False), (255, 252, 236), 9, 1, 1, press=215)
+    save(leaf_collar(), "gear/cape_leaf_cloak_front")
     return fit(trim(s.cut_out(26)), 480)
 
 
+# Hair is drawn round an empty face: 700 px is one head width and (750, 400) the middle of the hairline, see `hair` in src/heroRig.ts
+
+
+def P(x, y):
+    return 750 + 700 * x, 400 + 700 * y
+
+
+def both_sides(half):
+    """Outline from the middle of the forehead down one side, and back down the other"""
+    return [P(-x, y) for x, y in half[:0:-1]] + [P(x, y) for x, y in half]
+
+
+def head_of_hair(s, colour, deep, strand, face, crown, part=(0.0, -0.41), strands=((0.03, 0.11, 0.035), (0.07, 0.21, 0.075), (0.12, 0.32, 0.09), (0.17, 0.43, 0.10), (0.22, 0.51, 0.24), (0.27, 0.56, 0.30)), wash=()):
+    """The part that hugs the head. face and crown: right half of the inner and outer edge, from the middle outwards."""
+    edge = curve([P(x, y) for x, y in [*[(-x, y) for x, y in face[:0:-1]], *face, *crown[::-1], *[(-x, y) for x, y in crown[1:]]]])
+    shine = curve([P(x, y) for x, y in ((-0.5, -0.06), (-0.36, -0.2), (-0.18, -0.27), (0.02, -0.285), (0.2, -0.27), (0.38, -0.19), (0.5, -0.06))], False)
+    s.paint(edge, colour, away_from(*P(0, -0.5)), dark=deep, bulge=70, stroke=(64, 5), wash=wash, folds=[(shine, 46, 0.34), ([P(0, -0.4), P(0, -0.05)], 20, -0.3)])
+    for x0, x1, y1 in strands:
+        for sx in (-1, 1):
+            s.trace(curve([P(sx * x0, part[1] + 0.005 + x0 * 0.12), P(sx * (x0 * 0.35 + x1 * 0.72), -0.16), P(sx * x1, y1)], False, 20)[3:], 4, strand, press=165)
+    s.trace([P(0.004 * math.sin(i), part[1] + 0.37 * i / 12) for i in range(13)], 4, strand)
+
+
+FRINGE = [(0.0, -0.035), (0.05, -0.01), (0.15, 0.065), (0.27, 0.10), (0.38, 0.105), (0.43, 0.14), (0.47, 0.27), (0.565, 0.40)]
+CROWN = [(0, -0.425), (0.2, -0.405), (0.39, -0.33), (0.53, -0.18), (0.59, 0.02), (0.60, 0.22)]
+
+
+def bow(s, x, y, size, colour, deep, lean=0.0):
+    for turn in (-1, 1):
+        at = lambda u, v: P(x + size * (turn * u * math.cos(lean) - v * math.sin(lean)), y + size * (turn * u * math.sin(lean) + v * math.cos(lean)))
+        s.paint(curve([at(0, 0), at(0.4, -0.6), at(0.96, -0.48), at(1.0, 0.4), at(0.4, 0.48)]), colour, away_from(*P(x, y)), dark=deep, bulge=26, stroke=(24, 4), relief=1.2)
+    s.paint(blob(*P(x, y), size * 200, wob=0.01), colour, 40, dark=deep, bulge=14, stroke=(16, 4))
+
+
+def done(s):
+    return fit(s.cut_out(24), 512)
+
+
 def hair_pigtails():
-    """Drawn round an empty face: 700 px is one head width and (750, 400) the middle of the hairline, see `hair` in src/heroRig.ts"""
     s = Fine(1500, 1080, seed=51)
-    P = lambda x, y: (750 + 700 * x, 400 + 700 * y)
     pink, deep, strand = (244, 150, 188), (176, 74, 128), (178, 82, 132)
     for sx in (-1, 1):
         tail = curve([P(sx * x, y) for x, y in ((0.58, 0.06), (0.70, -0.07), (0.86, -0.03), (0.965, 0.14), (0.985, 0.36), (0.93, 0.58), (0.83, 0.76), (0.80, 0.62), (0.70, 0.66), (0.71, 0.46), (0.64, 0.26))])
@@ -679,19 +716,453 @@ def hair_pigtails():
         s.paint(tail, pink, lambda x, y, sx=sx: 90 - sx * (52 - 0.17 * (y - 380)), dark=deep, bulge=60, stroke=(62, 5), relief=1.2, folds=[(locks[0], 24, -0.24), (locks[1], 20, -0.2), (curve([P(sx * 0.74, 0.02), P(sx * 0.88, 0.12), P(sx * 0.93, 0.32)], False), 34, 0.28)])
         for lock in locks:
             s.trace(lock[4:], 4, strand, press=180)
-    face = [(0.565, 0.40), (0.47, 0.27), (0.43, 0.14), (0.38, 0.105), (0.27, 0.10), (0.15, 0.065), (0.05, -0.01), (0.0, -0.035), (-0.05, 0.0), (-0.15, 0.07), (-0.27, 0.10), (-0.38, 0.105), (-0.43, 0.14), (-0.47, 0.27), (-0.565, 0.40)]
-    cap = curve([P(x, y) for x, y in face + [(-0.60, 0.22), (-0.59, 0.02), (-0.53, -0.18), (-0.39, -0.33), (-0.2, -0.405), (0, -0.425), (0.2, -0.405), (0.39, -0.33), (0.53, -0.18), (0.59, 0.02), (0.60, 0.22)]])
-    shine = curve([P(x, y) for x, y in ((-0.5, -0.06), (-0.36, -0.2), (-0.18, -0.27), (0.02, -0.285), (0.2, -0.27), (0.38, -0.19), (0.5, -0.06))], False)
-    s.paint(cap, pink, away_from(*P(0, -0.5)), dark=deep, bulge=70, stroke=(64, 5), folds=[(shine, 46, 0.34), ([P(0, -0.4), P(0, -0.05)], 20, -0.3)])
-    for x0, x1, y1 in ((0.03, 0.11, 0.035), (0.07, 0.21, 0.075), (0.12, 0.32, 0.09), (0.17, 0.43, 0.10), (0.22, 0.51, 0.24), (0.27, 0.56, 0.30)):
-        for sx in (-1, 1):
-            s.trace(curve([P(sx * x0, -0.405 + x0 * 0.12), P(sx * (x0 * 0.35 + x1 * 0.72), -0.16), P(sx * x1, y1)], False, 20)[3:], 4, strand, press=165)
-    s.trace([P(0.004 * math.sin(i), -0.41 + 0.37 * i / 12) for i in range(13)], 4, strand)
-    for sx in (-1, 1):  # ties
-        for turn in (-1, 1):
-            s.paint(curve([P(sx * 0.615, 0.075), P(sx * (0.615 + turn * 0.05), 0.075 - 0.075), P(sx * (0.615 + turn * 0.12), 0.075 - 0.06), P(sx * (0.615 + turn * 0.125), 0.075 + 0.05), P(sx * (0.615 + turn * 0.05), 0.075 + 0.06)]), (250, 206, 78), away_from(*P(sx * 0.615, 0.075)), dark=(196, 126, 36), bulge=26, stroke=(24, 4), relief=1.2)
-        s.paint(blob(*P(sx * 0.615, 0.075), 25, wob=0.01), (250, 206, 78), 40, dark=(196, 126, 36), bulge=14, stroke=(16, 4))
-    return fit(s.cut_out(24), 512)
+    head_of_hair(s, pink, deep, strand, FRINGE, CROWN)
+    for sx in (-1, 1):
+        bow(s, sx * 0.615, 0.075, 0.125, (250, 206, 78), (196, 126, 36))
+    return done(s)
+
+
+def hair_braids():
+    s = Fine(1500, 1240, seed=52)
+    nut, deep, strand = (196, 124, 70), (104, 54, 38), (112, 62, 42)
+    for sx in (-1, 1):
+        mid = lambda k: P(sx * (0.60 + 0.10 * math.sin(k * 2.2)), 0.14 + 0.74 * k)
+        x, y = mid(1.0)
+        s.paint(curve([(x - 40, y - 10), (x + 40, y - 10), (x + 58, y + 70), (x + 22, y + 128), (x, y + 96), (x - 26, y + 130), (x - 56, y + 66)]), nut, 88, dark=deep, bulge=30, stroke=(40, 5))
+        # Plaited strands: each one crosses over the middle and tucks under the next
+        for i in range(9, -1, -1):
+            k, side = i / 9 * 0.93, 1 if i % 2 else -1
+            x, y = mid(k)
+            w = 76 - 22 * k
+            lock = curve([(x - side * w * 0.55, y + 74), (x - side * w * 0.62, y + 26), (x, y - 26), (x + side * w * 0.8, y - 62), (x + side * w * 1.06, y - 18), (x + side * w * 0.78, y + 34), (x + side * w * 0.1, y + 74)])
+            s.paint(lock, nut, 90 + side * 52, dark=deep, bulge=36, stroke=(40, 5), relief=1.35)
+            for d in (-16, 12):
+                s.trace(curve([(x - side * w * 0.42, y + 48 + d * 0.6), (x + side * w * 0.1, y + 4 + d), (x + side * w * 0.72, y - 26 + d)], False), 3, strand, press=170)
+        x, y = mid(1.0)
+        s.paint(curve([(x - 46, y - 24), (x, y - 14), (x + 46, y - 24), (x + 46, y + 14), (x, y + 24), (x - 46, y + 14)]), (240, 116, 164), 4, dark=(172, 50, 110), bulge=16, stroke=(20, 4))
+    head_of_hair(s, nut, deep, strand, FRINGE, CROWN)
+    return done(s)
+
+
+def hair_spacebuns():
+    s = Fine(1500, 1080, seed=53)
+    lilac, deep, strand = (186, 154, 236), (98, 70, 170), (106, 78, 176)
+    for sx in (-1, 1):
+        x, y = P(sx * 0.48, -0.28)
+        s.paint(blob(x, y, 156, 148, n=20, wob=0.012), lilac, away_from(x, y, 90), dark=deep, bulge=86, stroke=(46, 5), relief=1.3)
+        spiral = lambda a0, r0, turns: [(x + (r0 * (1 - q)) * math.cos(a0 + sx * q * turns * 6.283), y + (r0 * (1 - q)) * 0.95 * math.sin(a0 + sx * q * turns * 6.283)) for q in np.linspace(0.02, 0.94, 60)]
+        for a0 in (0.4, 2.5, 4.6):
+            s.trace(spiral(a0, 146, 0.9), 4, strand, press=180)
+    head_of_hair(s, lilac, deep, strand, FRINGE, CROWN)
+    for sx in (-1, 1):
+        s.paint(dense(star(*P(sx * 0.36, -0.215), 62, -90 + sx * 14, 0.5), 8), (250, 210, 84), 50, dark=(200, 130, 36), bulge=16, stroke=(20, 4), relief=1.2)
+    return done(s)
+
+
+def hair_rainbow_bob():
+    """Six bands that follow the hair from one tip over the head to the other"""
+    s = Fine(1500, 1080, seed=54)
+    n = 90
+    even = lambda pts: [tuple(np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(pts)), [q[i] for q in pts])) for i in (0, 1)]
+    inner = curve(both_sides([(0.0, 0.02), (0.13, 0.055), (0.27, 0.08), (0.38, 0.09), (0.43, 0.15), (0.455, 0.29), (0.44, 0.42), (0.40, 0.53)]), False, 14)
+    outer = curve(both_sides([(0.0, -0.43), (0.21, -0.405), (0.41, -0.32), (0.55, -0.16), (0.625, 0.04), (0.66, 0.26), (0.65, 0.44), (0.56, 0.56)]), False, 14)
+    (ix, iy), (ox, oy) = even(inner), even(outer)
+    ring_at = lambda k: [(a + (b - a) * k, c + (d - c) * k) for a, b, c, d in zip(ix, ox, iy, oy)]
+    colours = ((238, 96, 112), (248, 160, 76), (250, 212, 88), (124, 196, 116), (96, 170, 226), (168, 134, 222))
+    s.paint(ring_at(1) + ring_at(0)[::-1], (240, 200, 210), 90, line=0)
+    for i, c in enumerate(colours):
+        a, b = ring_at(1 - i / 6), ring_at(1 - (i + 1) / 6)
+        # Hatching runs along the hair
+        s.paint(a + b[::-1], c, away_from(*P(0, 0.1), 90), bulge=30, line=0, stroke=(56, 5), relief=0.9, folds=[(curve([P(-0.36, -0.3 + i * 0.07), P(0.0, -0.4 + i * 0.075), P(0.36, -0.3 + i * 0.07)], False), 30, 0.22)])
+        if i:
+            s.trace(a, 3, darker(c, 0.62), press=170)
+        for q in (0.35, 0.7):
+            s.trace([(u[0] + (v[0] - u[0]) * q, u[1] + (v[1] - u[1]) * q) for u, v in zip(a, b)][4 + 7 * i:-4 - 5 * i], 2, darker(c, 0.7), press=110)
+    s.trace(ring_at(1) + ring_at(0)[::-1], 6, closed=True)
+    return done(s)
+
+
+def hair_curly_puff():
+    s = Fine(1500, 1080, seed=55)
+    ginger, deep, strand = (236, 132, 62), (136, 56, 32), (128, 54, 32)
+    s.paint(curve(both_sides([(0.0, -0.45), (0.24, -0.42), (0.44, -0.30), (0.56, -0.10), (0.58, 0.12), (0.54, 0.28), (0.47, 0.22), (0.40, 0.03), (0.2, 0.0), (0.02, -0.02)])[::-1], False), deep, 60, line=0)
+    spots = [(q * math.sin(a), 0.06 - q * 1.0 * math.cos(a), r) for q, count, r, reach in ((0.51, 15, 0.108, 2.05), (0.40, 12, 0.105, 1.8), (0.28, 9, 0.10, 1.5), (0.15, 5, 0.10, 1.0)) for a in np.linspace(-reach, reach, count)]
+    spots = [q for q in spots if not (abs(q[0]) < 0.42 and q[1] > 0.0)]
+    spots += [(x, 0.0 + 0.03 * abs(x) / 0.36, 0.085) for x in (-0.36, -0.22, -0.075, 0.075, 0.22, 0.36)]
+    for x, y, r in spots:
+        cx, cy = P(x + random.uniform(-0.012, 0.012), y + random.uniform(-0.012, 0.012))
+        r *= 700 * random.uniform(0.94, 1.06)
+        way, a0 = random.choice((-1, 1)), random.uniform(0, 6.28)
+        s.paint(blob(cx, cy, r, r * 0.95, n=16, wob=0.03), ginger, away_from(cx, cy, 90), dark=deep, bulge=int(r * 0.62), stroke=(30, 5), relief=1.35, line=5)
+        s.trace([(cx + r * 0.94 * (1 - q) * math.cos(a0 + way * q * 9.4), cy + r * 0.9 * (1 - q) * math.sin(a0 + way * q * 9.4)) for q in np.linspace(0.0, 0.9, 50)], 4, strand, press=190)
+    return done(s)
+
+
+def hair_mermaid_wave():
+    s = Fine(1500, 1300, seed=56)
+    sea, deep, strand = (94, 204, 192), (34, 110, 140), (36, 116, 140)
+    violet = (156, 134, 226)
+    for sx in (-1, 1):
+        wave = lambda x, y: P(sx * (x + 0.05 * math.sin(y * 10)), y)
+        ys = np.linspace(-0.02, 0.98, 22)
+        out = [wave(0.60 + 0.27 * min(1, (y + 0.02) * 2.2), y) for y in ys]
+        back = [wave(0.44 + 0.06 * min(1, max(0, y) * 1.4), y) for y in ys[::-1]]
+        tips = [P(sx * 0.80, 1.06), P(sx * 0.71, 1.15), P(sx * 0.68, 1.04), P(sx * 0.60, 1.14), P(sx * 0.55, 1.03), P(sx * 0.47, 1.08)]
+        s.paint(curve(out[:-1] + tips + back[1:], steps=6), sea, lambda x, y, sx=sx: 90 - sx * 28 * math.cos((y - 400) / 700 * 11.5), dark=deep, bulge=70, stroke=(60, 5), relief=1.1,
+                wash=[([P(sx * 0.3, 0.62), P(sx * 1.1, 0.55), P(sx * 1.1, 1.3), P(sx * 0.3, 1.3)], violet, 90, 0.85)],
+                folds=[([wave(0.50 + 0.10 * min(1, max(0, y) * 1.4) + k * 0.24 * min(1, y + 0.25), y) for y in np.linspace(0.06, 0.92, 24)], 26, d) for k, d in ((0.25, -0.3), (0.55, 0.3), (0.85, -0.24))])
+        for k in (0.18, 0.38, 0.6, 0.8):
+            s.trace([wave(0.47 + 0.10 * min(1, max(0, y) * 1.4) + k * 0.28 * min(1, y + 0.3), y) for y in np.linspace(0.02, 0.96 - 0.1 * abs(k - 0.5), 40)], 4, strand, press=175)
+    head_of_hair(s, sea, deep, strand, FRINGE[:-2] + [(0.47, 0.22), (0.54, 0.26)], CROWN[:-1] + [(0.60, 0.16)])
+    # A shell and two pearls hold it back
+    x, y = P(0.40, -0.13)
+    fan = lambda k: curve([(x, y + 52 * k)] + [(x + 96 * k * math.cos(a), y + 30 * k + 104 * k * math.sin(a)) for a in np.linspace(math.radians(-172), math.radians(-8), 9)])
+    s.paint(fan(1), (250, 178, 190), away_from(x, y + 52), dark=(206, 96, 132), bulge=40, stroke=(34, 5), relief=1.3)
+    for a in np.linspace(-150, -30, 5):
+        s.trace([(x, y + 44), (x + 84 * math.cos(math.radians(a)), y + 30 + 92 * math.sin(math.radians(a)))], 4, (190, 84, 122), press=170)
+    for dx, dy in ((-92, 62), (92, 66)):
+        s.paint(blob(x + dx, y + dy, 24, n=16, wob=0), (248, 244, 236), 40, dark=(160, 156, 186), bulge=14, stroke=(14, 3), line=4, relief=1.3)
+    return done(s)
+
+
+def hair_ribbon_pony():
+    s = Fine(1500, 1080, seed=57)
+    gold, deep, strand = (248, 200, 96), (186, 112, 40), (184, 116, 46)
+    tail = curve([P(x, y) for x, y in ((0.30, -0.38), (0.46, -0.50), (0.68, -0.49), (0.88, -0.32), (0.985, -0.04), (0.98, 0.24), (0.90, 0.48), (0.78, 0.68), (0.775, 0.52), (0.67, 0.58), (0.72, 0.34), (0.73, 0.08), (0.66, -0.14), (0.52, -0.26), (0.36, -0.28))])
+    locks = [curve([P(x, y) for x, y in pts], False, 16) for pts in (((0.42, -0.38), (0.66, -0.36), (0.83, -0.12), (0.86, 0.18), (0.78, 0.60)), ((0.42, -0.35), (0.62, -0.27), (0.76, -0.04), (0.79, 0.22), (0.72, 0.52)), ((0.42, -0.42), (0.70, -0.42), (0.90, -0.16), (0.93, 0.16), (0.86, 0.48)))]
+    s.paint(tail, gold, lambda x, y: 40 + 0.09 * (y - 60), dark=deep, bulge=70, stroke=(62, 5), relief=1.2, folds=[(locks[0], 26, -0.24), (locks[1], 20, -0.2), (curve([P(0.62, -0.44), P(0.82, -0.26), P(0.91, 0.02)], False), 36, 0.3)])
+    for lock in locks:
+        s.trace(lock[4:], 4, strand, press=180)
+    head_of_hair(s, gold, deep, strand, FRINGE, CROWN)
+    for dx, end in ((-0.03, (0.27, -0.06)), (0.05, (0.47, -0.04))):
+        x, y = 0.40 + dx, -0.31
+        s.paint(curve([P(x - 0.03, y), P(x + 0.04, y), P(end[0] + 0.05, end[1] - 0.03), P(end[0], end[1] - 0.06), P(end[0] - 0.05, end[1])]), (240, 112, 164), 80, dark=(172, 48, 108), bulge=24, stroke=(30, 4))
+    bow(s, 0.40, -0.33, 0.185, (240, 112, 164), (172, 48, 108), 0.35)
+    return done(s)
+
+
+def hair_star_clips():
+    """Clips on a band: the hero's own hair stays"""
+    s = Fine(1500, 800, seed=58)
+    arc = lambda r: curve([P(x, y) for x, y in ((-0.60, 0.06 + r), (-0.50, -0.11 + r), (-0.27, -0.215 + r), (0, -0.25 + r), (0.27, -0.215 + r), (0.50, -0.11 + r), (0.60, 0.06 + r))], False)
+    s.paint(arc(-0.045) + arc(0.045)[::-1], (180, 152, 234), away_from(*P(0, 0.5), 90), dark=(98, 72, 168), bulge=34, stroke=(40, 5), relief=1.3)
+    for x, y, r, turn, c, d in ((-0.42, -0.14, 128, -100, (250, 208, 74), (204, 130, 32)), (0.42, -0.14, 128, -80, (246, 146, 180), (190, 74, 124)), (0.0, -0.25, 84, -90, (128, 200, 236), (54, 118, 178)), (-0.22, -0.215, 46, -80, (255, 244, 214), (200, 160, 110)), (0.22, -0.215, 46, -100, (255, 244, 214), (200, 160, 110))):
+        s.paint(dense(star(*P(x, y), r, turn, 0.52), 10), c, 52, dark=d, bulge=int(r * 0.28), stroke=(28, 4), relief=1.25)
+    return done(s)
+
+
+# ---- capes, hats, wands and shields ----
+
+
+def small_leaf(s, x, y, long, wide, lean, c):
+    a = math.radians(90 + lean)
+    at = lambda u, v: (x + math.cos(a) * u * long - math.sin(a) * v * wide, y + math.sin(a) * u * long + math.cos(a) * v * wide)
+    s.paint(curve([at(0, 0), at(0.2, 0.36), at(0.45, 0.5), at(0.75, 0.32), at(1, 0), at(0.75, -0.32), at(0.45, -0.5), at(0.2, -0.36)], steps=8), c, 90 + lean + 34, bulge=30, stroke=(30, 5), line=6)
+    s.trace([at(0.04, 0), at(0.9, 0)], 4, darker(c, 0.6), press=200)
+
+
+def leaf_collar():
+    s = Fine(1300, 560, seed=42)
+    greens = [(104, 178, 84), (150, 200, 88), (84, 160, 88), (128, 194, 92)]
+    for sx in (-1, 1):
+        for i, (d, y, lean) in enumerate(((400, 120, 50), (290, 170, 34), (170, 206, 20), (60, 224, 7))):
+            small_leaf(s, 650 + sx * d, y, 250, 170, -sx * lean, greens[i])
+    s.paint(blob(650, 226, 62, wob=0.01), (248, 196, 62), 50, dark=(186, 116, 30), bulge=28, stroke=(22, 4), relief=1.4)
+    return finish(s, 280, 26)
+
+
+def cape_butterfly():
+    s = Fine(1700, 1320, seed=32)
+    pink, plum, gold = (246, 158, 200), (158, 112, 214), (250, 212, 92)
+    for sx in (-1, 1):
+        side = lambda pts: [(850 + sx * x, y) for x, y in pts]
+        lower = curve(side([(20, 660), (180, 650), (400, 690), (560, 800), (570, 950), (480, 1060), (420, 1200), (330, 1240), (270, 1110), (120, 900)]))
+        upper = curve(side([(20, 620), (70, 380), (210, 180), (420, 70), (650, 60), (790, 150), (780, 290), (800, 430), (710, 560), (560, 660), (360, 720), (160, 710)]))
+        for shape, wash in ((lower, [(300, 860), (700, 760), (700, 1320), (240, 1320)]), (upper, [(560, -40), (900, -40), (900, 640), (690, 640), (610, 330)])):
+            s.paint(shape, pink, away_from(850, 650), dark=(196, 78, 146), bulge=100, stroke=(58, 5), lit=0.05, line=8, wash=[(side(wash), plum, 60, 0.95)])
+        for end in ((640, 130), (740, 300), (700, 490), (480, 640), (400, 110)):
+            s.trace(curve(side([(40, 620), (end[0] * 0.55, 620 + (end[1] - 620) * 0.6), end]), False, 20), 5, (128, 66, 142), press=185)
+        for end in ((500, 850), (440, 1040), (330, 1150)):
+            s.trace(curve(side([(40, 670), (end[0] * 0.5, 670 + (end[1] - 670) * 0.4), end]), False, 20), 5, (128, 66, 142), press=180)
+        for x, y, r in ((500, 300, 92), (370, 880, 70)):  # eyes on the wings
+            s.paint(blob(850 + sx * x, y, r, n=24, wob=0), gold, away_from(850 + sx * x, y, 90), dark=(212, 138, 40), bulge=30, stroke=(24, 4), line=6)
+            s.paint(blob(850 + sx * x, y, r * 0.5, n=20, wob=0), (104, 178, 226), 50, dark=(48, 96, 170), bulge=18, stroke=(18, 4), line=5)
+        for x, y, r in ((700, 190, 28), (722, 320, 24), (690, 440, 28), (480, 960, 26), (420, 1100, 24)):
+            s.paint(blob(850 + sx * x, y, r, n=16, wob=0), (255, 244, 220), 40, bulge=12, stroke=(14, 3), line=4)
+    s.paint(blob(850, 660, 40, 130, n=20, wob=0), plum, 86, bulge=24, stroke=(26, 4), relief=1.3)
+    return finish(s, 512, 26)
+
+
+def cape_nebula_wings():
+    s = Fine(1760, 1260, seed=33)
+    night, sky, rose, mint = (122, 104, 214), (82, 178, 236), (242, 128, 192), (128, 232, 214)
+    for sx in (-1, 1):
+        side = lambda pts: [(880 + sx * x, y) for x, y in pts]
+        # Four long crystal feathers, the lowest first
+        for pts, wash in (
+            ([(20, 640), (170, 700), (330, 860), (420, 1080), (400, 1200), (270, 1090), (110, 880)], [(rose, [(200, 900), (520, 900), (520, 1260), (200, 1260)])]),
+            ([(20, 610), (230, 640), (460, 760), (640, 960), (650, 1070), (460, 980), (190, 800)], [(sky, [(120, 600), (420, 660), (420, 900), (120, 860)]), (mint, [(500, 820), (760, 820), (760, 1200), (500, 1120)])]),
+            ([(20, 580), (280, 540), (560, 590), (790, 740), (830, 850), (590, 800), (240, 700)], [(rose, [(120, 500), (430, 500), (430, 760), (120, 740)]), (sky, [(600, 560), (900, 640), (900, 960), (600, 860)])]),
+            ([(20, 560), (120, 350), (330, 160), (610, 60), (800, 50), (760, 200), (800, 330), (690, 430), (640, 560), (440, 640), (180, 680)], [(sky, [(330, 0), (640, -40), (560, 330), (260, 420)]), (rose, [(620, -40), (900, -40), (900, 420), (640, 460), (560, 260)]), (mint, [(420, 480), (660, 400), (700, 640), (400, 700)])]),
+        ):
+            s.paint(curve(side(pts)), night, away_from(880, 610), dark=(62, 48, 150), light=(226, 214, 255), bulge=80, stroke=(56, 5), lit=0.06, line=7, wash=[(side(shape), c, 70, 0.9) for c, shape in wash])
+        for end in ((700, 130), (720, 330), (560, 540), (400, 200), (700, 780), (540, 960), (340, 1080)):
+            s.trace([(880 + sx * end[0] * k, 610 + (end[1] - 610) * k) for k in (0.12, 0.5, 0.94)], 4, (84, 70, 176), press=150)
+        for x, y, r in ((560, 200, 44), (360, 380, 34), (690, 270, 24), (560, 690, 32), (400, 820, 26), (300, 980, 24), (220, 520, 22)):
+            s.paint(curve([(880 + sx * x + (r if i % 2 == 0 else r * 0.3) * math.cos(math.radians(45 * i - 90)), y + (r if i % 2 == 0 else r * 0.3) * math.sin(math.radians(45 * i - 90))) for i in range(8)], steps=4), (255, 252, 226), 40, bulge=10, stroke=(12, 3), line=3, lit=0.35, relief=0.3)
+        for _ in range(26):  # star dust
+            x, y = random.uniform(120, 720), random.uniform(180, 1040)
+            if s.alpha[int(y), int(880 + sx * x)] > 0.9:
+                s.line([(880 + sx * x, y), (880 + sx * x + 2, y + 2)], (255, 255, 255), random.choice((7, 9, 12)), 1, 0, press=215)
+    s.paint(dense(star(880, 610, 104, inner=0.5), 10), (252, 206, 110), 50, dark=(206, 122, 60), bulge=26, stroke=(24, 4), relief=1.3)
+    return finish(s, 512, 26)
+
+
+def cape_silk_cloak():
+    s = Fine(1400, 1260, seed=34)
+    violet, rose, sun, sea = (178, 134, 226), (244, 136, 182), (250, 212, 102), (92, 176, 226)
+    hem = [(1330, 1040), (1230, 1130), (1100, 1080), (980, 1040), (870, 1130), (700, 1180), (540, 1090), (420, 1050), (300, 1130), (170, 1140), (70, 1040)]
+    cape = curve([(430, 130), (560, 76), (700, 64), (840, 76), (970, 130), (1080, 220), (1150, 380), (1220, 580), (1290, 820), *hem, (110, 820), (180, 580), (250, 380), (320, 220)])
+    band = lambda y0, y1: curve([(-60, y0 + 40), (360, y0 + 10), (700, y0 + 70), (1040, y0 + 10), (1460, y0 + 40)], False) + curve([(1460, y1 + 40), (1040, y1 + 10), (700, y1 + 70), (360, y1 + 10), (-60, y1 + 40)], False)
+    valleys = [curve(v, False, 20) for v in ([(540, 150), (420, 460), (320, 800), (250, 1100)], [(620, 150), (580, 500), (530, 820), (500, 1060)], [(780, 150), (830, 500), (860, 820), (930, 1050)], [(860, 150), (980, 460), (1080, 800), (1160, 1090)])]
+    ridges = [curve(v, False, 20) for v in ([(480, 160), (330, 480), (220, 800), (170, 1060)], [(580, 150), (500, 480), (430, 800), (390, 1060)], [(700, 150), (705, 520), (700, 820), (730, 1140)], [(820, 150), (900, 480), (970, 800), (1040, 1050)], [(920, 160), (1070, 480), (1180, 800), (1240, 1080)])]
+    s.paint(cape, violet, away_from(700, -700), dark=(92, 56, 150), bulge=80, stroke=(64, 5), line=7, wash=[(band(330, 560), rose, 34, 0.95), (band(560, 790), sun, 34, 0.95), (band(790, 1300), sea, 34, 0.95)], folds=[(v, 60, -0.32) for v in valleys] + [(r, 50, 0.27) for r in ridges])
+    for v in valleys:
+        s.trace(v[8:], 4, (112, 76, 140), press=140)
+    for x, y, r in ((520, 330, 40), (900, 460, 46), (360, 700, 42), (720, 690, 34), (1050, 760, 40), (560, 950, 40), (880, 960, 34)):
+        s.paint(dense(star(x, y, r, random.uniform(-110, -70), 0.42), 8), (255, 250, 224), 40, bulge=10, stroke=(14, 3), line=4, lit=0.3, relief=0.4)
+    s.paint(curve([(400, 150), (540, 90), (700, 74), (860, 90), (1000, 150), (985, 214), (850, 160), (700, 146), (550, 160), (415, 214)]), sun, 6, dark=(190, 120, 34), bulge=28, stroke=(34, 5), relief=1.2)
+    save(silk_clasp(), "gear/cape_silk_cloak_front")
+    return finish(s, 480, 26)
+
+
+def silk_clasp():
+    s = Fine(1300, 560, seed=35)
+    for sx in (-1, 1):  # the silk comes over both shoulders in its four colours
+        for i, c in enumerate(((178, 134, 226), (244, 136, 182), (250, 212, 102), (92, 176, 226))):
+            up, low = 60 + i * 62, 122 + i * 62
+            edge = lambda y, k: curve([(650 + sx * 40, 236 + (y - 184) * 0.42), (650 + sx * 240, y + 30), (650 + sx * (560 - 24 * k), y - 20)], False, 12)
+            s.paint(edge(up, i) + edge(low, i + 1)[::-1], c, 6 * sx, bulge=26, stroke=(40, 5), line=5, relief=1.1)
+    s.paint(blob(650, 250, 92, wob=0.01), (250, 204, 74), 50, dark=(190, 116, 32), bulge=36, stroke=(26, 4), relief=1.4)
+    s.paint(dense(star(650, 250, 58, inner=0.5), 8), (255, 246, 214), 40, dark=(214, 170, 90), bulge=14, stroke=(16, 3), line=4)
+    return finish(s, 280, 26)
+
+
+def cape_jetpack():
+    s = Fine(1700, 1400, seed=36)
+    steel, slate, red, wine = (178, 194, 214), (84, 98, 134), (232, 88, 84), (142, 34, 56)
+    for sx in (-1, 1):
+        side = lambda pts: [(850 + sx * x, y) for x, y in pts]
+        # Flame in three tongues, hot in the middle
+        for w, long, c, d in ((104, 340, (248, 134, 60), (214, 66, 44)), (68, 240, (252, 196, 72), (242, 128, 44)), (34, 140, (255, 246, 190), (252, 206, 110))):
+            s.paint(curve(side([(380 - w, 1000), (380 + w, 1000), (380 + w * 1.08, 1000 + long * 0.4), (380 + w * 0.4, 1000 + long * 0.72), (380 + w * 0.1, 1000 + long), (380 - w * 0.4, 1000 + long * 0.66), (380 - w * 1.05, 1000 + long * 0.36)])), c, 88, dark=d, bulge=36, stroke=(44, 5), line=6 if w > 100 else 0)
+        # Stubby wing
+        s.paint(curve(side([(440, 470), (560, 440), (700, 500), (800, 640), (810, 780), (700, 770), (560, 800), (440, 830)])), red, sx * 24, dark=wine, bulge=70, stroke=(52, 5), line=8)
+        s.trace(curve(side([(470, 760), (620, 730), (770, 726)]), False), 5, wine, press=170)
+        s.paint(dense(star(850 + sx * 630, 620, 72, -90 + sx * 8, 0.48), 10), (252, 208, 80), 50, dark=(200, 124, 34), bulge=20, stroke=(22, 4), line=5)
+        # Nozzle, tank, nose cone
+        s.paint(side([(290, 930), (470, 930), (506, 1036), (254, 1036)]), slate, 4, dark=(44, 50, 84), bulge=34, stroke=(34, 5), line=8)
+        s.paint(curve(side([(240, 330), (380, 316), (520, 330), (532, 640), (520, 930), (380, 950), (240, 930), (228, 640)])), steel, 88, light=(250, 253, 255), dark=(92, 108, 150), bulge=84, stroke=(60, 5), line=8, relief=1.3, folds=[([(850 + sx * 380 - 62, 400), (850 + sx * 380 - 62, 880)], 40, 0.34)])
+        for y in (430, 850):
+            s.trace(curve(side([(236, y), (380, y + 20), (524, y)]), False), 5, slate, press=190)
+            for x in (270, 490):
+                s.paint(blob(850 + sx * x, y + 34, 11, n=12, wob=0), slate, 40, bulge=6, stroke=(8, 3), line=3)
+        s.paint(curve(side([(236, 340), (258, 216), (380, 80), (502, 216), (524, 340), (380, 362)])), red, away_from(850 + sx * 380, 60), dark=wine, bulge=56, stroke=(44, 5), line=8, relief=1.2)
+    s.paint(curve([(590, 430), (850, 410), (1110, 430), (1124, 640), (1110, 850), (850, 868), (590, 850), (576, 640)]), (150, 168, 196), 6, light=(236, 242, 250), dark=(76, 90, 130), bulge=70, stroke=(54, 5), line=8)
+    s.paint(blob(850, 600, 128, n=24, wob=0), (250, 208, 88), away_from(850, 600, 90), dark=(196, 124, 38), bulge=24, stroke=(26, 4), line=7)
+    s.paint(blob(850, 600, 92, n=24, wob=0), (104, 184, 236), 58, dark=(42, 96, 170), bulge=46, stroke=(34, 5), line=6, relief=1.2)
+    s.line(curve([(796, 590), (812, 552), (848, 534)], False), (255, 255, 255), 13, 1, 1, press=205)
+    for x, c in ((730, (236, 98, 98)), (850, (252, 208, 84)), (970, (116, 194, 112))):
+        s.paint(blob(x, 790, 30, n=16, wob=0), c, 40, bulge=16, stroke=(16, 3), line=5, relief=1.3)
+    save(jetpack_straps(), "gear/cape_jetpack_front")
+    return finish(s, 512, 26)
+
+
+def jetpack_straps():
+    s = Fine(1300, 620, seed=37)
+    for sx in (-1, 1):
+        s.paint(curve([(650 + sx * x, y) for x, y in ((60, 250), (260, 150), (520, 50), (570, 130), (330, 250), (90, 370))]), (92, 112, 156), sx * -26, dark=(44, 56, 96), bulge=36, stroke=(40, 5), line=8)
+        for a, b in (((110, 262), (520, 76)), ((120, 330), (540, 126))):
+            s.trace([(650 + sx * a[0], a[1]), (650 + sx * b[0], b[1])], 4, (196, 208, 228), press=150)
+    s.paint(curve([(530, 190), (650, 176), (770, 190), (786, 310), (770, 430), (650, 446), (530, 430), (514, 310)]), (252, 206, 80), 50, dark=(196, 122, 34), bulge=36, stroke=(30, 5), line=8, relief=1.3)
+    s.paint(blob(650, 310, 74, n=20, wob=0), (232, 88, 84), 50, dark=(142, 34, 56), bulge=34, stroke=(24, 4), line=6, relief=1.3)
+    return finish(s, 280, 26)
+
+
+def hat_sunhat():
+    s = Fine(1300, 860, seed=78)
+    straw, deep, line = (248, 218, 140), (196, 140, 62), (184, 134, 66)
+    s.paint(curve([(50, 590), (230, 500), (640, 450), (1070, 500), (1250, 590), (1120, 700), (650, 770), (180, 700)]), straw, 4, dark=deep, bulge=80, stroke=(50, 5), line=8)
+    for k in (0.93, 0.85, 0.77, 0.69):
+        s.trace([(650 + 590 * k * math.cos(a), 606 + 156 * k * math.sin(a)) for a in np.linspace(0.02 * math.pi, 0.98 * math.pi, 60)], 4, line, press=165)
+    for a in np.linspace(0.08, 0.92, 24):
+        c, d = math.cos(a * math.pi), math.sin(a * math.pi)
+        s.trace([(650 + 590 * 0.70 * c, 606 + 156 * 0.70 * d), (650 + 590 * 0.96 * c, 606 + 156 * 0.96 * d)], 3, line, press=120)
+    dome = curve([(310, 590), (322, 400), (400, 210), (530, 120), (650, 104), (770, 120), (900, 210), (978, 400), (990, 590), (650, 650)])
+    s.paint(dome, straw, away_from(650, 1100), dark=deep, bulge=110, stroke=(56, 5), line=8)
+    for y, w in ((230, 238), (310, 288), (390, 318)):
+        s.trace(curve([(650 - w, y + 14), (650, y + 56), (650 + w, y + 14)], False, 20), 4, line, press=160)
+    s.paint(curve([(306, 470), (480, 520), (650, 534), (820, 520), (994, 470), (1000, 600), (820, 650), (650, 664), (480, 650), (300, 600)]), (240, 118, 146), 5, dark=(176, 50, 96), bulge=50, stroke=(46, 5), line=7)
+    for x, y, r, c, d in ((860, 540, 92, (252, 250, 240), (178, 172, 200)), (980, 470, 62, (250, 176, 96), (204, 96, 44))):
+        for i in range(7):
+            a = 2 * math.pi * i / 7
+            s.paint(blob(x + r * 0.72 * math.cos(a), y + r * 0.72 * math.sin(a), r * 0.46, r * 0.32, n=12, rot=a, wob=0), c, away_from(x, y), dark=d, bulge=18, stroke=(20, 4), line=5)
+        s.paint(blob(x, y, r * 0.36, n=14, wob=0), (250, 204, 70), 40, dark=(200, 124, 34), bulge=14, stroke=(14, 3), line=5)
+    for x, y, lean in ((760, 610, 74), (1030, 560, -60)):
+        small_leaf(s, x, y, 120, 70, lean, (116, 184, 92))
+    return finish(s, 320, 26)
+
+
+def scallop(s, x, y, r, colour, deep):
+    s.paint(curve([(x - r * 0.24, y + r * 0.5), (x + r * 0.24, y + r * 0.5), *[(x + r * k * math.cos(a), y - r * k * math.sin(a)) for a, k in zip(np.linspace(0, math.pi, 13), [0.94, 1.03] * 7)]], steps=6), colour, away_from(x, y + r * 0.5), dark=deep, bulge=int(r * 0.36), stroke=(38, 5), line=7, relief=1.25)
+    for a in np.linspace(24, 156, 6):
+        s.trace([(x + r * 0.1 * math.cos(math.radians(a)), y + r * 0.42), (x + r * 0.9 * math.cos(math.radians(a)), y - r * 0.9 * math.sin(math.radians(a)))], 4, deep, press=165)
+
+
+def pearl(s, x, y, r, colour=(250, 244, 234), deep=(164, 152, 184)):
+    s.paint(blob(x, y, r, n=20, wob=0), colour, away_from(x, y, 90), light=(255, 255, 252), dark=deep, bulge=max(8, int(r * 0.5)), stroke=(18, 4), line=5, relief=1.3)
+
+
+def hat_shell_tiara():
+    s = Fine(1200, 860, seed=79)
+    gold, amber = (248, 204, 92), (190, 124, 40)
+    for sx in (-1, 1):
+        scallop(s, 600 + sx * 330, 470, 132, (184, 160, 232), (108, 82, 172))
+        scallop(s, 600 + sx * 178, 430, 158, (250, 192, 160), (212, 110, 92))
+    scallop(s, 600, 360, 206, (248, 164, 190), (198, 84, 130))
+    s.paint(curve([(110, 470), (330, 510), (600, 524), (870, 510), (1090, 470), (1110, 600), (870, 658), (600, 674), (330, 658), (90, 600)]), gold, 5, dark=amber, bulge=46, stroke=(44, 5), line=8, relief=1.2)
+    for x in (-420, -280, -140, 0, 140, 280, 420):
+        pearl(s, 600 + x, 600 - 26 * (x / 420) ** 2, 44 if x else 56)
+    for x, y in ((-262, 496), (262, 496), (-98, 498), (98, 498)):
+        pearl(s, 600 + x, y, 28, (190, 226, 246), (90, 132, 190))
+    return finish(s, 300, 26)
+
+
+def gem(s, x, y, w, h, colour, deep):
+    pts = [(x, y - h), (x + w, y), (x, y + h), (x - w, y)]
+    s.paint(dense(pts, 8), colour, 58, light=(246, 252, 255), dark=deep, bulge=max(10, int(w * 0.4)), stroke=(20, 4), line=6, relief=1.4)
+    s.trace([(x - w * 0.44, y - h * 0.1), (x, y - h * 0.4), (x + w * 0.44, y - h * 0.1), (x, y + h * 0.3), (x - w * 0.44, y - h * 0.1)], 3, deep, press=160)
+    s.line([(x - w * 0.36, y - h * 0.22), (x - w * 0.1, y - h * 0.46)], (255, 255, 255), 7, 1, 0, press=210)
+
+
+def hat_platinum_tiara():
+    s = Fine(1300, 940, seed=80)
+    ice, deep = (206, 222, 240), (106, 124, 172)
+    s.paint(curve([(170, 610), (380, 560), (650, 548), (920, 560), (1130, 610), (920, 660), (650, 674), (380, 660)]), (150, 166, 204), 4, dark=(82, 96, 146), bulge=30, stroke=(40, 5), line=6)
+    spikes = [(110, 330), (230, 520), (340, 220), (480, 480), (650, 90), (820, 480), (960, 220), (1070, 520), (1190, 330)]
+    s.paint(curve([(150, 790), (128, 560), *spikes[:1]], False)[:-1] + dense(spikes, 14)[:-(1080 // 14)] + curve([spikes[-1], (1172, 560), (1150, 790)], False) + curve([(1150, 790), (900, 850), (650, 866), (400, 850), (150, 790)], False), ice, away_from(650, 1500), light=(255, 255, 255), dark=deep, bulge=70, stroke=(56, 5), line=8, relief=1.25)
+    for x, y, r in ((110, 316, 38), (340, 206, 42), (960, 206, 42), (1190, 316, 38)):
+        pearl(s, x, y, r)
+    s.paint(dense(star(650, 104, 92, inner=0.5), 8), (252, 212, 92), 50, dark=(200, 128, 38), bulge=24, stroke=(22, 4), line=6, relief=1.3)
+    s.paint(curve([(138, 660), (400, 716), (650, 730), (900, 716), (1162, 660), (1152, 800), (900, 858), (650, 874), (400, 858), (148, 800)]), (176, 198, 230), 5, light=(250, 252, 255), dark=(84, 102, 156), bulge=40, stroke=(44, 5), line=8, relief=1.2)
+    gem(s, 650, 500, 88, 128, (92, 176, 236), (34, 84, 168))
+    gem(s, 380, 540, 54, 78, (246, 142, 188), (180, 58, 122))
+    gem(s, 920, 540, 54, 78, (252, 212, 96), (200, 124, 40))
+    for x in (-420, -280, -140, 0, 140, 280, 420):
+        gem(s, 650 + x, 796 - 52 * (x / 420) ** 2, 34, 36, ((92, 176, 236), (184, 154, 236))[abs(x) // 140 % 2], (60, 70, 160))
+    return finish(s, 320, 26)
+
+
+def stick(s, colour, deep, top=420):
+    s.paint(dense([(236, top), (284, top), (288, 1186), (234, 1190)], 20), colour, 88, dark=deep, bulge=22, stroke=(50, 5), line=7)
+
+
+def wand_coral_wand():
+    s = Fine(520, 1240, seed=81)
+    coral, deep = (248, 128, 126), (186, 48, 86)
+    stick(s, (240, 190, 116), (170, 104, 50))
+    limbs = [((260, 480), (196, 380), (112, 330), (70, 230)), ((262, 480), (330, 380), (410, 340), (452, 240)), ((150, 356), (150, 270), (186, 200)), ((374, 366), (372, 280), (338, 214)), ((260, 500), (256, 360), (264, 220), (256, 80))]
+    for pts in limbs:
+        c = curve(pts, False, 12)
+        edge = []
+        for sgn in (1, -1):
+            row = []
+            for i, (x, y) in enumerate(c):
+                (ax, ay), (bx, by) = c[max(0, i - 1)], c[min(len(c) - 1, i + 1)]
+                n, r = math.hypot(bx - ax, by - ay) or 1, 40 - 12 * i / len(c)
+                row.append((x - sgn * (by - ay) / n * r, y + sgn * (bx - ax) / n * r))
+            edge.append(row)
+        x, y = c[-1]
+        a = math.atan2(c[-1][1] - c[-3][1], c[-1][0] - c[-3][0])
+        cap = [(x + 30 * math.cos(a + b), y + 30 * math.sin(a + b)) for b in np.linspace(1.4, -1.4, 7)]
+        s.paint(edge[0] + cap + edge[1][::-1], coral, 70, dark=deep, bulge=28, stroke=(30, 5), line=6, relief=1.25)
+        for i in range(5, len(c) - 2, 6):
+            s.paint(blob(c[i][0], c[i][1], 7, n=10, wob=0), (255, 226, 214), 40, bulge=4, stroke=(6, 2), line=2)
+    s.paint(blob(260, 486, 74, 46, n=16, wob=0), coral, 10, dark=deep, bulge=28, stroke=(26, 4), line=6, relief=1.2)
+    for x, y, r in ((160, 110, 50), (360, 116, 42), (68, 150, 26), (456, 150, 30)):
+        pearl(s, x, y, r, (166, 220, 246), (74, 138, 200))
+    return finish(s, 300, 26)
+
+
+def wand_honey_scepter():
+    s = Fine(520, 1240, seed=82)
+    honey, amber = (250, 192, 62), (190, 108, 24)
+    stick(s, (206, 142, 72), (118, 68, 34), 460)
+    six = lambda r: [(260 + r * math.sin(math.radians(60 * i)), 260 - r * math.cos(math.radians(60 * i))) for i in range(6)]
+    s.paint(curve([(150, 420), (260, 456), (370, 420), (374, 500), (344, 520), (326, 470), (300, 486), (286, 570), (254, 584), (240, 500), (212, 480), (196, 536), (160, 530)]), honey, 86, dark=amber, bulge=30, stroke=(30, 5), line=6, relief=1.3)
+    s.paint(dense(six(228), 12), honey, 58, dark=amber, bulge=46, stroke=(40, 5), line=8, relief=1.3)
+    s.paint(dense(six(166), 12), (255, 226, 130), 40, dark=(232, 164, 52), bulge=50, stroke=(36, 5), line=6)
+    s.paint(dense(star(260, 268, 124, inner=0.52), 8), (255, 248, 216), 50, dark=(236, 178, 72), bulge=34, stroke=(28, 5), line=6, relief=1.3)
+    for i in range(6):
+        x, y = six(198)[i]
+        s.paint(blob(x, y, 17, n=12, wob=0), (232, 132, 50), 40, bulge=8, stroke=(10, 3), line=4)
+    return finish(s, 300, 26)
+
+
+def wand_platinum_nova():
+    s = Fine(560, 1240, seed=83)
+    ice, deep = (196, 214, 238), (94, 112, 166)
+    s.paint(dense([(254, 440), (306, 440), (310, 1186), (250, 1190)], 20), ice, 88, light=(255, 255, 255), dark=deep, bulge=24, stroke=(50, 5), line=7, relief=1.3)
+    for y in (560, 1100):
+        s.paint(curve([(238, y), (280, y + 10), (322, y), (322, y + 40), (280, y + 50), (238, y + 40)]), (250, 206, 88), 5, dark=(190, 120, 36), bulge=16, stroke=(22, 4), line=5)
+    burst = lambda r, k, turn: curve([(280 + (r if i % 2 == 0 else r * k) * math.cos(math.radians(22.5 * i + turn)), 270 + (r if i % 2 == 0 else r * k) * math.sin(math.radians(22.5 * i + turn))) for i in range(16)], steps=4)
+    s.paint(burst(244, 0.7, -90), (176, 152, 236), away_from(280, 270), dark=(96, 70, 178), bulge=50, stroke=(40, 5), line=7)
+    s.paint(blob(280, 270, 172, n=26, wob=0), (150, 206, 244), away_from(280, 270, 90), dark=(62, 104, 188), bulge=80, stroke=(44, 5), line=7, relief=1.2, wash=[([(280, 270), (480, 200), (480, 480), (240, 480)], (240, 144, 200), 50, 0.8)])
+    s.paint(dense([(280 + (150 if i % 2 == 0 else 58) * math.cos(math.radians(45 * i - 90)), 270 + (150 if i % 2 == 0 else 58) * math.sin(math.radians(45 * i - 90))) for i in range(8)], 10), (254, 214, 90), 50, dark=(208, 130, 36), bulge=30, stroke=(28, 5), line=6, relief=1.3)
+    pearl(s, 280, 270, 38, (250, 178, 208), (196, 80, 140))
+    s.paint(curve([(196, 430), (280, 452), (364, 430), (350, 490), (280, 510), (210, 490)]), (250, 206, 88), 5, dark=(190, 120, 36), bulge=20, stroke=(26, 4), line=6)
+    return finish(s, 300, 26)
+
+
+def shield_bamboo_buckler():
+    s = Fine(1100, 1100, seed=84)
+    green, deep, rope = (138, 192, 92), (58, 116, 58), (226, 188, 120)
+    round_ = lambda r: ring_round(550, 550, r)
+    s.paint(round_(480), (70, 110, 64), 60, line=0)
+    for i in range(9):  # bamboo canes, side by side
+        x = 550 + (i - 4) * 104
+        h = math.sqrt(max(0, 468 ** 2 - (abs(x - 550) + 30) ** 2)) - 34
+        cane = green if i % 2 else (164, 206, 104)
+        s.paint(curve([(x - 48, 550 - h), (x, 550 - h - 12), (x + 48, 550 - h), (x + 50, 550), (x + 48, 550 + h), (x, 550 + h + 12), (x - 48, 550 + h), (x - 50, 550)], steps=10), cane, 88, dark=deep, bulge=40, stroke=(52, 5), line=6, relief=1.35)
+        for y in np.arange(550 - h + 70 + (i * 67) % 110, 550 + h - 30, 190):
+            s.trace(curve([(x - 46, y), (x, y + 12), (x + 46, y)], False), 7, deep, press=210)
+            s.trace(curve([(x - 44, y + 14), (x, y + 26), (x + 44, y + 14)], False), 4, (222, 238, 176), press=170)
+    s.paint(round_(500), rope, away_from(550, 550, 90), holes=[round_(420)], dark=(146, 92, 46), bulge=34, stroke=(34, 5), line=8, relief=1.3)
+    for i in range(44):  # twist of the rope
+        a = 2 * math.pi * i / 44
+        s.trace([(550 + 424 * math.cos(a), 550 + 424 * math.sin(a)), (550 + 496 * math.cos(a + 0.12), 550 + 496 * math.sin(a + 0.12))], 4, (150, 98, 52), press=175)
+    s.paint(round_(150), rope, away_from(550, 550, 90), dark=(146, 92, 46), bulge=50, stroke=(34, 5), line=8, relief=1.3)
+    s.paint(dense(star(550, 552, 112, inner=0.52), 8), (252, 206, 78), 50, dark=(200, 124, 34), bulge=30, stroke=(26, 4), line=6, relief=1.3)
+    return finish(s, 300, 26)
+
+
+def ring_round(cx, cy, r):
+    return [(cx + x, cy + y) for x, y in ring(r, 90)]
+
+
+def shield_storm_buckler():
+    s = Fine(1100, 1240, seed=85)
+    heater = lambda k: curve([(550 + x * k, 580 + (y - 580) * k) for x, y in ((0, 80), (170, 130), (330, 160), (460, 170), (470, 480), (420, 760), (270, 990), (0, 1150), (-270, 990), (-420, 760), (-470, 480), (-460, 170), (-330, 160), (-170, 130))])
+    s.paint(heater(1), (190, 200, 222), 60, light=(255, 255, 255), dark=(88, 98, 142), bulge=60, stroke=(50, 5), line=9, relief=1.3)
+    s.paint(heater(0.85), (108, 112, 214), away_from(550, -200), dark=(48, 44, 130), bulge=110, stroke=(56, 5), line=8, wash=[([(0, 720), (1100, 640), (1100, 1240), (0, 1240)], (86, 160, 226), 110, 0.8)])
+    for sx, x, y, k in ((1, 440, 350, 1.0), (-1, 690, 420, 0.8)):
+        s.paint(curve([(x + sx * k * u, y + k * v) for u, v in ((-230, 60), (-220, -10), (-130, -40), (-80, -130), (40, -150), (120, -80), (210, -60), (240, 20), (190, 80), (0, 92), (-160, 90))]), (214, 224, 242), 24, light=(255, 255, 255), dark=(122, 134, 188), bulge=60, stroke=(40, 5), line=7)
+    s.paint(dense([(590, 430), (370, 720), (520, 730), (450, 990), (740, 640), (590, 636), (680, 430)], 12), (254, 212, 72), 64, dark=(214, 130, 30), bulge=44, stroke=(40, 5), line=8, relief=1.3)
+    for x, y in ((290, 640), (330, 800), (770, 760), (700, 900), (800, 600)):
+        s.paint(curve([(x, y - 44), (x + 24, y + 8), (x, y + 32), (x - 24, y + 8)]), (150, 214, 248), 80, dark=(58, 120, 196), bulge=14, stroke=(18, 4), line=5)
+    for x, y in ((140, 220), (960, 220), (130, 520), (970, 520), (550, 1090)):
+        pearl(s, x, y, 24, (226, 230, 240), (96, 104, 146))
+    return finish(s, 320, 26)
 
 
 def wand_flower():
@@ -737,7 +1208,7 @@ def hat_wizard():
 
 
 def hat_helmet():
-    """Redrawn from items/hat_helmet.png with real glass, so the hero's face shows"""
+    """Real glass, so the hero's face shows"""
     s = Fine(1300, 1240, seed=77)
     box = lambda w, h, p: [(650 + w * math.copysign(abs(math.cos(a)) ** p, math.cos(a)), 650 + h * math.copysign(abs(math.sin(a)) ** p, math.sin(a))) for a in np.linspace(0, 2 * math.pi, 100, endpoint=False)]
     white, grey, blue = (232, 235, 241), (138, 148, 176), (74, 142, 212)
@@ -1092,7 +1563,7 @@ def gate(colour):
 
 JOBS = {
     "monster-snail": monster_snail,
-    **{f"gear/{f.__name__}": f for f in (hat_wizard, hat_helmet, glasses_heart, glasses_round, glasses_star, glasses_cat, glasses_aviator, glasses_pixel, glasses_sun_shades, glasses_crystal_visor, makeup_rainbow, makeup_blush, makeup_stars, makeup_butterfly, makeup_whiskers, makeup_glitter, makeup_cloud_stamps, makeup_pearl_freckles, cape_hero, cape_fairy, cape_leaf_cloak, hair_pigtails, wand_flower, shoes_rainboots)},
+    **{f"gear/{f.__name__}": f for f in (hat_wizard, hat_helmet, glasses_heart, glasses_round, glasses_star, glasses_cat, glasses_aviator, glasses_pixel, glasses_sun_shades, glasses_crystal_visor, makeup_rainbow, makeup_blush, makeup_stars, makeup_butterfly, makeup_whiskers, makeup_glitter, makeup_cloud_stamps, makeup_pearl_freckles, cape_hero, cape_fairy, cape_leaf_cloak, hair_pigtails, hair_braids, hair_spacebuns, hair_rainbow_bob, hair_curly_puff, hair_mermaid_wave, hair_ribbon_pony, hair_star_clips, cape_butterfly, cape_nebula_wings, cape_silk_cloak, cape_jetpack, hat_sunhat, hat_shell_tiara, hat_platinum_tiara, wand_coral_wand, wand_honey_scepter, wand_platinum_nova, shield_bamboo_buckler, shield_storm_buckler, wand_flower, shoes_rainboots)},
     **{f"scene/prop-{b}-{i}": partial(prop, b, i) for b in PROPS for i in (1, 2, 3, 4)},
     "scene/sky": sky, "scene/far": far, "scene/mid": mid, "scene/path": path,
     **{f"scene/cloud-{i}": partial(cloud, i) for i in (1, 2, 3, 4)},
