@@ -19,20 +19,21 @@ import type {
   LibraryBookRecord,
   LibraryProgress,
   LibraryShelf,
-  MarketNewsItem,
+  LimitOrder,
   MarketState,
   MaterialId,
   MiniGameId,
   MiniGameProgress,
   OfferBet,
   OutfitPreset,
-  ParentOffer,
   PetGrowthRecord,
   PetProgress,
   PortfolioState,
   QuestionItem,
   SantaLog,
   SantaStep,
+  SavingDeposit,
+  SavingPlan,
   SaveState,
   SessionLog,
   SisterCheer,
@@ -40,9 +41,8 @@ import type {
   StageResult,
   StallListing,
   StockHolding,
-  StockId,
-  StockQuote,
   TopicRecord,
+  TradeRecord,
 } from './types';
 import { GUEST_IDS, isGuest } from './guests';
 import { isMastered } from './learning';
@@ -115,16 +115,19 @@ const MINI_GAME_IDS: MiniGameId[] = ['wordwheel', 'starstruck', 'sudoku', 'jigsa
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export const MATERIAL_IDS: readonly MaterialId[] = ['wood', 'shell', 'crystal', 'silk', 'honey', 'spark', 'starlight', 'platinum'];
-export const STOCK_IDS: readonly StockId[] = ['AAPL', 'DIS', 'NTDOY', 'LEGO', 'TSLA', 'GOOG', 'MARS', 'PIRATE'];
-export const DEFAULT_STOCK_PRICES: Record<StockId, number> = {
-  AAPL: 48,
-  DIS: 36,
-  NTDOY: 42,
-  LEGO: 32,
-  TSLA: 54,
-  GOOG: 45,
-  MARS: 25,
-  PIRATE: 18,
+/**
+ * Keys that saves from before the Island Exchange use for shares, never shown to anyone. Removing one would lose a
+ * child's old shares. `price` is the old starting price, `sym` the made-up company those shares become.
+ */
+export const OLD_SHARES: Readonly<Record<string, { price: number; sym: string }>> = {
+  AAPL: { price: 48, sym: 'QUIL' },
+  DIS: { price: 36, sym: 'MGAT' },
+  NTDOY: { price: 42, sym: 'PXMS' },
+  LEGO: { price: 32, sym: 'CLVB' },
+  TSLA: { price: 54, sym: 'VLTP' },
+  GOOG: { price: 45, sym: 'WOBL' },
+  MARS: { price: 25, sym: 'HSPK' },
+  PIRATE: { price: 18, sym: 'FTHM' },
 };
 const FX_CURRENCIES: FxCurrency[] = ['AUD', 'USD', 'CNY'];
 const JOB_KINDS: JobKind[] = ['craft', 'deliver_mat', 'clear_stages', 'workshop_levels', 'real_chore'];
@@ -199,8 +202,53 @@ function defaultPortfolio(): PortfolioState {
   return {
     holdings: {},
     realizedPnl: 0,
+    cents: 0,
+    positions: {},
+    orders: [],
+    trades: [],
+    watch: [],
+    theme: '',
+    settledTo: 0,
     offerHistory: [],
     claimedOfferIds: [],
+    deposits: [],
+  };
+}
+
+const TICKER_RE = /^[A-Z0-9]{2,6}$/;
+const MAX_CENTS = Number.MAX_SAFE_INTEGER;
+
+function normalizeOrder(o: LimitOrder): LimitOrder | null {
+  if (!o || !TICKER_RE.test(o.sym) || (o.side !== 'buy' && o.side !== 'sell')) return null;
+  const [qty, limit] = [clampInt(o.qty), clampInt(o.limit, 0, MAX_CENTS)];
+  if (qty < 1 || limit < 1) return null;
+  return { id: clampInt(o.id, 1), side: o.side, sym: o.sym, qty, limit, at: clampInt(o.at, 0, MAX_CENTS) };
+}
+
+function normalizeTrade(t: TradeRecord): TradeRecord | null {
+  if (!t || !TICKER_RE.test(t.sym) || !['buy', 'sell', 'dividend', 'convert'].includes(t.kind)) return null;
+  return {
+    at: clampInt(t.at, 0, MAX_CENTS),
+    kind: t.kind,
+    sym: t.sym,
+    qty: clampInt(t.qty),
+    px: clampInt(t.px, 0, MAX_CENTS),
+    amt: clampInt(t.amt, 0, MAX_CENTS),
+    basis: clampInt(t.basis, 0, MAX_CENTS),
+    ...(t.limit ? { limit: true as const } : {}),
+    ...(t.old ? { old: clampInt(t.old) } : {}),
+  };
+}
+
+function normalizeDeposit(d: SavingDeposit): SavingDeposit | null {
+  if (!d || typeof d.planId !== 'string' || clampInt(d.coins) < 1) return null;
+  return {
+    planId: d.planId,
+    title: typeof d.title === 'string' ? d.title.slice(0, 60) : '',
+    coins: clampInt(d.coins),
+    bonus: clampInt(d.bonus),
+    start: clampInt(d.start, 0, MAX_CENTS),
+    due: clampInt(d.due, 0, MAX_CENTS),
   };
 }
 
@@ -209,7 +257,7 @@ function normalizePortfolio(raw: unknown): PortfolioState {
   if (!raw || typeof raw !== 'object') return base;
   const src = raw as Partial<PortfolioState>;
   if (src.holdings && typeof src.holdings === 'object') {
-    for (const id of STOCK_IDS) {
+    for (const id of Object.keys(OLD_SHARES)) {
       const h = src.holdings[id] as Partial<StockHolding> | undefined;
       if (!h || typeof h !== 'object') continue;
       const shares = clampInt(h.shares);
@@ -242,11 +290,26 @@ function normalizePortfolio(raw: unknown): PortfolioState {
   const claimedOfferIds = Array.isArray(src.claimedOfferIds)
     ? Array.from(new Set(src.claimedOfferIds.filter((x): x is string => typeof x === 'string' && x.length > 0))).slice(-30)
     : [];
+  if (src.positions && typeof src.positions === 'object') {
+    for (const [sym, p] of Object.entries(src.positions)) {
+      const shares = clampInt(p?.shares, 0, MAX_CENTS);
+      if (TICKER_RE.test(sym) && shares > 0) base.positions[sym] = { shares, cost: clampInt(p.cost, 0, MAX_CENTS) };
+    }
+  }
+  const list = <T>(v: T[] | undefined): T[] => (Array.isArray(v) ? v : []);
   return {
     holdings: base.holdings,
-    realizedPnl: Number.isFinite(pnl) ? Math.round(pnl) : 0,
+    realizedPnl: Number.isFinite(pnl) ? Math.round(pnl * 100) / 100 : 0,
+    cents: clampInt(src.cents, 0, 99),
+    positions: base.positions,
+    orders: list(src.orders).map(normalizeOrder).filter((o) => o !== null),
+    trades: list(src.trades).map(normalizeTrade).filter((t) => t !== null),
+    watch: [...new Set(list(src.watch).filter((s) => typeof s === 'string' && TICKER_RE.test(s)))],
+    theme: src.theme === 'light' || src.theme === 'dark' ? src.theme : '',
+    settledTo: clampInt(src.settledTo, 0, MAX_CENTS),
     offerHistory,
     claimedOfferIds,
+    deposits: list(src.deposits).map(normalizeDeposit).filter((d) => d !== null),
   };
 }
 
@@ -487,19 +550,12 @@ function defaultFx(): FxSettings {
 }
 
 function defaultMarket(): MarketState {
-  const quotes = {} as Record<StockId, StockQuote>;
-  for (const id of STOCK_IDS) {
-    const p = DEFAULT_STOCK_PRICES[id];
-    quotes[id] = { price: p, prevPrice: p, history: [p] };
-  }
   return {
-    quotes,
-    news: [],
-    tickCount: 0,
-    lastTickDate: '',
-    dailyTicksUsed: 0,
+    quotes: {},
+    clock: 0,
     fx: defaultFx(),
-    parentOffers: [],
+    plans: [],
+    retiredOffers: [],
     cashOuts: [],
   };
 }
@@ -509,21 +565,10 @@ function normalizeMarket(raw: unknown): MarketState {
   if (!raw || typeof raw !== 'object') return base;
   const src = raw as Partial<MarketState>;
   if (src.quotes && typeof src.quotes === 'object') {
-    for (const id of STOCK_IDS) {
-      const q = src.quotes[id] as Partial<StockQuote> | undefined;
+    for (const id of Object.keys(OLD_SHARES)) {
+      const q = src.quotes[id];
       if (!q || typeof q !== 'object') continue;
-      const fallback = DEFAULT_STOCK_PRICES[id];
-      const price = clampInt(q.price, 0, 100_000);
-      const prevPrice = Number.isFinite(Number(q.prevPrice)) ? clampInt(q.prevPrice, 0, 100_000) : fallback;
-      const history = Array.isArray(q.history)
-        ? q.history.map((n) => clampInt(n, 0, 100_000)).slice(-12)
-        : [price];
-      base.quotes[id] = {
-        price,
-        prevPrice,
-        history: history.length > 0 ? history : [price],
-        ...(q.busted ? { busted: true } : {}),
-      };
+      base.quotes[id] = { price: clampInt(q.price, 0, 100_000), ...(q.busted ? { busted: true } : {}) };
     }
   }
   const fxSrc = src.fx;
@@ -537,41 +582,22 @@ function normalizeMarket(raw: unknown): MarketState {
           lastFxDate: typeof fxSrc.lastFxDate === 'string' && DATE_RE.test(fxSrc.lastFxDate) ? fxSrc.lastFxDate : '',
         }
       : defaultFx();
-  const news: MarketNewsItem[] = Array.isArray(src.news)
-    ? src.news
-        .filter((n): n is MarketNewsItem => Boolean(n) && typeof n.id === 'string' && typeof n.headline === 'string')
-        .slice(-8)
-        .map((n) => ({
-          id: n.id,
-          stockId: n.stockId === 'FX' || STOCK_IDS.includes(n.stockId as StockId) ? n.stockId : 'FX',
-          headline: n.headline.slice(0, 140),
-          deltaPct: Number.isFinite(Number(n.deltaPct)) ? Math.max(-100, Math.min(500, Math.round(Number(n.deltaPct)))) : 0,
-          date: typeof n.date === 'string' && DATE_RE.test(n.date) ? n.date : '',
-        }))
-    : [];
-  const parentOffers: ParentOffer[] = Array.isArray(src.parentOffers)
-    ? src.parentOffers
-        .filter((o): o is ParentOffer => Boolean(o) && typeof o.id === 'string' && typeof o.title === 'string')
-        .slice(-8)
-        .map((o) => {
-          const minCoins = clampInt(o.minCoins, 1, 100_000) || 10;
-          const maxCoins = Math.max(minCoins, clampInt(o.maxCoins, minCoins, 100_000));
-          return {
-            id: o.id,
-            title: o.title.slice(0, 60),
-            detail: typeof o.detail === 'string' ? o.detail.slice(0, 140) : '',
-            emoji: typeof o.emoji === 'string' ? o.emoji : '🎁',
-            minCoins,
-            maxCoins,
-            winChancePct: clampInt(o.winChancePct, 0, 100),
-            winReturnPct: clampInt(o.winReturnPct, 0, 1000),
-            loseReturnPct: clampInt(o.loseReturnPct, 0, 200),
-            createdAt: clampInt(o.createdAt, 0, Number.MAX_SAFE_INTEGER),
-            expiresAt: clampInt(o.expiresAt, 0, Number.MAX_SAFE_INTEGER),
-            active: Boolean(o.active),
-          };
-        })
-    : [];
+  const plans: SavingPlan[] = (Array.isArray(src.plans) ? src.plans : [])
+    .filter((p) => p && typeof p.id === 'string' && typeof p.title === 'string' && clampInt(p.coins) > 0 && clampInt(p.days) > 0)
+    .slice(-8)
+    .map((p) => ({
+      id: p.id,
+      title: p.title.slice(0, 60),
+      coins: clampInt(p.coins, 1, 100_000),
+      days: clampInt(p.days, 1, 365),
+      bonus: clampInt(p.bonus, 0, 100_000),
+      active: Boolean(p.active),
+    }));
+  // Old win-or-lose offers paid out at once and never held a child's coins, so an open one is only a poster to take down
+  const oldOffers = (raw as { parentOffers?: Array<{ title?: unknown; active?: unknown }> }).parentOffers;
+  const retiredOffers = (Array.isArray(oldOffers) ? oldOffers.filter((o) => o?.active).map((o) => o.title) : (src.retiredOffers ?? []))
+    .filter((title): title is string => typeof title === 'string')
+    .map((title) => title.slice(0, 60));
   const cashOuts: CashOutRecord[] = Array.isArray(src.cashOuts)
     ? src.cashOuts
         .filter((c): c is CashOutRecord => Boolean(c) && typeof c.id === 'string' && HEROES.includes(c.heroId))
@@ -588,12 +614,10 @@ function normalizeMarket(raw: unknown): MarketState {
     : [];
   return {
     quotes: base.quotes,
-    news,
-    tickCount: clampInt(src.tickCount),
-    lastTickDate: typeof src.lastTickDate === 'string' && DATE_RE.test(src.lastTickDate) ? src.lastTickDate : '',
-    dailyTicksUsed: clampInt(src.dailyTicksUsed, 0, 50),
+    clock: clampInt(src.clock, 0, MAX_CENTS),
     fx,
-    parentOffers,
+    plans,
+    retiredOffers,
     cashOuts,
   };
 }
@@ -1459,7 +1483,14 @@ function compactProfileForExport(p: HeroProfile): Partial<HeroProfile> {
   const pf = p.portfolio;
   if (
     Object.keys(pf.holdings).length > 0 ||
+    Object.keys(pf.positions).length > 0 ||
     pf.realizedPnl !== 0 ||
+    pf.cents > 0 ||
+    pf.orders.length > 0 ||
+    pf.trades.length > 0 ||
+    pf.watch.length > 0 ||
+    pf.theme ||
+    pf.deposits.length > 0 ||
     pf.offerHistory.length > 0 ||
     pf.claimedOfferIds.length > 0
   ) {
@@ -1555,12 +1586,11 @@ function compactStoredForExport(normalized: StoredSave): StoredSave {
       fx.spreadPct !== 8 ||
       Boolean(fx.lastFxDate);
     if (
-      m.tickCount > 0 ||
-      m.news.length > 0 ||
-      m.parentOffers.length > 0 ||
+      m.clock > 0 ||
+      Object.keys(m.quotes).length > 0 ||
+      m.plans.length > 0 ||
+      m.retiredOffers.length > 0 ||
       m.cashOuts.length > 0 ||
-      m.lastTickDate ||
-      m.dailyTicksUsed > 0 ||
       hasCustomFx
     ) {
       out.market = m;
@@ -1578,6 +1608,10 @@ function compactStoredForExport(normalized: StoredSave): StoredSave {
       isGuest(h) &&
       p.xp === 0 &&
       p.coins === 0 &&
+      p.portfolio.cents === 0 &&
+      p.portfolio.trades.length === 0 &&
+      p.portfolio.deposits.length === 0 &&
+      Object.keys(p.portfolio.holdings).length === 0 &&
       Object.keys(p.stageStars).length === 0 &&
       p.stickers.length === 0 &&
       Object.keys(p.learning.topics).length === 0 &&
@@ -1696,6 +1730,8 @@ export function applyImportedSave(parsed: SaveTransferSummary): SaveState | null
   const existingPin = typeof local.parentPin === 'string' ? local.parentPin : '';
   const settings = normalizeSettings(parsed.stored);
   const profiles = readProfiles(parsed.stored);
+  // A save from before must not turn this device's market back: its later prices were already seen here
+  settings.market.clock = Math.max(settings.market.clock, normalizeSettings(local).market.clock);
   writeStored({
     ...settings,
     parentPin: existingPin,

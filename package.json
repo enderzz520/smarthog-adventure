@@ -13,6 +13,7 @@
     "check:adaptive": "node --experimental-strip-types --no-warnings scripts/check-adaptive.mjs",
     "check:today": "node --experimental-strip-types --no-warnings scripts/check-today.mjs",
     "check:pets": "node --experimental-strip-types --no-warnings scripts/check-pets.mjs",
+    "check:stocks": "node --experimental-strip-types --no-warnings scripts/check-stocks.mjs",
     "check": "node scripts/check-coverage.mjs"
   },
   "keywords": [],

@@ -324,36 +324,30 @@ export interface FactoryProgress {
   perfectMilestonesClaimed: number;
 }
 
-export type StockId = 'AAPL' | 'DIS' | 'NTDOY' | 'LEGO' | 'TSLA' | 'GOOG' | 'MARS' | 'PIRATE';
-
 export interface StockQuote {
   price: number;
-  prevPrice: number;
-  history: number[];
   busted?: boolean;
 }
 
-export interface MarketNewsItem {
-  id: string;
-  stockId: StockId | 'FX';
-  headline: string;
-  deltaPct: number;
-  date: string;
-}
-
-export interface ParentOffer {
+/** A saving plan a parent sets: put in `coins` for `days`, get `coins + bonus` back. */
+export interface SavingPlan {
   id: string;
   title: string;
-  detail: string;
-  emoji: string;
-  minCoins: number;
-  maxCoins: number;
-  winChancePct: number;
-  winReturnPct: number;
-  loseReturnPct: number;
-  createdAt: number;
-  expiresAt: number;
+  coins: number;
+  days: number;
+  bonus: number;
   active: boolean;
+}
+
+/** Coins a child has put into a plan. The terms are copied, so later changes to the plan do not touch them. */
+export interface SavingDeposit {
+  planId: string;
+  title: string;
+  coins: number;
+  bonus: number;
+  /** Market clock times (ms). */
+  start: number;
+  due: number;
 }
 
 export type FxCurrency = 'AUD' | 'USD' | 'CNY';
@@ -377,13 +371,14 @@ export interface CashOutRecord {
 }
 
 export interface MarketState {
-  quotes: Record<StockId, StockQuote>;
-  news: MarketNewsItem[];
-  tickCount: number;
-  lastTickDate: string;
-  dailyTicksUsed: number;
+  /** Last prices of the old tickers, kept until every hero's old shares are converted. */
+  quotes: Record<string, StockQuote>;
+  /** Latest time (ms) the market has reached. It never goes back, so changing the iPad's clock shows no future prices. */
+  clock: number;
   fx: FxSettings;
-  parentOffers: ParentOffer[];
+  plans: SavingPlan[];
+  /** Names of old win-or-lose offers that were still open, so a parent can set new plans instead. */
+  retiredOffers: string[];
   cashOuts: CashOutRecord[];
 }
 
@@ -392,6 +387,7 @@ export interface StockHolding {
   avgCost: number;
 }
 
+/** A finished win-or-lose offer from before saving plans. Kept as history only. */
 export interface OfferBet {
   offerId: string;
   title: string;
@@ -401,11 +397,56 @@ export interface OfferBet {
   won: boolean;
 }
 
+export interface Position {
+  shares: number;
+  /** Total paid for these shares, in cents of a coin. */
+  cost: number;
+}
+
+export interface LimitOrder {
+  id: number;
+  side: 'buy' | 'sell';
+  sym: string;
+  qty: number;
+  /** Cents of a coin for one share. A waiting buy order has qty × limit already taken out of the cash. */
+  limit: number;
+  at: number;
+}
+
+export interface TradeRecord {
+  at: number;
+  kind: 'buy' | 'sell' | 'dividend' | 'convert';
+  sym: string;
+  qty: number;
+  /** Cents for one share. */
+  px: number;
+  /** Cents that moved: paid, received, or left over from a conversion. */
+  amt: number;
+  /** Cost of the shares bought or sold, in cents. */
+  basis: number;
+  limit?: true;
+  /** Conversion only: how many old shares there were. */
+  old?: number;
+}
+
 export interface PortfolioState {
-  holdings: Partial<Record<StockId, StockHolding>>;
+  /** Shares with old tickers, waiting to be converted. */
+  holdings: Record<string, StockHolding>;
+  /** Coins, to the cent. */
   realizedPnl: number;
+  /** 0–99 cents of change that go with the hero's whole coins. */
+  cents: number;
+  positions: Record<string, Position>;
+  orders: LimitOrder[];
+  trades: TradeRecord[];
+  watch: string[];
+  theme: '' | 'light' | 'dark';
+  /** Market tick up to which dividends and orders are done. */
+  settledTo: number;
   offerHistory: OfferBet[];
+  /** Offers and saving plans already used once. */
   claimedOfferIds: string[];
+  deposits: SavingDeposit[];
 }
 
 export type JobKind = 'craft' | 'deliver_mat' | 'clear_stages' | 'workshop_levels' | 'real_chore';

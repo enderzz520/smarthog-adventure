@@ -70,7 +70,8 @@ import {
   grantStageMaterials,
   processNpcStallBuyers,
 } from './economy/factory';
-import { ensureDailyMarketOpen, tickMarketOnStageClear } from './economy/stocks';
+import { ensureDailyMarketOpen } from './economy/stocks';
+import { latestHeadline } from './economy/market/broker';
 import { advanceContractProgress, ensureScheduledJobs, settleExpiredContracts } from './economy/contracts';
 import { bringHome } from './pets/care';
 import { captureStageMonsterOrBoss, grantStagePetXp } from './economy/pets';
@@ -578,8 +579,7 @@ async function ensureController(): Promise<GameController> {
             : undefined;
         const capRes = captureStageMonsterOrBoss(save, res);
         save = capRes.save;
-        const mktRes = tickMarketOnStageClear(save, today);
-        save = mktRes.save;
+        save = ensureDailyMarketOpen(save);
         save = advanceContractProgress(save, { kind: 'clear_stages', delta: 1 });
         save = settleNpcSales(save);
         stageExtras = {
@@ -588,7 +588,7 @@ async function ensureController(): Promise<GameController> {
             : matRes.gained,
           capturedPets: capRes.captured,
           starlightAwarded: starRes.awardedStarlight,
-          marketNews: mktRes.news[0]?.headline,
+          marketNews: latestHeadline(save),
           petLeveledUp,
           petCoins: brought.coins,
         };
@@ -679,7 +679,7 @@ function showWorld() {
   const today = localDateKey();
   worldDay = today;
   const prevRef = save;
-  save = ensureDailyMarketOpen(save, today);
+  save = ensureDailyMarketOpen(save);
   save = ensureScheduledJobs(save, today);
   const expired = settleExpiredContracts(save);
   save = expired.save;
