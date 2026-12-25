@@ -1733,14 +1733,7 @@ body {
   font-size: 3.4rem;
 }
 
-.big-star {
-  color: #cbd5e1;
-}
-
-.big-star.is-earned {
-  color: #f59e0b;
-  text-shadow: 0 4px 0 var(--ink);
-}
+.big-star { width: 72px; height: 69px; }
 
 .sticker-pick-grid {
   margin-top: 22px;
@@ -2322,6 +2315,8 @@ dialog.app-dialog[open] {
   justify-content: center;
   gap: 14px;
 }
+/* Drawings in a line of words (artText in ui/dom.ts) */
+.inline-art { width: 1.4em; height: 1.4em; object-fit: contain; vertical-align: -0.34em; }
 .coin-pill {
   display: inline-flex;
   align-items: center;
@@ -2509,6 +2504,7 @@ dialog.app-dialog[open] {
   margin: 12px 0;
 }
 .post-chest-won { font-weight: 900; font-size: 1.15rem; }
+.post-chest-won .inline-art { width: 2em; height: 2em; vertical-align: middle; }
 @media (prefers-reduced-motion: no-preference) {
   :root:not(.reduced-motion) .chest-btn.is-shaking { animation: chest-wiggle 1.2s ease-in-out infinite; }
   :root:not(.reduced-motion) .prize-card { animation: prize-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
@@ -2758,6 +2754,8 @@ dialog.app-dialog[open] {
   color: var(--ink);
 }
 
+/* Pets and materials: big enough to know them again */
+.post-extra-pill .inline-art { width: 2.3em; height: 2.3em; margin: -6px 1px; vertical-align: middle; }
 .post-extra-pill.is-capture {
   background: #e9d5ff;
 }
@@ -3416,10 +3414,11 @@ body.has-nav .nav-bar { display: flex; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  padding: 4px;
+  gap: 1px;
+  padding: 1px 4px;
   font: inherit;
   font-size: 1rem;
+  line-height: 1.15;
   font-weight: 800;
   color: var(--ink);
   background: none;
@@ -3428,7 +3427,7 @@ body.has-nav .nav-bar { display: flex; }
   cursor: pointer;
   touch-action: manipulation;
 }
-.nav-tab-icon { font-size: 1.6rem; line-height: 1; }
+.nav-tab-icon { width: 44px; height: 34px; object-fit: contain; }
 .nav-tab[aria-current] { background: #fef08a; border-color: var(--ink); }
 .nav-tab:focus-visible { outline: 4px solid #f59e0b; outline-offset: -2px; }
 /* Workshop and co-op games use the whole screen; a stray tap must not end them */

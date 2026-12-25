@@ -1,7 +1,10 @@
-import { ITEM_BY_ID, SKIN_BY_ID, checkedInToday, levelFromXp, type StageAward } from '../rewards';
+import { cosmeticArtUrl } from '../avatarArt';
+import { careOf, stageOf } from '../pets/care';
+import { petFrame } from '../pets/frames';
+import { ITEM_BY_ID, SKIN_BY_ID, checkedInToday, itemArtUrl, levelFromXp, type StageAward } from '../rewards';
 import { MATERIALS, type IslandPlatinumStatus } from '../economy/factory';
 import { dockCard } from './menu';
-import { chestName } from './rewards';
+import { chestIcon, chestName } from './rewards';
 import { createSantaCard } from './santa';
 import { createTodayCard } from './today';
 import { playSfx } from '../audio';
@@ -11,6 +14,7 @@ import { t } from '../i18n';
 import { SHEET_SIZE } from '../practice';
 import { isStageUnlocked } from '../storage';
 import type {
+  ChestRarity,
   Equipped,
   HeroId,
   IslandData,
@@ -25,6 +29,7 @@ import {
   COMING_SOON_ISLANDS,
   ISLAND_STICKER_POOL,
   PLAYABLE_ISLANDS,
+  artText,
   bindLongPress,
   buildFilteredStages,
   createHeroAvatar,
@@ -33,7 +38,9 @@ import {
   el,
   getStageSubjectSummary,
   getSubjectVisual,
+  inlineArt,
   kidName,
+  uiArt,
   type SubjectFilterId,
 } from './dom';
 
@@ -309,9 +316,9 @@ export function renderWorldScreen(opts: {
         title: t('dockShopTitle'),
         sub: t('dockShopSub'),
         badges: [
-          el('span', { className: 'coin-pill', text: `🪙 ${opts.save.coins}` }),
+          el('span', { className: 'coin-pill', children: [artText(`🪙 ${opts.save.coins}`)] }),
           opts.save.chests.length
-            ? el('span', { className: 'chest-badge', text: `🎁 ${opts.save.chests.length}` })
+            ? el('span', { className: 'chest-badge', children: [artText(`🎁 ${opts.save.chests.length}`, '🎁', () => chestIcon(opts.save.chests[0]))] })
             : null,
           wishReady ? el('span', { className: 'dock-pill is-ready', text: t('dockWishlistReady') }) : null,
         ],
@@ -555,7 +562,7 @@ export function renderIslandScreen(opts: {
                       ? t('platinumClaimed', { age: p.age })
                       : `💎 ${t('platinumProgress', { age: p.age, done: p.perfectCount, total: p.totalStages })}`,
                   }),
-                  el('span', { className: 'platinum-banner-hint', text: t('platinumHint') }),
+                  el('span', { className: 'platinum-banner-hint', children: [artText(t('platinumHint'))] }),
                   p.claimed ? null : el('div', { className: 'platinum-bar', children: [fill] }),
                 ],
               }),
@@ -851,12 +858,13 @@ function createLevelBoard(
   });
 }
 
-function createRewardStrip(award: StageAward, chestCount: number, onOpenChest: () => void): HTMLElement {
+function createRewardStrip(award: StageAward, chests: ChestRarity[], onOpenChest: () => void): HTMLElement {
+  const chestCount = chests.length;
   const leveled = award.levelAfter > award.levelBefore;
   const openBtn = chestCount > 0
     ? el('button', {
         className: 'btn btn-accent btn-open-chest',
-        text: `🎁 ${chestCount === 1 ? t('postOpenChestOne') : t('postOpenChests', { count: chestCount })}`,
+        children: [artText(`🎁 ${chestCount === 1 ? t('postOpenChestOne') : t('postOpenChests', { count: chestCount })}`, '🎁', () => chestIcon(chests[0]))],
         attrs: { type: 'button' },
         onClick: () => onOpenChest(),
       })
@@ -879,12 +887,12 @@ function createRewardStrip(award: StageAward, chestCount: number, onOpenChest: (
       award.checkIn?.chest
         ? el('p', {
             className: 'checkin-banner',
-            text: t('checkInChest', { days: award.checkIn.days, chest: chestName(award.checkIn.chest) }),
+            children: [chestIcon(award.checkIn.chest), ` ${t('checkInChest', { days: award.checkIn.days, chest: chestName(award.checkIn.chest) })}`],
           })
         : null,
-      el('span', { className: 'coin-pill coin-pill-lg', text: `🪙 ${t('postCoins', { coins: award.coins })}` }),
-      el('span', { className: 'xp-pill', text: `⚔️ ${t('postXp', { xp: award.xp })}` }),
-      award.chest ? el('span', { className: 'post-chest-won', text: t('postChest', { chest: chestName(award.chest) }) }) : null,
+      el('span', { className: 'coin-pill coin-pill-lg', children: [artText(`🪙 ${t('postCoins', { coins: award.coins })}`)] }),
+      el('span', { className: 'xp-pill', children: [artText(`⚔️ ${t('postXp', { xp: award.xp })}`, '⚔️', () => inlineArt(uiArt('xp')))] }),
+      award.chest ? el('span', { className: 'post-chest-won', children: [chestIcon(award.chest), ` ${t('postChest', { chest: chestName(award.chest) })}`] }) : null,
       openBtn,
     ],
   });
@@ -1162,7 +1170,7 @@ export function renderPostStageScreen(opts: {
       children: [
         el('div', { className: 'post-hero-art', children: [createHeroAvatar(heroId, 108, 'marble-art-img', opts.save.equipped)] }),
         el('h1', { className: 'post-title', text: retryTitle }),
-        createRewardStrip(opts.award, opts.save.chests.length, opts.onOpenChest),
+        createRewardStrip(opts.award, opts.save.chests, opts.onOpenChest),
         el('div', {
           className: 'retry-boss-pill',
           text: `👾 ${t('retryBossHpLeft', { pct: bossPct })}`,
@@ -1189,10 +1197,7 @@ export function renderPostStageScreen(opts: {
     className: 'celebration-stars',
     attrs: { 'aria-label': `${opts.result.stars} of 3 stars` },
     children: [1, 2, 3].map((n) =>
-      el('span', {
-        className: `big-star${opts.result.stars >= n ? ' is-earned' : ''}`,
-        text: opts.result.stars >= n ? '★' : '☆',
-      })
+      el('img', { className: 'big-star', attrs: { src: uiArt(opts.result.stars >= n ? 'star' : 'star_empty'), alt: '' } })
     ),
   });
 
@@ -1266,6 +1271,12 @@ export function renderPostStageScreen(opts: {
         })
       : null;
 
+  // The same pictures as in the pet room and the Factory
+  const petIcon = (id: string | undefined, emoji: string): HTMLElement => {
+    const src = id && (petFrame(id, stageOf(careOf(opts.save, id)), 'idle') ?? itemArtUrl(id) ?? cosmeticArtUrl(id));
+    return src ? inlineArt(src) : el('span', { text: emoji });
+  };
+  const materialIcon = (id: MaterialId) => inlineArt(`./assets/pencil/food/mat_${id}.webp`);
   const extrasPills: Node[] = [];
   const ex = opts.stageExtras;
   if (ex) {
@@ -1273,9 +1284,9 @@ export function renderPostStageScreen(opts: {
       extrasPills.push(
         el('span', {
           className: 'post-extra-pill is-capture',
-          text: c.isNew
-            ? t('postCapturedNew', { emoji: c.emoji, name: c.name })
-            : t('postCapturedXp', { emoji: c.emoji, name: c.name }),
+          children: [
+            artText(t(c.isNew ? 'postCapturedNew' : 'postCapturedXp', { emoji: c.emoji, name: c.name }), c.emoji, () => petIcon(c.id, c.emoji)),
+          ],
         })
       );
     }
@@ -1283,25 +1294,25 @@ export function renderPostStageScreen(opts: {
       extrasPills.push(
         el('span', {
           className: 'post-extra-pill is-capture',
-          text: `🎉 ${ex.petLeveledUp.name} → ${t('postPetLevelUp', { level: ex.petLeveledUp.level })}`,
+          children: [artText(`🎉 ${ex.petLeveledUp.name} → ${t('postPetLevelUp', { level: ex.petLeveledUp.level })}`, '🎉', () => petIcon(opts.save.equipped.pet, '🎉'))],
         })
       );
     }
     if (ex.petCoins) {
-      extrasPills.push(el('span', { className: 'post-extra-pill is-capture', text: `🐾 ${t('postPetCoins', { coins: ex.petCoins })}` }));
+      extrasPills.push(el('span', { className: 'post-extra-pill is-capture', children: [artText(`🐾 ${t('postPetCoins', { coins: ex.petCoins })}`, '🐾', () => petIcon(opts.save.equipped.pet, '🐾'))] }));
     }
     if (ex.materialsGained) {
       for (const [matId, amt] of Object.entries(ex.materialsGained)) {
         if (!amt || amt <= 0) continue;
         const m = MATERIALS[matId as MaterialId];
-        if (m) extrasPills.push(el('span', { className: 'post-extra-pill', text: `+${amt} ${m.emoji} ${m.name}` }));
+        if (m) extrasPills.push(el('span', { className: 'post-extra-pill', children: [artText(`+${amt} ${m.emoji} ${m.name}`, m.emoji, () => materialIcon(m.id))] }));
       }
     }
     if (ex.starlightAwarded && ex.starlightAwarded > 0) {
       extrasPills.push(
         el('span', {
           className: 'post-extra-pill',
-          text: t('postStarlightBonus', { count: ex.starlightAwarded }),
+          children: [artText(t('postStarlightBonus', { count: ex.starlightAwarded }), '🌟', () => materialIcon('starlight'))],
         })
       );
     }
@@ -1326,7 +1337,7 @@ export function renderPostStageScreen(opts: {
             ...bossTips,
           ]
         : []),
-      createRewardStrip(opts.award, opts.save.chests.length, opts.onOpenChest),
+      createRewardStrip(opts.award, opts.save.chests, opts.onOpenChest),
       extrasStrip,
       wishlistBtn,
       el('p', {

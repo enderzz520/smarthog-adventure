@@ -3,7 +3,7 @@ import { t, type I18nKey } from '../i18n';
 import { localDateKey } from '../rewards';
 import { MINI_GAME_IDS } from '../storage';
 import type { SaveState } from '../types';
-import { el } from './dom';
+import { el, uiArt } from './dom';
 
 export function dockCard(opts: {
   id: string;
@@ -102,12 +102,12 @@ export function renderPlayScreen(opts: {
 }
 
 const TABS = [
-  { id: 'today', icon: '🌞', key: 'navToday' },
-  { id: 'islands', icon: '🏝️', key: 'navIslands' },
-  { id: 'library', icon: '📚', key: 'navLibrary' },
-  { id: 'play', icon: '🎮', key: 'navPlay' },
-  { id: 'parent', icon: '🔑', key: 'navParent' },
-] as const satisfies ReadonlyArray<{ id: string; icon: string; key: I18nKey }>;
+  { id: 'today', key: 'navToday' },
+  { id: 'islands', key: 'navIslands' },
+  { id: 'library', key: 'navLibrary' },
+  { id: 'play', key: 'navPlay' },
+  { id: 'parent', key: 'navParent' },
+] as const satisfies ReadonlyArray<{ id: string; key: I18nKey }>;
 
 export type NavTab = (typeof TABS)[number]['id'];
 
@@ -118,7 +118,7 @@ export function createNavBar(onSelect: (tab: NavTab) => void): { element: HTMLEl
       className: 'nav-tab',
       attrs: { type: 'button' },
       children: [
-        el('span', { className: 'nav-tab-icon', text: tab.icon, attrs: { 'aria-hidden': 'true' } }),
+        el('img', { className: 'nav-tab-icon', attrs: { src: uiArt(`nav_${tab.id}`), alt: '', draggable: 'false' } }),
         el('span', { text: t(tab.key) }),
       ],
       onClick: () => onSelect(tab.id),

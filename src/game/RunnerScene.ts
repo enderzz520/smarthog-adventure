@@ -363,8 +363,12 @@ export class RunnerScene extends Phaser.Scene {
   private bossLevel = 1;
   private bossName = 'Cloud-Dragon';
   private bossZ = 0.28;
-  /** 0..1: a shield Boss flies up to the horizon, so it never hides pads or numbers she has to read */
+  /** 0..1: a shield Boss moves beside the road, so it never hides pads or numbers she has to read, nor hides behind wide doors */
   private bossAside = 0;
+  /** Bottom edge of the question box or HP bar over the Boss, in pixels. Picture only: nothing in the fight reads it. */
+  private bossClearY = 0;
+  private bossClearGoal = 0;
+  private bossClearAt = 0;
   private bossLaneX = 0;
   private bossEnraged = false;
   private bossWarning = false;
@@ -1521,6 +1525,8 @@ export class RunnerScene extends Phaser.Scene {
     this.phase = 'boss';
     const { squadCount, wandLevel, sizeLevel, powerPercent, maxHp, correctCount, wrongCount } = this;
     const { forgivenCount, monstersCleared, maxCombo, missedDetails, gateResults } = this;
+    this.bossClearY = 0;
+    this.bossClearAt = 0;
     this.bossStart = {
       stage: this.stage,
       run: {
@@ -1627,7 +1633,9 @@ export class RunnerScene extends Phaser.Scene {
     // Open: it comes a little closer. Otherwise it stays back, behind the doors and the road pieces
     const goal = run.step === 'open' ? 0.36 : BOSS_START_Z;
     this.bossZ += (goal - this.bossZ) * Math.min(1, dt * 5);
-    const aside = run.section?.id === 'lilies' || run.section?.id === 'compare';
+    // On a wide screen the doors would hide all of it; on a tall one its head looks out above them
+    const doors = Boolean(this.activeGate?.bossDoor && !this.activeGate.resolved) && this.viewW > this.viewH;
+    const aside = doors || run.section?.id === 'lilies' || run.section?.id === 'compare';
     this.bossAside += (Number(aside) - this.bossAside) * Math.min(1, dt * 5);
     if (run.step === 'open') this.fireAtBoss(dt);
     else this.sparks = [];
@@ -3195,6 +3203,24 @@ export class RunnerScene extends Phaser.Scene {
     };
   }
 
+  /** Picture of the Boss on stage: its usual height at scale 1, and where head and feet are */
+  private bossLook(): { height: number; tall: number; foot: number } {
+    const { tall, foot } = BOSS_ART.find((a) => a.key === this.bossSprite?.texture.key) ?? { tall: 1, foot: 0.99 };
+    return { height: 190 * (this.chapterRun?.bossDef.size ?? 1), tall, foot };
+  }
+
+  /** Glides along with the box at the top of the screen, measured a few times a second */
+  private updateBossClear(): void {
+    if (this.elapsed >= this.bossClearAt) {
+      this.bossClearAt = this.elapsed + 0.2;
+      const top = this.game.canvas.getBoundingClientRect().top;
+      const boxes = [...document.querySelectorAll('.hud-prompt-banner, .hud-boss-wrap')];
+      const bottom = Math.max(...boxes.map((box) => box.getBoundingClientRect().bottom - top));
+      if (bottom > 0) this.bossClearGoal = bottom;
+    }
+    this.bossClearY = this.bossClearY === 0 ? this.bossClearGoal : Phaser.Math.Linear(this.bossClearY, this.bossClearGoal, 0.08);
+  }
+
   private getBossScreenPos(): { x: number; y: number; scale: number } {
     const bob = this.reducedMotion ? 0 : Math.sin(this.elapsed * 4.2) * 8;
     const p = this.project(this.bossLaneX, this.bossZ);
@@ -3213,13 +3239,16 @@ export class RunnerScene extends Phaser.Scene {
         : 0;
     // Only a shield Boss goes aside
     const aside = this.chapterRun ? this.bossAside : 0;
-    const y = p.y - (38 + 62 * danger) * p.scale;
-    return {
-      x: p.x + stomp,
-      // Lift grows with the sprite so the Boss towers behind the hero instead of covering them
-      y: y + (this.getHorizonY() - 62 * baseScale - y) * aside + bob,
-      scale: baseScale * (0.85 + p.scale * 0.88) * (1 - 0.56 * aside),
-    };
+    const { height, tall, foot } = this.bossLook();
+    // Head and crown stay below the question box. On a low screen a big Boss shrinks a little, so its feet stay behind the hero.
+    const headY = this.bossClearY + 16;
+    const farScale = baseScale * (0.85 + this.project(0, BOSS_START_Z).scale * 0.88);
+    const room = (this.getMarbleScreenPos().y - headY) * 0.65;
+    const fit = Phaser.Math.Clamp(room / (height * tall * farScale), 0.5, 1);
+    const scale = baseScale * (0.85 + p.scale * 0.88) * (fit + (1 - fit) * danger) * (1 - 0.4 * aside);
+    // Lift grows with the sprite so the Boss towers behind the hero instead of covering them
+    const y = Math.max(p.y - (38 + 62 * danger) * p.scale, headY + (foot * tall - 0.41) * height * scale);
+    return { x: p.x + stomp + (this.viewW * 0.87 - p.x) * aside, y: y + bob, scale };
   }
 
   /** 0 = far away, 1 = touching the hero; always 0 outside the Islands 6–9 Boss */
@@ -3385,6 +3414,7 @@ export class RunnerScene extends Phaser.Scene {
     if (this.phase === 'boss' || (this.phase === 'complete' && this.bossFriend)) {
       const mPos = this.getMarbleScreenPos();
       const isParade = this.age === 4 && this.bossFriend;
+      if (!isParade) this.updateBossClear();
       const bPos = isParade
         ? { x: mPos.x + 82 * mPos.scale, y: mPos.y - 12 * mPos.scale, scale: 0.58 * mPos.scale }
         : this.getBossScreenPos();
@@ -3399,8 +3429,8 @@ export class RunnerScene extends Phaser.Scene {
 
       const bossTexKey = this.bossSprite?.texture.key ?? '';
       if (this.bossSprite && bossTexKey && this.hasTex(bossTexKey)) {
-        const targetH = (isParade ? 92 : 190 * (run?.bossDef.size ?? 1)) * bPos.scale;
-        const { tall, foot } = BOSS_ART.find((a) => a.key === bossTexKey) ?? { tall: 1, foot: 0.99 };
+        const { height, tall, foot } = this.bossLook();
+        const targetH = (isParade ? 92 : height) * bPos.scale;
         const baseS = (targetH * tall) / Math.max(1, this.bossSprite.height);
         const squashX = this.bossHitFlash > 0 ? 1 + this.bossHitFlash * 0.16 : 1;
         const squashY = this.bossHitFlash > 0 ? 1 - this.bossHitFlash * 0.12 : 1;

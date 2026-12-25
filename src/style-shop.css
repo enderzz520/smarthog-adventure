@@ -180,6 +180,7 @@
   cursor: pointer;
   padding: 4px;
 }
+.chest-mini-btn .chest-img { display: block; width: 50px; height: 50px; margin: auto; }
 .chest-mini-btn:focus-visible {
   outline: 4px solid var(--sun);
   outline-offset: 2px;

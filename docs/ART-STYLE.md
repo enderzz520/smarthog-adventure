@@ -12,6 +12,7 @@
 | **小镇** | **细腻彩铅**（见“小镇”） | `public/assets/pencil/town/` |
 | 木栈道、答题木牌 | 粗蜡笔（见“五条规则”） | `public/assets/pencil/` |
 | **怪物和 Boss** | **细腻彩铅**，和宠物是同一张图（见“怪物和 Boss”） | `public/assets/pencil/pets/pet_mon_puff-grown.webp` |
+| **小图标** | **细腻彩铅**，大形状、少细节（见“小图标”） | `public/assets/pencil/ui/` |
 | 孩子画的怪物 | 孩子自己画，拍照抠图，**一笔都不改** | `monster-mutant.webp`、`monster-octopus.webp` |
 
 `scene/` 里的 `sky`、`far`、`mid`、`cloud-*`、`grass`、`sand`、`lilac`、`ember` 是粗蜡笔旧样板，游戏已不用，**不要照着画**。
@@ -112,8 +113,17 @@ uv run --with pillow --with numpy python3 scripts/pencil-draw.py gear/hat_wizard
 
 - 改了宠物的图，路上、Boss、拼图、岛屿卡片会一起变。会当 Boss 的图最长边要 640。
 - **大小和脚**：路上的在 `src/game/monsterArt.ts`（`height`、`foot`），Boss 的在 `src/game/bosses.ts`（`tall`、`foot`）。`foot` 是脚底在图上的位置（从上往下的比例）。换图后和旧图并排看：身体要一样大，脚踩在影子上。
+- **Boss 不能被题目框或血条框盖住**：`RunnerScene.ts` 的 `getBossScreenPos()` 会量框的下沿，把头放到框下面；矮屏幕上大 Boss 会略微缩小。横屏出两扇门、以及数字石和荷叶这两招时，Boss 站到路的右边。这些只改画面，血量、时间、命中都不看它。换图后头顶不要留大块透明边，否则会放得太低。
 - **题牌**：还没答的时候，所有怪物都从题牌后面走出来，不会盖住字。
 - Boss 靠大小、护盾圈和光环认出来，表情保持开心，不画凶脸。
+
+## 小图标
+
+`scripts/pencil-ui.py` 画底部五个按钮（`nav_*`）、经验（`xp`）和过关的星星（`star`、`star_empty`）。显示大小只有 24–70 px，所以：两三个大形状、颜色深、线条比别处粗一点，不画小细节。底部按钮要在米色和选中的黄色上都看得清。
+
+- **金币只有一枚**：`public/assets/items/coin.png`。宝箱用 `chest_<级别>_closed.png`，材料用 `food/mat_*.webp`，宠物用它现在这个阶段的图。不要再画第二套。
+- **字里带图标**：用 `src/ui/dom.ts` 的 `artText('🪙 90')`，它把 🪙 换成金币图；别的图标把 emoji 和图一起传进去。文字和数字不动。
+- 家长页面、股票页、题目和答案里的 emoji 保持原样。
 
 ## 加一个怪物（Adding a monster）
 
