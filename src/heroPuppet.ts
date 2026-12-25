@@ -117,7 +117,7 @@ function cutParts(heroId: HeroId, img: HTMLImageElement, look: PuppetLook, skin?
   };
   const drawing = layer((ctx) => {
     ctx.drawImage(img, 0, 0, rig.w, rig.h);
-    if (skin && skin.tint !== 0xffffff && rig.clothes) {
+    if (skin && skin.tint !== 0xffffff) {
       // New hue, same light and dark: the child's pencil strokes and outlines stay
       ctx.save();
       tracePoly(ctx, rig.clothes);
@@ -126,13 +126,6 @@ function cutParts(heroId: HeroId, img: HTMLImageElement, look: PuppetLook, skin?
       ctx.fillStyle = skin.swatch;
       ctx.fillRect(0, 0, rig.w, rig.h);
       ctx.restore();
-      ctx.globalCompositeOperation = 'destination-in';
-      ctx.drawImage(img, 0, 0, rig.w, rig.h);
-    } else if (skin && skin.tint !== 0xffffff) {
-      // ponytail: whole-hero wash, as before, until this hero gets a `clothes` outline in its rig
-      ctx.globalCompositeOperation = 'multiply';
-      ctx.fillStyle = `#${skin.tint.toString(16).padStart(6, '0')}`;
-      ctx.fillRect(0, 0, rig.w, rig.h);
       ctx.globalCompositeOperation = 'destination-in';
       ctx.drawImage(img, 0, 0, rig.w, rig.h);
     }
