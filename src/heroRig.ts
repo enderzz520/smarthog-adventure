@@ -40,6 +40,8 @@ export interface HeroRig {
     cheeks: [Pt, Pt];
     /** Collar knot, shoulder width, and how far a cape may hang down before it hides the feet. `bow`: where a cape's front piece ties, if not at the collar. */
     back: { x: number; y: number; w: number; len: number; bow?: Pt };
+    /** Middle of a shield held in the other hand, clear of the face and the clothes, and its width */
+    shield: { x: number; y: number; w: number };
     /** Palm that holds the wand, wand lean (degrees), fingers drawn again over the stick */
     hand: { x: number; y: number; rot: number; fingers: Pt[] };
   };
@@ -64,14 +66,15 @@ export const HERO_RIGS: Record<HeroId, HeroRig> = {
         [[40, 0], [84, 0], [84, 26], [77, 37], [73, 48], [71, 58], [71, 72], [72, 84], [76, 94], [81, 103], [82, 108], [78, 113], [74, 115], [69, 117], [67, 126], [40, 126]],
         [[150, 0], [194, 0], [194, 112], [152, 112], [146, 100], [150, 88], [152, 74], [151, 58], [149, 44]],
       ],
-      wand: [[[0, 140], [62, 160], [67, 172], [67, 197], [71, 205], [67, 217], [0, 224]]],
+      wand: [[[0, 140], [62, 160], [67, 172], [67, 197], [71, 205], [68, 213], [66, 224], [0, 230]]],
     },
     mounts: {
       hat: { x: 114, y: 28, w: 92, rot: 4 },
       hair: { x: 110, y: 28, w: 92 },
       eyes: [[90, 48], [129, 50]],
-      cheeks: [[84, 72], [138, 74]],
+      cheeks: [[81, 70], [141, 72]],
       back: { x: 107, y: 116, w: 84, len: 128 },
+      shield: { x: 184, y: 206, w: 68 },
       hand: { x: 71, y: 202, rot: -24, fingers: [[66, 190], [78, 190], [78, 208], [66, 208]] },
     },
   },
@@ -99,8 +102,9 @@ export const HERO_RIGS: Record<HeroId, HeroRig> = {
       hat: { x: 141, y: 82, w: 118, rot: 0 },
       hair: { x: 140, y: 95, w: 134 },
       eyes: [[118, 126], [178, 122]],
-      cheeks: [[103, 150], [188, 146]],
+      cheeks: [[101, 154], [191, 150]],
       back: { x: 140, y: 140, w: 122, len: 135, bow: [152, 184] },
+      shield: { x: 247, y: 220, w: 64 },
       hand: { x: 236, y: 161, rot: 12, fingers: [[224, 150], [246, 150], [246, 171], [224, 171]] },
     },
   },

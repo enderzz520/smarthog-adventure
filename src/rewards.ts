@@ -47,7 +47,7 @@ export interface CouponDef {
 
 /** Art files live in public/assets/items/<id>.png. Add an id here once its PNG exists. */
 export const ITEM_ART = new Set<string>([
-  'hat_flower', 'hat_bunny', 'hat_pirate', 'hat_crown', 'hat_helmet',
+  'hat_flower', 'hat_bunny', 'hat_pirate', 'hat_crown',
   'wand_bubble', 'wand_rainbow', 'wand_lightning', 'wand_dragon',
   'shield_leaf', 'shield_shell', 'shield_crystal',
   'pet_wombat', 'pet_koala', 'pet_joey', 'pet_platypus', 'pet_kookaburra',
@@ -55,7 +55,9 @@ export const ITEM_ART = new Set<string>([
 /** Coloured-pencil art, public/assets/pencil/gear/<id>.webp; how each piece is worn is in src/gearFit.ts */
 export const PENCIL_GEAR = new Set<string>([
   'hat_wizard', 'glasses_heart', 'makeup_butterfly', 'cape_hero', 'wand_flower', 'shoes_rainboots',
-  'cape_fairy', 'cape_leaf_cloak', 'hair_pigtails', 'makeup_rainbow',
+  'cape_fairy', 'cape_leaf_cloak', 'hair_pigtails', 'makeup_rainbow', 'hat_helmet',
+  'glasses_round', 'glasses_star', 'glasses_cat', 'glasses_aviator', 'glasses_pixel', 'glasses_sun_shades', 'glasses_crystal_visor',
+  'makeup_blush', 'makeup_stars', 'makeup_whiskers', 'makeup_glitter', 'makeup_cloud_stamps', 'makeup_pearl_freckles',
 ]);
 export const CHEST_ART = true;
 
