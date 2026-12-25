@@ -1,11 +1,12 @@
 """Fine coloured-pencil backgrounds: prompts for the picture tool, then sizing for the game.
 
-  python3 scripts/bg-art.py prompt grove land|tall|props      print the prompt for one picture
-  python3 scripts/bg-art.py finish grove land|tall <png>      crop, resize, save webp (<= 300 KB)
+  python3 scripts/bg-art.py prompt grove land|props           print the prompt for one picture
+  python3 scripts/bg-art.py finish grove <png>                crop, resize, save bg-grove.webp (<= 300 KB)
   python3 scripts/bg-art.py props grove <png>                 cut a 3-item sheet into prop-1..3.webp
   python3 scripts/bg-art.py sheet <out.png> <img> <img> ...   pictures side by side for checking
 
-Needs pillow, numpy, scipy (props only). References must be PNG copies of bg-archipelago and bg-volcano.
+Needs pillow, numpy, scipy (props only). The reference is a PNG copy of bg-archipelago.webp.
+After `finish`, measure the horizon and enter it in BACKDROPS (src/biomes.ts). One wide picture serves both ways up.
 """
 import io
 import sys
@@ -13,59 +14,47 @@ from pathlib import Path
 
 from PIL import Image
 
-OUT = Path(__file__).resolve().parent.parent / "public/assets/art/bg"
+OUT = Path(__file__).resolve().parent.parent / "public/assets/art"
 WORK = "/tmp/bgart"
 MAX_BYTES = 300_000
-# width, height, horizon (share of the height). The runner's horizon is 34% on a landscape iPad, 24% upright.
-SIZES = {"land": (1600, 900, 0.36), "tall": (1000, 1400, 0.26)}
+SIZE = (1600, 900)
 
-STYLE = f"""Use your image generation tool exactly once, with {WORK}/ref/archipelago.png and {WORK}/ref/volcano.png as style reference images. Do not write code, do not make several versions, do not retry.
+TOOL = f"Use your image generation tool exactly once, with {WORK}/ref/archipelago.png as the only reference image, wide 16:9. Do not write code, do not make several versions, do not retry. Prompt:"
 
-The new picture must look like another page of the same picture book, by the same hand as the references: fine coloured-pencil drawing on softly textured cream paper; many thin layered pencil strokes blended over each other, visible diagonal hatching; thin dark-brown outlines of delicate weight; warm natural colours; a few near objects are paper cut-outs with a narrow white paper edge and a small soft shadow. NOT thick black crayon lines, NOT flat vector art, NOT 3D, NOT watercolour, NOT photo. No people, no animals, no faces, no text, no letters, no logos, no frame or border.
-"""
+# Agreed wording: never change it for one picture only, or that picture falls out of the book
+STYLE = """STYLE, identical to the reference picture: a simple, cheerful children's picture-book drawing made by hand with coloured pencils. Shapes are simple and rounded with few details, like the palms, bushes and rocks in the reference. Every object has a clear hand-drawn dark-brown pencil outline, slightly wobbly, about as thick as the outlines of the palms in the reference. Colours are bright, clean and saturated, coloured in with loose, clearly visible diagonal pencil strokes in two or three tones, with the paper grain showing through; sky and ground are fully covered with pencil colour. Leaves are drawn as one simple bumpy outline filled with green hatching, and ground as broad horizontal pencil strokes. A few near objects are paper cut-outs with a white paper edge and a small soft shadow; clouds are plain white cut paper. LAYOUT, identical to the reference picture: the straight level horizon stays exactly where the sea meets the sky in the reference, at two fifths of the page height from the top, so the ground fills the lower three fifths; everything interesting stands at the left and right sides, but well inside the page with a little empty ground at the outer edges, the whole middle third empty and quiet down to the bottom edge."""
 
-SCENE_RULES = """
-It is the background of a children's running game. The game draws a road on top, from the bottom centre to a vanishing point at the centre of the horizon. So:
-- Draw NO road, path, bridge, stream or river leading into the distance.
-- The horizon line is straight, level and clearly visible in the centre, at {pct}% of the picture height from the top.
-- Keep the middle third calm and low in contrast from the horizon to the bottom edge: only soft pencil texture. Interesting things stand at the left and right sides, large near the bottom and smaller toward the horizon.
-- The outermost 8% at the sides may be cropped, so nothing important there. Paint right to the edges.
-"""
+GONE = "The palms, lighthouse, volcano, boats, sand, waterfall and sparkles are gone."
 
-SHAPE = {
-    "land": "Wide 16:9 landscape picture.",
-    "tall": f"Upright 3:4 portrait picture. The same place as {WORK}/ref/{{biome}}.png (third reference): same objects, colours and light, rearranged for a tall page, with much more ground below the horizon.",
-}
-
-# scene, then the three roadside things
+# scene, then its three roadside things
 SCENES = {
     "meadow": (
-        "a sunny FLOWER MEADOW with a WINDMILL. Rolling pale green hills at the horizon; a white and red wooden windmill on a low hill at the right; at the left a round tree and a small hay stack; at both sides thick patches of poppies, daisies, cornflowers and sunflowers behind a short wooden fence. Open light green grass in the middle. Light blue sky, white cut-paper clouds, a small sun.",
-        "a clump of tall sunflowers; a short piece of wooden fence with poppies and daisies; a round hay bale with a small pinwheel stuck in it",
-    ),
-    "crystal": (
-        "inside a huge ICE AND CRYSTAL CAVE. An arch of pale blue ice frames the top and both sides, with icicles hanging; the cave opens in the centre to a soft pink and lilac dawn sky above a level frozen lake horizon. At the sides large clusters of faceted crystals in turquoise, lilac and rose, and rounded snow drifts. The floor is smooth pale blue ice with a few faint hatching lines.",
-        "a cluster of three tall turquoise and lilac crystals; a rounded snow drift with small rose crystals; a frosted ice arch stump with icicles",
-    ),
-    "circuit": (
-        "a friendly MACHINE TOWN of a tinkerer. At both sides rounded copper and teal workshop towers with big cogwheels, pipes, round windows glowing warm yellow, coiled wires and light bulbs shaped like tree crowns; small chimneys puff cut-paper steam. Far low roofs with cogs at the horizon. The ground is pale lilac-grey stone plates with very faint joints. Soft violet to peach evening sky.",
-        "a lamp post shaped like a tree with round light bulbs; a stack of two copper cogwheels with a pipe; a small teal boiler with a round gauge without numbers and a steam puff",
-    ),
-    "reef": (
-        "a CORAL BEACH at low tide. Turquoise sea with a level horizon; wide pale sand from the sea to the bottom edge. At both sides big branching corals in coral-pink, orange and purple, fan corals, sea sponges and giant shells stand on the sand and in shallow pools, with starfish and sea grass. No palm trees, no lighthouse, no volcano. Bright aqua sky with cut-paper clouds.",
-        "a large pink branching coral on a small rock; an open giant shell with a pearl on sand; a purple fan coral with an orange starfish",
-    ),
-    "ruins": (
-        "ancient overgrown RUINS in warm afternoon light. At both sides tall honey-coloured stone columns, some broken, a stone arch, carved steps with simple sun and spiral patterns, wrapped in green vines with small flowers; large clay pots. Far low stepped temple and soft hills at the horizon. The ground is pale dry grass and sand with a few flat stones near the sides. Golden to light blue sky with cut-paper clouds.",
-        "a broken stone column wrapped in vines; a large painted clay pot with a spiral pattern; a carved stone block with a sun pattern and grass at its foot",
-    ),
-    "market": (
-        "a cheerful open-air MARKET SQUARE. At both sides wooden stalls with striped awnings in red, yellow and teal, baskets of fruit, vegetables, bread and flowers, barrels and crates; strings of coloured bunting hang from the stalls across the upper corners only. Small gabled houses in pastel colours far away at the horizon. The ground is pale cobblestone with very faint joints. Clear light blue morning sky with cut-paper clouds.",
-        "a small market stall with a red striped awning and fruit baskets; a wooden barrel full of apples with a crate; a flower cart with tulips",
+        "from a tropical sea to a flower meadow with a windmill. The sea becomes a flat meadow of bright fresh green grass that reaches to the horizon, with low simple green hills behind. The sky stays bright blue. The islands at the left and right become flowery banks: at the right a white windmill with a red cap on a small green hill, at the left one round tree and a yellow hay stack, and on both sides a short wooden fence with simple red poppies, white daisies, blue cornflowers and a few sunflowers. " + GONE,
+        "a clump of three sunflowers; a short piece of wooden fence with red poppies and white daisies; a round yellow hay bale",
     ),
     "grove": (
-        "an enchanted old WOODLAND, clearly not a tropical island. At both sides big old oaks with thick trunks and round leafy crowns, a hollow trunk with a small round door, red spotted mushrooms and ferns at their feet, a mossy log, a few warm glowing lanterns in the branches. In the centre the horizon is open with a low band of pale blue-green far tree tops. Fresh green moss and grass with tiny flowers near the sides. Pale mint to light blue morning sky with light rays and two or three cut-paper clouds.",
-        "a group of three red spotted mushrooms with ferns; a mossy tree stump with a tiny round door; a small round oak with a hanging lantern",
+        "from a tropical sea to an old oak woodland. The sea becomes a flat clearing of bright fresh green grass that reaches to the horizon, and all along the horizon, also in the centre, runs a low band of small simple blue-green distant trees. The sky stays bright blue. The islands at the left and right become woodland edges, tall trees standing on the ground in front of the horizon, with big friendly oak trees with thick brown trunks and round bumpy crowns, one trunk with a small round wooden door, red mushrooms with white spots, a few ferns, a log, and two small yellow lanterns hanging from branches. " + GONE,
+        "a group of three red mushrooms with white spots; a mossy tree stump with a tiny round wooden door; a small round oak tree with a yellow lantern",
+    ),
+    "crystal": (
+        "from a tropical sea to the inside of a big ice cave. The sea becomes a flat floor of pale blue ice that reaches to the horizon, where the wide cave mouth opens to a soft pink and lilac morning sky. An arch of light blue ice with hanging icicles frames the top and both sides. The islands at the left and right become banks of rounded white snow with large simple pointed crystals in turquoise, lilac and rose. The clouds and the sun are gone. " + GONE,
+        "a cluster of three tall pointed crystals in turquoise and lilac; a rounded snow drift with small rose crystals; a block of light blue ice with icicles",
+    ),
+    "circuit": (
+        "from a tropical sea to a friendly town of machines. The sea becomes a flat square of pale lilac paving that reaches to the horizon, with a low row of small simple blue-violet roofs and cog wheels far away. The sky becomes soft violet at the top and warm peach at the horizon. The islands at the left and right become rounded copper and teal workshop towers with big cog wheels, pipes, round windows glowing yellow, and lamp posts shaped like small trees with round light bulbs; little chimneys puff white cut-paper steam. " + GONE,
+        "a lamp post shaped like a small tree with round yellow light bulbs; two copper cog wheels leaning on a short pipe; a small teal boiler with a round window glowing yellow",
+    ),
+    "reef": (
+        "from palm islands to a coral beach at low tide. The front half of the sea becomes flat pale yellow sand; a band of turquoise sea stays behind it up to the horizon. The sky stays bright blue. The islands at the left and right become groups of big simple branching corals in pink, orange and purple, round sponges, giant shells, starfish and green sea grass standing on the sand and in small turquoise pools. The palms, lighthouse, volcano, boats, cliffs, waterfall and sparkles are gone.",
+        "a big pink branching coral on a small rock; an open giant shell with a pearl; a purple fan coral with an orange starfish",
+    ),
+    "ruins": (
+        "from a tropical sea to ancient sunny ruins. The sea becomes a flat field of pale golden dry grass that reaches to the horizon, with a small far stepped temple and low hills behind. The sky is light blue at the top and warm yellow at the horizon. The islands at the left and right become groups of tall honey-coloured stone columns, some broken, one stone arch, a few steps with simple carved suns and spirals, green vines with small flowers, and two big orange clay pots. " + GONE,
+        "a broken honey-coloured stone column with green vines; a big orange clay pot with a spiral; a square stone block with a carved sun",
+    ),
+    "market": (
+        "from a tropical sea to a cheerful market square. The sea becomes a flat square of pale warm paving stones that reaches to the horizon, with a low row of small simple pastel houses far away. The sky stays bright blue. The islands at the left and right become wooden market stalls with striped awnings in red, yellow and teal, baskets of apples, oranges, bread and flowers, a barrel and crates, with strings of coloured flags hanging only at the upper left and upper right. " + GONE,
+        "a small wooden market stall with a red and white striped awning and fruit baskets; a wooden barrel full of red apples; a small flower cart with tulips",
     ),
 }
 
@@ -73,16 +62,8 @@ SCENES = {
 def prompt(biome, kind):
     scene, props = SCENES[biome]
     if kind == "props":
-        return (
-            STYLE
-            + f"\nDraw three separate roadside objects from the scene in {WORK}/ref/{biome}.png (third reference), same colours and light, side by side in one row on a completely plain pure white background, wide empty gaps between them, nothing touching, nothing cut off, no ground, no shadow on the background, no white paper edge: {props}. Each stands upright on its own base and is seen slightly from above.\nSave the picture as {WORK}/out/{biome}-props.png and answer with only the path."
-        )
-    pct = round(SIZES[kind][2] * 100)
-    return (
-        STYLE
-        + SCENE_RULES.format(pct=pct)
-        + f"\n{SHAPE[kind].format(biome=biome)} Scene: {scene}\nSave the picture as {WORK}/out/{biome}-{kind}.png and answer with only the path."
-    )
+        return f"{TOOL} Three separate things side by side on a plain pure white page with wide empty gaps, nothing touching, nothing cut off, no ground, no sky, no shadow: {props}. Drawn exactly like the palms and bushes in the reference picture, without a white paper edge.\n\n{STYLE.split(' LAYOUT,')[0]}\n\nSave the picture as {WORK}/out/{biome}-props.png and answer with only the path."
+    return f"{TOOL} Keep this drawing's style, paper and pencil strokes, and change only the place: {scene} The horizon is at 40% of the picture height from the top. No people, no animals, no writing.\n\n{STYLE}\n\nSave the picture as {WORK}/out/{biome}-land.png and answer with only the path."
 
 
 def save_webp(img, path):
@@ -96,13 +77,13 @@ def save_webp(img, path):
     print(f"{path}  {img.size[0]}x{img.size[1]}  {buf.tell() // 1000} KB  q{quality}")
 
 
-def finish(biome, kind, src):
-    w, h, _ = SIZES[kind]
+def finish(biome, src):
+    w, h = SIZE
     img = Image.open(src).convert("RGB")
     s = max(w / img.width, h / img.height)
     img = img.resize((round(img.width * s), round(img.height * s)), Image.LANCZOS)
     x, y = (img.width - w) // 2, (img.height - h) // 2
-    save_webp(img.crop((x, y, x + w, y + h)), OUT / f"{biome}-{kind}.webp")
+    save_webp(img.crop((x, y, x + w, y + h)), OUT / f"bg-{biome}.webp")
 
 
 def cut_props(biome, src):
@@ -125,7 +106,7 @@ def cut_props(biome, src):
         cut = Image.fromarray(np.dstack([rgb, mask * 255]).astype("uint8"))
         cut = cut.crop(cut.getchannel("A").getbbox())
         cut.thumbnail((360, 360), Image.LANCZOS)
-        save_webp(cut, OUT / f"{biome}-prop-{k}.webp")
+        save_webp(cut, OUT / f"bg/prop-{biome}-{k}.webp")
 
 
 def sheet(out, files):
