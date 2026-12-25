@@ -109,17 +109,12 @@ export const FRIEND_STEPS = [
 
 export const SCARVES = ['#b5533c', '#4f7f98', '#6f8f55', '#d9a53f'] as const;
 
-/** Where a scarf sits on today's drawings, in percent of the picture box. */
+/** Where a scarf sits on the five first pictures, in percent of the picture box; the pencil pets have theirs in necks.ts */
 export const NECK: Record<string, { x: number; y: number; w: number }> = {
   pet_platypus: { x: 50, y: 70, w: 54 },
-  pet_mon_puff: { x: 49, y: 80, w: 40 },
-  pet_mon_sparkling: { x: 49, y: 80, w: 50 },
-  pet_mon_ember: { x: 50, y: 63, w: 40 },
-  pet_mon_frost: { x: 50, y: 74, w: 48 },
-  pet_boss_reef_titan: { x: 50, y: 81, w: 48 },
-  pet_boss_star_emperor: { x: 50, y: 72, w: 46 },
+  pet_joey: { x: 53, y: 48, w: 30 },
 };
-/** Fused pets are a round badge today, so the scarf ties along its lower edge */
+/** A pet the child fused is a round badge, so the scarf ties along its lower edge */
 export const NECK_FUSED = { x: 50, y: 84, w: 42 };
 export const NECK_DEFAULT = { x: 50, y: 60, w: 44 };
 

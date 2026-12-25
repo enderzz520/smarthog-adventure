@@ -391,15 +391,12 @@
 .pet-scarf { position: absolute; transform: translate(-50%, -30%); }
 .pet-figure.is-baby .pet-body { width: 66%; height: 66%; left: 17%; bottom: 10%; }
 .pet-figure.is-young .pet-body { width: 84%; height: 84%; left: 8%; }
-/* Lying down is wider than sitting: the head keeps its size */
-.pet-figure.is-lying .pet-body { width: 118%; left: -9%; }
-.pet-figure.is-lying.is-young .pet-body { width: 104%; left: -2%; }
-.pet-figure.is-lying.is-baby .pet-body { width: 88%; left: 6%; bottom: 0; }
+/* Asleep it stays inside the same box, with room to breathe */
+.pet-figure.is-lying .pet-body { height: 94%; }
+.pet-figure.is-lying.is-young .pet-body { width: 88%; height: 83%; left: 6%; }
+.pet-figure.is-lying.is-baby .pet-body { width: 72%; height: 68%; left: 14%; bottom: 0; }
 .pet-nest { position: absolute; left: 10%; bottom: -6%; width: 80%; }
 .pet-medal { position: absolute; right: 4%; bottom: 0; width: 18%; }
-.pet-blanket { position: absolute; left: 8%; bottom: -4%; width: 84%; height: 86%; object-fit: fill; }
-.pet-figure.is-baby .pet-blanket { left: 14%; width: 72%; height: 66%; }
-.pet-figure.is-young .pet-blanket { height: 74%; }
 .pet-zzz { position: absolute; right: 0; top: 6%; font-weight: 900; font-size: 1.5rem; color: #fff; text-shadow: 0 1px 3px #26304f; }
 
 .pet-holder {
@@ -570,7 +567,6 @@
   .pets-screen:not(.is-calm) .trick-five .pet-body { animation: pet-five 0.7s ease-in-out; transform-origin: bottom; }
   .pets-screen:not(.is-calm) .act-eat .pet-body { animation: pet-chew 0.32s ease-in-out infinite; transform-origin: bottom; }
   .pets-screen:not(.is-calm) .is-lying .pet-body { animation: pet-breathe 3.4s ease-in-out infinite; transform-origin: bottom; }
-  .pets-screen:not(.is-calm) .act-sleep .pet-blanket { animation: pet-breathe 3.4s ease-in-out infinite; transform-origin: bottom; }
   .pets-screen:not(.is-calm) .pet-bite { animation: pet-bite 1.3s steps(3) forwards; }
 }
 @keyframes pet-hop { 40% { transform: translateY(-9%); } }

@@ -5,6 +5,7 @@ import { el } from '../ui/dom';
 import { careOf, stageOf } from './care.ts';
 import { NECK, NECK_DEFAULT, NECK_FUSED, PAINT_BY_ID, ROOM_ITEM_BY_ID, type FoodDef, type PaintDef } from './data.ts';
 import { petFrame, type PetAction } from './frames.ts';
+import { NECKS } from './necks.ts';
 
 // Placeholder drawings (own work) until the colored-pencil set is ready. Final pet art goes into frames.ts;
 // to replace a prop, point its entry here at an image file.
@@ -74,13 +75,11 @@ const PROP_ART = {
   bush: draw('<path d="M8 84 Q-2 58 20 50 Q18 22 48 26 Q62 6 84 24 Q112 22 112 48 Q134 62 118 84Z" fill="#8fae7e"/><path d="M34 60 q8-10 16 0M66 48 q8-10 16 0M80 70 q8-10 16 0" stroke-width="2"/>', 126, 90),
   nest: './assets/pencil/pets/nest.webp',
   medal: './assets/pencil/pets/medal.webp',
-  blanket: draw('<path d="M6 22 Q30 6 60 14 Q92 4 114 22 L118 112 Q60 126 2 112Z" fill="#a9b98d"/><path d="M6 22 Q30 6 60 14 Q92 4 114 22 L115 40 Q60 26 5 40Z" fill="#e6cda8"/><path d="M30 60h12M70 54h12M48 82h12M88 84h12M18 92h10" stroke="#dfe3c8" stroke-width="5"/>', 120, 122),
 } as const;
 
 export type PropId = keyof typeof PROP_ART;
 
-const scarfArt = (color: string) =>
-  draw(`<path d="M4 8 Q50 26 96 8 L92 24 Q50 40 8 24Z" fill="${color}"/><path d="M60 26 L82 60 L62 56 L50 30Z" fill="${color}"/><path d="M20 18l6 8M38 23l4 8M72 20l-4 9" stroke="#fffdf6" stroke-width="3"/>`, 100, 64);
+const scarfArt = (color: string) => `./assets/pencil/pets/scarf-${color.slice(1)}.webp`;
 
 const picture = (src: string, className: string, alt = '') =>
   el('img', { className, attrs: { src, alt, draggable: 'false', decoding: 'async' } });
@@ -133,7 +132,7 @@ export function petFigure(
   const { scarf } = careOf(save, petId);
   const body = el('span', { className: 'pet-body', children: [picture(look.src, 'pet-body-img', name)] });
   if (scarf && action !== 'sleep') {
-    const neck = NECK[petId] ?? (petId.startsWith('pet_fuse_') ? NECK_FUSED : NECK_DEFAULT);
+    const neck = NECKS[`${petId}@${stage}`] ?? NECK[petId] ?? (petId.startsWith('pet_fuse_') ? NECK_FUSED : NECK_DEFAULT);
     const img = picture(scarfArt(scarf), 'pet-scarf');
     img.style.left = `${neck.x}%`;
     img.style.top = `${neck.y}%`;
@@ -141,12 +140,11 @@ export function petFigure(
     body.append(img);
   }
   return el('span', {
-    className: `pet-figure is-${stage}${look.actionDrawn ? '' : ` act-${action}`}${action === 'sleep' && look.actionDrawn ? ' is-lying' : ''}`,
+    className: `pet-figure is-${stage}${action === 'sleep' ? ' is-lying' : look.actionDrawn ? '' : ` act-${action}`}`,
     children: [
       body,
       stage === 'baby' && action !== 'sleep' ? propArt('nest', 'pet-nest') : null,
       stage === 'grown' && action !== 'sleep' ? propArt('medal', 'pet-medal') : null,
-      action === 'sleep' && !look.actionDrawn ? propArt('blanket', 'pet-blanket') : null,
       action === 'sleep' ? el('span', { className: 'pet-zzz', text: 'z z', attrs: { 'aria-hidden': 'true' } }) : null,
     ],
   });
