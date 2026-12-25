@@ -1,10 +1,9 @@
 import { playSfx } from '../audio';
 import { t, type I18nKey } from '../i18n';
 import { localDateKey } from '../rewards';
-import type { MiniGameId, SaveState } from '../types';
+import { MINI_GAME_IDS } from '../storage';
+import type { SaveState } from '../types';
 import { el } from './dom';
-
-const DAILY_GAME_IDS: readonly MiniGameId[] = ['wordwheel', 'starstruck', 'sudoku', 'balance'];
 
 export function dockCard(opts: {
   id: string;
@@ -80,7 +79,7 @@ export function renderPlayScreen(opts: {
       sub: t('dockWorkshopSub'),
       badges: [
         pill(t('dockWorkshopStars', { stars })),
-        DAILY_GAME_IDS.some((id) => save.miniGames.daily[id]?.date !== today || !save.miniGames.daily[id]?.done.includes(0))
+        MINI_GAME_IDS.some((id) => save.miniGames.daily[id]?.date !== today || !save.miniGames.daily[id]?.done.includes(0))
           ? pill(`● ${t('dockDailyDot')}`, true)
           : null,
       ],

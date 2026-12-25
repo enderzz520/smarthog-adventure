@@ -1,13 +1,13 @@
 import { playNote, playSfx, speakQuestion, stopSpeech } from '../audio';
 import { ART_ASSETS, el, heroArt } from '../ui/dom';
 import type { QuestionItem } from '../types';
+import { dailyBridge, GATE_COUNT } from './daily';
 import type { CoopGameOptions, CoopView, Sister } from './types';
 
 const W = 960;
 const H = 540;
 const HORIZON = 150;
 const LANE_W = 170;
-const GATE_COUNT = 6;
 const GATE_SECONDS = 11; // slow reading-zone cruise
 const ORB_SECONDS = 3.4;
 const GATE_STOP = 0.12; // gate halts just ahead of the heroes so signs stay readable
@@ -28,15 +28,6 @@ const FALLBACK_QUESTIONS: QuestionItem[] = [
 interface Orb { owner: Sister; lane: 0 | 1; z: number; bounce: number }
 interface Spark { x: number; y: number; vx: number; vy: number; life: number; color: string }
 
-function shuffle<T>(arr: T[]): T[] {
-  const a = arr.slice();
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
 /** Bridge lane index 0..3: Mia owns 0-1, Zoe owns 2-3. Depth t: 0 = near heroes, 1 = horizon. */
 function proj(idx: number, t: number): { x: number; y: number; s: number } {
   const s = 1 - 0.78 * t;
@@ -54,8 +45,8 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
     timers.add(id);
   };
 
-  const pool = o.questionsPool.filter((q) => q.prompt && q.left && q.right);
-  const questions = shuffle(pool.length >= GATE_COUNT ? pool : [...pool, ...FALLBACK_QUESTIONS]).slice(0, GATE_COUNT);
+  const today = dailyBridge(o.questionsPool, o.date, o.slot);
+  const questions = today.length === GATE_COUNT ? today : FALLBACK_QUESTIONS;
 
   // ---------- state ----------
   type Phase = 'gate' | 'feedback' | 'bossIntro' | 'boss' | 'won';

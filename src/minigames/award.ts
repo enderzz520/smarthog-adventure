@@ -1,4 +1,4 @@
-import type { MiniGameId, MiniGameProgress } from '../types';
+import type { DailyPuzzleLog, MiniGameId, MiniGameProgress } from '../types';
 
 /** Level numbers from here on are today's puzzles: DAILY is the main one, DAILY + 1 and DAILY + 2 the extras. */
 export const DAILY = 1000;
@@ -11,6 +11,13 @@ export function startGrade(levelsDone: number, levelCount: number): number {
 
 export const WIN_COINS = 15;
 export const WIN_XP = 10;
+
+/** Marks one of the day's three puzzles as solved. Only the main one, solved for the first time that day, pays. */
+export function solveDaily(log: DailyPuzzleLog | undefined, date: string, slot: number): { log: DailyPuzzleLog; isNew: boolean; coins: number } {
+  const done = log?.date === date ? log.done : [];
+  if (done.includes(slot)) return { log: { date, done }, isNew: false, coins: 0 };
+  return { log: { date, done: [...done, slot].sort((a, b) => a - b) }, isNew: true, coins: slot === 0 ? WIN_COINS : 0 };
+}
 
 export interface MiniGameAward {
   gameId: MiniGameId;
@@ -37,12 +44,9 @@ export function recordWin(
   if (levelIndex === undefined) return { miniGames, isNew: false, coins: 0 };
 
   if (levelIndex >= DAILY) {
-    const slot = levelIndex - DAILY;
-    const today = mg.daily[gameId];
-    const done = today?.date === date ? today.done : [];
-    if (done.includes(slot)) return { miniGames, isNew: false, coins: 0 };
-    miniGames.daily = { ...mg.daily, [gameId]: { date, done: [...done, slot].sort((a, b) => a - b) } };
-    return { miniGames, isNew: true, coins: slot === 0 ? WIN_COINS : 0 };
+    const { log, isNew, coins } = solveDaily(mg.daily[gameId], date, levelIndex - DAILY);
+    miniGames.daily = { ...mg.daily, [gameId]: log };
+    return { miniGames, isNew, coins };
   }
 
   const done = mg.levelsDone[gameId] ?? [];

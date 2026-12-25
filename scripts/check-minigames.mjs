@@ -8,7 +8,11 @@ registerHooks({ resolve: (spec, ctx, next) => next(/^\.\.?\/[\w/]+$/.test(spec) 
 const store = new Map();
 globalThis.window = { localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) } };
 const D = await import('../src/minigames/daily.ts');
-const { DAILY, recordWin, startGrade } = await import('../src/minigames/award.ts');
+const K = await import('../src/minigames/coderLevels.ts');
+const T = await import('../src/minigames/tangramShapes.ts');
+const { PICTURES } = await import('../src/minigames/pictures.ts');
+const P = await import('../src/coop/daily.ts');
+const { DAILY, recordWin, solveDaily, startGrade } = await import('../src/minigames/award.ts');
 const C = await import('../src/economy/contracts.ts');
 const R = await import('../src/rewards.ts');
 const S = await import('../src/storage.ts');
@@ -21,10 +25,10 @@ const dates = Array.from({ length: DAYS }, (_, i) => new Date(Date.UTC(2026, 11,
 const checked = {};
 
 /** `check` proves one puzzle has an answer and returns what makes it different from the others. */
-function everyDay(name, make, check) {
+function everyDay(name, make, check, grades = D.GRADES) {
   const lastSeen = new Map();
   dates.forEach((date, day) => {
-    const keys = D.GRADES.map((grade) => {
+    const keys = grades.map((grade) => {
       const puzzle = make(date, grade);
       assert.deepEqual(make(date, grade), puzzle, `${name} ${date}: both iPads get the same puzzle`);
       return check(puzzle, grade);
@@ -35,7 +39,7 @@ function everyDay(name, make, check) {
       lastSeen.set(key, day);
     }
   });
-  checked[name] = DAYS * D.GRADES.length;
+  checked[name] = DAYS * grades.length;
 }
 
 /** Counts every answer by trying all numbers, without the solver the puzzle was made with. */
@@ -136,6 +140,79 @@ everyDay('wordwheel', D.dailyWheel, (p, grade) => {
   return [...p.letters].sort().join('');
 });
 assert.deepEqual([0, 2, 3, 5, 6, 8].map((n) => startGrade(n, 8)), [0, 0, 1, 1, 2, 2]);
+
+// Coder: the saved program wins and fits; a level that teaches ❓ cannot be done without it
+const checkCoder = (lv, name) => {
+  assert.equal(K.runProgram(lv, lv.solution).outcome, 'win', name);
+  assert.ok(K.cost(lv.solution) <= lv.maxBlocks, name);
+  assert.ok(lv.solution.every((b) => (b.times === 1 || K.repeatsFor(lv).includes(b.times)) && (!b.alt || lv.ifs)), name);
+  assert.ok(lv.grid.every((row) => row.length === lv.grid.length), name);
+  if (!lv.ifs) return;
+  const plain = K.solveCoder(lv.grid, K.repeatsFor(lv), false);
+  assert.ok(!plain || K.cost(plain) > lv.maxBlocks, `${name} needs a ❓ block`);
+};
+assert.equal(K.CODER_LEVELS.length, 25);
+K.CODER_LEVELS.forEach((lv, i) => checkCoder(lv, `coder level ${i + 1}`));
+assert.equal(K.CODER_LEVELS.filter((lv) => lv.ifs).length, 12);
+everyDay('coder', D.dailyCoder, (lv, grade) => {
+  checkCoder(lv, `coder grade ${grade}`);
+  assert.deepEqual([lv.loops, Boolean(lv.ifs)], [grade > 0, grade > 2]);
+  return lv.grid.join('/');
+});
+
+// Tangram: the seven real pieces, none turned over, none on top of another, one connected shape, one way to build it
+everyDay('tangram', D.dailyTangram, ({ pieces, placed }, grade) => {
+  assert.deepEqual(pieces.map((p) => p.type), T.SET);
+  assert.ok(pieces.every((p) => T.rotationFor(p.type, p.pts) >= 0));
+  const quarters = pieces.flatMap((p) => T.quartersOf(p.pts));
+  assert.equal(quarters.length, 32);
+  assert.equal(new Set(quarters).size, 32);
+  assert.equal(T.countTangram(new Set(quarters)), 1);
+  assert.equal(placed, [3, 2, 1, 0, 0][grade]);
+  const all = pieces.flatMap((p) => p.pts);
+  const span = (k) => Math.max(...all.map((p) => p[k])) - Math.min(...all.map((p) => p[k]));
+  assert.ok(span(0) <= 8 && span(1) <= 8, 'fits left of the tray');
+  const [minX, minY] = [0, 1].map((k) => Math.min(...all.map((p) => p[k])));
+  return quarters.map((q) => q - (minY * 9 + minX) * 4).sort((a, b) => a - b).join();
+});
+
+for (const p of PICTURES) assert.ok(fs.existsSync(new URL(`../public/${p.src}`, import.meta.url)), p.src);
+everyDay('jigsaw', D.dailyJigsaw, (p, grade) => {
+  assert.ok(p.cols * p.rows >= [6, 8, 12, 15, 20][grade] && p.cols * p.rows <= [6, 9, 12, 16, 20][grade]);
+  return `${p.src} ${p.cols}x${p.rows}`;
+});
+
+everyDay('rhythm', D.dailyTune, (tune, grade) => {
+  assert.equal(tune.length, 3 + grade);
+  assert.ok(tune.every((n, i) => n >= 0 && n < 5 && !(i > 1 && n === tune[i - 1] && n === tune[i - 2])));
+  return tune.join();
+});
+
+const pool = [6, 7, 8].flatMap((age) =>
+  JSON.parse(fs.readFileSync(new URL(`../src/data/islands/${age}.json`, import.meta.url))).stages.flatMap((s) => s.questions)
+);
+everyDay('bridgeDash', (date, slot) => P.dailyBridge(pool, date, slot), (gates) => {
+  assert.equal(new Set(gates.map((q) => q.topicId)).size, P.GATE_COUNT);
+  return gates.map((q) => q.topicId).sort().join();
+}, [0, 1, 2]);
+everyDay('picnicExpress', (date, slot) => P.dailyPicnic(pool, date, slot), (rounds, slot) => {
+  const cards = slot ? 4 : 3;
+  for (const r of rounds) {
+    if (r.mode === 'yummy') {
+      assert.equal(new Set([...r.mia, ...r.zoe]).size, cards * 2);
+      assert.ok(r.order.every((f) => r.mia.includes(f) || r.zoe.includes(f)));
+      assert.equal(r.order.filter((f) => r.mia.includes(f)).length, r.order.length / 2, 'both sisters pack the same number');
+      continue;
+    }
+    assert.equal(new Set(r.pairs.map((p) => p.answer.toLowerCase())).size, cards, 'every clue has one answer');
+    assert.equal(new Set(r.pairs.map((p) => p.clue)).size, cards);
+    assert.deepEqual([...r.zoe].sort(), r.pairs.map((p) => p.answer).sort());
+    if (r.mode === 'math') for (const p of r.pairs) assert.equal(eval(p.clue.replace('×', '*').replace('−', '-')), Number(p.answer));
+    else assert.ok(r.pairs.every((p) => p.note), 'enough facts');
+  }
+  return JSON.stringify(rounds);
+}, [0, 1, 2]);
+assert.equal(new Set([0, 1, 2].map((slot) => P.picnicMode('2026-12-25', slot))).size, 3, 'all three picnics are there every day');
 
 // ---------- 2. Coins: once per fixed level, once a day per main puzzle, never for extras or replays ----------
 store.clear();
@@ -297,5 +374,22 @@ store.set('marble_island_run_save_v1', JSON.stringify({ heroId: 'marble', profil
 S.mergeImportedSave(await S.parseSaveCode(other));
 const merged = S.loadSave();
 assert.deepEqual([merged.coins, merged.miniGames.levelsDone, merged.miniGames.daily], [5, { sudoku: [0, 1, 2, 3], coder: [0] }, { sudoku: { date: '2026-12-26', done: [0] } }]);
+
+
+// ---------- 8. Co-op: each main game pays once a day, extras and replays pay nothing; old saves keep everything ----------
+const coop = { sisterStars: 7, twinDashClears: 2, picnicClears: 1, teamChestCount: 1, lastDailyCoopDate: '2026-12-24', lastTeamChestDate: '', cheers: [] };
+store.set('marble_island_run_save_v1', JSON.stringify({ heroId: 'marble', coop }));
+save = S.loadSave();
+assert.deepEqual(save.coop, { ...coop, daily: {} });
+const pays = (mode, date, slot) => {
+  const { log, coins } = solveDaily(save.coop.daily[mode], date, slot);
+  save = { ...save, coop: { ...save.coop, daily: { ...save.coop.daily, [mode]: log } } };
+  return coins;
+};
+assert.deepEqual([[0, 0, 1, 2].map((slot) => pays('bridgeDash', '2026-12-26', slot)), pays('picnicExpress', '2026-12-26', 0), pays('bridgeDash', '2026-12-27', 0)], [[15, 0, 0, 0], 15, 15]);
+S.saveState(save);
+const coopCode = await S.exportSaveCode();
+S.applyImportedSave(await S.parseSaveCode(coopCode));
+assert.deepEqual(S.loadSave().coop.daily, { bridgeDash: { date: '2026-12-27', done: [0] }, picnicExpress: { date: '2026-12-26', done: [0] } });
 
 console.log(`minigames check passed (${DAYS} days: ${Object.entries(checked).map(([k, n]) => `${k} ${n}`).join(', ')})`);

@@ -114,6 +114,17 @@
 }
 .mg-block.is-running { background: #86efac; outline: 4px solid #16a34a; }
 .mg-block.is-flagged { background: #fed7aa; outline: 4px dashed #ea580c; }
+/* 25 levels: one row to swipe, and the map beside its buttons on a wide screen */
+.mg-coder .mg-levels { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 8px; }
+.mg-coder .mg-levels .mg-chip { flex: none; }
+@media (orientation: landscape) and (min-width: 900px) {
+  .mg-coder .mg-body { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; }
+  .mg-coder .mg-coder-grid { grid-row: 1 / span 4; grid-template-columns: repeat(var(--n, 5), clamp(48px, (100dvh - 385px) / var(--n, 5), 72px)); }
+  .mg-coder .mg-palette { justify-content: center; }
+}
+.mg-if-row { justify-content: center; }
+.mg-if-row[hidden] { display: none; }
+.mg-if-label { font-weight: 900; }
 .mg-code-btn { font-size: 1.8rem; min-width: 76px; }
 
 /* Balance */

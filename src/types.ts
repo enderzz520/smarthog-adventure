@@ -257,12 +257,16 @@ export interface SisterCheer {
   seen?: boolean;
 }
 
+export type CoopMode = 'bridgeDash' | 'picnicExpress';
+
 export interface CoopProgress {
   sisterStars: number;
   twinDashClears: number;
   picnicClears: number;
   teamChestCount: number;
+  /** Old daily bonus date. Kept for old saves, no longer used */
   lastDailyCoopDate: string;
+  daily: Partial<Record<CoopMode, DailyPuzzleLog>>;
   lastTeamChestDate: string;
   cheers: SisterCheer[];
 }

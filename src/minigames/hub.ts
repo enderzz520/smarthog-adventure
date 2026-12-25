@@ -3,12 +3,14 @@ import { playSfx } from '../audio';
 import type { MiniGameId, SaveState } from '../types';
 import { createHeroAvatar, el } from '../ui/dom';
 import { BALANCE_PUZZLES, renderBalance } from './balance';
-import { CODER_LEVELS, renderCoder } from './coder';
+import { renderCoder } from './coder';
+import { CODER_LEVELS } from './coderLevels';
 import { JIGSAW_PUZZLES, renderJigsaw } from './jigsaw';
 import { ECHO_LENGTHS, renderRhythm } from './rhythm';
 import { renderStarstruck, STARSTRUCK_PUZZLES } from './starstruck';
 import { renderSudoku, SUDOKU_PUZZLES } from './sudoku';
-import { renderTangram, TANGRAM_PUZZLES } from './tangram';
+import { renderTangram } from './tangram';
+import { TANGRAM_PUZZLES } from './tangramShapes';
 import { renderWordWheel, WORDWHEEL_PUZZLES } from './wordwheel';
 import { startGrade, WIN_COINS, type MiniGameAward } from './award';
 import type { GameCtx, GameView } from './types';
@@ -22,14 +24,14 @@ export interface MiniGameHubOptions {
   backLabel?: string;
 }
 
-const GAMES: Array<{ id: MiniGameId; icon: string; title: string; blurb: string; levels: number; daily?: true; render: (ctx: GameCtx) => GameView }> = [
-  { id: 'wordwheel', icon: '🔤', title: 'Word Wheel', blurb: 'Swipe & connect', levels: WORDWHEEL_PUZZLES.length, daily: true, render: renderWordWheel },
-  { id: 'starstruck', icon: '⭐', title: 'Star Garden', blurb: 'Logic patches', levels: STARSTRUCK_PUZZLES.length, daily: true, render: renderStarstruck },
-  { id: 'sudoku', icon: '🔢', title: 'Mini Sudoku', blurb: 'Numbers or emoji', levels: SUDOKU_PUZZLES.length, daily: true, render: renderSudoku },
+const GAMES: Array<{ id: MiniGameId; icon: string; title: string; blurb: string; levels: number; render: (ctx: GameCtx) => GameView }> = [
+  { id: 'wordwheel', icon: '🔤', title: 'Word Wheel', blurb: 'Swipe & connect', levels: WORDWHEEL_PUZZLES.length, render: renderWordWheel },
+  { id: 'starstruck', icon: '⭐', title: 'Star Garden', blurb: 'Logic patches', levels: STARSTRUCK_PUZZLES.length, render: renderStarstruck },
+  { id: 'sudoku', icon: '🔢', title: 'Mini Sudoku', blurb: 'Numbers or emoji', levels: SUDOKU_PUZZLES.length, render: renderSudoku },
   { id: 'jigsaw', icon: '🖼️', title: 'Island Jigsaw', blurb: 'Picture swap', levels: JIGSAW_PUZZLES.length, render: renderJigsaw },
   { id: 'tangram', icon: '🧩', title: 'Tangram Builder', blurb: 'Shapes & space', levels: TANGRAM_PUZZLES.length, render: renderTangram },
-  { id: 'coder', icon: '🧭', title: 'Critter Path Coder', blurb: 'Steps & loops', levels: CODER_LEVELS.length, render: renderCoder },
-  { id: 'balance', icon: '⚖️', title: 'Magic Balance', blurb: 'Equal sides', levels: BALANCE_PUZZLES.length, daily: true, render: renderBalance },
+  { id: 'coder', icon: '🧭', title: 'Critter Path Coder', blurb: 'Steps, loops & ifs', levels: CODER_LEVELS.length, render: renderCoder },
+  { id: 'balance', icon: '⚖️', title: 'Magic Balance', blurb: 'Equal sides', levels: BALANCE_PUZZLES.length, render: renderBalance },
   { id: 'rhythm', icon: '🎵', title: 'Reef Rhythm', blurb: 'Listen & echo', levels: ECHO_LENGTHS.length, render: renderRhythm },
 ];
 
@@ -48,10 +50,7 @@ export function renderMiniGameHub(opts: MiniGameHubOptions): { element: HTMLElem
     return daily?.date === todayKey() ? daily.done : [];
   };
 
-  function cardNote(g: (typeof GAMES)[number], levelsDone: number): string {
-    if (g.daily) return solvedToday(g.id).includes(0) ? '✅ Today’s puzzle solved' : `☀️ New today · +${WIN_COINS} 🪙`;
-    return levelsDone < g.levels ? `🪙 +${WIN_COINS} for a new level` : '⭐ Every level solved';
-  }
+  const cardNote = (id: MiniGameId) => (solvedToday(id).includes(0) ? '✅ Today’s puzzle solved' : `☀️ New today · +${WIN_COINS} 🪙`);
 
   function closeGame(): void {
     active?.cleanup();
@@ -86,7 +85,7 @@ export function renderMiniGameHub(opts: MiniGameHubOptions): { element: HTMLElem
 
   function showHub(): void {
     closeGame();
-    const ready = GAMES.filter((g) => g.daily && !solvedToday(g.id).includes(0)).length;
+    const ready = GAMES.filter((g) => !solvedToday(g.id).includes(0)).length;
     root.replaceChildren(
       el('header', {
         className: 'mg-hub-head',
@@ -117,7 +116,7 @@ export function renderMiniGameHub(opts: MiniGameHubOptions): { element: HTMLElem
               el('strong', { className: 'mg-card-title', text: g.title }),
               el('span', { className: 'mg-card-blurb', text: g.blurb }),
               el('span', { className: 'mg-card-progress', text: `⭐ ${save.miniGames.starsByGame[g.id] ?? 0} · ${done}/${g.levels} levels` }),
-              el('span', { className: 'mg-card-coin', text: cardNote(g, done) }),
+              el('span', { className: 'mg-card-coin', text: cardNote(g.id) }),
             ],
           });
         }),

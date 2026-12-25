@@ -5,6 +5,7 @@ import type {
   CashOutRecord,
   ChestRarity,
   ContractProgress,
+  CoopMode,
   CoopProgress,
   CustomCouponDef,
   Equipped,
@@ -113,7 +114,7 @@ interface StoredSave extends Partial<Settings> {
 
 const HEROES: HeroId[] = ['smarthog', 'marble', ...GUEST_IDS];
 const CHEST_RARITIES: ChestRarity[] = ['wood', 'silver', 'gold'];
-const MINI_GAME_IDS: MiniGameId[] = ['wordwheel', 'starstruck', 'sudoku', 'jigsaw', 'tangram', 'coder', 'balance', 'rhythm'];
+export const MINI_GAME_IDS: MiniGameId[] = ['wordwheel', 'starstruck', 'sudoku', 'jigsaw', 'tangram', 'coder', 'balance', 'rhythm'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export const MATERIAL_IDS: readonly MaterialId[] = ['wood', 'shell', 'crystal', 'silk', 'honey', 'spark', 'starlight', 'platinum'];
@@ -694,6 +695,7 @@ function defaultCoop(): CoopProgress {
     picnicClears: 0,
     teamChestCount: 0,
     lastDailyCoopDate: '',
+    daily: {},
     lastTeamChestDate: '',
     cheers: [],
   };
@@ -768,6 +770,8 @@ function normalizeCustomCoupons(raw: unknown): CustomCouponDef[] {
     }));
 }
 
+const COOP_MODES: CoopMode[] = ['bridgeDash', 'picnicExpress'];
+
 function normalizeCoop(raw: unknown): CoopProgress {
   const base = defaultCoop();
   if (!raw || typeof raw !== 'object') return base;
@@ -803,6 +807,9 @@ function normalizeCoop(raw: unknown): CoopProgress {
       typeof src.lastDailyCoopDate === 'string' && DATE_RE.test(src.lastDailyCoopDate)
         ? src.lastDailyCoopDate
         : '',
+    daily: Object.fromEntries(
+      COOP_MODES.filter((mode) => src.daily?.[mode]).map((mode) => [mode, normalizeDayLog(src.daily?.[mode], DAILY_SLOTS)])
+    ),
     lastTeamChestDate:
       typeof src.lastTeamChestDate === 'string' && DATE_RE.test(src.lastTeamChestDate)
         ? src.lastTeamChestDate
@@ -1574,6 +1581,7 @@ function compactStoredForExport(normalized: StoredSave): StoredSave {
       c.picnicClears > 0 ||
       c.teamChestCount > 0 ||
       c.lastDailyCoopDate ||
+      Object.keys(c.daily).length > 0 ||
       c.lastTeamChestDate ||
       c.cheers.length > 0
     ) {
