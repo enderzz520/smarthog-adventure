@@ -153,7 +153,11 @@ export function renderLibrary(opts: {
       children: [
         open,
         book.load
-          ? button('btn btn-primary library-book-read', `📖 ${t('libraryRead')}`, () => void openReader(book))
+          ? button('btn btn-primary library-book-read', `📖 ${t('libraryRead')}`, () => {
+              // A note for grown-ups is read first
+              if (book.grownUpNote) openBook(book);
+              else void openReader(book);
+            })
           : el('p', { className: 'library-book-kind', text: isWaiting(book) ? `⏳ ${t('libraryWaiting')}` : `🏛️ ${t('libraryBorrow')}` }),
       ],
     });
