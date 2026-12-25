@@ -5,6 +5,7 @@ import { HERO_RIGS } from '../heroRig';
 import { GUESTS, isGuest } from '../guests';
 import { t } from '../i18n';
 import { ITEM_BY_ID, itemArtUrl, SKIN_BY_ID } from '../rewards';
+import { drawnParts } from './icons';
 import type { BiomeId, Equipped, HeroId, QuestionItem, SpeedMultiplier, StageData } from '../types';
 
 export type SubjectFilterId =
@@ -226,9 +227,22 @@ export const inlineArt = (src: string, alt = ''): HTMLElement =>
 /** Drawn by scripts/pencil-ui.py */
 export const uiArt = (name: 'xp' | 'star' | 'star_empty' | `nav_${string}`): string => `./assets/pencil/ui/${name}.webp`;
 
+/** `el` for children's pages: emoji in its words become our drawings. Question and book words stay with `el`. */
+export const drawnEl: typeof el = (tag, opts) => {
+  if (!opts) return el(tag);
+  const { text, children, ...rest } = opts;
+  const words = text === undefined ? children?.flatMap((c) => (typeof c === 'string' ? drawnParts(c) : [c])) : drawnParts(text);
+  return el(tag, { ...rest, children: words });
+};
+
+/** `node.textContent = text`, with emoji drawn. Leaves the page alone when nothing changed. */
+export function setDrawn(node: Element, text: string): void {
+  if (node.textContent !== text) node.replaceChildren(...drawnParts(text));
+}
+
 /** Words with a drawing in place of an emoji: the one gold coin unless told otherwise */
 export function artText(text: string, emoji = '🪙', art: () => HTMLElement = () => inlineArt('./assets/items/coin.png', 'coin')): HTMLElement {
-  return el('span', { children: text.split(emoji).flatMap((part, i) => (i ? [art(), part] : [part])) });
+  return el('span', { children: text.split(emoji).flatMap((part, i) => [...(i ? [art()] : []), ...drawnParts(part)]) });
 }
 
 export function kidName(heroId: HeroId): string {

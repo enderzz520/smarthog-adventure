@@ -4,7 +4,7 @@ import { t } from '../i18n';
 import { skillState, type SkillState } from '../learning';
 import type { IslandData, SaveState } from '../types';
 import { openNativeDialog, type DialogHandle } from './dialogs';
-import { el, getSubjectVisual, kidName, type SubjectVisual } from './dom';
+import { drawnEl as el, getSubjectVisual, kidName, type SubjectVisual } from './dom';
 
 interface Skill {
   name: string;

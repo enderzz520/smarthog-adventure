@@ -43,6 +43,7 @@ function openCard(title: string, body: Node[], actions: Node[], onClose?: () => 
   return openNativeDialog({
     titleId: 'dialog-save-safety-title',
     titleText: title,
+    plainTitle: true,
     className: 'dialog-save-safety',
     body,
     actions,

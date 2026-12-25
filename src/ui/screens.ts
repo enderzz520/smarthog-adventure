@@ -34,10 +34,11 @@ import {
   createHeroAvatar,
   createIslandMascotBadge,
   createIslandThumbSvg,
-  el,
+  drawnEl as el, el as plainEl,
   getStageSubjectSummary,
   getSubjectVisual,
   inlineArt,
+  setDrawn,
   kidName,
   uiArt,
   type SubjectFilterId,
@@ -761,15 +762,15 @@ function createMissedQuestionsSection(
             className: 'missed-review-btn',
             attrs: { type: 'button' },
             children: [
-              el('span', {
+              (rec.correctEmoji ? plainEl : el)('span', {
                 className: 'missed-review-emoji',
                 text: rec.correctEmoji || subj?.icon || '💡',
               }),
               el('span', {
                 className: 'missed-review-copy',
                 children: [
-                  el('span', { className: 'missed-review-prompt', text: rec.prompt }),
-                  el('span', {
+                  plainEl('span', { className: 'missed-review-prompt', text: rec.prompt }),
+                  plainEl('span', {
                     className: 'missed-review-ans',
                     text: `✓ ${rec.correctText}`,
                   }),
@@ -934,9 +935,9 @@ export function renderPostStageScreen(opts: {
         remaining -= 1;
         if (remaining <= 0) {
           window.clearInterval(intervalId);
-          timerPill.textContent = `🌞 ${t('beachDone')}`;
+          setDrawn(timerPill, `🌞 ${t('beachDone')}`);
         } else {
-          timerPill.textContent = `⏱ ${t('beachTimer', { sec: remaining })}`;
+          setDrawn(timerPill, `⏱ ${t('beachTimer', { sec: remaining })}`);
         }
       }, 1000);
 
