@@ -3359,6 +3359,15 @@ dialog.app-dialog[open] {
   color: #78350f;
 }
 
+.safety-steps {
+  margin: 0;
+  padding-left: 1.5em;
+  display: grid;
+  gap: 8px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
 .sync-save-preview {
   display: grid;
   gap: 10px;

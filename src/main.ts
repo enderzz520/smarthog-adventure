@@ -19,6 +19,7 @@ import { t } from './i18n';
 import {
   addSticker,
   applyImportedSave,
+  dropUnsaved,
   exportSaveCode,
   getCurrentSaveSummary,
   loadHeroProfile,
@@ -30,9 +31,21 @@ import {
   resetProgress,
   SANTA_PREVIEW,
   saveState,
+  startAfterDamage,
   switchHero,
+  undoLastReset,
   updateHeroProfile,
+  watchSaveProblems,
+  type SaveProblem,
 } from './storage';
+import {
+  openDamagedDialog,
+  openNewerSaveDialog,
+  openNotSavedDialog,
+  openSaveNotice,
+  openSaveSafetyDialog,
+  undoLabel,
+} from './ui/saveSafety';
 import {
   COUPONS,
   ITEM_BY_ID,
@@ -397,10 +410,9 @@ function openSyncSave(initialCode?: string) {
     onExportCode: exportSaveCode,
     onParseCode: parseSaveCode,
     onConfirmImport: (parsed) => {
-      save = applyImportedSave(parsed);
-      syncDocumentPreferences();
-      playSfx('victory', save.muted);
-      showWorld();
+      if (replaceSave(applyImportedSave(parsed), 'replaceDoneTitle', 'replaceDoneBody')) {
+        playSfx('victory', save.muted);
+      }
     },
     onMerge: (parsed) => {
       save = mergeImportedSave(parsed);
@@ -409,6 +421,75 @@ function openSyncSave(initialCode?: string) {
       return getCurrentSaveSummary();
     },
   });
+}
+
+const noRoomNotice = () => openSaveNotice(`⚠️ ${t('noRoomTitle')}`, t('noRoomBody'));
+
+/** Shows the save after a reset or replace, with an undo; null means it was refused and nothing changed. */
+function replaceSave(
+  next: SaveState | null,
+  title: 'resetDoneTitle' | 'replaceDoneTitle',
+  body: 'resetDoneBody' | 'replaceDoneBody'
+): boolean {
+  if (next) {
+    save = next;
+    syncDocumentPreferences();
+    showWorld();
+  }
+  activeDialog = next
+    ? openSaveNotice(`✓ ${t(title)}`, t(body), undoReset)
+    : noRoomNotice();
+  return next !== null;
+}
+
+function undoReset() {
+  const back = undoLastReset();
+  if (!back) {
+    activeDialog = noRoomNotice();
+    return;
+  }
+  save = back;
+  syncDocumentPreferences();
+  showWorld();
+  activeDialog = openSaveNotice(`✓ ${t('safetyTitle')}`, t('undoDone'));
+}
+
+let notSavedTimer: number | null = null;
+
+function handleSaveProblem(kind: SaveProblem) {
+  if (kind === 'newer') activeDialog = openNewerSaveDialog();
+  else if (kind === 'restored') activeDialog = openSaveNotice(`🛟 ${t('restoredTitle')}`, t('restoredBody'));
+  else if (kind === 'damaged') {
+    activeDialog = openDamagedDialog({
+      onLoadCode: () => openSyncSave(),
+      onStartNew: () => replaceDamaged(startAfterDamage()),
+    });
+  } else notSavedTimer ??= window.setTimeout(showNotSaved, 0); // one action can write several times
+}
+
+function replaceDamaged(next: SaveState | null) {
+  if (!next) {
+    activeDialog = noRoomNotice();
+    return;
+  }
+  save = next;
+  syncDocumentPreferences();
+  showWorld();
+}
+
+/** Puts the screen back to what is really saved, and hands a grown-up a code that still holds the lost change. */
+function showNotSaved() {
+  // Mid-run only sound and speed are saved; the result at the end of the run tries again
+  if (screenMode !== 'playing') {
+    const code = exportSaveCode();
+    dropUnsaved();
+    save = loadSave();
+    syncDocumentPreferences();
+    showWorld();
+    dropUnsaved();
+    activeDialog = openNotSavedDialog(code);
+  }
+  notSavedTimer = null;
 }
 
 function rerenderCurrentMenu() {
@@ -601,7 +682,7 @@ function showWorld() {
     pendingBreachNotice = `Contract deadline passed: ${names}. Check Job Contracts to rebuild trust.`;
   }
   save = settleNpcSales(save);
-  if (save !== prevRef) saveState(save);
+  if (save !== prevRef && !saveState(save)) save = prevRef;
 
   const { element, cleanup } = renderWorldScreen({
     save,
@@ -662,9 +743,14 @@ function openParentMenu() {
       rerenderCurrentMenu();
     },
     onResetProgress: () => {
-      save = resetProgress();
-      syncDocumentPreferences();
-      rerenderCurrentMenu();
+      requestParentPin(`🗑️ ${t('teacherResetProgress')}`, () =>
+        replaceSave(resetProgress(), 'resetDoneTitle', 'resetDoneBody')
+      );
+    },
+    undoLabel: undoLabel(),
+    onUndoReset: () => undoReset(),
+    onOpenSafety: () => {
+      activeDialog = openSaveSafetyDialog(exportSaveCode);
     },
     onResetPin: () => {
       save = { ...save, parentPin: '' };
@@ -1759,6 +1845,9 @@ syncDocumentPreferences();
 scheduleBreakReminder();
 if (SANTA_PREVIEW) showSanta();
 else showWorld();
+watchSaveProblems(handleSaveProblem);
+// Asks the browser not to clear the save by itself; it may say no
+void navigator.storage?.persist?.().catch(() => {});
 
 function checkIncomingSaveHash() {
   const params = new URLSearchParams(window.location.search);

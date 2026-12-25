@@ -99,6 +99,8 @@ type ProfileKey =
 type HeroProfile = Pick<SaveState, ProfileKey>;
 type Settings = Omit<SaveState, ProfileKey>;
 interface StoredSave extends Partial<Settings> {
+  /** Written by writeStored; missing in saves from before 2026-12-25 */
+  saveVersion?: number;
   profiles?: Partial<Record<HeroId, Partial<HeroProfile>>>;
   // v1 (pre-profiles) flat progress, migrated on first load
   stageStars?: Record<string, number>;
@@ -897,23 +899,206 @@ function defaultSettings(): Settings {
   };
 }
 
-function readStored(): StoredSave {
-  if (typeof window === 'undefined') return {};
+/**
+ * Raise this by one in every release that adds a save field. An older page then only reads the save and
+ * asks for a refresh; without that it would write the save back without the fields it does not know.
+ */
+export const SAVE_VERSION = 1;
+
+/** Yesterday's good save, taken at the first read of each day: "YYYY-MM-DD" + the save text */
+const DAY_KEY = `${STORAGE_KEY}_day`;
+/** The save as it was before the last reset or replace: time + "|" + the save text */
+const UNDO_KEY = `${STORAGE_KEY}_undo`;
+/** The last save that could not be read, word for word: time + "|" + the text */
+const DAMAGED_KEY = `${STORAGE_KEY}_damaged`;
+
+/**
+ * full: the last change was not written. restored: the save was damaged and the day copy took its place.
+ * damaged: no day copy, nothing is written until a grown-up decides. newer: saved by a newer game version.
+ */
+export type SaveProblem = 'full' | 'restored' | 'damaged' | 'newer';
+
+let readOnly: 'damaged' | 'newer' | null = null;
+/** The last state that could not be written. Reads return it until dropUnsaved, so an export still has it. */
+let unsaved: StoredSave | null = null;
+let dayCopyOn = '';
+let lastProblem: SaveProblem | null = null;
+let onProblem: ((kind: SaveProblem) => void) | null = null;
+
+function reportProblem(kind: SaveProblem): void {
+  lastProblem = kind;
+  onProblem?.(kind);
+}
+
+/** Also reports a problem that was met before anyone was listening. */
+export function watchSaveProblems(listener: (kind: SaveProblem) => void): void {
+  onProblem = listener;
+  if (lastProblem) listener(lastProblem);
+}
+
+function peek(key: string): string | null {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as StoredSave) : {};
+    return window.localStorage.getItem(key);
   } catch {
-    return {};
+    return null;
   }
 }
 
-function writeStored(stored: StoredSave): void {
-  if (typeof window === 'undefined') return;
+/** A failed setItem leaves the old value in place. */
+function put(key: string, text: string): boolean {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
+    window.localStorage.setItem(key, text);
+    return true;
   } catch {
-    // Ignore storage quota or private-mode errors gracefully
+    return false;
   }
+}
+
+function parseSave(text: string): StoredSave | null {
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return isRecord(parsed) && (parsed.profiles === undefined || isRecord(parsed.profiles)) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function isNewer(stored: StoredSave): boolean {
+  return Number(stored.saveVersion) > SAVE_VERSION;
+}
+
+/** Splits a kept copy into its time and the save text. */
+function keptCopy(key: string): { at: number; text: string } | null {
+  const kept = peek(key);
+  if (!kept) return null;
+  const bar = kept.indexOf('|');
+  return { at: Number(kept.slice(0, bar)), text: kept.slice(bar + 1) };
+}
+
+function goodDayCopy(): string | null {
+  const text = peek(DAY_KEY)?.slice(10);
+  return text && parseSave(text) ? text : null;
+}
+
+function keepDamaged(raw: string): boolean {
+  return !raw || keptCopy(DAMAGED_KEY)?.text === raw || put(DAMAGED_KEY, `${Date.now()}|${raw}`);
+}
+
+function readStored(): StoredSave {
+  if (typeof window === 'undefined') return {};
+  const raw = peek(STORAGE_KEY);
+  const dayCopy = goodDayCopy();
+  if (raw === null && !dayCopy) return unsaved ?? {};
+  const stored = parseSave(raw ?? '');
+  if (!stored) {
+    // The unreadable text is put aside first; only then may the day copy take its place
+    if (keepDamaged(raw ?? '') && dayCopy && put(STORAGE_KEY, dayCopy)) {
+      reportProblem('restored');
+      return readStored();
+    }
+    if (readOnly !== 'damaged') {
+      readOnly = 'damaged';
+      reportProblem('damaged');
+    }
+    return {};
+  }
+  readOnly = isNewer(stored) ? 'newer' : null;
+  if (readOnly) {
+    if (lastProblem !== 'newer') reportProblem('newer');
+    return stored;
+  }
+  const today = localDateKey();
+  if (dayCopyOn !== today && !SANTA_PREVIEW) {
+    dayCopyOn = today;
+    if (raw && peek(DAY_KEY)?.slice(0, 10) !== today) put(DAY_KEY, today + raw);
+  }
+  return unsaved ?? stored;
+}
+
+/** False when nothing was written; the reason goes to the watchSaveProblems listener. */
+function writeStored(stored: StoredSave): boolean {
+  if (typeof window === 'undefined') return true;
+  if (readOnly) {
+    reportProblem(readOnly);
+    return false;
+  }
+  const text = JSON.stringify({ ...stored, saveVersion: SAVE_VERSION });
+  let ok = put(STORAGE_KEY, text);
+  const dayCopy = ok ? null : peek(DAY_KEY);
+  if (dayCopy) {
+    // Today's progress matters more than yesterday's copy
+    window.localStorage.removeItem(DAY_KEY);
+    ok = put(STORAGE_KEY, text);
+    if (!ok) put(DAY_KEY, dayCopy);
+  }
+  unsaved = ok ? null : stored;
+  if (!ok) reportProblem('full');
+  return ok;
+}
+
+/** Back to what is really on this device. */
+export function dropUnsaved(): void {
+  unsaved = null;
+}
+
+/** The last save that could not be read, for a grown-up to copy. */
+export function damagedCopy(): { at: number; text: string } | null {
+  return keptCopy(DAMAGED_KEY);
+}
+
+/** Clears the way for a new save, only once the unreadable one is kept aside. */
+function releaseDamaged(): boolean {
+  if (readOnly !== 'damaged') return true;
+  if (!keepDamaged(peek(STORAGE_KEY) ?? '')) return false;
+  window.localStorage.removeItem(STORAGE_KEY);
+  readOnly = null;
+  return true;
+}
+
+/** Starts a new save after an unreadable one. Null when there was no room to keep the old text. */
+export function startAfterDamage(): SaveState | null {
+  return releaseDamaged() ? loadSave() : null;
+}
+
+function hasProgress(stored: StoredSave): boolean {
+  return Object.values(readProfiles(stored)).some(
+    (p) =>
+      p.xp > 0 ||
+      Object.keys(p.stageStars).length > 0 ||
+      Object.keys(p.learning.topics).length > 0 ||
+      Object.keys(p.library.books).length > 0 ||
+      p.library.readDays.length > 0
+  );
+}
+
+/** Call before anything that throws progress away. False when there is no room for the copy. */
+function keepUndoCopy(): boolean {
+  const raw = peek(STORAGE_KEY);
+  if (!raw) return true;
+  // A second reset, or loading a save after a reset, must not push out the copy with the real progress
+  if (peek(UNDO_KEY) && !hasProgress(readStored())) return true;
+  return put(UNDO_KEY, `${Date.now()}|${raw}`);
+}
+
+/** When the save that undoLastReset would bring back was kept. */
+export function undoCopyTime(): number | null {
+  return keptCopy(UNDO_KEY)?.at ?? null;
+}
+
+/** Swaps the current save with the one kept before the last reset or replace. The PIN stays as it is now. */
+export function undoLastReset(): SaveState | null {
+  const kept = peek(UNDO_KEY);
+  const old = parseSave(keptCopy(UNDO_KEY)?.text ?? '');
+  const raw = peek(STORAGE_KEY);
+  if (!kept || !old || !raw || isNewer(old)) return null;
+  const current = readStored();
+  if (!put(UNDO_KEY, `${Date.now()}|${raw}`)) return null;
+  if (!writeStored({ ...old, parentPin: current.parentPin ?? '' })) {
+    put(UNDO_KEY, kept);
+    return null;
+  }
+  if (!hasProgress(current)) window.localStorage.removeItem(UNDO_KEY);
+  return loadSave();
 }
 
 // Every preview starts from today's real progress with no task ticked
@@ -979,8 +1164,8 @@ export function loadSave(): SaveState {
   return { ...settings, ...readProfiles(stored)[settings.heroId] };
 }
 
-/** Saves settings plus the active hero's profile; other heroes' profiles are untouched. */
-export function saveState(s: SaveState): void {
+/** Saves settings plus the active hero's profile; other heroes' profiles are untouched. False when not written. */
+export function saveState(s: SaveState): boolean {
   const stored = readStored();
   const profiles = readProfiles(stored);
   const heroId = normalizeHero(s.heroId);
@@ -1011,7 +1196,7 @@ export function saveState(s: SaveState): void {
     jobBoard: normalizeJobBoard(s.jobBoard),
     profiles,
   };
-  writeStored(next);
+  return writeStored(next);
 }
 
 /** Loads a specific hero's snapshot without switching the active hero. */
@@ -1127,8 +1312,9 @@ export function addSticker(sticker: string): SaveState {
   return save;
 }
 
-/** Resets every hero's progress and rewards; keeps settings, custom coupons, session goal and the parent PIN. */
-export function resetProgress(): SaveState {
+/** Resets every hero's progress and rewards; keeps settings, custom coupons, session goal and the parent PIN. Null when no undo copy could be kept. */
+export function resetProgress(): SaveState | null {
+  if (!keepUndoCopy()) return null;
   const stored = readStored();
   writeStored({
     ...stored,
@@ -1310,6 +1496,7 @@ function compactProfileForExport(p: HeroProfile): Partial<HeroProfile> {
 
 function compactStoredForExport(normalized: StoredSave): StoredSave {
   const out: StoredSave = {
+    saveVersion: SAVE_VERSION,
     heroId: normalized.heroId,
   };
   if (normalized.teacherUnlockAll) out.teacherUnlockAll = true;
@@ -1455,6 +1642,9 @@ export async function exportSaveCode(): Promise<string> {
 /** Two heroes with every topic answered plus two years of daily tallies stay below this. */
 const MAX_SAVE_CODE_CHARS = 2_000_000;
 
+/** Message of the error for a code made by a newer game version */
+export const NEWER_SAVE_CODE = 'Save code from a newer version';
+
 export async function parseSaveCode(input: string): Promise<SaveTransferSummary> {
   const trimmed = input.trim();
   if (!trimmed || trimmed.length > MAX_SAVE_CODE_CHARS) {
@@ -1491,10 +1681,15 @@ export async function parseSaveCode(input: string): Promise<SaveTransferSummary>
   if (!hasKnownKey) {
     throw new Error('Save payload missing expected fields');
   }
+  if (isNewer(rec)) {
+    throw new Error(NEWER_SAVE_CODE);
+  }
   return summarizeStored(rec as StoredSave);
 }
 
-export function applyImportedSave(parsed: SaveTransferSummary): SaveState {
+/** Null when the current save could not be kept for undo; nothing has changed then. */
+export function applyImportedSave(parsed: SaveTransferSummary): SaveState | null {
+  if (!releaseDamaged() || !keepUndoCopy()) return null;
   const local = readStored();
   const existingPin = typeof local.parentPin === 'string' ? local.parentPin : '';
   const settings = normalizeSettings(parsed.stored);
@@ -1554,6 +1749,42 @@ function mergeLibrary(a: LibraryProgress, b: LibraryProgress): LibraryProgress {
   return { ...a, books, readDays: normalizeDays([...a.readDays, ...b.readDays]) };
 }
 
+/**
+ * Works the Review Cove list out again from the merged answers: missed on either device and not mastered since.
+ * Starts from the two lists because the answer record also holds missed Helper questions, which never go there.
+ */
+function mergeMissed(a: HeroProfile, b: HeroProfile, learning: LearningLog): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const age of new Set([...Object.keys(a.missedByIsland), ...Object.keys(b.missedByIsland)])) {
+    const ids = new Set([...(a.missedByIsland[age] ?? []), ...(b.missedByIsland[age] ?? [])]);
+    out[age] = [...ids].filter((id) => !isMastered(learning.topics[id]));
+  }
+  return out;
+}
+
+/** A child can own the same sticker twice: keep the larger count, so merging again adds nothing. */
+function mergeStickers(a: string[], b: string[]): string[] {
+  const spare = [...a];
+  const extra = b.filter((sticker) => {
+    const at = spare.indexOf(sticker);
+    if (at >= 0) spare.splice(at, 1);
+    return at < 0;
+  });
+  return [...a, ...extra];
+}
+
+/** Levels done on either device are done. The daily coin dates belong to coins and stay. */
+function mergeMiniGames(a: MiniGameProgress, b: MiniGameProgress): MiniGameProgress {
+  const out = structuredClone(a);
+  for (const id of MINI_GAME_IDS) {
+    const levels = new Set([...(a.levelsDone[id] ?? []), ...(b.levelsDone[id] ?? [])]);
+    if (levels.size > 0) out.levelsDone[id] = [...levels].sort((x, y) => x - y);
+    const stars = Math.max(a.starsByGame[id] ?? 0, b.starsByGame[id] ?? 0);
+    if (stars > 0) out.starsByGame[id] = stars;
+  }
+  return out;
+}
+
 /** A task done on either device is done; an older Christmas gives way to a newer one. */
 function mergeSanta(a: SantaLog, b: SantaLog): SantaLog {
   if (a.date !== b.date) return a.date > b.date ? a : b;
@@ -1561,10 +1792,11 @@ function mergeSanta(a: SantaLog, b: SantaLog): SantaLog {
 }
 
 /**
- * Adds another device's learning, stars and library to this one. Nothing is removed, and coins, items,
- * settings, PIN and device id stay as they are here. Merging the same save again changes nothing.
+ * Adds another device's learning, stars, stickers, Workshop levels and library to this one. Coins, items, XP,
+ * adventure days, settings, PIN and device id stay as they are here. Merging the same save again changes nothing.
  */
 export function mergeImportedSave(parsed: SaveTransferSummary): SaveState {
+  releaseDamaged();
   const stored = readStored();
   const profiles = readProfiles(stored);
   const incoming = readProfiles(parsed.stored);
@@ -1575,10 +1807,14 @@ export function mergeImportedSave(parsed: SaveTransferSummary): SaveState {
     for (const [stage, stars] of Object.entries(theirs.stageStars)) {
       stageStars[stage] = Math.max(stageStars[stage] ?? 0, stars);
     }
+    const learning = mergeLearning(mine.learning, theirs.learning);
     profiles[hero] = {
       ...mine,
       stageStars,
-      learning: mergeLearning(mine.learning, theirs.learning),
+      stickers: mergeStickers(mine.stickers, theirs.stickers),
+      missedByIsland: mergeMissed(mine, theirs, learning),
+      miniGames: mergeMiniGames(mine.miniGames, theirs.miniGames),
+      learning,
       library: mergeLibrary(mine.library, theirs.library),
       santa: mergeSanta(mine.santa, theirs.santa),
       // Star gifts already given on the other device must not be paid again for the merged stars
