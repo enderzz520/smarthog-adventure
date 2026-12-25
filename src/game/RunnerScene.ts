@@ -188,6 +188,8 @@ const SPEED_PROFILES: Record<SpeedMultiplier, SpeedProfile> = {
 };
 
 const INK = 0x2b2d42;
+/** A stage waits this long for its backdrop, then starts on the plain sky */
+const BACKDROP_WAIT_MS = 8000;
 /** Islands with the coloured-pencil boardwalk, gates and monsters (docs/ART-STYLE.md); Island 7 gets its own road */
 const PENCIL_ISLANDS = [6, 8, 9];
 /** Puppet texture: square side, hero height inside it, and where the soles are (0 = top) */
@@ -227,6 +229,8 @@ export class RunnerScene extends Phaser.Scene {
   private callbacks: GameCallbacks;
 
   // Layered Canvas graphics (3 lightweight passes for crisp 2.5D sprite occlusion)
+  /** Plain sky without a backdrop picture; its own layer, below the boardwalk */
+  private skyGfx!: Phaser.GameObjects.Graphics;
   private worldGfx!: Phaser.GameObjects.Graphics;
   private gateGfx!: Phaser.GameObjects.Graphics;
   private fxGfx!: Phaser.GameObjects.Graphics;
@@ -271,7 +275,11 @@ export class RunnerScene extends Phaser.Scene {
   private gateTurn = 1;
 
   private ready = false;
+  /** Asked for, but the scene or the stage's backdrop is still loading */
   private pendingStart: StartStageOptions | null = null;
+  private startAsked = 0;
+  /** When the stage starts even without its backdrop */
+  private startBy = 0;
   private viewW = 960;
   private viewH = 640;
 
@@ -532,8 +540,10 @@ export class RunnerScene extends Phaser.Scene {
     this.viewH = this.scale.height / RENDER_SCALE || 640;
     this.cameras.main.setOrigin(0, 0).setZoom(RENDER_SCALE);
 
+    if (this.pendingStart) this.biome = BIOMES[this.pendingStart.stage.biome] ?? BIOMES.meadow;
     this.applyBackdropTexture();
 
+    this.skyGfx = this.add.graphics().setDepth(0);
     this.worldGfx = this.add.graphics().setDepth(1);
     this.gateGfx = this.add.graphics().setDepth(3);
     this.fxGfx = this.add.graphics().setDepth(6);
@@ -709,13 +719,8 @@ export class RunnerScene extends Phaser.Scene {
     });
 
     this.ready = true;
-    if (this.pendingStart) {
-      const opts = this.pendingStart;
-      this.pendingStart = null;
-      this.startStage(opts);
-    } else {
-      this.renderFrame();
-    }
+    if (this.pendingStart) this.prepareStage(this.pendingStart);
+    else this.renderFrame();
   }
 
   private layoutBackground(): void {
@@ -855,14 +860,13 @@ export class RunnerScene extends Phaser.Scene {
   }
 
   public startStage(opts: StartStageOptions): void {
-    if (!this.ready) {
-      this.pendingStart = opts;
-      return;
-    }
+    this.pendingStart = opts;
+    this.startAsked = performance.now();
+    if (this.ready) this.prepareStage(opts);
+  }
 
-    stopSpeech();
-    resetMathBoostHistory();
-
+  /** Fits the canvas and fetches the backdrop; the stage starts once that is up, has failed or takes too long */
+  private prepareStage(opts: StartStageOptions): void {
     // Sync canvas dimensions once #game-root.is-active becomes visible
     const parent = this.scale.parent as HTMLElement | null;
     const rw = (parent?.clientWidth ?? 0) / RENDER_SCALE || window.innerWidth;
@@ -875,8 +879,25 @@ export class RunnerScene extends Phaser.Scene {
       this.scale.resize(rw * RENDER_SCALE, rh * RENDER_SCALE);
       this.viewW = rw;
       this.viewH = rh;
-      this.layoutBackground();
     }
+
+    this.biome = BIOMES[opts.stage.biome] ?? BIOMES.meadow;
+    this.applyBackdropTexture();
+    this.startBy = Math.max(performance.now() + 2000, this.startAsked + BACKDROP_WAIT_MS);
+    this.startIfReady();
+  }
+
+  private startIfReady(): boolean {
+    const opts = this.pendingStart;
+    if (!opts || !(this.backdrop?.settled || performance.now() > this.startBy)) return false;
+    this.pendingStart = null;
+    this.beginStage(opts);
+    return true;
+  }
+
+  private beginStage(opts: StartStageOptions): void {
+    stopSpeech();
+    resetMathBoostHistory();
 
     this.age = opts.age;
     this.stage = opts.stage;
@@ -888,8 +909,6 @@ export class RunnerScene extends Phaser.Scene {
       opts.speedMultiplier ?? (opts.slowPace === false ? 1.5 : 1);
     this.heroId = opts.heroId ?? this.heroId;
     this.loadout = opts.loadout;
-    this.biome = BIOMES[opts.stage.biome] ?? BIOMES.meadow;
-    this.applyBackdropTexture();
     this.applyHeroTexture();
     this.applyPencilWorld();
     this.startChapterRun(opts);
@@ -975,6 +994,7 @@ export class RunnerScene extends Phaser.Scene {
       c.txt.setVisible(false);
     }
 
+    this.callbacks.onStageReady();
     this.callbacks.onGateFeedback(null);
 
     this.bossOnly = Boolean(opts.bossOnly) && this.bossStart?.stage === opts.stage;
@@ -1108,6 +1128,7 @@ export class RunnerScene extends Phaser.Scene {
 
   public stopRun(): void {
     stopSpeech();
+    this.pendingStart = null;
     this.phase = 'idle';
     this.paused = false;
     this.card = null;
@@ -1612,7 +1633,8 @@ export class RunnerScene extends Phaser.Scene {
   }
 
   update(_time: number, deltaMs: number): void {
-    if (!this.ready || this.paused || this.card) return;
+    if (!this.ready || (this.pendingStart && !this.startIfReady())) return;
+    if (this.paused || this.card) return;
     const dt = Math.min(0.05, deltaMs / 1000);
 
     if (this.phase === 'idle') {
@@ -3202,6 +3224,7 @@ export class RunnerScene extends Phaser.Scene {
     const wg = this.worldGfx;
     const gg = this.gateGfx;
     const fg = this.fxGfx;
+    this.skyGfx.clear();
     wg.clear();
     gg.clear();
     fg.clear();
@@ -3215,7 +3238,7 @@ export class RunnerScene extends Phaser.Scene {
 
     this.backdrop?.render(this.marbleX, this.elapsed, this.reducedMotion);
     if (!this.backdrop?.ready) {
-      drawSkyAndHorizon(wg, w, h, horizonY, this.biome, this.elapsed, this.reducedMotion);
+      drawSkyAndHorizon(this.skyGfx, w, h, horizonY, this.biome, this.elapsed, this.reducedMotion);
     }
 
     if (this.pencil) {

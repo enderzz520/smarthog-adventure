@@ -82,6 +82,10 @@ body {
   display: block;
 }
 
+#game-root.is-loading canvas {
+  visibility: hidden; /* still holds the last stage */
+}
+
 #game-root canvas {
   display: block;
   width: 100% !important;
@@ -2191,6 +2195,17 @@ dialog.app-dialog[open] {
   box-shadow: var(--shadow-card);
   font-size: 1.2rem;
   font-weight: 900;
+}
+
+/* Only shows up when loading takes longer than a blink */
+.loading-card.is-late {
+  animation: loading-card-late 200ms step-end;
+}
+
+@keyframes loading-card-late {
+  from {
+    visibility: hidden;
+  }
 }
 
 /* Motion — strictly opt-in when prefers-reduced-motion: no-preference AND Calm Motion off */

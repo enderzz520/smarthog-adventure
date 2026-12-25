@@ -99,6 +99,8 @@ export class BackdropLayers {
   private w = 1;
   private h = 1;
   private horizonY = 0;
+  private failed = false;
+  private loading = new Set<string>();
 
   constructor(private scene: Phaser.Scene) {}
 
@@ -106,9 +108,14 @@ export class BackdropLayers {
     for (let i = 1; i <= CLOUDS; i++) scene.load.image(`bg-cloud-${i}`, `./assets/art/bg/cloud-${i}.webp`);
   }
 
-  /** False until the first picture has loaded; the caller then draws its plain sky */
+  /** False until this place's picture has loaded; the caller then draws its plain sky */
   get ready(): boolean {
     return Boolean(this.img);
+  }
+
+  /** Nothing left to wait for: the picture is up, or it could not be loaded */
+  get settled(): boolean {
+    return this.ready || this.failed;
   }
 
   /** Loads the picture for this place if needed; only the stage being played is ever held */
@@ -118,19 +125,44 @@ export class BackdropLayers {
     this.horizonY = horizonY;
     const want = backdropFor(biome);
     const { textures, load } = this.scene;
-    if (this.current && this.current.file !== want.file && textures.exists(this.current.file)) {
-      textures.remove(this.current.file);
-    }
+    if (this.current && this.current.file !== want.file) this.clear(this.current.file);
     this.current = want;
+    this.failed = false;
     if (textures.exists(want.file)) {
       this.show();
       return;
     }
-    load.once(`filecomplete-image-${want.file}`, () => {
-      if (this.current === want) this.show();
-    });
+    if (this.loading.has(want.file)) return;
+    this.loading.add(want.file);
+    const done = () => {
+      this.loading.delete(want.file);
+      load.off('loaderror', onError);
+      load.off(`filecomplete-image-${want.file}`, onLoad);
+    };
+    const onLoad = () => {
+      done();
+      if (this.current?.file === want.file) this.show();
+      else textures.remove(want.file); // she is somewhere else by now
+    };
+    const onError = (file: Phaser.Loader.File) => {
+      if (file.key !== want.file) return;
+      done();
+      if (this.current?.file === want.file) this.failed = true;
+    };
+    load.on(`filecomplete-image-${want.file}`, onLoad);
+    load.on('loaderror', onError);
     load.image(want.file, `./assets/art/${want.file}.webp`);
     load.start();
+  }
+
+  /** Takes the last place's picture down at once, so it never shows behind the next stage */
+  private clear(file: string): void {
+    const { textures } = this.scene;
+    const shown = this.img?.texture.key;
+    this.img?.destroy();
+    this.img = undefined;
+    for (const c of this.clouds) c.setVisible(false);
+    for (const key of [file, shown]) if (key && textures.exists(key)) textures.remove(key);
   }
 
   private show(): void {
