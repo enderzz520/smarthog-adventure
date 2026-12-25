@@ -10,16 +10,8 @@ import { renderStarstruck, STARSTRUCK_PUZZLES } from './starstruck';
 import { renderSudoku, SUDOKU_PUZZLES } from './sudoku';
 import { renderTangram, TANGRAM_PUZZLES } from './tangram';
 import { renderWordWheel, WORDWHEEL_PUZZLES } from './wordwheel';
+import { startGrade, WIN_COINS, type MiniGameAward } from './award';
 import type { GameCtx, GameView } from './types';
-
-export interface MiniGameAward {
-  gameId: MiniGameId;
-  levelIndex?: number;
-  starsEarned: number;
-  coins: number;
-  xp: number;
-  badgeText?: string;
-}
 
 export interface MiniGameHubOptions {
   save: SaveState;
@@ -30,17 +22,14 @@ export interface MiniGameHubOptions {
   backLabel?: string;
 }
 
-const DAILY_COINS = 15;
-const DAILY_XP = 10;
-
-const GAMES: Array<{ id: MiniGameId; icon: string; title: string; blurb: string; levels: number; render: (ctx: GameCtx) => GameView }> = [
-  { id: 'wordwheel', icon: '🔤', title: 'Word Wheel', blurb: 'Swipe & connect', levels: WORDWHEEL_PUZZLES.length, render: renderWordWheel },
-  { id: 'starstruck', icon: '⭐', title: 'Star Garden', blurb: 'Logic patches', levels: STARSTRUCK_PUZZLES.length, render: renderStarstruck },
-  { id: 'sudoku', icon: '🔢', title: 'Mini Sudoku', blurb: 'Numbers or emoji', levels: SUDOKU_PUZZLES.length, render: renderSudoku },
+const GAMES: Array<{ id: MiniGameId; icon: string; title: string; blurb: string; levels: number; daily?: true; render: (ctx: GameCtx) => GameView }> = [
+  { id: 'wordwheel', icon: '🔤', title: 'Word Wheel', blurb: 'Swipe & connect', levels: WORDWHEEL_PUZZLES.length, daily: true, render: renderWordWheel },
+  { id: 'starstruck', icon: '⭐', title: 'Star Garden', blurb: 'Logic patches', levels: STARSTRUCK_PUZZLES.length, daily: true, render: renderStarstruck },
+  { id: 'sudoku', icon: '🔢', title: 'Mini Sudoku', blurb: 'Numbers or emoji', levels: SUDOKU_PUZZLES.length, daily: true, render: renderSudoku },
   { id: 'jigsaw', icon: '🖼️', title: 'Island Jigsaw', blurb: 'Picture swap', levels: JIGSAW_PUZZLES.length, render: renderJigsaw },
   { id: 'tangram', icon: '🧩', title: 'Tangram Builder', blurb: 'Shapes & space', levels: TANGRAM_PUZZLES.length, render: renderTangram },
   { id: 'coder', icon: '🧭', title: 'Critter Path Coder', blurb: 'Steps & loops', levels: CODER_LEVELS.length, render: renderCoder },
-  { id: 'balance', icon: '⚖️', title: 'Magic Balance', blurb: 'Equal sides', levels: BALANCE_PUZZLES.length, render: renderBalance },
+  { id: 'balance', icon: '⚖️', title: 'Magic Balance', blurb: 'Equal sides', levels: BALANCE_PUZZLES.length, daily: true, render: renderBalance },
   { id: 'rhythm', icon: '🎵', title: 'Reef Rhythm', blurb: 'Listen & echo', levels: ECHO_LENGTHS.length, render: renderRhythm },
 ];
 
@@ -54,7 +43,15 @@ export function renderMiniGameHub(opts: MiniGameHubOptions): { element: HTMLElem
   let active: GameView | null = null;
   const root = el('div', { className: `mg-root${save.reducedMotion ? ' mg-calm' : ''}` });
 
-  const coinsReady = (id: MiniGameId) => save.miniGames.lastDailyCoins[id] !== todayKey();
+  const solvedToday = (id: MiniGameId): number[] => {
+    const daily = save.miniGames.daily[id];
+    return daily?.date === todayKey() ? daily.done : [];
+  };
+
+  function cardNote(g: (typeof GAMES)[number], levelsDone: number): string {
+    if (g.daily) return solvedToday(g.id).includes(0) ? '✅ Today’s puzzle solved' : `☀️ New today · +${WIN_COINS} 🪙`;
+    return levelsDone < g.levels ? `🪙 +${WIN_COINS} for a new level` : '⭐ Every level solved';
+  }
 
   function closeGame(): void {
     active?.cleanup();
@@ -66,22 +63,21 @@ export function renderMiniGameHub(opts: MiniGameHubOptions): { element: HTMLElem
     if (!game) return showHub();
     closeGame();
     playSfx('click', save.muted);
+    const date = todayKey();
     const ctx: GameCtx = {
       muted: save.muted,
       reducedMotion: save.reducedMotion,
       levelsDone: () => save.miniGames.levelsDone[id] ?? [],
+      daily: {
+        date,
+        grade: startGrade(save.miniGames.levelsDone[id]?.length ?? 0, game.levels),
+        done: () => solvedToday(id),
+      },
       back: showHub,
       complete: (levelIndex, starsEarned, badgeText) => {
-        const fresh = coinsReady(id);
-        save = opts.onAward({
-          gameId: id,
-          levelIndex,
-          starsEarned,
-          coins: fresh ? DAILY_COINS : 0,
-          xp: fresh ? DAILY_XP : 0,
-          badgeText,
-        });
-        return fresh ? DAILY_COINS : 0;
+        const before = save.coins;
+        save = opts.onAward({ gameId: id, levelIndex, date, starsEarned, badgeText });
+        return save.coins - before;
       },
     };
     active = game.render(ctx);
@@ -90,7 +86,7 @@ export function renderMiniGameHub(opts: MiniGameHubOptions): { element: HTMLElem
 
   function showHub(): void {
     closeGame();
-    const ready = GAMES.filter((g) => coinsReady(g.id)).length;
+    const ready = GAMES.filter((g) => g.daily && !solvedToday(g.id).includes(0)).length;
     root.replaceChildren(
       el('header', {
         className: 'mg-hub-head',
@@ -102,7 +98,7 @@ export function renderMiniGameHub(opts: MiniGameHubOptions): { element: HTMLElem
               el('p', { className: 'mg-hub-sub', text: `Hi ${opts.heroName}! Pick a brain-break game.` }),
               el('span', {
                 className: `mg-pill ${ready ? 'is-ready' : 'is-earned'}`,
-                text: ready ? `🪙 Daily coin bonus ready in ${ready} game${ready > 1 ? 's' : ''}` : '✅ Coins earned today — keep playing for stars!',
+                text: ready ? `☀️ New puzzles today in ${ready} game${ready > 1 ? 's' : ''}` : '✅ Today’s puzzles are solved. New ones come tomorrow!',
               }),
             ],
           }),
@@ -121,7 +117,7 @@ export function renderMiniGameHub(opts: MiniGameHubOptions): { element: HTMLElem
               el('strong', { className: 'mg-card-title', text: g.title }),
               el('span', { className: 'mg-card-blurb', text: g.blurb }),
               el('span', { className: 'mg-card-progress', text: `⭐ ${save.miniGames.starsByGame[g.id] ?? 0} · ${done}/${g.levels} levels` }),
-              el('span', { className: 'mg-card-coin', text: coinsReady(g.id) ? `🪙 +${DAILY_COINS} ready` : '✅ coins earned' }),
+              el('span', { className: 'mg-card-coin', text: cardNote(g, done) }),
             ],
           });
         }),

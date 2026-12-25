@@ -1,2 +1,2 @@
 export { renderMiniGameHub } from './hub';
-export type { MiniGameAward, MiniGameHubOptions } from './hub';
+export type { MiniGameHubOptions } from './hub';

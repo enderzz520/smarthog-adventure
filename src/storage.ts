@@ -349,7 +349,6 @@ function normalizeActiveContract(raw: unknown): ActiveContract | null {
     progress: clampInt(c.progress, 0, 999),
     rewardCoins: clampInt(c.rewardCoins),
     depositCoins: clampInt(c.depositCoins),
-    penaltyCoins: clampInt(c.penaltyCoins),
     signedAt: clampInt(c.signedAt, 0, Number.MAX_SAFE_INTEGER),
     deadlineAt: clampInt(c.deadlineAt, 0, Number.MAX_SAFE_INTEGER),
     status,
@@ -366,7 +365,7 @@ function normalizeContracts(raw: unknown): ContractProgress {
     ? src.active.map(normalizeActiveContract).filter((c): c is ActiveContract => c !== null && c.status === 'active').slice(0, 3)
     : [];
   const history = Array.isArray(src.history)
-    ? src.history.map(normalizeActiveContract).filter((c): c is ActiveContract => c !== null).slice(-15)
+    ? src.history.map(normalizeActiveContract).filter((c): c is ActiveContract => c !== null).slice(-30)
     : [];
   const scoreRaw = Number(src.creditScore);
   return {
@@ -533,9 +532,10 @@ function normalizeLibrary(raw: unknown): LibraryProgress {
 
 const ADVENTURE_STEPS: AdventureStep[] = ['run', 'read', 'share'];
 
+const DAILY_SLOTS = [0, 1, 2];
 const SANTA_STEPS: SantaStep[] = ['quiz', 'run', 'read', 'game'];
 
-function normalizeDayLog<Step extends string>(raw: unknown, steps: Step[]): { date: string; done: Step[] } {
+function normalizeDayLog<Step extends string | number>(raw: unknown, steps: Step[]): { date: string; done: Step[] } {
   if (!isRecord(raw) || typeof raw.date !== 'string' || !DATE_RE.test(raw.date)) return { date: '', done: [] };
   const done = Array.isArray(raw.done) ? raw.done : [];
   return { date: raw.date, done: steps.filter((step) => done.includes(step)) };
@@ -677,7 +677,6 @@ function normalizeJobBoard(raw: unknown): JobOffer[] {
       durationHours: clampInt(j.durationHours, 1, 720) || 24,
       rewardCoins: clampInt(j.rewardCoins),
       depositCoins: clampInt(j.depositCoins),
-      penaltyCoins: clampInt(j.penaltyCoins),
       source: j.source === 'parent' ? 'parent' : 'island',
       scheduledDate: typeof j.scheduledDate === 'string' && DATE_RE.test(j.scheduledDate) ? j.scheduledDate : '',
       active: Boolean(j.active),
@@ -685,7 +684,7 @@ function normalizeJobBoard(raw: unknown): JobOffer[] {
 }
 
 function defaultMiniGames(): MiniGameProgress {
-  return { starsByGame: {}, levelsDone: {}, lastDailyCoins: {} };
+  return { starsByGame: {}, levelsDone: {}, lastDailyCoins: {}, daily: {} };
 }
 
 function defaultCoop(): CoopProgress {
@@ -742,6 +741,8 @@ function normalizeMiniGames(raw: unknown): MiniGameProgress {
     }
     const day = src.lastDailyCoins?.[id];
     if (typeof day === 'string' && DATE_RE.test(day)) base.lastDailyCoins[id] = day;
+    const daily = src.daily?.[id];
+    if (daily) base.daily[id] = normalizeDayLog(daily, DAILY_SLOTS);
   }
   return base;
 }
@@ -920,6 +921,7 @@ function defaultSettings(): Settings {
     lastMergedOn: '',
     customCoupons: [],
     disabledCouponIds: [],
+    enabledCouponIds: [],
     sessionGoalMin: 25,
     coop: defaultCoop(),
     todaySummary: defaultTodaySummary(),
@@ -1179,6 +1181,9 @@ function normalizeSettings(stored: StoredSave): Settings {
     disabledCouponIds: Array.isArray(stored.disabledCouponIds)
       ? stored.disabledCouponIds.filter((id): id is string => typeof id === 'string')
       : [],
+    enabledCouponIds: Array.isArray(stored.enabledCouponIds)
+      ? stored.enabledCouponIds.filter((id): id is string => typeof id === 'string')
+      : [],
     sessionGoalMin: Number.isFinite(goal) && goal >= 10 && goal <= 60 ? goal : 25,
     coop: normalizeCoop(stored.coop),
     todaySummary: normalizeTodaySummary(stored.todaySummary),
@@ -1214,6 +1219,9 @@ export function saveState(s: SaveState): boolean {
     customCoupons: normalizeCustomCoupons(s.customCoupons),
     disabledCouponIds: Array.isArray(s.disabledCouponIds)
       ? s.disabledCouponIds.filter((id): id is string => typeof id === 'string')
+      : [],
+    enabledCouponIds: Array.isArray(s.enabledCouponIds)
+      ? s.enabledCouponIds.filter((id): id is string => typeof id === 'string')
       : [],
     sessionGoalMin:
       Number.isFinite(s.sessionGoalMin) && s.sessionGoalMin >= 10 && s.sessionGoalMin <= 60
@@ -1466,7 +1474,8 @@ function compactProfileForExport(p: HeroProfile): Partial<HeroProfile> {
   if (
     Object.keys(mg.starsByGame).length > 0 ||
     Object.keys(mg.levelsDone).length > 0 ||
-    Object.keys(mg.lastDailyCoins).length > 0
+    Object.keys(mg.lastDailyCoins).length > 0 ||
+    Object.keys(mg.daily).length > 0
   ) {
     out.miniGames = mg;
   }
@@ -1550,6 +1559,9 @@ function compactStoredForExport(normalized: StoredSave): StoredSave {
   }
   if (normalized.disabledCouponIds && normalized.disabledCouponIds.length > 0) {
     out.disabledCouponIds = normalized.disabledCouponIds;
+  }
+  if (normalized.enabledCouponIds && normalized.enabledCouponIds.length > 0) {
+    out.enabledCouponIds = normalized.enabledCouponIds;
   }
   if (normalized.sessionGoalMin && normalized.sessionGoalMin !== 25) {
     out.sessionGoalMin = normalized.sessionGoalMin;
@@ -1818,7 +1830,7 @@ function mergeStickers(a: string[], b: string[]): string[] {
   return [...a, ...extra];
 }
 
-/** Levels done on either device are done. The daily coin dates belong to coins and stay. */
+/** Levels and daily puzzles solved on either device are solved, so neither pays its coins a second time. */
 function mergeMiniGames(a: MiniGameProgress, b: MiniGameProgress): MiniGameProgress {
   const out = structuredClone(a);
   for (const id of MINI_GAME_IDS) {
@@ -1826,6 +1838,12 @@ function mergeMiniGames(a: MiniGameProgress, b: MiniGameProgress): MiniGameProgr
     if (levels.size > 0) out.levelsDone[id] = [...levels].sort((x, y) => x - y);
     const stars = Math.max(a.starsByGame[id] ?? 0, b.starsByGame[id] ?? 0);
     if (stars > 0) out.starsByGame[id] = stars;
+    const [mine, theirs] = [a.daily[id], b.daily[id]];
+    if (mine && theirs && mine.date === theirs.date) {
+      out.daily[id] = normalizeDayLog({ date: mine.date, done: [...mine.done, ...theirs.done] }, DAILY_SLOTS);
+    } else if (theirs && (!mine || theirs.date > mine.date)) {
+      out.daily[id] = theirs;
+    }
   }
   return out;
 }

@@ -4,7 +4,7 @@ import { localDateKey } from '../rewards';
 import type { MiniGameId, SaveState } from '../types';
 import { el } from './dom';
 
-const MINI_GAME_IDS: readonly MiniGameId[] = ['wordwheel', 'starstruck', 'sudoku', 'jigsaw', 'tangram', 'coder', 'balance', 'rhythm'];
+const DAILY_GAME_IDS: readonly MiniGameId[] = ['wordwheel', 'starstruck', 'sudoku', 'balance'];
 
 export function dockCard(opts: {
   id: string;
@@ -80,7 +80,7 @@ export function renderPlayScreen(opts: {
       sub: t('dockWorkshopSub'),
       badges: [
         pill(t('dockWorkshopStars', { stars })),
-        MINI_GAME_IDS.some((id) => save.miniGames.lastDailyCoins[id] !== today)
+        DAILY_GAME_IDS.some((id) => save.miniGames.daily[id]?.date !== today || !save.miniGames.daily[id]?.done.includes(0))
           ? pill(`● ${t('dockDailyDot')}`, true)
           : null,
       ],

@@ -131,6 +131,8 @@ export interface SaveState {
   /** Shared family settings, custom coupons, co-op & daily summary */
   customCoupons: CustomCouponDef[];
   disabledCouponIds: string[];
+  /** Coupons that start switched off and that a parent switched on */
+  enabledCouponIds: string[];
   sessionGoalMin: number;
   coop: CoopProgress;
   todaySummary: SessionLog;
@@ -232,10 +234,18 @@ export interface CustomCouponDef {
 
 export type MiniGameId = 'wordwheel' | 'starstruck' | 'sudoku' | 'jigsaw' | 'tangram' | 'coder' | 'balance' | 'rhythm';
 
+/** Which of one day's puzzles are solved: 0 = the main one, 1 and 2 = the harder extras. */
+export interface DailyPuzzleLog {
+  date: string;
+  done: number[];
+}
+
 export interface MiniGameProgress {
   starsByGame: Partial<Record<MiniGameId, number>>;
   levelsDone: Partial<Record<MiniGameId, number[]>>;
+  /** From before the daily puzzles; kept from old saves but no longer used */
   lastDailyCoins: Partial<Record<MiniGameId, string>>;
+  daily: Partial<Record<MiniGameId, DailyPuzzleLog>>;
 }
 
 export interface SisterCheer {
@@ -465,7 +475,6 @@ export interface JobOffer {
   durationHours: number;
   rewardCoins: number;
   depositCoins: number;
-  penaltyCoins: number;
   source: 'island' | 'parent';
   scheduledDate: string;
   active: boolean;
@@ -483,7 +492,6 @@ export interface ActiveContract {
   progress: number;
   rewardCoins: number;
   depositCoins: number;
-  penaltyCoins: number;
   signedAt: number;
   deadlineAt: number;
   status: 'active' | 'completed' | 'breached';
@@ -496,6 +504,7 @@ export interface ContractProgress {
   history: ActiveContract[];
   creditScore: number;
   completedCount: number;
+  /** Kept from old saves; nothing counts missed jobs any more */
   breachedCount: number;
 }
 

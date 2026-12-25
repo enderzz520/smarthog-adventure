@@ -2508,6 +2508,12 @@ dialog.app-dialog[open] {
   border: 4px solid var(--ink);
   border-radius: 24px;
 }
+.chest-choices { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+.app-dialog:has(.chest-choices) { width: min(740px, 94vw); max-width: none; }
+.chest-choices .prize-card { flex: 1 1 180px; max-width: 230px; grid-template-rows: auto auto auto 1fr; padding: 14px 12px; }
+.chest-choices .prize-name { font-size: 1.2rem; text-align: center; }
+.chest-choices .prize-blurb { text-align: center; }
+.chest-choices .btn { grid-row: -1; min-height: 64px; width: 100%; }
 .prize-card.rarity-rare { border-color: var(--blue); }
 .prize-card.rarity-epic { border-color: var(--purple); background: linear-gradient(180deg, #fff 0%, #ede9fe 100%); }
 .prize-rarity { font-weight: 900; text-transform: none; color: var(--purple); }
@@ -2682,7 +2688,7 @@ dialog.app-dialog[open] {
   background: linear-gradient(160deg, #fef3c7 0%, #fde68a 58%, #fffdf6 100%);
 }
 
-.breach-banner {
+.job-banner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2697,7 +2703,7 @@ dialog.app-dialog[open] {
   color: var(--ink);
 }
 
-.breach-banner-copy {
+.job-banner-copy {
   flex: 1 1 220px;
 }
 
