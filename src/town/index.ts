@@ -367,7 +367,8 @@ export function renderTown(opts: {
     });
   };
 
-  root.style.setProperty('--town-sea', `url(${townSrc.sea()})`);
+  // Full address: town.css reads it, and in the built site that file sits in another folder
+  root.style.setProperty('--town-sea', `url(${new URL(townSrc.sea(), document.baseURI).href})`);
 
   const render = (justBuilt = '') => {
     const save = opts.getSave();
