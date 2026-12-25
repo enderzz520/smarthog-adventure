@@ -6,7 +6,13 @@ import type { FxId, HouseId } from './data.ts';
 // Final art: add a line to TOWN_FRAMES, nothing else changes. Keys:
 //   'map', 'plot', '<place>@<level>' (bakery@2), 'house:<id>', 'resident:<id>', 'decor:<id>', 'fx:<id>', 'treat:<id>'
 // Buildings are square with the foot of the building at the bottom edge; the map is 4:3.
-export const TOWN_FRAMES: Record<string, string> = {};
+const pencil = (name: string) => `./assets/pencil/town/${name}.webp`;
+export const TOWN_FRAMES: Record<string, string> = {
+  map: pencil('map'), plot: pencil('plot'),
+  'bakery@1': pencil('bakery-1'), 'bakery@2': pencil('bakery-2'), 'bakery@3': pencil('bakery-3'), 'bakery@4': pencil('bakery-4'),
+  'house:factory': pencil('house-factory'), 'resident:bilby': pencil('resident-bilby'),
+  'decor:flower_pot': pencil('decor-flower_pot'), 'decor:street_lamp': pencil('decor-street_lamp'),
+};
 
 // Colours from the pencil archipelago
 const C = {
