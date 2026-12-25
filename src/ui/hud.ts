@@ -61,6 +61,9 @@ export function createHudOverlay(opts: {
   let prevPowerPercent = 100;
   let lastUpgradeSeq = 0;
   let upgradeTimerId: number | null = null;
+  let waitingUpgrade: NonNullable<HudState['lastUpgrade']> | null = null;
+  let promptWanted = false;
+  let feedbackKind: GateFeedback['kind'] | null = null;
 
   // --- Top-Left Hero & Squad Glass Panel ---
   const heroAvatar = createHeroAvatar(opts.heroId, 56, 'hud-avatar-img', opts.equipped);
@@ -111,7 +114,7 @@ export function createHudOverlay(opts: {
   const initSpeedVis = getSpeedVisual(opts.speedMultiplier);
   const speedBtn = el('button', {
     className: `btn-utility hud-btn hud-speed-btn ${initSpeedVis.cls}`,
-    text: `${initSpeedVis.icon} ${initSpeedVis.label}`,
+    text: `${t('speedLabel')}\n${initSpeedVis.icon} ${initSpeedVis.label}`,
     attrs: {
       type: 'button',
       'aria-label': `${t('speedLabel')}: ${initSpeedVis.label}`,
@@ -194,7 +197,7 @@ export function createHudOverlay(opts: {
     'padding:1px 8px;border-radius:999px;background:#4c1d95;color:#fff;white-space:nowrap';
   const approachHead = el('div', { children: [approachLabel, stormArmorPill] });
   approachHead.style.cssText =
-    'display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;font-size:12px;font-weight:800';
+    'display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;font-size:16px;font-weight:800';
   const approachFill = el('div');
   approachFill.style.cssText = 'height:100%;border-radius:999px';
   const approachMarker = el('span', { text: '👾' });
@@ -326,9 +329,20 @@ export function createHudOverlay(opts: {
 
   function setSpeedMultiplier(speed: SpeedMultiplier) {
     const v = getSpeedVisual(speed);
-    speedBtn.textContent = `${v.icon} ${v.label}`;
+    speedBtn.textContent = `${t('speedLabel')}\n${v.icon} ${v.label}`;
     speedBtn.className = `btn-utility hud-btn hud-speed-btn ${v.cls}`;
     speedBtn.setAttribute('aria-label', `${t('speedLabel')}: ${v.label}`);
+  }
+
+  /** One message at a time at the top: an answer's result first, then the next question or a waiting reward. */
+  function showInTurn() {
+    promptBanner.classList.toggle('is-hidden', !promptWanted || feedbackKind === 'correct');
+    if (feedbackKind) {
+      upgradeBanner.classList.add('is-hidden');
+    } else if (waitingUpgrade) {
+      showUpgradeBanner(waitingUpgrade);
+      waitingUpgrade = null;
+    }
   }
 
   function showUpgradeBanner(up: NonNullable<HudState['lastUpgrade']>) {
@@ -460,13 +474,16 @@ export function createHudOverlay(opts: {
     // Trigger Before->After Upgrade Banner when lastUpgrade.seq advances (skip during active reading prompt)
     if (hud.lastUpgrade && hud.lastUpgrade.seq > lastUpgradeSeq) {
       lastUpgradeSeq = hud.lastUpgrade.seq;
-      if (!readingPrompt) showUpgradeBanner(hud.lastUpgrade);
+      // The result banner already names its reward
+      if (feedbackReward.classList.contains('is-hidden') || !feedbackKind) waitingUpgrade = hud.lastUpgrade;
     }
     if (readingPrompt) {
+      waitingUpgrade = null;
       upgradeBanner.classList.add('is-hidden');
     }
 
-    promptBanner.classList.toggle('is-hidden', !showPrompt);
+    promptWanted = showPrompt;
+    showInTurn();
     promptBanner.classList.toggle('is-math-bonus', isMathBonus);
 
     if (showPrompt) {
@@ -531,7 +548,7 @@ export function createHudOverlay(opts: {
       bossWarnName.textContent = hud.bossName || t('bossIntro');
     }
 
-    const showBoss = hud.phase === 'boss' && hud.bossMaxHp > 0 && !hud.cue;
+    const showBoss = hud.phase === 'boss' && hud.bossMaxHp > 0 && !hud.cue && feedbackKind !== 'bossFriend';
     bossWrap.classList.toggle('is-hidden', !showBoss);
     if (showBoss) {
       const ratio = Math.max(0, Math.min(1, hud.bossHp / hud.bossMaxHp));
@@ -551,7 +568,7 @@ export function createHudOverlay(opts: {
         bossLvPill.textContent = t('bossLevelBadge', { level: lv });
         bossLvPill.classList.remove('is-hidden');
         bossEnragePill.classList.toggle('is-hidden', !isEnraged);
-        bossHint.textContent = t(hud.shieldBoss ? 'bossOpenHint' : 'bossDodgeHint');
+        bossHint.textContent = hud.bossWarning ? '' : t(hud.shieldBoss ? 'bossOpenHint' : 'bossDodgeHint');
       }
       bossFill.style.width = `${fillPct}%`;
 
@@ -569,14 +586,16 @@ export function createHudOverlay(opts: {
       }
     }
 
-    // Show controls hint only during gate 0 while running
+    // Until the first answer of the run
     controlsHint.classList.toggle(
       'is-hidden',
-      !(hud.phase === 'running' && hud.gateIndex === 0 && !isMathBonus)
+      !(hud.phase === 'running' && hud.gateIndex === 0 && hud.gateResults[0] === 'pending' && !isMathBonus)
     );
   }
 
   function updateFeedback(fb: GateFeedback | null) {
+    feedbackKind = fb?.kind ?? null;
+    showInTurn();
     if (!fb) {
       feedbackBanner.classList.add('is-hidden');
       return;

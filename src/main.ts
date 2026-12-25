@@ -805,10 +805,10 @@ function openParentMenu() {
 
 function createLoadingCard(message: string): HTMLElement {
   return el('div', {
-    className: 'loading-card',
+    className: 'loading-card crayon-frame',
     attrs: { role: 'status' },
     children: [
-      createHeroAvatar(save.heroId, 84, 'marble-art-img', save.equipped),
+      createHeroAvatar(save.heroId, 150, 'marble-art-img', save.equipped),
       el('p', { text: message }),
     ],
   });
