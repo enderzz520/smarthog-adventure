@@ -1,6 +1,6 @@
 import './starstruck.css';
 import { playNote, playSfx } from '../audio';
-import { el } from '../ui/dom';
+import { drawnEl as el, setDrawn } from '../ui/dom';
 import { DAILY } from './award';
 import { dailyStars } from './daily';
 import { celebrate, createScope, gameShell, levelChips, levelName, openingLevel, starText, tomorrowNote, type GameCtx, type GameView } from './types';
@@ -144,8 +144,8 @@ export function renderStarstruck(ctx: GameCtx): GameView {
     const stars = starsOf(board);
     const conflict = findConflicts(p, board);
     grid.style.setProperty('--n', String(n));
-    counter.textContent = `⭐ ${stars.length} / ${n}`;
-    modeBtn.textContent = starFirst ? 'Tap: ⭐ → ✕' : 'Tap: ✕ → ⭐';
+    setDrawn(counter, `⭐ ${stars.length} / ${n}`);
+    setDrawn(modeBtn, starFirst ? 'Tap: ⭐ → ✕' : 'Tap: ✕ → ⭐');
     modeBtn.setAttribute('aria-label', starFirst ? 'Tap cycle starts with a star' : 'Tap cycle starts with a grass mark');
     grid.replaceChildren(
       ...board.flatMap((row, r) =>
@@ -201,7 +201,7 @@ export function renderStarstruck(ctx: GameCtx): GameView {
     paint();
     drawChips();
     if (isWin(p, board)) {
-      shell.status.textContent = `Garden glowing! ${starText(3)}${tomorrowNote(level)}`;
+      setDrawn(shell.status, `Garden glowing! ${starText(3)}${tomorrowNote(level)}`);
       if (!awarded) {
         awarded = true;
         const coins = ctx.complete(level, 3, p.title);
@@ -212,7 +212,7 @@ export function renderStarstruck(ctx: GameCtx): GameView {
       return;
     }
     if (conflict) {
-      shell.status.textContent = conflict.tip;
+      setDrawn(shell.status, conflict.tip);
       playSfx('gentle', ctx.muted);
       return;
     }
@@ -246,9 +246,9 @@ export function renderStarstruck(ctx: GameCtx): GameView {
       focusR = r;
       focusC = c;
       paint();
-      shell.status.textContent = conflict
+      setDrawn(shell.status, conflict
         ? `💡 ${conflict.tip} Move the glowing star.`
-        : '💡 This star is not in a safe garden spot. Try another square in this row.';
+        : '💡 This star is not in a safe garden spot. Try another square in this row.');
       playSfx('gentle', ctx.muted);
       return;
     }
@@ -263,11 +263,11 @@ export function renderStarstruck(ctx: GameCtx): GameView {
       const patch = PATCH[regionAt(p, r, c)] ?? PATCH[0];
       afterMove('star');
       if (!isWin(p, board)) {
-        shell.status.textContent = `💡 A star fits in row ${r + 1} on the ${patch.icon} patch — it has space around it.`;
+        setDrawn(shell.status, `💡 A star fits in row ${r + 1} on the ${patch.icon} patch — it has space around it.`);
       }
       return;
     }
-    shell.status.textContent = '💡 Every garden star is already home!';
+    setDrawn(shell.status, '💡 Every garden star is already home!');
   }
 
   function undo(): void {
@@ -281,7 +281,7 @@ export function renderStarstruck(ctx: GameCtx): GameView {
     playSfx('click', ctx.muted);
     paint();
     const conflict = findConflicts(puzzle(), board);
-    shell.status.textContent = conflict ? conflict.tip : RULE;
+    setDrawn(shell.status, conflict ? conflict.tip : RULE);
   }
 
   function clearBoard(): void {
@@ -306,7 +306,7 @@ export function renderStarstruck(ctx: GameCtx): GameView {
     hintAt = null;
     focusR = 0;
     focusC = 0;
-    shell.status.textContent = `${puzzle().title}: ${RULE}`;
+    setDrawn(shell.status, `${puzzle().title}: ${RULE}`);
     paint();
     drawChips();
   }

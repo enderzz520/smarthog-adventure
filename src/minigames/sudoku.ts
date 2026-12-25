@@ -1,6 +1,6 @@
 import './sudoku.css';
 import { playNote, playSfx } from '../audio';
-import { el } from '../ui/dom';
+import { drawnEl as el, setDrawn } from '../ui/dom';
 import { DAILY } from './award';
 import { dailySudoku } from './daily';
 import { celebrate, createScope, gameShell, levelChips, levelName, openingLevel, starText, tomorrowNote, type GameCtx, type GameView } from './types';
@@ -57,7 +57,7 @@ export function renderSudoku(ctx: GameCtx): GameView {
     attrs: { type: 'button', 'aria-pressed': 'false' },
     onClick: () => {
       emoji = !emoji;
-      toggle.textContent = emoji ? '123 Numbers' : '🐚 Island Emoji';
+      setDrawn(toggle, emoji ? '123 Numbers' : '🐚 Island Emoji');
       toggle.setAttribute('aria-pressed', String(emoji));
       playSfx('click', ctx.muted);
       paint();
@@ -135,7 +135,7 @@ export function renderSudoku(ctx: GameCtx): GameView {
     won = true;
     const coins = ctx.complete(level, 3, n === 4 ? '4×4 Sudoku' : '6×6 Sudoku');
     playSfx('victory', ctx.muted);
-    shell.status.textContent = `You solved it! ${starText(3)}${tomorrowNote(level)}`;
+    setDrawn(shell.status, `You solved it! ${starText(3)}${tomorrowNote(level)}`);
     celebrate(shell.root, scope, `${levelName(level)} solved!`, coins);
     drawChips();
   }
@@ -143,19 +143,19 @@ export function renderSudoku(ctx: GameCtx): GameView {
   function describe(index: number): void {
     const where = whereOf(index);
     if (where) {
-      shell.status.textContent = tipFor(index);
+      setDrawn(shell.status, tipFor(index));
       return;
     }
     const other = firstConflict();
     if (other != null) {
-      shell.status.textContent = tipFor(other);
+      setDrawn(shell.status, tipFor(other));
       return;
     }
     if (given[index]) {
-      shell.status.textContent = `Starter ${symbol(grid[index])}. Same ones glow gold.`;
+      setDrawn(shell.status, `Starter ${symbol(grid[index])}. Same ones glow gold.`);
       return;
     }
-    shell.status.textContent = grid[index] ? 'Change it, or 🧽 Erase.' : 'Pick a number for this square.';
+    setDrawn(shell.status, grid[index] ? 'Change it, or 🧽 Erase.' : 'Pick a number for this square.');
   }
 
   function paint(): void {
@@ -204,7 +204,7 @@ export function renderSudoku(ctx: GameCtx): GameView {
     keyBtns.forEach((btn, i) => {
       const value = i + 1;
       btn.hidden = value > n;
-      btn.textContent = symbol(value);
+      setDrawn(btn, symbol(value));
       btn.setAttribute('aria-label', emoji ? `Island ${symbol(value)}` : `Number ${value}`);
     });
   }
@@ -232,17 +232,17 @@ export function renderSudoku(ctx: GameCtx): GameView {
     const where = whereOf(selected);
     if (where) {
       playSfx('gentle', ctx.muted);
-      shell.status.textContent = `Another ${symbol(value)} is already in this ${where}!`;
+      setDrawn(shell.status, `Another ${symbol(value)} is already in this ${where}!`);
       return;
     }
     playNote(NOTES[value - 1], 0.12, 'triangle', ctx.muted);
     const other = firstConflict();
-    shell.status.textContent = other == null ? 'That square looks clear.' : tipFor(other);
+    setDrawn(shell.status, other == null ? 'That square looks clear.' : tipFor(other));
   }
 
   function erase(): void {
     if (selected == null) {
-      shell.status.textContent = 'Tap a square, then 🧽 Erase.';
+      setDrawn(shell.status, 'Tap a square, then 🧽 Erase.');
       return;
     }
     if (given[selected]) {
@@ -259,7 +259,7 @@ export function renderSudoku(ctx: GameCtx): GameView {
     won = false;
     playSfx('click', ctx.muted);
     const other = firstConflict();
-    shell.status.textContent = other == null ? 'Erased. Pick a new number.' : tipFor(other);
+    setDrawn(shell.status, other == null ? 'Erased. Pick a new number.' : tipFor(other));
     paint();
   }
 
@@ -296,9 +296,9 @@ export function renderSudoku(ctx: GameCtx): GameView {
     }
     playNote(NOTES[grid[index] - 1], 0.16, 'triangle', ctx.muted);
     const where = whereOf(index);
-    shell.status.textContent = where
+    setDrawn(shell.status, where
       ? `💡 ${sym} belongs here. Another ${sym} is already in this ${where}!`
-      : `💡 ${sym} belongs here. Check the row, column, and box.`;
+      : `💡 ${sym} belongs here. Check the row, column, and box.`);
   }
 
   function undo(): void {
@@ -311,8 +311,8 @@ export function renderSudoku(ctx: GameCtx): GameView {
     won = isSolved();
     playSfx('click', ctx.muted);
     shell.status.textContent = 'Undid that step.';
-    if (selected != null && whereOf(selected)) shell.status.textContent = tipFor(selected);
-    else if (firstConflict() != null) shell.status.textContent = tipFor(firstConflict()!);
+    if (selected != null && whereOf(selected)) setDrawn(shell.status, tipFor(selected));
+    else if (firstConflict() != null) setDrawn(shell.status, tipFor(firstConflict()!));
     paint();
   }
 

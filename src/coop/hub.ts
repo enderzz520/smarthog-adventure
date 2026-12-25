@@ -1,9 +1,9 @@
 import './coop.css';
 import { playNote, playSfx, stopSpeech } from '../audio';
-import { createHeroAvatar, el } from '../ui/dom';
+import { createHeroAvatar, drawnEl as el, setDrawn } from '../ui/dom';
 import type { CoopProgress, HeroId } from '../types';
 import { DAILY_COUNT, solveDaily, WIN_COINS, WIN_XP } from '../minigames/award';
-import { renderBridgeDash } from './bridgeDash';
+import { badge, renderBridgeDash } from './bridgeDash';
 import { picnicMode, type PicnicMode } from './daily';
 import { basketPicture, renderPicnicExpress } from './picnicExpress';
 import type {
@@ -43,7 +43,7 @@ function heroCard(hero: CoopHeroSnapshot, side: 'mia' | 'zoe'): HTMLElement {
       el('div', {
         className: 'coop-hero-name',
         children: [
-          el('span', { className: 'coop-badge-shape', text: side === 'mia' ? '●' : '◆', attrs: { 'aria-hidden': 'true' } }),
+          badge(),
           hero.name,
         ],
       }),
@@ -111,7 +111,7 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
           el('h1', { children: mode === 'bridgeDash' ? ['🌉 Twin-Hero Bridge Dash'] : [basketPicture(), ' Island Picnic Express'] }),
         ],
       }),
-      el('p', { className: 'coop-pill coop-hint', text: 'Sit on each side of the iPad. Left side is ● Mia’s, right side is ◆ Zoe’s.' }),
+      el('p', { className: 'coop-pill coop-hint', text: 'Sit on each side of the iPad. Left side is Mia’s, right side is Zoe’s.' }),
       el('div', { className: 'coop-modes', children: Array.from({ length: DAILY_COUNT }, (_, slot) => card(slot)) })
     );
   }
@@ -311,13 +311,13 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
     const fiveBtn = (side: 'mia' | 'zoe', name: string) => {
       const b = el('button', {
         className: `coop-btn coop-five coop-${side}`,
-        text: `${side === 'mia' ? '●' : '◆'} 🙌 ${name}`,
+        children: [badge(), ` 🙌 ${name}`],
         onClick: () => {
           fives[side] = true;
           b.classList.add('is-picked');
           playNote(side === 'mia' ? 659 : 880, 0.2, 'triangle', opts.muted);
           if (fives.mia && fives.zoe) {
-            fiveMsg.textContent = '👏 HIGH FIVE! Best sister team ever!';
+            setDrawn(fiveMsg, '👏 HIGH FIVE! Best sister team ever!');
             root.querySelector('.coop-summary')?.classList.add('is-celebrate');
             playSfx('levelUp', opts.muted);
           }
@@ -365,7 +365,8 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
     );
   }
 
-  showHub();
+  if (opts.startWith) showDaily(opts.startWith);
+  else showHub();
 
   return {
     element: root,

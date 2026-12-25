@@ -364,25 +364,135 @@ Town.palm = palm
 
 # ---- places ----
 
-def plot():
+def ask(s, x, y, k, colour=WHITE):
+    """A question mark, about 14 k high, drawn with one thick pencil"""
+    hook = curve([(x - 3.6 * k, y - 4 * k), (x - 2.6 * k, y - 7 * k), (x + 0.6 * k, y - 7.8 * k), (x + 3.6 * k, y - 5.4 * k), (x + 2.6 * k, y - 2.4 * k), (x + 0.3 * k, y - 0.4 * k), (x, y + 2 * k)], False)
+    s.band(hook, 2.5 * k, colour)
+    s.oval(x, y + 5.6 * k, 1.7 * k, colour=colour, line=4)
+
+
+def soil(s, leaf=GRASS):
+    s.grass(50, 88, 43, 8, leaf)
+    s.fill(blob(50, 88, 29, 4.6, n=18, wob=0.04), (232, 196, 136), 10, dark=(186, 140, 88))
+
+
+def plot_sun():
     s = Town(5)
-    s.fill(curve([(8, 88), (22, 81), (50, 79), (78, 81), (92, 88), (78, 95), (50, 97), (22, 95)]), (232, 196, 136), 10, dark=(186, 140, 88))
-    for x, y in ((20, 90), (38, 93), (62, 84), (78, 91), (33, 84)):
-        s.tuft(x, y, 1.3)
-    s.stones(((70, 92, 2.6), (29, 88, 2), (57, 93, 1.8)))
-    for x in (12, 88):  # pegs with a string between them
-        s.fill([(x - 1.6, 91), (x - 1.6, 77), (x, 75), (x + 1.6, 77), (x + 1.6, 91)], WOOD, 88)
-    s.ink([(12 + 76 * t / 14, 80 + 5 * math.sin(math.pi * t / 14)) for t in range(15)], 0.7, (240, 128, 100), 245)
-    s.fill([(47, 90), (47, 50), (53, 50), (53, 90)], WOOD, 88)
-    q = [(22, 68), (78, 66), (79, 42), (21, 44)]
-    s.fill(q, (238, 200, 140), 4)
-    s.boards(q, WOOD, 3)
-    # Hammer on the sign
-    s.fill([(40.5, 63), (43.5, 65), (55.5, 51), (52.5, 49)], BARK, 50)
-    s.fill([(47, 47.6), (51, 43.4), (61.5, 52), (58, 56)], STONE, 40, dark=(110, 116, 140))
-    s.oval(26, 48, 0.9, colour=SLATE, line=3)
-    s.oval(74, 47, 0.9, colour=SLATE, line=3)
+    soil(s)
+    s.fill([(47, 90), (47, 56), (53, 56), (53, 90)], WOOD, 88)
+    for i in range(12):
+        s.fill(blob(50 + 25 * math.cos(math.tau * i / 12), 38 + 25 * math.sin(math.tau * i / 12), 7, 5.4, n=10, rot=math.tau * i / 12, wob=0), ORANGE, i * 30, line=4)
+    s.oval(50, 38, 23, colour=YELLOW)
+    ask(s, 50, 39, 2.1, WHITE)
+    for x, c in ((20, PINK), (30, WHITE), (70, CORAL), (80, PINK)):
+        s.flower(x, 91 - (x % 3), 4.4, c, 11)
     return s.done()
+
+
+def plot_crate():
+    s = Town(6)
+    soil(s, MOSS)
+    s.ink([(76, 86), (76, 14)], 2.4, BARK, 250)
+    s.fill(curve([(77, 14), (88, 18), (97, 23), (88, 27), (77, 32)], steps=5), PINK, 12)
+    s.box(20, 50, 48, 38, (110, 186, 204), angle=4)
+    for x, y, w, h in ((17, 46, 54, 7), (17, 83, 54, 7), (17, 46, 6, 44), (65, 46, 6, 44)):
+        s.box(x, y, w, h, CREAM, angle=4 if w > h else 86)
+    ask(s, 44, 69, 1.9, YELLOW)
+    s.clump(14, 88, 7)
+    s.clump(82, 89, 7, PINE)
+    s.flower(90, 92, 3.6, YELLOW, 8)
+    return s.done()
+
+
+def plot_fence():
+    s = Town(7)
+    soil(s)
+    s.tree(80, 86, 13, tall=1.1, fruit=CORAL)
+    for x in (12, 24, 36, 64, 76, 88):
+        s.fill([(x - 3, 93), (x - 3, 72), (x, 67), (x + 3, 72), (x + 3, 93)], WHITE, 88)
+    for y in (76, 85):
+        s.box(8, y, 32, 3, WHITE, angle=4)
+        s.box(60, y, 32, 3, WHITE, angle=4)
+    for x in (32, 56):
+        s.box(x, 50, 4, 42, WOOD, angle=88)
+    s.fill([(19, 58), (21, 20), (72, 17), (74, 56)], PURPLE, 6)
+    s.fill([(23.5, 54), (25, 24), (68, 21.4), (69.6, 52.4)], CREAM, 6, line=4)
+    ask(s, 47, 39, 1.9, PURPLE)
+    for x, c in ((16, CORAL), (48, YELLOW), (86, PINK)):
+        s.flower(x, 95, 3.6, c, 7)
+    return s.done()
+
+
+def plot_balloon():
+    s = Town(8)
+    soil(s, MOSS)
+    s.ink(curve([(56, 58), (52, 68), (57, 76), (53, 84)], False), 0.9, BARK, 240)
+    s.fill([(53, 61), (59, 61), (56, 56)], (72, 178, 190), 20, line=4)
+    s.oval(56, 32, 21.5, 25.5, (92, 196, 204))
+    s.ink(curve([(41, 27), (44, 18), (50, 13)], False), 2, (238, 252, 252), 220)
+    ask(s, 57, 34, 2, WHITE)
+    for x, y in ((18, 80), (32, 80), (46, 80), (25, 73), (39, 73), (32, 66)):  # bricks, ready to build with
+        s.box(x, y, 13, 7, CORAL if (x + y) % 2 else ORANGE, angle=4)
+    s.fill([(66, 90), (69, 88), (92, 72), (90, 69)], WOOD, 30)
+    s.fill([(62, 92), (82, 92), (90, 81), (70, 81)], YELLOW, 6)
+    s.flower(94, 93, 3.6, PINK, 8)
+    return s.done()
+
+
+def plots():
+    """The empty plots, side by side in one picture"""
+    sheet = Image.new("RGBA", (960, 240))
+    for i, draw in enumerate((plot_sun, plot_crate, plot_fence, plot_balloon)):
+        random.seed(40 + i)
+        im = draw()
+        im.thumbnail((236, 236))
+        sheet.paste(im, (i * 240 + (240 - im.width) // 2, 240 - im.height))
+    return sheet
+
+
+def sea():
+    """Sky and sea around the map, with the same strokes and the same horizon. The map covers 120 to 520."""
+    s = Town(12, 640, 300, 2.5, opaque=True, thin=0.6)
+    full = lambda y0, y1: [(-5, y0), (645, y0), (645, y1), (-5, y1)]
+    s.fill(full(-5, 36), SKY, 28, line=0, relief=0, stroke=(40, 4), wash=[(full(18, 40), (226, 243, 242), 6, 0.95), (blob(560, -5, 110, 12), (118, 190, 232), 9, 0.7), (blob(80, -5, 110, 12), (118, 190, 232), 9, 0.7)])
+    for x, y, r in ((70, 16, 0.9), (588, 13, 0.8)):
+        bumps = [(x + dx * r, y + dy * r) for dx, dy in ((-21, 5), (-20, 0), (-13, -3), (-9, -9), (-1, -12), (6, -9), (10, -5), (17, -4), (21, 1), (20, 5), (0, 6))]
+        s.fill(curve(bumps, steps=8), WHITE, 40, dark=(178, 210, 230), line=2, relief=0.9, bulge=12)
+    s.fill(full(32, 305), SEA, 3, line=0, relief=0, stroke=(42, 4), wash=[(full(28, 44), (62, 160, 196), 5, 0.75), (blob(320, 176, 230, 150), (158, 228, 226), 14, 0.8)])
+    s.ink([(-2, 32), (642, 32)], 0.4, (70, 140, 168), 150)
+    for i in range(46):
+        x, y, w = (random.uniform(0, 112) if i % 2 else random.uniform(526, 634)), 40 + i * 5.6, random.uniform(7, 14)
+        s.ink([(x + w * t / 12, y + 0.9 * math.sin(t * 1.1)) for t in range(13)], 0.6, (250, 255, 255), 200)
+
+    def boat(x, y, k, hull, sail):
+        s.fill([(x - 12 * k, y - 4 * k), (x + 13 * k, y - 4 * k), (x + 9 * k, y + 3 * k), (x - 8 * k, y + 3 * k)], hull, 5)
+        s.ink([(x, y - 4 * k), (x, y - 26 * k)], 0.9 * k, BARK, 245)
+        s.fill([(x - 1.4 * k, y - 6 * k), (x - 1.4 * k, y - 24 * k), (x - 11 * k, y - 6 * k)], sail, 80)
+        s.fill([(x + 1.4 * k, y - 6 * k), (x + 1.4 * k, y - 21 * k), (x + 10 * k, y - 6 * k)], WHITE, 80)
+        s.ink([(x + 30 * k * t / 20 - 15 * k, y + 4 * k + 0.8 * math.sin(t * 1.2)) for t in range(21)], 0.8, (250, 255, 255), 220)
+
+    def islet(x, y, k):
+        s.fill(curve([(x - 25 * k, y), (x - 13 * k, y - 6 * k), (x + 6 * k, y - 7 * k), (x + 23 * k, y - 1 * k), (x + 12 * k, y + 5 * k), (x - 14 * k, y + 5 * k)]), (186, 236, 230), 6, line=0, relief=0)
+        s.fill(curve([(x - 19 * k, y), (x - 9 * k, y - 5 * k), (x + 6 * k, y - 5.6 * k), (x + 18 * k, y - 1 * k), (x + 8 * k, y + 3 * k), (x - 10 * k, y + 3 * k)]), SAND, 6, dark=(224, 184, 122))
+        s.palm(x + 3 * k, y - 2.6 * k, 1.15 * k)
+        s.palm(x - 6 * k, y - 1.6 * k, 0.85 * k)
+        s.oval(x + 11 * k, y - 1 * k, 1.8 * k, colour=CORAL, line=3)
+
+    def fish(x, y, k, colour, way):
+        s.fill(curve([(x - way * 9 * k, y + 1 * k), (x - way * 14 * k, y - 4 * k), (x - way * 14 * k, y + 6 * k)], steps=5), colour, 80)
+        s.oval(x, y, 10 * k, 6 * k, colour)
+        s.ink(curve([(x - way * 1 * k, y - 4.6 * k), (x + way * 1.6 * k, y), (x - way * 1 * k, y + 4.6 * k)], False), 1.6 * k, WHITE, 235)
+        s.oval(x + way * 5 * k, y - 1.4 * k, 1.1 * k, colour=DARK, line=0)
+
+    boat(84, 206, 1.15, CORAL, YELLOW)
+    islet(78, 262, 1.25)
+    fish(100, 288, 0.8, ORANGE, 1)
+    boat(560, 92, 0.8, BLUE, CORAL)
+    islet(562, 184, 1.35)
+    fish(548, 226, 0.95, PINK, -1)
+    fish(577, 246, 0.8, YELLOW, -1)
+    boat(556, 286, 1.05, PURPLE, PINK)
+    return s.image().convert("RGB")
 
 
 def bakery(level):
@@ -2224,7 +2334,7 @@ LEVELS = {garden: 4, park: 4, bakery: 4, post: 3, bookshop: 4, playground: 4, tr
 RESIDENTS = (bilby, wallaby, possum, pelican, echidna, numbat, cockatoo, lyrebird, penguin, gecko, glider, turtle)
 DECOR = (flower_pot, bird_bath, park_bench, tea_table, party_flags, letter_box, book_box, picnic_rug, street_lamp, sandcastle, pinwheel, bird_house, toadstool, lanterns, anchor, beach_chair, sundial, weather_vane, star_globe, moon_lamp, buoy, crab_pot)
 JOBS = {
-    "map": town_map, "plot": plot,
+    "map": town_map, "sea": sea, "plots": plots,
     "house-factory": factory, "house-pets": pets_house, "house-stocks": stocks_house, "house-contracts": contracts_house,
     **{f"{f.__name__}-{n}": partial(f, n) for f, top in LEVELS.items() for n in range(1, top + 1)},
     **{f"resident-{f.__name__}": f for f in RESIDENTS},
@@ -2235,7 +2345,7 @@ JOBS = {
 
 
 def run(name):
-    pd.save(JOBS[name](), f"town/{name}", 78 if name == "map" else 84)
+    pd.save(JOBS[name](), f"town/{name}", 78 if name in ("map", "sea") else 84)
 
 
 if __name__ == "__main__":

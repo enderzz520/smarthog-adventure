@@ -86,16 +86,30 @@ export interface SkillDef {
   /** Strength at level 1, 2 and 3 */
   amounts: [number, number, number];
   effect: string;
+  /** Ends the sentence "This friend helps you ..." */
+  help: string;
 }
 
 /** Every skill is something she can see on the road. None answers a question or touches the Boss. */
 export const SKILLS: readonly SkillDef[] = [
-  { id: 'toss', name: 'Star Toss', amounts: [8, 12, 16], effect: 'Throws extra stars at monsters on the road (strength {n})' },
-  { id: 'guard', name: 'Bubble Guard', amounts: [1, 2, 3], effect: 'Blocks monster bumps: {n} in every run' },
-  { id: 'slow', name: 'Slow Breeze', amounts: [15, 22, 30], effect: 'Monsters on the road walk {n}% slower' },
-  { id: 'heal', name: 'Kind Heart', amounts: [2, 3, 5], effect: 'Gives you {n} HP after every right answer' },
-  { id: 'nose', name: 'Treasure Nose', amounts: [2, 4, 6], effect: 'Picks up to {n} coins off the road, 3 runs a day' },
-  { id: 'gather', name: 'Gather Paws', amounts: [1, 2, 3], effect: 'Picks up a Factory material. Runs a day: {n}' },
+  { id: 'toss', name: 'Star Toss', amounts: [8, 12, 16], effect: 'Throws extra stars at monsters on the road (strength {n})', help: 'throw extra stars at monsters' },
+  { id: 'guard', name: 'Bubble Guard', amounts: [1, 2, 3], effect: 'Blocks monster bumps: {n} in every run', help: 'block monster bumps' },
+  { id: 'slow', name: 'Slow Breeze', amounts: [15, 22, 30], effect: 'Monsters on the road walk {n}% slower', help: 'slow monsters down' },
+  { id: 'heal', name: 'Kind Heart', amounts: [2, 3, 5], effect: 'Gives you {n} HP after every right answer', help: 'get health back after a right answer' },
+  { id: 'nose', name: 'Treasure Nose', amounts: [2, 4, 6], effect: 'Picks up to {n} coins off the road, 3 runs a day', help: 'find coins on the road' },
+  { id: 'gather', name: 'Gather Paws', amounts: [1, 2, 3], effect: 'Picks up a Factory material. Runs a day: {n}', help: 'find things for the Factory' },
+];
+
+/** In a child's words, for the Pet Book and before two friends are mixed */
+export const helpText = (skills: readonly PetSkillId[]): string =>
+  `This friend helps you ${skills.map((id) => SKILLS.find((s) => s.id === id)!.help).join(', or ')}.`;
+
+/** Where pets live in the Pet Book. The pictures are small copies of the backdrops of the runs. */
+export const HABITATS: ReadonlyArray<{ name: string; art: string; pets: string[] }> = [
+  { name: 'Gum Tree Grove', art: 'card-6', pets: ['pet_wombat', 'pet_koala', 'pet_joey', 'pet_kookaburra', 'pet_quokka', 'pet_wood_owl'] },
+  { name: 'Sunny Shore', art: 'card-7', pets: ['pet_platypus', 'pet_mon_puff', 'pet_boss_reef_titan'] },
+  { name: 'Volcano Bay', art: 'home-volcano', pets: ['pet_mon_ember', 'pet_boss_cloud_dragon', 'pet_boss_storm_king'] },
+  { name: 'Crystal Cave', art: 'puzzle-crystal', pets: ['pet_mon_frost', 'pet_mon_sparkling', 'pet_boss_star_emperor'] },
 ];
 
 /** What friendship opens, one step per heart. */

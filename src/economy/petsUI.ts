@@ -5,11 +5,11 @@ import { createBookTab } from '../pets/bookTab.ts';
 import { speciesOf } from '../pets/care.ts';
 import { createCareTab } from '../pets/careTab.ts';
 import type { PetCtx } from '../pets/context.ts';
-import { SKILLS } from '../pets/data.ts';
+import { helpText } from '../pets/data.ts';
 import { createRoomTab } from '../pets/roomTab.ts';
 import { createTrainingTab } from '../pets/trainingTab.ts';
 import type { QuestionItem, SaveState } from '../types';
-import { artText, el } from '../ui/dom';
+import { artText, drawnEl as el } from '../ui/dom';
 import {
   equipPet,
   FUSION_COIN_COST,
@@ -29,25 +29,28 @@ const COPY = {
   title: 'Pet Sanctuary',
   back: 'Back',
   emptyTitle: 'Your pet home is waiting!',
-  emptyBody:
-    'Beat Stage 1 to tame your first Fog Puff, visit Style Studio to meet a shop buddy, or craft the Carved Wood Owl in the Factory.',
-  parentA: 'Parent A',
-  parentB: 'Parent B',
-  pickParents: 'Pick two different owned pets.',
-  spiritBond: '💖 Spirit Bond: Both parent pets stay safe in your home!',
+  emptyBody: 'Win Stage 1 and a new friend comes home with you.',
+  mixTitle: 'Mix two friends',
+  mixNoPet: 'Two friends together can make a brand new one. Meet your first friends in Stage 1.',
+  mixOnePet: 'You need one more friend to mix. Win Stage 1 and a new one comes home with you.',
+  meetFirst: 'Play Stage 1 to meet a pet',
+  meetNext: 'Play Stage 1 to meet a new friend',
+  parentA: 'Friend 1',
+  parentB: 'Friend 2',
+  pickParents: 'Pick two different friends. Then you can see who they make together.',
+  spiritBond: '💖 Both friends stay with you!',
   payCoins: `🪙 ${FUSION_COIN_COST} Coins`,
   payMats: '💎 1 Crystal + 🍯 1 Honey',
-  fuse: '✨ Fuse Pets!',
-  fusedCap: `Fusion home is full (${MAX_FUSED_PETS}).`,
-  recipes: 'Legendary Fusion Recipes',
-  discovered: 'Discovered',
-  hint: 'Hint',
+  fuse: '✨ Mix them!',
+  fusedCap: `Your home is full of mixed friends (${MAX_FUSED_PETS}).`,
+  recipes: 'Secret mixes',
+  discovered: 'You made this one!',
+  hint: 'Try',
   hatchTitle: 'A new friend hatched!',
-  equipNew: 'Equip New Friend!',
+  equipNew: 'Take my new friend along!',
   needCoins: 'Need more coins.',
   needMats: 'Need 1 Crystal and 1 Honey.',
-  fusedOk: 'Spirit Bond complete. Both parents stayed home.',
-  inheritXp: 'Inherited XP',
+  fusedOk: 'It worked! Both friends are still with you.',
 };
 
 function artNode(pet: Pick<OwnedPetView, 'id' | 'name' | 'emoji' | 'fused'>, large = false): HTMLElement {
@@ -72,6 +75,8 @@ export function renderPetsScreen(opts: {
   /** Three questions for a training lesson, picked for this hero */
   pickQuestions: () => Promise<QuestionItem[]>;
   recordLesson: (questions: QuestionItem[], right: boolean[]) => void;
+  /** Straight into Stage 1, where the first pets are */
+  onMeetPet: () => void;
   onBack: () => void;
 }): { element: HTMLElement; cleanup: () => void } {
   const ac = new AbortController();
@@ -98,8 +103,31 @@ export function renderPetsScreen(opts: {
 
   const clickSfx = () => playSfx('click', opts.getSave().muted);
 
+  const emptyView = (title: string, body: string, action: string, friend?: string): HTMLElement =>
+    el('section', {
+      className: 'pets-empty crayon-frame',
+      children: [
+        el('div', {
+          className: 'pets-empty-art',
+          children: [
+            friend ? petFigure(opts.getSave(), friend) : null,
+            el('img', { className: 'pets-eggs', attrs: { src: './assets/pencil/pets/eggs.webp', alt: 'Three eggs in a nest' } }),
+          ],
+        }),
+        el('div', {
+          className: 'pets-empty-note',
+          children: [
+            el('h2', { text: title }),
+            el('p', { text: body }),
+            el('button', { className: 'pets-btn pets-btn-primary', text: action, attrs: { type: 'button' }, onClick: () => { clickSfx(); opts.onMeetPet(); } }),
+          ],
+        }),
+      ],
+    });
+
   const renderFusion = (save: SaveState): HTMLElement => {
     const pets = getAllOwnedPets(save);
+    if (pets.length < 2) return emptyView(COPY.mixTitle, pets.length ? COPY.mixOnePet : COPY.mixNoPet, pets.length ? COPY.meetNext : COPY.meetFirst, pets[0]?.id);
     const pickGrid = (slot: 'a' | 'b') =>
       el('div', {
         className: 'pets-pick-grid',
@@ -178,7 +206,7 @@ export function renderPetsScreen(opts: {
 
     const previewCard = preview
       ? el('section', {
-          className: 'pets-card crayon-frame',
+          className: 'pets-card is-result crayon-frame',
           children: [
             el('div', {
               className: 'pets-preview-main',
@@ -188,26 +216,23 @@ export function renderPetsScreen(opts: {
                   children: [
                     el('h2', { text: `${preview.emoji} ${preview.name}` }),
                     el('p', {
-                      className: 'pets-muted pets-small',
+                      className: 'pets-muted',
                       text: findNamedLabel(preview.id),
                     }),
-                    el('p', {
-                      className: 'pets-small',
-                      text: `On runs: ${speciesOf(preview.id, { fused: [preview] }).skills.map((id) => SKILLS.find((s) => s.id === id)!.name).join(' or ')}. Starts as a baby.`,
-                    }),
-                    el('p', { className: 'pets-small', text: `${COPY.inheritXp}: ${inherit}` }),
-                    el('p', { className: 'pets-small', text: COPY.spiritBond }),
+                    el('p', { text: `${helpText(speciesOf(preview.id, { fused: [preview] }).skills)} It starts as a baby.` }),
+                    inherit ? el('p', { text: `It learns ${inherit} XP from its friends.` }) : null,
+                    el('p', { text: COPY.spiritBond }),
                   ],
                 }),
               ],
             }),
-            already ? el('p', { className: 'pets-muted', text: 'This fusion is already in your home.' }) : null,
+            already ? el('p', { className: 'pets-muted', text: 'This friend already lives with you. Try another pair.' }) : null,
             full ? el('p', { className: 'pets-muted', text: COPY.fusedCap }) : null,
           ],
         })
       : el('section', {
-          className: 'pets-empty crayon-frame',
-          children: [el('p', { className: 'pets-muted', text: COPY.pickParents })],
+          className: 'pets-card is-result crayon-frame',
+          children: [el('h2', { text: COPY.mixTitle }), el('p', { text: COPY.pickParents })],
         });
 
     const hatched = hatchedId ? save.pets.fused.find((f) => f.id === hatchedId) : undefined;
@@ -248,9 +273,9 @@ export function renderPetsScreen(opts: {
         return el('div', {
           className: `pets-recipe${found ? ' is-found' : ''}`,
           children: [
-            el('span', { text: found ? `${recipe.emoji} ${recipe.name}` : '❔ Mystery Fusion' }),
+            el('span', { text: found ? `${recipe.emoji} ${recipe.name}` : '❔ Secret friend' }),
             el('span', {
-              className: 'pets-muted pets-small',
+              className: 'pets-muted',
               text: found ? COPY.discovered : `${COPY.hint}: ${parentNames}`,
             }),
           ],
@@ -261,19 +286,18 @@ export function renderPetsScreen(opts: {
     return el('div', {
       className: 'pets-fusion',
       children: [
-        el('section', {
-          className: 'pets-card crayon-frame',
-          children: [el('h2', { text: COPY.parentA }), pickGrid('a')],
-        }),
-        el('section', {
-          className: 'pets-card crayon-frame',
-          children: [el('h2', { text: COPY.parentB }), pickGrid('b')],
+        el('div', {
+          className: 'pets-pair',
+          children: [
+            el('section', { className: 'pets-card is-one crayon-frame', children: [el('h2', { text: COPY.parentA }), pickGrid('a')] }),
+            el('section', { className: 'pets-card is-two crayon-frame', children: [el('h2', { text: COPY.parentB }), pickGrid('b')] }),
+          ],
         }),
         previewCard,
         el('div', { className: 'pets-pay-row', children: [payCoins, payMats, fuseBtn] }),
         banner,
         el('section', {
-          className: 'pets-card crayon-frame',
+          className: 'pets-card is-secret crayon-frame',
           children: [el('h2', { text: COPY.recipes }), recipes],
         }),
       ],
@@ -378,10 +402,7 @@ export function renderPetsScreen(opts: {
     const needsPet = activeTab === 'care' || activeTab === 'train';
     const body =
       needsPet && !pets.length
-        ? el('section', {
-            className: 'pets-empty crayon-frame',
-            children: [el('h2', { text: COPY.emptyTitle }), el('p', { className: 'pets-muted', text: COPY.emptyBody })],
-          })
+        ? emptyView(COPY.emptyTitle, COPY.emptyBody, COPY.meetFirst)
         : TABS.find((tab) => tab.id === activeTab)!.view();
     const strip =
       needsPet && pets.length > 1 && !(activeTab === 'care' ? care : training).busy()
@@ -427,7 +448,7 @@ export function renderPetsScreen(opts: {
 }
 
 function findNamedLabel(id: string): string {
-  return NAMED_FUSIONS.some((r) => r.id === id) ? 'Named Legendary Fusion' : 'Wildcard Hybrid Fusion';
+  return NAMED_FUSIONS.some((r) => r.id === id) ? 'You found a secret mix!' : 'A brand new friend, made by you';
 }
 
 function ITEM_NAME(id: string): string {

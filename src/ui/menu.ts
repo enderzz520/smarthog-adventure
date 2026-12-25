@@ -3,11 +3,13 @@ import { t, type I18nKey } from '../i18n';
 import { localDateKey } from '../rewards';
 import { MINI_GAME_IDS } from '../storage';
 import type { SaveState } from '../types';
-import { drawnEl as el, uiArt } from './dom';
+import { ART_ASSETS, drawnEl as el, uiArt } from './dom';
 
 export function dockCard(opts: {
   id: string;
   icon: string;
+  /** A picture in place of the icon */
+  art?: string;
   title: string;
   sub: string;
   badges?: Array<Node | null>;
@@ -22,7 +24,7 @@ export function dockCard(opts: {
       opts.onClick();
     },
     children: [
-      el('span', { className: 'dock-icon', text: opts.icon }),
+      opts.art ? el('img', { className: 'dock-art', attrs: { src: opts.art, alt: '' } }) : el('span', { className: 'dock-icon', text: opts.icon }),
       el('div', {
         className: 'dock-copy',
         children: [
@@ -36,6 +38,10 @@ export function dockCard(opts: {
 }
 
 const pill = (text: string, ready = false) => el('span', { className: `dock-pill${ready ? ' is-ready' : ''}`, text });
+
+/** The way sign to the sisters' Boss, on the home page and the Play page */
+export const bossCard = (muted: boolean, onClick: () => void): HTMLElement =>
+  dockCard({ id: 'boss', icon: '⛈️', art: ART_ASSETS.bossStormKing, title: t('dockBossTitle'), sub: t('dockBossSub'), muted, onClick });
 
 function menuScreen(icon: string, title: string, cards: HTMLElement[]): HTMLElement {
   return el('main', {
@@ -66,6 +72,7 @@ export function renderPlayScreen(opts: {
   save: SaveState;
   onOpenMiniGames: () => void;
   onOpenCoop: () => void;
+  onOpenBossBridge: () => void;
 }): HTMLElement {
   const { save } = opts;
   const { muted } = save;
@@ -98,6 +105,7 @@ export function renderPlayScreen(opts: {
       muted,
       onClick: opts.onOpenCoop,
     }),
+    bossCard(muted, opts.onOpenBossBridge),
   ]);
 }
 

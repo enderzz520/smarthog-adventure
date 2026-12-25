@@ -11,7 +11,8 @@
   padding: 13px 16px 16px;
   color: var(--pets-ink);
   overflow-x: hidden;
-  background: linear-gradient(180deg, #cfe3ec 0%, #f3ead6 60%, #fffdf6 100%);
+  /* The sea of the home page behind a thin sheet of paper, so text on it stays easy to read */
+  background: linear-gradient(rgba(255, 253, 246, 0.72), rgba(255, 253, 246, 0.72)), var(--art-bg-url) center / cover fixed;
   touch-action: manipulation;
 }
 
@@ -45,7 +46,7 @@
 }
 
 .pets-small {
-  font-size: 0.92rem;
+  font-size: 1rem;
   line-height: 1.35;
 }
 
@@ -95,7 +96,7 @@
   border-radius: 999px;
   background: #fef9c3;
   font-weight: 800;
-  font-size: 0.96rem;
+  font-size: 1rem;
 }
 
 .pets-tabs {
@@ -276,9 +277,31 @@
   --frame: var(--frame-green);
 }
 
+.pets-card.is-one { --frame: var(--frame-blue); }
+.pets-card.is-two { --frame: var(--frame-orange); }
+.pets-card.is-result { --frame: var(--frame-green); }
+.pets-card.is-secret { --frame: var(--frame-purple); }
+.pets-preview-main > div { flex: 1 1 260px; }
+.pets-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+/* No pet yet: the nest in the meadow and one button */
 .pets-empty {
+  --frame: var(--frame-green);
+  min-height: calc(100dvh - 216px);
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  padding: 14px;
   text-align: center;
+  background-image: url('/assets/art/bg/home-meadow.webp');
+  background-position: center bottom;
+  background-size: cover;
 }
+.pets-empty-art { display: flex; align-items: flex-end; justify-content: center; gap: 24px; width: 100%; }
+.pets-empty-art .pet-figure { width: min(220px, 34%); }
+.pets-eggs { width: min(350px, 56%); height: auto; }
+.pets-empty-note { display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(560px, 100%); padding: 16px 20px; border: 3px solid var(--pets-ink); border-radius: 18px; background: var(--pets-cream); font-size: 1.15rem; line-height: 1.4; }
+.pets-empty-note .pets-btn { padding: 10px 26px; font-size: 1.25rem; }
 
 /* Calm motion */
 :root.reduced-motion .pets-tab-btn,
@@ -476,7 +499,7 @@
 .pet-name-input { flex: 1; min-width: 0; min-height: 52px; font: inherit; font-weight: 700; padding: 4px 10px; border: 3px solid var(--pets-ink); border-radius: 12px; }
 .pet-need { display: grid; grid-template-columns: 30px 1fr; column-gap: 9px; align-items: center; }
 .pet-need-icon { grid-row: span 2; width: 30px; height: 30px; }
-.pet-need-text { display: flex; justify-content: space-between; font-size: 0.92rem; }
+.pet-need-text { display: flex; justify-content: space-between; font-size: 1rem; }
 .pet-need-bar { display: block; height: 12px; border: 2px solid var(--pets-ink); border-radius: 999px; background: #efe9da; overflow: hidden; }
 .pet-need-fill { display: block; height: 100%; background: #8fae7e; }
 .pet-need-fill.is-full { background: #c98f76; }
@@ -488,7 +511,7 @@
 
 /* Pet picker */
 .pet-strip { display: flex; gap: 8px; overflow-x: auto; padding: 4px 4px 10px; }
-.pet-chip { flex: 0 0 auto; max-width: 170px; min-height: 64px; display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 6px; text-align: left; font-size: 0.82rem; font-weight: 700; line-height: 1.15; touch-action: pan-x; }
+.pet-chip { flex: 0 0 auto; max-width: 170px; min-height: 64px; display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 6px; text-align: left; font-size: 1rem; font-weight: 700; line-height: 1.15; touch-action: pan-x; }
 .pet-chip .pet-figure { flex: 0 0 50px; }
 .pet-chip.is-selected,
 .pet-shelf-card.is-selected { background: #fde047; }
@@ -531,9 +554,33 @@
 
 /* Pet Book */
 .pet-book { display: flex; flex-direction: column; gap: 10px; }
-/* A pet you have found gets a frame; one still to find stays a flat grey sheet */
-.pets-pet-card.crayon-frame { padding: 3px 6px; border: 12px solid transparent; border-image: var(--frame-green) 46 stretch; border-radius: 0; box-shadow: 2px 5px 8px rgba(43, 45, 66, 0.25); }
+.pet-book { flex-flow: row wrap; gap: 14px; }
+.pet-book-note { flex: 1 1 100%; padding: 10px 14px; border-radius: 14px; background: var(--pets-cream); line-height: 1.4; }
+.pet-tag { padding: 3px 10px; border: 2px solid var(--pets-ink); border-radius: 10px; background: var(--pets-cream); line-height: 1.2; }
+.pet-tag > * { display: block; }
+.pet-habitat { flex-shrink: 1; min-width: 0; border-width: 12px; padding: 8px; background-size: cover !important; background-position: center 80% !important; --frame: var(--frame-green); }
+.pet-habitat h2 { width: fit-content; font-size: 1.15rem; }
+.pet-spots { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 14px 8px; padding-top: 10px; }
+.pet-spot { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: none; font: inherit; color: var(--pets-ink); text-align: center; touch-action: manipulation; }
+button.pet-spot { cursor: pointer; }
+button.pet-spot:focus-visible { outline: 4px solid #facc15; border-radius: 14px; }
+.pet-spot .pet-figure, .pet-shadow { width: 118px; max-width: 100%; aspect-ratio: 1; }
+/* The shape of the pet, filled with blue pencil strokes and cut out with a paper edge like the pets themselves */
+.pet-shadow { display: flex; align-items: flex-end; justify-content: center; filter: drop-shadow(0 0 1px #fffdf6) drop-shadow(0 0 2px #fffdf6); }
+.pet-shadow::before {
+  content: '';
+  width: 84%;
+  height: 84%;
+  background:
+    repeating-linear-gradient(118deg, rgba(255, 255, 255, 0.2) 0 1.5px, transparent 1.5px 5px, rgba(38, 46, 100, 0.28) 5px 6.5px, transparent 6.5px 9px),
+    linear-gradient(135deg, rgba(134, 152, 208, 0.72), rgba(74, 86, 152, 0.8)),
+    url('/assets/art/bg/card-6.webp') 50% 82% / 900px;
+  -webkit-mask: var(--shape) center bottom / contain no-repeat;
+  mask: var(--shape) center bottom / contain no-repeat;
+}
 .pets-pet-card .pet-figure { width: 92px; }
+/* The Collection of the town: what you have found gets a frame; what is still to find stays a flat sheet */
+.pets-pet-card.crayon-frame { padding: 3px 6px; border: 12px solid transparent; border-image: var(--frame-green) 46 stretch; border-radius: 0; box-shadow: 2px 5px 8px rgba(43, 45, 66, 0.25); }
 .pets-pet-card.is-unknown { cursor: default; background: #f3eee0; box-shadow: none; }
 .is-unknown .pet-body { filter: brightness(0); opacity: 0.22; }
 .is-unknown :is(.pet-nest, .pet-medal) { display: none; }
@@ -546,7 +593,8 @@
 .pet-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px 18px; }
 .pet-facts li { display: flex; flex-direction: column; }
 .pet-facts span,
-.pet-diary time { color: var(--pets-soft); font-size: 0.9rem; }
+.pet-diary time { color: var(--pets-soft); font-size: 1rem; }
+.pet-help { font-size: 1.15rem; font-weight: 700; }
 .pet-diary li { display: flex; gap: 14px; padding: 8px 0; border-top: 2px solid #e6dcc6; }
 .pet-diary time { flex: 0 0 108px; }
 
@@ -573,6 +621,7 @@
 @media (max-width: 860px) {
   .pet-care, .pet-decor { grid-template-columns: minmax(0, 1fr); }
   .pet-skills { grid-template-columns: 1fr 1fr; }
+  .pets-pair { grid-template-columns: 1fr; }
   .pet-shelf { grid-column: auto; grid-row: auto; max-height: none; }
 }
 @media (max-width: 600px) {

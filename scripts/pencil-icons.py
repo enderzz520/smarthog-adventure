@@ -4,7 +4,7 @@ The pictures that stand in for emoji on the children's pages, all on one sheet, 
 Drawn like pencil-ui.py: few big shapes, strong colours, still clear at 24 px. Things that already have a
 picture elsewhere in the game use that same picture.
 
-Writes public/assets/pencil/ui/icons.webp and src/ui/iconSheet.ts (which emoji sits in which square).
+Writes public/assets/pencil/ui/icons.webp, icons-2.webp and src/ui/iconSheet.ts (which emoji sits in which square).
 Run: uv run --with pillow --with numpy python3 scripts/pencil-icons.py
 """
 import hashlib, importlib.util, inspect, math, tempfile
@@ -30,7 +30,7 @@ DARK = (92, 82, 96)
 
 ASSETS = Path(__file__).resolve().parent.parent / "public/assets"
 CELL, COLS = 96, 12
-DRAWN, REUSED = {}, {}
+DRAWN = {}
 
 
 def icon(emojis):
@@ -447,7 +447,7 @@ def news(t):
         t.line([(x, y), (82, y)], (160, 146, 132), 28)
 
 
-@icon("📋")
+@icon("📋📑")
 def clipboard(t):
     box(t, 12, 10, 88, 96, WOOD, WOOD_DEEP, r=7, bulge=5, line=7)
     box(t, 21, 20, 79, 88, PAPER, PAPER_DEEP, r=2, bulge=5, line=4)
@@ -757,13 +757,568 @@ def compass(t):
     t.disc(50, 50, 4.5, colour=GOLD, deep=GOLD_DEEP, bulge=1, line=4)
 
 
+# ---- second sheet: Workshop, team games, factory, jobs, shop, library ----
+
+SECOND = len(DRAWN)  # everything drawn below goes on the second sheet
+
+
+@icon("↩️↩")
+def undo(t):
+    turn = [-math.pi / 2 + math.pi * k / 12 for k in range(13)]
+    p = lambda r, a: (58 + r * math.cos(a), 56 + r * math.sin(a))
+    t.shape([(6, 32), (38, 6), (38, 23)] + [p(33, a) for a in turn] + [(28, 89), (28, 72)] + [p(16, a) for a in reversed(turn)] + [(38, 40), (38, 58)], BLUE, 30, BLUE_DEEP, bulge=6, line=7)
+
+
+@icon("⚖️⚖")
+def scales(t):
+    box(t, 28, 86, 72, 96, WOOD, WOOD_DEEP, r=4, bulge=4)
+    bar(t, 50, 16, 50, 86, 9, GOLD, GOLD_DEEP)
+    bar(t, 12, 24, 88, 24, 8, GOLD, GOLD_DEEP)
+    for x in (18, 82):
+        t.line([(x - 13, 58), (x, 26), (x + 13, 58)], GOLD_DEEP, 24, False)
+        t.soft([(x - 17, 57), (x, 60), (x + 17, 57), (x + 10, 70), (x - 10, 70)], BLUE, 4, BLUE_DEEP, bulge=5, line=6)
+    t.disc(50, 14, 8, colour=RED, deep=RED_DEEP, bulge=3)
+
+
+@icon("🎒")
+def backpack(t):
+    t.line([(34, 18), (38, 5), (62, 5), (66, 18)], RED_DEEP, 60)
+    t.soft([(50, 10), (74, 14), (86, 36), (88, 74), (80, 94), (50, 97), (20, 94), (12, 74), (14, 36), (26, 14)], RED, 80, RED_DEEP, bulge=12, line=7)
+    box(t, 24, 56, 76, 88, (246, 170, 90), ORANGE_DEEP, r=8, bulge=7)
+    t.line([(25, 67), (75, 67)], ORANGE_DEEP, 24)
+    box(t, 45, 62, 55, 74, GOLD, GOLD_DEEP, r=3, bulge=2, line=5)
+    t.line([(28, 38), (72, 38)], RED_DEEP, 24)
+
+
+@icon("🧹")
+def broom(t):
+    bar(t, 88, 8, 50, 50, 9, WOOD, WOOD_DEEP)
+    t.shape([(40, 44), (58, 62), (46, 92), (30, 97), (6, 72), (12, 56)], (244, 200, 104), 130, GOLD_DEEP, bulge=8, line=7)
+    for a, b in (((40, 56), (18, 74)), ((46, 62), (28, 88)), ((43, 59), (22, 82))):
+        t.line([a, b], GOLD_DEEP, 20)
+    bar(t, 40, 46, 57, 63, 9, RED, RED_DEEP)
+
+
+@icon("🧱")
+def bricks(t):
+    for y, xs in ((10, ((4, 48), (52, 96))), (38, ((4, 26), (30, 70), (74, 96))), (66, ((4, 48), (52, 96)))):
+        for x0, x1 in xs:
+            box(t, x0, y, x1, y + 24, (222, 120, 86), (138, 58, 46), r=3, bulge=5)
+
+
+@icon("❓❔")
+def question(t):
+    t.disc(50, 50, 45, colour=VIOLET, deep=VIOLET_DEEP, bulge=12, line=7)
+    t.line([(34, 38), (38, 24), (52, 20), (66, 28), (64, 42), (52, 50), (50, 62)], (255, 253, 244), 92)
+    t.disc(50, 77, 6, colour=(255, 253, 244), bulge=1, line=0)
+
+
+@icon("🔤")
+def letters(t):
+    for x, y, c, d in ((4, 44, RED, RED_DEEP), (51, 44, BLUE, BLUE_DEEP), (27, 0, LEAF, LEAF_DEEP)):
+        box(t, x, y + 4, x + 45, y + 49, c, d, r=7, bulge=6, line=7)
+    w = (255, 253, 244)
+    t.line([(39, 40), (50, 12), (61, 40)], w, 44, False), t.line([(43, 31), (57, 31)], w, 40)
+    t.line([(17, 56), (17, 84)], w, 44, False), t.line([(17, 56), (32, 58), (31, 68), (18, 69), (35, 72), (34, 83), (17, 84)], w, 40)
+    t.line([(86, 61), (76, 56), (65, 62), (63, 72), (68, 82), (78, 85), (87, 80)], w, 44)
+
+
+@icon("🖼️🖼")
+def picture(t):
+    box(t, 3, 10, 97, 90, GOLD, GOLD_DEEP, r=4, bulge=6, line=7)
+    box(t, 14, 21, 86, 79, (164, 214, 238), BLUE_DEEP, r=2, bulge=6, line=5)
+    t.disc(68, 36, 8, colour=(255, 226, 110), deep=GOLD_DEEP, bulge=3, line=4)
+    t.shape([(15, 78), (38, 40), (56, 66), (66, 54), (85, 78)], LEAF, 60, LEAF_DEEP, bulge=6, line=5)
+
+
+@icon("🛠️🔧🔨")
+def tools(t):
+    bar(t, 20, 88, 66, 36, 11, WOOD, WOOD_DEEP, line=7)
+    t.shape([(46, 26), (64, 8), (80, 14), (94, 32), (84, 42), (76, 36), (66, 46)], GREY, 40, GREY_DEEP, bulge=6, line=7)
+    bar(t, 80, 88, 38, 40, 12, BLUE, BLUE_DEEP, line=7)
+    t.shape([(6, 18), (18, 26), (26, 20), (24, 6), (40, 12), (46, 30), (36, 44), (20, 42), (6, 32)], BLUE, 40, BLUE_DEEP, bulge=6, line=7)
+
+
+@icon("🔀")
+def shuffle(t):
+    for s, c, d in ((1, BLUE, BLUE_DEEP), (-1, ORANGE, ORANGE_DEEP)):
+        Y = lambda y: 50 + s * (y - 50)
+        t.shape([(4, Y(20)), (26, Y(20)), (62, Y(66)), (72, Y(66)), (72, Y(54)), (97, Y(74)), (72, Y(94)), (72, Y(82)), (54, Y(82)), (18, Y(36)), (4, Y(36))], c, 40 * s, d, bulge=6, line=7)
+
+
+@icon("🪸")
+def coral(t):
+    for x0, y0, x1, y1, w in ((50, 92, 50, 20, 15), (50, 70, 22, 48, 13), (22, 48, 18, 20, 12), (50, 60, 78, 40, 13), (78, 40, 84, 14, 12), (24, 44, 38, 28, 10), (76, 42, 64, 24, 10)):
+        bar(t, x0, y0, x1, y1, w, (246, 130, 140), PINK_DEEP)
+    t.soft([(22, 90), (50, 80), (78, 90), (74, 98), (26, 98)], (246, 212, 134), 6, (196, 144, 70), bulge=4)
+
+
+@icon("👂")
+def ear(t):
+    t.soft([(52, 4), (76, 14), (86, 38), (76, 60), (64, 74), (56, 92), (38, 97), (24, 86), (24, 60), (18, 38), (28, 14)], SKIN, 60, SKIN_DEEP, bulge=13, line=7)
+    t.line([(36, 44), (38, 26), (54, 20), (68, 32), (64, 50), (52, 58), (48, 72)], SKIN_DEEP, 46)
+    t.line([(46, 44), (54, 38), (54, 48)], SKIN_DEEP, 32)
+
+
+@icon("⏺⏺️🔴")
+def record(t):
+    t.disc(50, 50, 44, colour=PAPER, deep=PAPER_DEEP, bulge=8, line=7)
+    t.disc(50, 50, 28, colour=RED, deep=RED_DEEP, bulge=10, line=6)
+
+
+@icon("⏹⏹️")
+def stop(t):
+    box(t, 12, 12, 88, 88, (128, 150, 206), (58, 74, 134), r=10, bulge=10, line=7)
+
+
+@icon("🎲")
+def dice(t):
+    box(t, 9, 9, 91, 91, (252, 250, 244), (190, 180, 176), r=14, bulge=12, line=7)
+    for x, y in ((29, 29), (71, 29), (50, 50), (29, 71), (71, 71)):
+        t.disc(x, y, 8.5, colour=RED, deep=RED_DEEP, bulge=3, line=4)
+
+
+@icon("🎸")
+def guitar(t):
+    bar(t, 52, 50, 88, 12, 10, WOOD, WOOD_DEEP)
+    t.shape([(80, 6), (96, 14), (92, 26), (78, 20)], WOOD_DEEP, 40, (80, 46, 30), bulge=3)
+    t.soft([(50, 36), (62, 42), (66, 56), (60, 70), (56, 86), (38, 97), (16, 90), (6, 70), (16, 50), (32, 46)], ORANGE, 50, ORANGE_DEEP, bulge=12, line=7)
+    t.disc(42, 64, 9, colour=(110, 66, 44), bulge=3, line=5)
+    bar(t, 22, 72, 34, 84, 5, WOOD_DEEP, (70, 40, 26), line=4)
+    t.line([(28, 78), (84, 16)], PAPER, 20, False)
+
+
+@icon("🍁🍂")
+def maple(t):
+    t.line([(50, 70), (52, 97)], (150, 70, 40), 56)
+    half = [(0, 3), (9, 20), (21, 15), (19, 34), (44, 26), (38, 42), (47, 48), (24, 64), (27, 74), (4, 71)]
+    t.shape([(50 + x, y) for x, y in half] + [(50 - x, y) for x, y in reversed(half[1:])], ORANGE, 60, (176, 62, 34), bulge=8, line=7)
+    for x, y in ((50, 20), (24, 38), (76, 38)):
+        t.line([(50, 68), (x, y)], (176, 62, 34), 24)
+
+
+@icon("⛵")
+def sailboat(t):
+    bar(t, 48, 8, 48, 72, 6, WOOD, WOOD_DEEP)
+    t.shape([(54, 6), (90, 62), (54, 62)], PAPER, 70, PAPER_DEEP, bulge=6, line=7)
+    t.shape([(42, 18), (42, 62), (14, 62)], ORANGE, 100, ORANGE_DEEP, bulge=6, line=7)
+    t.shape([(5, 68), (95, 68), (80, 93), (22, 93)], RED, 4, RED_DEEP, bulge=6, line=7)
+
+
+@icon("🏰")
+def castle(t):
+    stone, deep = (206, 196, 214), (110, 98, 132)
+    box(t, 22, 40, 78, 95, stone, deep, r=2, bulge=7, line=7)
+    for x in (4, 72):
+        box(t, x, 36, x + 24, 95, stone, deep, r=2, bulge=6, line=7)
+        t.shape([(x + 12, 6), (x + 29, 40), (x - 5, 40)], VIOLET, 60, VIOLET_DEEP, bulge=6, line=6)
+    for x in (32, 46, 60):
+        box(t, x, 30, x + 9, 44, stone, deep, r=1, bulge=2, line=5)
+    t.shape([(38, 95), (38, 74), (50, 60), (62, 74), (62, 95)], WOOD, 88, WOOD_DEEP, bulge=5)
+
+
+@icon("🍑")
+def peach(t):
+    t.leaf(52, 18, 36, 20, 70, LEAF)
+    t.soft([(50, 20), (72, 12), (92, 34), (88, 66), (66, 90), (50, 96), (34, 90), (12, 66), (8, 34), (28, 12)], (252, 176, 128), 60, (214, 96, 84), bulge=14, line=7)
+    t.line([(50, 20), (58, 44), (52, 70)], (214, 96, 84), 34)
+
+
+@icon("🎡")
+def wheel(t):
+    t.line([(50, 50), (26, 97)], GREY_DEEP, 56), t.line([(50, 50), (74, 97)], GREY_DEEP, 56)
+    for i in range(4):
+        a = math.pi * i / 4
+        t.line([(50 - 34 * math.cos(a), 46 - 34 * math.sin(a)), (50 + 34 * math.cos(a), 46 + 34 * math.sin(a))], GREY_DEEP, 24, False)
+    ring(t, 50, 46, 36, 29, BLUE, BLUE_DEEP)
+    for i in range(8):
+        a = math.tau * i / 8
+        t.disc(50 + 36 * math.cos(a), 46 + 36 * math.sin(a), 9, colour=(RED, GOLD, LEAF, VIOLET)[i % 4], bulge=4, line=5)
+    t.disc(50, 46, 8, colour=GOLD, deep=GOLD_DEEP, bulge=3)
+
+
+@icon("🦄")
+def unicorn(t):
+    t.shape([(46, 24), (62, 0), (62, 26)], GOLD, 70, GOLD_DEEP, bulge=4)
+    t.soft([(20, 97), (14, 60), (24, 32), (44, 18), (62, 22), (76, 42), (94, 62), (88, 78), (72, 78), (56, 68), (60, 97)], (250, 246, 252), 60, (180, 166, 200), bulge=12, line=7)
+    for (x, y, r), (c, d) in zip(((40, 18, 12), (24, 32, 13), (14, 52, 13), (12, 74, 13)), ((PINK, PINK_DEEP), (VIOLET, VIOLET_DEEP), (BLUE, BLUE_DEEP), (PINK, PINK_DEEP))):
+        t.disc(x, y, r, colour=c, deep=d, bulge=5)
+    eyes(t, (60, 44), r=4)
+    t.disc(82, 66, 2.4, colour=PINK_DEEP, bulge=1, line=0)
+
+
+@icon("🕯️🕯")
+def candle(t):
+    t.soft([(50, 4), (60, 20), (56, 34), (44, 34), (40, 20)], (255, 200, 80), 88, (226, 110, 40), bulge=5)
+    t.line([(50, 32), (50, 44)], INK, 34)
+    box(t, 34, 42, 66, 86, (250, 222, 150), GOLD_DEEP, r=4, bulge=8, line=7, way=88)
+    t.soft([(12, 82), (50, 78), (88, 82), (78, 97), (22, 97)], BLUE, 4, BLUE_DEEP, bulge=5, line=7)
+
+
+@icon("🎀")
+def ribbon(t):
+    for s in (-1, 1):
+        t.shape([(50 + s * 3, 54), (50 + s * 16, 50), (50 + s * 34, 88), (50 + s * 20, 84), (50 + s * 14, 95)], PINK, 70, PINK_DEEP, bulge=5)
+        t.soft([(50, 44), (50 + s * 22, 18), (50 + s * 44, 14), (50 + s * 46, 42), (50 + s * 42, 66), (50 + s * 20, 60)], PINK, 40, PINK_DEEP, bulge=9, line=7)
+    t.disc(50, 44, 11, 13, PINK, deep=PINK_DEEP, bulge=5)
+
+
+@icon("🔮")
+def crystal_ball(t):
+    t.shape([(24, 78), (76, 78), (86, 96), (14, 96)], GOLD, 4, GOLD_DEEP, bulge=5, line=7)
+    t.disc(50, 46, 41, colour=(176, 146, 226), deep=VIOLET_DEEP, bulge=14, line=7)
+    star_at(t, 54, 50, 17, (255, 236, 150), GOLD_DEEP, bulge=4, line=4)
+    t.shine([(22, 44), (26, 28), (38, 18)], 40)
+
+
+@icon("🏮")
+def lantern(t):
+    t.line([(50, 0), (50, 14)], INK, 30)
+    t.soft([(50, 16), (80, 22), (92, 46), (80, 70), (50, 76), (20, 70), (8, 46), (20, 22)], RED, 88, RED_DEEP, bulge=13, line=7)
+    for x in (32, 50, 68):
+        t.line([(50 + (x - 50) * 0.7, 20), (50 + (x - 50) * 1.2, 46), (50 + (x - 50) * 0.7, 73)], RED_DEEP, 22)
+    for y in (10, 72):
+        box(t, 32, y, 68, y + 10, GOLD, GOLD_DEEP, r=2, bulge=3)
+    t.line([(50, 82), (50, 98)], GOLD_DEEP, 52)
+
+
+@icon("📜")
+def scroll(t):
+    box(t, 18, 14, 82, 86, (250, 230, 178), (190, 142, 84), r=2, bulge=6, line=7)
+    for y in (32, 46, 60):
+        t.line([(30, y), (70, y)], (160, 116, 76), 30)
+    for y in (12, 88):
+        bar(t, 14, y, 86, y, 15, (244, 212, 148), (170, 116, 66), line=7)
+
+
+@icon("✍️✍✏️✏")
+def pencil(t):
+    a = lambda u, v: (90 - u * 0.72 + v * 0.7, 10 + u * 0.72 + v * 0.7)
+    t.shape([a(12, -12), a(90, -12), a(90, 12), a(12, 12)], (250, 200, 80), 135, GOLD_DEEP, bulge=6, line=7)
+    t.shape([a(90, -12), a(118, 0), a(90, 12)], (250, 222, 178), 135, WOOD_DEEP, bulge=4)
+    t.shape([a(108, -4), a(118, 0), a(108, 4)], INK, 135, bulge=1, line=3)
+    t.shape([a(0, -12), a(14, -12), a(14, 12), a(0, 12)], PINK, 135, PINK_DEEP, bulge=4)
+
+
+@icon("🔔🛎️🛎")
+def bell(t):
+    t.disc(50, 88, 10, colour=GOLD, deep=GOLD_DEEP, bulge=4)
+    t.soft([(50, 8), (66, 14), (76, 36), (80, 62), (94, 80), (50, 85), (6, 80), (20, 62), (24, 36), (34, 14)], (250, 200, 74), 70, GOLD_DEEP, bulge=12, line=7)
+    t.disc(50, 8, 7, colour=GOLD, deep=GOLD_DEEP, bulge=3)
+    t.shine([(34, 58), (36, 38), (43, 24)], 34)
+
+
+@icon("📦")
+def parcel(t):
+    side, deep = (218, 168, 112), (134, 88, 52)
+    t.shape([(6, 30), (50, 46), (50, 97), (6, 78)], side, 80, deep, bulge=7, line=7)
+    t.shape([(94, 30), (50, 46), (50, 97), (94, 78)], (200, 146, 92), 100, deep, bulge=7, line=7)
+    t.shape([(50, 12), (94, 30), (50, 46), (6, 30)], (236, 194, 140), 10, deep, bulge=6, line=7)
+    t.shape([(25, 22), (35, 18), (78, 36), (68, 40)], PAPER, 20, PAPER_DEEP, bulge=2, line=4)
+
+
+@icon("👗")
+def dress(t):
+    t.shape([(34, 5), (42, 5), (50, 16), (58, 5), (66, 5), (72, 24), (62, 44), (88, 90), (50, 97), (12, 90), (38, 44), (28, 24)], PINK, 84, PINK_DEEP, bulge=9, line=7)
+    bar(t, 39, 44, 61, 44, 8, VIOLET, VIOLET_DEEP)
+    for x, y in ((34, 78), (50, 66), (66, 78), (50, 86)):
+        star_at(t, x, y, 6, (255, 236, 150), GOLD_DEEP, bulge=1, line=3)
+
+
+@icon("🛍️🛍")
+def shopping(t):
+    t.line([(34, 34), (36, 10), (64, 10), (66, 34)], ORANGE_DEEP, 56)
+    t.shape([(12, 28), (88, 28), (94, 96), (6, 96)], (250, 176, 84), 84, ORANGE_DEEP, bulge=9, line=7)
+    heart_at(t, 50, 62, 19, RED, RED_DEEP, bulge=5)
+
+
+@icon("🛒")
+def cart(t):
+    t.line([(4, 12), (18, 14), (30, 68), (84, 68)], GREY_DEEP, 66, False)
+    t.shape([(20, 24), (95, 24), (84, 58), (28, 58)], BLUE, 60, BLUE_DEEP, bulge=7, line=7)
+    for x in (40, 58, 75):
+        t.line([(x, 28), (x, 54)], (226, 240, 250), 34)
+    for x in (38, 76):
+        t.disc(x, 84, 10, colour=DARK, bulge=4)
+
+
+@icon("🟢")
+def green_dot(t): t.disc(50, 50, 40, colour=(112, 190, 104), deep=(42, 120, 62), bulge=13, line=7)
+
+
+@icon("🟡")
+def yellow_dot(t): t.disc(50, 50, 40, colour=(252, 210, 84), deep=GOLD_DEEP, bulge=13, line=7)
+
+
+@icon("🟠")
+def orange_dot(t): t.disc(50, 50, 40, colour=ORANGE, deep=ORANGE_DEEP, bulge=13, line=7)
+
+
+@icon("🏷️🏷")
+def tag(t):
+    hole = [(27 + 7 * math.cos(math.tau * i / 20), 27 + 7 * math.sin(math.tau * i / 20)) for i in range(20)]
+    t.shape([(8, 12), (12, 8), (48, 8), (95, 55), (55, 95), (8, 48)], LEAF, 45, LEAF_DEEP, holes=[t.at(hole)], bulge=8, line=7)
+    t.line([(42, 58), (58, 42)], PAPER, 44), t.line([(54, 70), (70, 54)], PAPER, 44)
+
+
+@icon("🏦")
+def bank(t):
+    """A piggy bank, so it is not the ruins again"""
+    for x in (32, 62):
+        box(t, x, 74, x + 12, 94, PINK, PINK_DEEP, r=3, bulge=3)
+    t.soft([(12, 48), (26, 28), (50, 22), (74, 28), (90, 48), (86, 70), (66, 84), (36, 84), (18, 70)], PINK, 40, PINK_DEEP, bulge=13, line=7)
+    t.shape([(66, 28), (84, 16), (84, 38)], PINK, 40, PINK_DEEP, bulge=3)
+    t.disc(90, 58, 8, 11, (250, 178, 198), deep=PINK_DEEP, bulge=3)
+    eyes(t, (74, 46))
+    t.line([(40, 30), (58, 30)], PINK_DEEP, 48)
+    t.disc(49, 13, 11, colour=GOLD, deep=GOLD_DEEP, bulge=4)
+
+
+@icon("🏭")
+def factory(t):
+    box(t, 70, 16, 86, 60, (222, 120, 86), (138, 58, 46), r=2, bulge=5, line=7)
+    for x, y, r in ((76, 9, 6), (62, 5, 5)):
+        t.disc(x, y, r, colour=(236, 240, 246), deep=GREY_DEEP, bulge=2, line=4)
+    t.shape([(5, 95), (5, 44), (26, 58), (26, 40), (48, 58), (48, 40), (70, 58), (95, 58), (95, 95)], (150, 180, 216), 60, BLUE_DEEP, bulge=8, line=7)
+    for x in (18, 42, 66):
+        box(t, x, 70, x + 14, 84, (255, 226, 120), GOLD_DEEP, r=2, bulge=3, line=5)
+
+
+@icon("🏪")
+def stall(t):
+    box(t, 12, 38, 88, 95, (252, 236, 200), WOOD_DEEP, r=2, bulge=6, line=7)
+    box(t, 20, 60, 50, 95, WOOD, WOOD_DEEP, r=2, bulge=4)
+    box(t, 57, 56, 81, 78, (150, 210, 236), BLUE_DEEP, r=2, bulge=4)
+    for i in range(5):
+        x = 4 + i * 18.4
+        t.shape([(x + 1, 10), (x + 18, 10), (x + 18.4, 40), (x + 14, 48), (x + 5, 48), (x, 40)], (RED, PAPER)[i % 2], 88, (RED_DEEP, PAPER_DEEP)[i % 2], bulge=5)
+
+
+@icon("🌌🌠")
+def night_sky(t):
+    t.disc(50, 50, 45, colour=(88, 84, 164), deep=(40, 36, 96), bulge=12, line=7)
+    t.line([(16, 72), (40, 58), (62, 46)], (190, 170, 236), 60)
+    star_at(t, 66, 42, 19, (255, 226, 120), GOLD_DEEP, bulge=5, line=5)
+    for x, y in ((30, 28), (74, 72), (46, 80), (20, 50)):
+        t.disc(x, y, 3.4, colour=(255, 250, 226), bulge=1, line=0)
+
+
+@icon("🪽")
+def wing(t):
+    for i, (long, lean) in enumerate(((46, 118), (62, 98), (76, 78), (84, 58), (84, 40))):
+        t.soft([(14, 76), (14 + long * 0.5 * math.sin(math.radians(lean)) - 8, 72 - long * 0.5 * math.cos(math.radians(lean)) - 8), (14 + long * math.sin(math.radians(lean)), 76 - long * math.cos(math.radians(lean))), (14 + long * 0.6 * math.sin(math.radians(lean)) + 6, 80 - long * 0.6 * math.cos(math.radians(lean)) + 8)], (238, 244, 252), lean, (140, 160, 200), bulge=6)
+
+
+@icon("🌪️🌪")
+def twister(t):
+    for y, x, w in ((14, 50, 44), (32, 54, 36), (49, 48, 27), (65, 53, 19), (80, 47, 12), (92, 50, 6)):
+        t.disc(x, y, w, 9.5, (170, 186, 210), 4, deep=(84, 100, 134), bulge=5)
+
+
+@icon("🫖")
+def teapot(t):
+    ring(t, 82, 54, 17, 9, (142, 190, 220), BLUE_DEEP)
+    t.shape([(28, 72), (2, 36), (14, 32), (34, 52)], (142, 190, 220), 50, BLUE_DEEP, bulge=5, line=7)
+    t.soft([(50, 30), (74, 36), (84, 60), (74, 86), (50, 92), (26, 86), (16, 60), (26, 36)], (142, 190, 220), 40, BLUE_DEEP, bulge=13, line=7)
+    t.soft([(28, 36), (38, 24), (62, 24), (72, 36), (50, 40)], (176, 212, 234), 4, BLUE_DEEP, bulge=4)
+    t.disc(50, 17, 7, colour=GOLD, deep=GOLD_DEEP, bulge=3)
+    heart_at(t, 50, 64, 14, RED, RED_DEEP, bulge=4, line=5)
+
+
+@icon("🧚")
+def fairy(t):
+    for s in (-1, 1):
+        t.soft([(50, 56), (50 + s * 22, 26), (50 + s * 46, 24), (50 + s * 42, 54), (50 + s * 18, 66)], (190, 226, 240), 30, BLUE_DEEP, bulge=6)
+        t.soft([(50, 60), (50 + s * 26, 62), (50 + s * 34, 80), (50 + s * 16, 82)], (190, 226, 240), 30, BLUE_DEEP, bulge=4)
+    t.shape([(42, 48), (58, 48), (74, 92), (50, 97), (26, 92)], (150, 206, 130), 84, LEAF_DEEP, bulge=7, line=7)
+    t.disc(50, 28, 20, colour=(222, 166, 84), deep=(150, 96, 40), bulge=6, line=7)
+    t.disc(50, 32, 15, colour=SKIN, deep=SKIN_DEEP, bulge=6, line=3)
+    eyes(t, (44, 33), (56, 33), r=2.4)
+    t.line([(45, 40), (50, 43), (55, 40)], (170, 70, 70), 18)
+
+
+@icon("🕸️🕸🕷️")
+def web(t):
+    spokes = [math.tau * i / 8 for i in range(8)]
+    for a in spokes:
+        t.line([(50, 50), (50 + 46 * math.cos(a), 50 + 46 * math.sin(a))], GREY_DEEP, 28, False)
+    for r in (16, 30, 43):
+        for i, a in enumerate(spokes):
+            b, m = a + math.tau / 8, a + math.tau / 16
+            t.line([(50 + r * math.cos(a), 50 + r * math.sin(a)), (50 + r * 0.82 * math.cos(m), 50 + r * 0.82 * math.sin(m)), (50 + r * math.cos(b), 50 + r * math.sin(b))], GREY_DEEP, 24)
+    t.disc(62, 62, 13, colour=DARK, bulge=5)
+    for x in (57, 67):
+        t.disc(x, 60, 3.6, colour=(255, 255, 255), bulge=1, line=0)
+
+
+@icon("🦕")
+def dino(t):
+    for x in (34, 58):
+        box(t, x, 68, x + 13, 94, LEAF, LEAF_DEEP, r=4, bulge=4)
+    t.soft([(2, 74), (18, 60), (34, 46), (54, 46), (64, 38), (66, 16), (78, 5), (95, 12), (92, 24), (80, 26), (80, 52), (72, 74), (50, 82), (26, 78)], LEAF, 30, LEAF_DEEP, bulge=9, line=7)
+    eyes(t, (82, 14), r=2.8)
+    for x, y in ((38, 58), (52, 56), (46, 68)):
+        t.disc(x, y, 4, colour=(84, 146, 78), bulge=1, line=0)
+
+
+@icon("🔖")
+def bookmark(t):
+    t.shape([(22, 4), (78, 4), (78, 96), (50, 74), (22, 96)], RED, 86, RED_DEEP, bulge=9, line=7)
+    star_at(t, 50, 36, 19, (255, 226, 120), GOLD_DEEP, bulge=5, line=5)
+
+
+@icon("⏳⌛")
+def hourglass(t):
+    t.shape([(22, 12), (78, 12), (74, 34), (56, 50), (74, 66), (78, 88), (22, 88), (26, 66), (44, 50), (26, 34)], (206, 234, 246), 60, (120, 170, 200), bulge=6)
+    t.shape([(31, 28), (69, 28), (66, 35), (50, 48), (34, 35)], (250, 206, 110), 4, GOLD_DEEP, bulge=3, line=4)
+    t.shape([(26, 87), (30, 74), (50, 62), (70, 74), (74, 87)], (250, 206, 110), 4, GOLD_DEEP, bulge=4, line=4)
+    for y in (4, 85):
+        box(t, 14, y, 86, y + 12, WOOD, WOOD_DEEP, r=4, bulge=4, line=7)
+
+
+@icon("🎟️🎟🎫")
+def ticket(t):
+    t.shape([(4, 24), (96, 24), (96, 40), (87, 50), (96, 60), (96, 78), (4, 78), (4, 60), (13, 50), (4, 40)], (250, 176, 84), 20, ORANGE_DEEP, bulge=8, line=7)
+    star_at(t, 42, 51, 19, (255, 240, 170), GOLD_DEEP, bulge=5, line=5)
+    for y in (33, 45, 57, 69):
+        t.line([(70, y - 3), (70, y + 3)], ORANGE_DEEP, 34, False)
+
+
+@icon("🚲")
+def bicycle(t):
+    for x in (22, 78):
+        ring(t, x, 66, 21, 14, DARK, (40, 34, 46))
+    for pts in ([(22, 66), (38, 36), (68, 36), (48, 66), (22, 66)], [(48, 66), (34, 28)], [(78, 66), (66, 22), (80, 18)]):
+        t.line(pts, RED_DEEP, 74, False), t.line(pts, RED, 46, False)
+    bar(t, 27, 26, 43, 26, 8, DARK, (40, 34, 46), line=5)
+
+
+@icon("🎬🎞️🎞")
+def movie(t):
+    box(t, 6, 40, 94, 94, DARK, (40, 34, 46), r=5, bulge=7, line=7)
+    t.shape([(4, 26), (90, 6), (94, 21), (8, 41)], (250, 248, 244), -14, GREY_DEEP, bulge=3, line=7)
+    for x in (14, 38, 62):
+        t.shape([(x, 24 - (x - 4) * 0.233), (x + 12, 21 - (x - 4) * 0.233), (x + 18, 35 - (x - 4) * 0.233), (x + 6, 38 - (x - 4) * 0.233)], DARK, -14, bulge=2, line=3)
+    t.shape([(42, 52), (66, 67), (42, 82)], GOLD, 40, GOLD_DEEP, bulge=4)
+
+
+@icon("📱")
+def phone(t):
+    box(t, 24, 3, 76, 97, DARK, (40, 34, 46), r=9, bulge=5, line=7)
+    box(t, 31, 14, 69, 80, (142, 208, 236), BLUE_DEEP, r=2, bulge=7, line=4)
+    t.disc(50, 88, 4, colour=GREY, bulge=1, line=3)
+    heart_at(t, 50, 46, 12, RED, RED_DEEP, bulge=3, line=4)
+
+
+@icon("🍳")
+def frying(t):
+    bar(t, 64, 64, 92, 92, 12, WOOD, WOOD_DEEP, line=7)
+    t.disc(42, 42, 38, colour=DARK, deep=(40, 34, 46), bulge=8, line=7)
+    t.soft([(42, 16), (62, 24), (66, 44), (52, 64), (30, 62), (18, 46), (24, 24)], (254, 252, 246), 20, (206, 200, 196), bulge=6, line=4)
+    t.disc(42, 41, 12, colour=(252, 196, 66), deep=ORANGE_DEEP, bulge=5, line=4)
+
+
+@icon("🛝")
+def slide(t):
+    for x in (12, 32):
+        t.line([(x, 14), (x, 96)], WOOD_DEEP, 60, False)
+    for y in (36, 54, 72, 88):
+        t.line([(12, y), (32, y)], WOOD_DEEP, 48, False)
+    t.soft([(28, 22), (44, 24), (58, 56), (76, 78), (97, 80), (96, 94), (70, 94), (46, 70), (34, 40), (26, 36)], RED, 50, RED_DEEP, bulge=6, line=7)
+
+
+@icon("🍦")
+def ice_cream(t):
+    t.shape([(26, 48), (74, 48), (50, 98)], (240, 190, 120), 50, WOOD_DEEP, bulge=7, line=7)
+    t.line([(36, 52), (56, 84)], WOOD_DEEP, 22), t.line([(64, 52), (44, 84)], WOOD_DEEP, 22)
+    t.soft([(20, 48), (22, 32), (36, 24), (42, 8), (54, 3), (64, 14), (68, 26), (80, 36), (80, 50), (50, 56)], (254, 236, 222), 20, (222, 160, 150), bulge=10, line=7)
+    t.disc(54, 6, 6, colour=RED, deep=RED_DEEP, bulge=2, line=5)
+
+
+@icon("🍕")
+def pizza(t):
+    t.shape([(10, 22), (90, 22), (50, 97)], (254, 214, 110), 60, ORANGE_DEEP, bulge=8, line=7)
+    t.soft([(4, 22), (24, 9), (50, 5), (76, 9), (96, 22), (76, 27), (50, 24), (24, 27)], (220, 150, 86), 4, WOOD_DEEP, bulge=6, line=7)
+    for x, y in ((34, 40), (62, 40), (49, 64)):
+        t.disc(x, y, 8, colour=RED, deep=RED_DEEP, bulge=3, line=5)
+
+
+@icon("🍿")
+def popcorn(t):
+    for x, y in ((24, 34), (76, 34), (36, 20), (62, 18), (50, 32), (50, 10)):
+        t.disc(x, y, 13, colour=(255, 240, 196), deep=(220, 166, 90), bulge=6)
+    for i, (a, b) in enumerate(((14, 22), (28, 34), (43, 45), (57, 55), (72, 66))):
+        t.shape([(a, 40), (a + 14.5, 40), (b + 11.5, 96), (b, 96)], (RED, PAPER)[i % 2], 88, (RED_DEEP, PAPER_DEEP)[i % 2], bulge=5)
+
+
+@icon("🧸")
+def teddy(t):
+    c, d = (206, 150, 100), (118, 72, 46)
+    for x in (22, 78):
+        t.disc(x, 24, 16, colour=c, deep=d, bulge=6, line=7)
+        t.disc(x, 24, 8, colour=(240, 200, 160), deep=d, bulge=3, line=0)
+    t.disc(50, 54, 42, 40, c, deep=d, bulge=14, line=7)
+    t.disc(50, 68, 18, 15, (244, 214, 176), deep=d, bulge=6, line=4)
+    eyes(t, (34, 48), (66, 48), r=4)
+    t.disc(50, 62, 6, 4.5, INK, bulge=2, line=0)
+    t.line([(42, 72), (50, 76), (58, 72)], INK, 24)
+
+
+@icon("🐙")
+def octopus(t):
+    c, d = (222, 130, 190), (132, 54, 112)
+    for x0, x1 in ((30, 8), (42, 32), (58, 68), (70, 92)):
+        bar(t, x0, 62, x1, 88, 13, c, d)
+    t.soft([(50, 5), (76, 14), (86, 40), (76, 66), (50, 72), (24, 66), (14, 40), (24, 14)], c, 50, d, bulge=14, line=7)
+    eyes(t, (38, 40), (62, 40), r=4)
+    t.line([(42, 53), (50, 58), (58, 53)], INK, 24)
+
+
+@icon("🍍")
+def pineapple(t):
+    for lean in (-50, 50, -24, 24, 0):
+        t.leaf(50, 40, 38, 15, lean, LEAF)
+    t.soft([(50, 32), (70, 40), (78, 64), (70, 90), (50, 98), (30, 90), (22, 64), (30, 40)], (252, 200, 74), 60, ORANGE_DEEP, bulge=12, line=7)
+    for k in (-20, 0, 20):
+        t.line([(30 + k * 0.6, 50 + abs(k) * 0.3), (62 + k * 0.6, 88)], ORANGE_DEEP, 22), t.line([(70 + k * 0.6, 50 + abs(k) * 0.3), (38 + k * 0.6, 88)], ORANGE_DEEP, 22)
+
+
+@icon("🦜")
+def parrot(t):
+    t.shape([(40, 74), (56, 74), (46, 99), (34, 99)], BLUE, 84, BLUE_DEEP, bulge=4)
+    t.soft([(50, 4), (72, 12), (78, 34), (74, 64), (54, 84), (34, 78), (26, 52), (30, 16)], RED, 70, RED_DEEP, bulge=13, line=7)
+    t.soft([(30, 40), (48, 42), (52, 62), (40, 82), (26, 66)], (250, 200, 80), 70, GOLD_DEEP, bulge=6)
+    t.disc(60, 27, 11, colour=(254, 252, 246), deep=GREY_DEEP, bulge=3, line=4)
+    eyes(t, (61, 27))
+    t.soft([(72, 22), (92, 28), (88, 46), (76, 40)], DARK, 40, bulge=4)
+
+
+@icon("🦩")
+def flamingo(t):
+    for x in (46, 58):
+        t.line([(x, 66), (x, 97)], PINK_DEEP, 40, False)
+    pts = [(40, 58), (24, 44), (30, 26), (44, 18), (36, 8), (24, 14)]
+    t.line(pts, PINK_DEEP, 118), t.line(pts, PINK, 88)
+    t.soft([(32, 56), (52, 40), (78, 44), (96, 58), (80, 72), (52, 76), (36, 70)], PINK, 20, PINK_DEEP, bulge=9, line=7)
+    t.disc(31, 13, 11, colour=PINK, deep=PINK_DEEP, bulge=4)
+    t.shape([(24, 10), (8, 20), (10, 30), (24, 20)], DARK, 40, bulge=2, line=5)
+    eyes(t, (31, 11), r=2.4)
+
+
+@icon("🐰🐇")
+def bunny(t):
+    for x, lean in ((34, -4), (66, 4)):
+        t.soft([(x - 11, 44), (x - 10 + lean, 16), (x + lean, 2), (x + 10 + lean, 16), (x + 11, 44)], (246, 236, 228), 86, (170, 140, 130), bulge=6, line=7)
+        t.soft([(x - 4, 40), (x - 4 + lean, 20), (x + lean, 12), (x + 4 + lean, 20), (x + 4, 40)], PINK, 86, PINK_DEEP, bulge=2, line=0)
+    t.disc(50, 66, 36, 31, (246, 236, 228), deep=(170, 140, 130), bulge=12, line=7)
+    eyes(t, (36, 62), (64, 62), r=4)
+    t.disc(50, 72, 5, 4, PINK_DEEP, bulge=1, line=0)
+    t.line([(42, 78), (50, 82), (58, 78)], INK, 22)
+
+
 # ---- pictures the game already has ----
 
-def same(emojis, path):
-    REUSED[emojis] = path
-
-
-for e, p in {
+REUSED = {
     "⭐🌟": "pencil/ui/star.webp",
     "☀️🌞☀": "pencil/ui/nav_today.webp",
     "🏝️🏝🌴": "pencil/ui/nav_islands.webp",
@@ -782,26 +1337,49 @@ for e, p in {
     "🎈": "pencil/town/fx-balloon.webp",
     "🌻": "pencil/town/treat-sunflower.webp",
     "🐢": "pencil/town/resident-turtle.webp",
-    "🎵🎶": "pencil/town/fx-notes.webp",
+    "🎵🎶🎼": "pencil/town/fx-notes.webp",
     "🗼": "pencil/town/lighthouse-3.webp",
     "🧺": "pencil/picnic/basket.webp",
     "👾": "pencil/pets/pet_mon_puff-grown.webp",
     "🐦": "items/pet_kookaburra.png",
     "🦘": "items/pet_joey.png",
-    "👥": "pencil/scene/buddy.webp",
+    "👥🦔": "pencil/scene/buddy.webp",
     "🪨": "pencil/bridge/rock.webp",
     "🛶": "pencil/bridge/raft.webp",
     "🪷": "pencil/bridge/lily.webp",
     "🌊💦": "pencil/bridge/wave.webp",
     "🏁": "pencil/bridge/finish.webp",
-}.items():
-    same(e, p)
+}
+REUSED_SECOND = {
+    "🪵": "pencil/food/mat_wood.webp",
+    "🧵": "pencil/food/mat_silk.webp",
+    "🍯": "pencil/food/mat_honey.webp",
+    "💧": "pencil/props/clean.webp",
+    "🫧": "pencil/props/foam.webp",
+    "🧽": "pencil/props/sponge.webp",
+    "🍄": "pencil/town/decor-toadstool.webp",
+    "🐋🐳": "pencil/town/treat-whale.webp",
+    "🦋": "pencil/gear/cape_butterfly.webp",
+    "👑": "items/hat_crown.png",
+    "🏴‍☠️": "items/hat_pirate.png",
+    "🐨": "items/pet_koala.png",
+    "🦫🦆": "items/pet_platypus.png",
+    "🐻": "items/pet_wombat.png",
+    "🐹": "pencil/pets/pet_quokka-grown.webp",
+    "🦉": "pencil/pets/pet_wood_owl-grown.webp",
+    "🐲🐉": "pencil/pets/pet_boss_cloud_dragon-grown.webp",
+    "🍎": "pencil/picnic/apple.webp",
+    "🍓": "pencil/picnic/strawberry.webp",
+    "🥪": "pencil/picnic/sandwich.webp",
+    "🍪": "pencil/picnic/cookie.webp",
+}
+PATHS = {**REUSED, **REUSED_SECOND}
 
 
 def draw(job):
     """Pictures that did not change since the last run come from a cache"""
     emojis, seed = job
-    src = (ASSETS / REUSED[emojis]).read_bytes() if emojis in REUSED else f"{seed}{inspect.getsource(DRAWN[emojis])}".encode()
+    src = (ASSETS / PATHS[emojis]).read_bytes() if emojis in PATHS else f"{seed}{inspect.getsource(DRAWN[emojis])}".encode()
     kept = Path(tempfile.gettempdir()) / "pencil-icons" / f"{CELL}-{hashlib.md5(src).hexdigest()}.png"
     if kept.exists():
         return Image.open(kept).convert("RGBA")
@@ -812,8 +1390,8 @@ def draw(job):
 
 
 def draw_new(emojis, seed):
-    if emojis in REUSED:
-        im = Image.open(ASSETS / REUSED[emojis]).convert("RGBA")
+    if emojis in PATHS:
+        im = Image.open(ASSETS / PATHS[emojis]).convert("RGBA")
         im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox())
     else:
         t = Small(100, 100, seed)
@@ -834,14 +1412,18 @@ def split(emojis):
 
 
 if __name__ == "__main__":
-    jobs = [(e, 600 + i) for i, e in enumerate([*DRAWN, *REUSED])]
+    names = [*DRAWN]
+    sheets = {"icons": [*names[:SECOND], *REUSED], "icons-2": [*names[SECOND:], *REUSED_SECOND]}
+    out = []
     with ProcessPoolExecutor(8) as pool:
-        ims = list(pool.map(draw, jobs))
-    rows = math.ceil(len(ims) / COLS)
-    sheet = Image.new("RGBA", (COLS * CELL, rows * CELL))
-    for i, im in enumerate(ims):
-        sheet.alpha_composite(im, (i % COLS * CELL + (CELL - im.width) // 2, i // COLS * CELL + (CELL - im.height) // 2))
-    pen.save(sheet, "ui/icons", 62)
-    lines = "".join(f"  '{' '.join(dict.fromkeys(split(e)))}',\n" for e, _ in jobs)
+        for n, (name, names) in enumerate(sheets.items()):
+            ims = list(pool.map(draw, [(e, 600 + n * 200 + i) for i, e in enumerate(names)]))
+            rows = math.ceil(len(ims) / COLS)
+            sheet = Image.new("RGBA", (COLS * CELL, rows * CELL))
+            for i, im in enumerate(ims):
+                sheet.alpha_composite(im, (i % COLS * CELL + (CELL - im.width) // 2, i // COLS * CELL + (CELL - im.height) // 2))
+            pen.save(sheet, f"ui/{name}", 62)
+            lines = "".join(f"      '{' '.join(dict.fromkeys(split(e)))}',\n" for e in names)
+            out.append(f"  {{\n    url: './assets/pencil/ui/{name}.webp',\n    rows: {rows},\n    cells: [\n{lines}    ],\n  }},\n")
     (Path(__file__).resolve().parent.parent / "src/ui/iconSheet.ts").write_text(
-        f"// Written by scripts/pencil-icons.py. One line per square of ./assets/pencil/ui/icons.webp, left to right.\nexport const SHEET_COLS = {COLS};\nexport const SHEET_ROWS = {rows};\nexport const SHEET: readonly string[] = [\n{lines}];\n")
+        f"// Written by scripts/pencil-icons.py. One line per square, left to right.\nexport const SHEET_COLS = {COLS};\n/** The first is for the pages every visit shows, the second only loads where it is used */\nexport const SHEETS: ReadonlyArray<{{ url: string; rows: number; cells: readonly string[] }}> = [\n{''.join(out)}];\n")

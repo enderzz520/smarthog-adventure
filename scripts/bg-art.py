@@ -5,6 +5,7 @@
   python3 scripts/bg-art.py keep grove <webp>                 use the picture byte for byte, with its AI marks (<= 1.5 MB)
   python3 scripts/bg-art.py props grove <png>                 cut a 3-item sheet into prop-1..3.webp
   python3 scripts/bg-art.py cards                             small copies for the island cards: bg/card-6..9.webp (<= 60 KB each)
+  python3 scripts/bg-art.py homes                             small copies for the pet pages: bg/home-*.webp (<= 150 KB each)
   python3 scripts/bg-art.py sheet <out.png> <img> <img> ...   pictures side by side for checking
 
 Needs pillow, numpy, scipy (props only). The reference is a PNG copy of bg-archipelago.webp.
@@ -22,6 +23,8 @@ MAX_BYTES = 300_000
 KEEP_MAX_BYTES = 1_500_000
 CARD_MAX_BYTES = 60_000
 CARDS = {6: "grove", 7: "reef", 8: "market", 9: "ruins"}  # island: its picture
+HOMES = ("meadow", "volcano")
+HOME_MAX_BYTES = 150_000
 SIZE = (1600, 900)
 
 TOOL = f"Use your image generation tool exactly once, with {WORK}/ref/archipelago.png as the only reference image, wide 16:9. Do not write code, do not make several versions, do not retry. Prompt:"
@@ -116,6 +119,12 @@ def cards():
         save_webp(img.convert("RGB").resize((640, 360), Image.LANCZOS), OUT / f"bg/card-{age}.webp", CARD_MAX_BYTES, xmp=img.info.get("xmp", b""))
 
 
+def homes():
+    for biome in HOMES:
+        img = Image.open(OUT / f"bg-{biome}.webp")
+        save_webp(img.convert("RGB").resize((1120, 630), Image.LANCZOS), OUT / f"bg/home-{biome}.webp", HOME_MAX_BYTES, xmp=img.info.get("xmp", b""))
+
+
 def cut_props(biome, src):
     import numpy as np
     from scipy import ndimage as nd
@@ -164,6 +173,8 @@ if __name__ == "__main__":
         cut_props(*a)
     elif cmd == "cards":
         cards()
+    elif cmd == "homes":
+        homes()
     elif cmd == "sheet":
         sheet(a[0], a[1:])
     else:

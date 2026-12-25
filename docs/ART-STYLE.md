@@ -44,7 +44,7 @@
 
 ## 小镇
 
-`scripts/pencil-town.py` 画全部 100 张，笔刷从 `pencil-draw.py` 引用。文件名就是编号：`bakery-2`（地点和级数）、`plot`、`house-`、`resident-`、`decor-`、`fx-`、`treat-`。`check:town` 查每张都在、没有多余的。
+`scripts/pencil-town.py` 画全部 101 张，笔刷从 `pencil-draw.py` 引用。文件名就是编号：`bakery-2`（地点和级数）、`plots`（四种空地牌子并排一张，`town/art.ts` 的 `PLOT_LOOK` 决定哪块地用哪种）、`sea`（横屏时地图两边的海）、`house-`、`resident-`、`decor-`、`fx-`、`treat-`。`check:town` 查每张都在、没有多余的。
 
 - **坐标**：房子画在 100×100 的格子里，脚在底边；地图 400×300。`zoom` 把低级的房子整体画小。
 - **升级**：每一级都要在 iPad 实际大小（约 110 px）看得出变大。不要只加小细节。

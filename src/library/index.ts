@@ -4,7 +4,7 @@ import { t } from '../i18n';
 import { localDateKey } from '../rewards';
 import type { Equipped, HeroId, LibraryProgress, LibraryShelf, SaveState } from '../types';
 import { openNativeDialog, type DialogHandle } from '../ui/dialogs';
-import { createHeroAvatar, el, kidName } from '../ui/dom';
+import { createHeroAvatar, drawnEl as el, kidName } from '../ui/dom';
 import { withTimeout } from '../ui/flow';
 import { createLoadProblem } from '../ui/loadProblem';
 import { BOOKS, BORROW_LINKS, type LibraryBook } from './books';

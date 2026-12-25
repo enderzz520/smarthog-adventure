@@ -1,5 +1,5 @@
 import { playNote, playSfx } from '../audio';
-import { el } from '../ui/dom';
+import { drawnEl as el, setDrawn } from '../ui/dom';
 import { DAILY } from './award';
 import { dailyTune } from './daily';
 import { celebrate, createScope, gameShell, levelChips, nextFixedLevel, openingLevel, starText, tomorrowNote, type GameCtx, type GameView } from './types';
@@ -92,9 +92,9 @@ export function renderRhythm(ctx: GameCtx): GameView {
 
   function listen(): void {
     input = 0;
-    shell.status.textContent = '👂 Listen and watch…';
+    setDrawn(shell.status, '👂 Listen and watch…');
     drawBeats();
-    playSequence(pattern, () => (shell.status.textContent = '🎶 Your turn! Tap the same pattern.'));
+    playSequence(pattern, () => (setDrawn(shell.status, '🎶 Your turn! Tap the same pattern.')));
   }
 
   function newPattern(): void {
@@ -129,7 +129,7 @@ export function renderRhythm(ctx: GameCtx): GameView {
     if (i !== pattern[input]) {
       retries++;
       playSfx('gentle', ctx.muted);
-      shell.status.textContent = 'Oops-a-daisy! 🐚 Let’s listen again together.';
+      setDrawn(shell.status, 'Oops-a-daisy! 🐚 Let’s listen again together.');
       busy = true;
       scope.timeout(listen, 900);
       return;
@@ -140,7 +140,7 @@ export function renderRhythm(ctx: GameCtx): GameView {
       const stars = retries === 0 ? 3 : 2;
       const coins = ctx.complete(level, stars, '🎵 Reef Echo Star');
       playSfx('correct', ctx.muted);
-      shell.status.textContent = `Perfect echo! ${starText(stars)}${tomorrowNote(level)}`;
+      setDrawn(shell.status, `Perfect echo! ${starText(stars)}${tomorrowNote(level)}`);
       celebrate(shell.root, scope, `${pattern.length}-note echo!`, coins);
       pattern = [];
       drawChips();
@@ -177,21 +177,21 @@ export function renderRhythm(ctx: GameCtx): GameView {
       if (busy) return;
       recording = !recording;
       if (recording && song.length >= MAX_BEATS) song = [];
-      shell.status.textContent = recording ? '⏺ Recording! Tap pads to add beats.' : 'Recording paused.';
+      setDrawn(shell.status, recording ? '⏺ Recording! Tap pads to add beats.' : 'Recording paused.');
       syncJam();
     },
   });
   const playJam = (repeats: number) => {
     if (busy) return stopJam();
     if (!song.length) {
-      shell.status.textContent = 'Record a few beats first! ⏺';
+      setDrawn(shell.status, 'Record a few beats first! ⏺');
       return;
     }
     recording = false;
     syncJam();
-    shell.status.textContent = repeats > 1 ? `🔁 Looping ×${repeats}…` : '▶️ Playing your song…';
+    setDrawn(shell.status, repeats > 1 ? `🔁 Looping ×${repeats}…` : '▶️ Playing your song…');
     playSequence(song, () => {
-      shell.status.textContent = 'Encore! 👏 Change it up or play again.';
+      setDrawn(shell.status, 'Encore! 👏 Change it up or play again.');
       syncJam();
     }, repeats);
     syncJam();
@@ -204,14 +204,14 @@ export function renderRhythm(ctx: GameCtx): GameView {
     halt();
     drawBeats();
     syncJam();
-    shell.status.textContent = 'Stopped. ⏹';
+    setDrawn(shell.status, 'Stopped. ⏹');
   }
   const playBtn = el('button', { className: 'btn btn-primary', text: '▶️ Play', onClick: () => playJam(1) });
   const loopBtn = el('button', { className: 'btn btn-secondary', text: `🔁 Loop ×${LOOP_TIMES}`, onClick: () => playJam(LOOP_TIMES) });
   function syncJam(): void {
-    recBtn.textContent = recording ? '⏸ Pause rec' : '⏺ Record';
+    setDrawn(recBtn, recording ? '⏸ Pause rec' : '⏺ Record');
     recBtn.classList.toggle('is-recording', recording);
-    playBtn.textContent = busy ? '⏹ Stop' : '▶️ Play';
+    setDrawn(playBtn, busy ? '⏹ Stop' : '▶️ Play');
   }
 
   const nextBtn = el('button', { className: 'btn btn-primary', text: 'Next ▶', onClick: () => loadLevel(level < DAILY ? level + 1 : nextFixedLevel(ctx, ECHO_LENGTHS.length)) });
@@ -253,7 +253,7 @@ export function renderRhythm(ctx: GameCtx): GameView {
     else {
       drawChips();
       drawBeats();
-      shell.status.textContent = 'Tap pads to jam! Press ⏺ Record to save up to 16 beats.';
+      setDrawn(shell.status, 'Tap pads to jam! Press ⏺ Record to save up to 16 beats.');
     }
   }
   setMode('echo');
