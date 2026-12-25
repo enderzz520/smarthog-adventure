@@ -447,14 +447,6 @@ body {
     max(36px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
 
-.island-header-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-}
-
 .marble-logo-wrap {
   position: relative;
   display: grid;
@@ -3545,7 +3537,6 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
 .btn.today-sentence { justify-content: flex-start; text-align: left; flex-shrink: 0; }
 
 /* ---------- Santa's Christmas Challenge ---------- */
-.santa-card, .santa-head { background: linear-gradient(120deg, #fee2e2 0%, #fecaca 55%, #bbf7d0 100%); }
 .santa-preview { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .santa-prize {
   padding: 26px 22px;
