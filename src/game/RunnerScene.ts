@@ -64,7 +64,7 @@ import {
 import { BridgeRoad, type RoadView } from './bridgeRoad';
 import { ChapterRun } from './chapterRun';
 import { chaptersOf, stagePlan } from './chapters';
-import { MONSTERS, monsterKey, pickMonster } from './monsterArt';
+import { MONSTERS, type MonsterArt, monsterKey, pickMonster } from './monsterArt';
 import { BackdropLayers } from './backdropLayers';
 import { PencilWorld } from './pencilWorld';
 import type {
@@ -269,6 +269,9 @@ export class RunnerScene extends Phaser.Scene {
   private warnIcons: Phaser.GameObjects.Text[] = [];
   private callouts: FloatCallout[] = [];
   private calloutCursor = 0;
+  /** Monsters whose name has been shown this stage */
+  private namedMonsters = new Set<string>();
+  private nameTag: { m: RoadMonster; slot: FloatCallout } | null = null;
   /** Lower edge of the answer boards on screen */
   private gateBottom = 0;
   /** Width of the boards while Boss doors turn round to swap; 1 = facing the child */
@@ -956,6 +959,8 @@ export class RunnerScene extends Phaser.Scene {
     this.petHelped = 0;
     this.petBreezeAt = 0;
     this.lastUpgrade = undefined;
+    this.namedMonsters.clear();
+    this.nameTag = null;
     this.upgradeFx = null;
     this.upgradePopTimer = 0;
 
@@ -3103,9 +3108,26 @@ export class RunnerScene extends Phaser.Scene {
     }
   }
 
-  private showCallout(text: string, x: number, y: number, color: string): void {
-    const slot = this.callouts[this.calloutCursor % this.callouts.length];
-    this.calloutCursor++;
+  /** Once a stage, as soon as a named monster is clear of the answer cards: its name, walking along under its feet */
+  private nameMonster(m: RoadMonster, art: MonsterArt, x: number, feetY: number, height: number): void {
+    const showing = this.nameTag !== null && this.nameTag.slot.timer > 0;
+    if (art.name && !showing && !this.namedMonsters.has(art.id) && (!this.activeGate || feetY - height * 0.85 > this.gateBottom)) {
+      this.namedMonsters.add(art.id);
+      this.showCallout(`${art.name}!`, x, feetY, '#fde047', 1.8);
+      this.nameTag = { m, slot: this.callouts[(this.calloutCursor - 1) % this.callouts.length] };
+    }
+    if (this.nameTag?.m !== m || this.nameTag.slot.timer <= 0) return;
+    const { slot } = this.nameTag;
+    const half = Math.min(120, this.viewW / 2);
+    slot.x = Phaser.Math.Clamp(x, half, this.viewW - half);
+    slot.y = Math.min(feetY + 24, this.viewH - 40);
+    slot.txt.setPosition(slot.x, slot.y);
+  }
+
+  private showCallout(text: string, x: number, y: number, color: string, seconds = 0.9): void {
+    let slot = this.callouts[this.calloutCursor++ % this.callouts.length];
+    // A name stays up until it is read, however many pops come meanwhile
+    if (slot === this.nameTag?.slot && slot.timer > 0) slot = this.callouts[this.calloutCursor++ % this.callouts.length];
     if (this.chapterRun) {
       if (this.activeGate) y = Math.max(y, this.gateBottom + 26);
       // Two at once stand under each other
@@ -3114,8 +3136,8 @@ export class RunnerScene extends Phaser.Scene {
     }
     slot.x = x;
     slot.y = y;
-    slot.timer = 0.9;
-    slot.maxTimer = 0.9;
+    slot.timer = seconds;
+    slot.maxTimer = seconds;
     slot.txt.setText(text).setColor(color).setPosition(x, y).setAlpha(1).setVisible(true);
   }
 
@@ -3312,7 +3334,8 @@ export class RunnerScene extends Phaser.Scene {
       const p = this.project(m.lane, m.z);
       const bounce = this.reducedMotion ? 0 : Math.abs(Math.sin(this.elapsed * 7 + p.x * 0.04)) * 6 * p.scale;
       let texKey = m.tier === 3 ? 'monster-t3' : m.tier === 2 ? 'monster-t2' : 'monster-t1';
-      const art = this.pencil && m.tier < 3 ? pickMonster(m.tier as 1 | 2, m.look) : undefined;
+      // Every island has the bigger monsters the children draw; the small ones stay on the pencil islands
+      const art = (this.pencil || m.tier === 2) && m.tier < 3 ? pickMonster(m.tier as 1 | 2, m.look) : undefined;
       if (art) texKey = monsterKey(art);
       const targetHeight = (art?.height ?? (m.tier === 3 ? 136 : m.tier === 2 ? 104 : 78)) * p.scale;
 
@@ -3326,17 +3349,24 @@ export class RunnerScene extends Phaser.Scene {
         const paperWobble = this.reducedMotion
           ? 0
           : Math.sin(this.elapsed * 7.5 + p.x * 0.03) * 0.085;
+        // The children's own monsters are big: they walk out from behind an open answer card, never over it
+        const underCard =
+          Boolean(art?.name && this.activeGate && !this.activeGate.resolved) &&
+          p.y - targetHeight * 0.69 - 12 * p.scale < this.gateBottom;
+        const behindGate = this.activeGate !== null && (m.z < gateZ || underCard);
         // Shadow and health bar are drawn for feet a little below the road point
         sp.setPosition(p.x, p.y - bounce + (art ? targetHeight * 0.31 : 0))
           .setOrigin(0.5, art?.foot ?? 0.68)
           .setScale(baseS * squashX, baseS * squashY)
           .setRotation(paperWobble)
-          .setDepth(m.z < gateZ ? 2.0 + m.z * 0.5 : 4.0 + m.z * 0.4)
+          .setDepth(m.z < gateZ || underCard ? 2.0 + m.z * 0.5 : 4.0 + m.z * 0.4)
           .setVisible(true);
+        if (art) this.nameMonster(m, art, p.x, p.y + targetHeight * 0.31, targetHeight);
         // The sprite's origin is 0.68 down, so its feet are 0.31 of its height below p.y
         drawMonsterShadow(wg, p.x, p.y + targetHeight * 0.31, targetHeight, bounce / targetHeight);
-        const behindGate = this.activeGate !== null && m.z < gateZ;
-        if (!behindGate) drawMonsterHpBar(this.barGfx, p.x, p.y - bounce, p.scale, m.tier, m.hp, m.maxHp, m.hitFlash);
+        // The bar is placed for the usual height of a tier; a taller drawing lifts it off its head
+        const lift = art ? (art.height - (m.tier === 2 ? 104 : 78)) * 0.69 * p.scale : 0;
+        if (!behindGate) drawMonsterHpBar(this.barGfx, p.x, p.y - bounce - lift, p.scale, m.tier, m.hp, m.maxHp, m.hitFlash);
       } else {
         drawRoadMonster(
           m.z < gateZ ? wg : fg,
