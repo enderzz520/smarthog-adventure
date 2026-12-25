@@ -10,6 +10,8 @@ const DIR = './assets/pencil/scene/';
 const PROPS_PER_SHEET = 4;
 const PROP_COUNT = 10;
 
+/** Screen units per picture pixel: a picture's own size is its size at the roadside (320 px is a tree, 210 px a pot) */
+const PROP_SCALE = 0.5;
 /** Nothing at the roadside comes closer than this to the road's centre, in road half-widths: just past the boards */
 const CLEAR = 1.16;
 
@@ -69,9 +71,8 @@ export function layBoards(
 }
 
 export class PencilWorld {
-  private ground: Phaser.Textures.CanvasTexture;
   private groundImg: Phaser.GameObjects.Image;
-  private path: CanvasImageSource & { width: number; height: number };
+  private view: WorldView | null = null;
   private props: Prop[] = [];
   private biome: BiomeId = 'meadow';
   private scroll = 0;
@@ -88,9 +89,18 @@ export class PencilWorld {
   }
 
   constructor(scene: Phaser.Scene) {
-    this.ground = scene.textures.createCanvas('pw-ground', 16, 16)!;
-    this.groundImg = scene.add.image(0, 0, 'pw-ground').setOrigin(0, 0).setDepth(0.5);
-    this.path = scene.textures.get('pw-path').getSourceImage() as HTMLImageElement;
+    // A copy on a canvas: the picture itself would be converted again for each of the strips
+    const src = scene.textures.get('pw-path').getSourceImage() as HTMLImageElement;
+    const path = document.createElement('canvas');
+    path.width = src.width;
+    path.height = src.height;
+    path.getContext('2d')!.drawImage(src, 0, 0);
+    // The boards go straight onto the screen: a canvas in between has to be cleared, scaled and copied every frame
+    this.groundImg = scene.add.image(0, 0, 'pw-path').setDepth(0.5);
+    Object.assign(this.groundImg, {
+      renderCanvas: (renderer: Phaser.Renderer.Canvas.CanvasRenderer, _: unknown, camera: Phaser.Cameras.Scene2D.Camera) =>
+        this.drawGround(renderer.currentContext, path, camera),
+    });
     for (let i = 0; i < PROP_COUNT; i++) {
       const img = scene.add.image(0, 0, 'pw-prop-meadow-1').setOrigin(0.5, 0.97);
       this.props.push({ img, side: i % 2 ? 1 : -1, off: 0, z: ((i + 0.5) / PROP_COUNT) * 1.15, size: 1 });
@@ -129,11 +139,11 @@ export class PencilWorld {
   }
 
   render(view: WorldView, time: number, calm: boolean): void {
-    this.drawGround(view);
+    this.view = view;
 
     for (const p of this.props) {
       const at = view.project(0, p.z);
-      const scale = ((190 * p.size) / p.img.height) * at.scale;
+      const scale = PROP_SCALE * p.size * at.scale;
       const x = at.x + p.side * Math.max(p.off * at.roadHalfW, CLEAR * at.roadHalfW + (p.img.width * scale) / 2);
       const sway = calm ? 0 : Math.sin(time * 1.6 + p.off * 9) * 0.018;
       p.img
@@ -145,20 +155,16 @@ export class PencilWorld {
     }
   }
 
-  private drawGround({ w, h, horizonY, project }: WorldView): void {
-    const gh = Math.ceil(h - horizonY);
-    // Only as wide as the road at the bottom edge: a full-screen canvas costs more to clear and copy every frame
-    const bottom = project(0, 1).roadHalfW;
-    const top = project(0, 0).roadHalfW;
-    const gw = Math.ceil(bottom * 2.46);
-    if (this.ground.width !== gw || this.ground.height !== gh) {
-      this.ground.setSize(gw, gh);
-      this.groundImg.setTexture('pw-ground').setOrigin(0, 0);
-    }
-    const cx = Math.round(gw / 2);
-    this.groundImg.setPosition(Math.round(w / 2) - cx, horizonY);
-    const ctx = this.ground.getContext();
-    ctx.clearRect(0, 0, gw, gh);
-    layBoards(ctx, this.path, cx, 0, gh, top, bottom, this.scroll);
+  private drawGround(ctx: CanvasRenderingContext2D, path: HTMLCanvasElement, camera: Phaser.Cameras.Scene2D.Camera): void {
+    if (!this.view) return;
+    const { w, h, horizonY, project } = this.view;
+    const { a: k, e, f } = camera.matrixCombined;
+    const half = (z: number) => project(0, z).roadHalfW * k;
+    // In real pixels: strips that end between two pixels would leave light lines
+    const y0 = Math.round(horizonY * k);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, Math.round(e), Math.round(f));
+    layBoards(ctx, path, Math.round((w / 2) * k), y0, Math.ceil(h * k) - y0, half(0), half(1), this.scroll);
+    ctx.restore();
   }
 }

@@ -1536,7 +1536,6 @@ def gate(colour):
 
 JOBS = {
     **{f"gear/{f.__name__}": f for f in (hat_wizard, hat_helmet, glasses_heart, glasses_round, glasses_star, glasses_cat, glasses_aviator, glasses_pixel, glasses_sun_shades, glasses_crystal_visor, makeup_rainbow, makeup_blush, makeup_stars, makeup_butterfly, makeup_whiskers, makeup_glitter, makeup_cloud_stamps, makeup_pearl_freckles, cape_hero, cape_fairy, cape_leaf_cloak, hair_pigtails, hair_braids, hair_spacebuns, hair_rainbow_bob, hair_curly_puff, hair_mermaid_wave, hair_ribbon_pony, hair_star_clips, cape_butterfly, cape_nebula_wings, cape_silk_cloak, cape_jetpack, hat_sunhat, hat_shell_tiara, hat_platinum_tiara, wand_coral_wand, wand_honey_scepter, wand_platinum_nova, shield_bamboo_buckler, shield_storm_buckler, wand_flower, shoes_rainboots)},
-    **{f"scene/prop-{b}-{i}": partial(prop, b, i) for b in PROPS for i in (1, 2, 3, 4)},
     "scene/sky": sky, "scene/far": far, "scene/mid": mid, "scene/path": path,
     **{f"scene/cloud-{i}": partial(cloud, i) for i in (1, 2, 3, 4)},
     "scene/grass": partial(ground, ((172, 218, 112), (136, 200, 100), (104, 178, 88)), (70, 146, 74)),

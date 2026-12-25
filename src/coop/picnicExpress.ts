@@ -21,7 +21,9 @@ const FOOD: Record<string, [id: string, name: string]> = {
 };
 /** A treat for each finished pair */
 const TREATS = ['🍎', '🍓', '🍌', '🍇', '🥝', '🍉'];
-const picture = (path: string, alt = '') => el('img', { attrs: { src: `./assets/pencil/${path}.webp`, alt, draggable: 'false' } });
+const picture = (path: string, alt = '') => el('img', { className: 'coop-pic', attrs: { src: `./assets/pencil/${path}.webp`, alt, draggable: 'false' } });
+/** The basket in titles, as big as the words beside it */
+export const basketPicture = (): HTMLElement => picture('picnic/basket');
 const foodPicture = (food: string) => picture(`picnic/${FOOD[food][0]}`, FOOD[food][1]);
 const MIA_KEYS = ['a', 's', 'd', 'f'];
 const ZOE_KEYS = ['j', 'k', 'l', ';'];
@@ -58,7 +60,7 @@ export function renderPicnicExpress(o: CoopGameOptions): CoopView {
       className: 'coop-topbar crayon-frame',
       children: [
         el('button', { className: 'coop-btn coop-back', text: '← Team Hub', onClick: () => o.onExit() }),
-        el('h1', { text: '🧺 Island Picnic Express' }),
+        el('h1', { children: [basketPicture(), ' Island Picnic Express'] }),
         extra ?? null,
       ],
     });

@@ -5,7 +5,7 @@ import type { CoopProgress, HeroId } from '../types';
 import { DAILY_COUNT, solveDaily, WIN_COINS, WIN_XP } from '../minigames/award';
 import { renderBridgeDash } from './bridgeDash';
 import { picnicMode, type PicnicMode } from './daily';
-import { renderPicnicExpress } from './picnicExpress';
+import { basketPicture, renderPicnicExpress } from './picnicExpress';
 import type {
   CoopCompletePayload,
   CoopGameOptions,
@@ -108,7 +108,7 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
         className: 'coop-topbar crayon-frame',
         children: [
           el('button', { className: 'coop-btn coop-back', text: '← Team Hub', onClick: showHub }),
-          el('h1', { text: mode === 'bridgeDash' ? '🌉 Twin-Hero Bridge Dash' : '🧺 Island Picnic Express' }),
+          el('h1', { children: mode === 'bridgeDash' ? ['🌉 Twin-Hero Bridge Dash'] : [basketPicture(), ' Island Picnic Express'] }),
         ],
       }),
       el('p', { className: 'coop-pill coop-hint', text: 'Sit on each side of the iPad. Left side is ● Mia’s, right side is ◆ Zoe’s.' }),
@@ -161,12 +161,12 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
       ],
     });
 
-    const modeCard = (mode: CoopMode, icon: string, title: string, desc: string) =>
+    const modeCard = (mode: CoopMode, icon: string | HTMLElement, title: string, desc: string) =>
       el('button', {
         className: `coop-mode-card crayon-frame coop-mode-${mode}`,
         onClick: () => showDaily(mode),
         children: [
-          el('span', { className: 'coop-mode-icon', text: icon }),
+          el('span', { className: 'coop-mode-icon', children: [icon] }),
           el('strong', { text: title }),
           el('span', { className: 'coop-muted', text: desc }),
         ],
@@ -192,7 +192,7 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
         className: 'coop-modes',
         children: [
           modeCard('bridgeDash', '🌉', 'Twin-Hero Bridge Dash', BRIDGE),
-          modeCard('picnicExpress', '🧺', 'Island Picnic Express', 'Share your trays and fill picnic baskets as a team.'),
+          modeCard('picnicExpress', basketPicture(), 'Island Picnic Express', 'Share your trays and fill picnic baskets as a team.'),
         ],
       }),
       cheerCard()
