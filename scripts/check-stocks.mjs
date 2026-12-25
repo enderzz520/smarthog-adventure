@@ -10,8 +10,8 @@ globalThis.window = { localStorage: { getItem: (k) => store.get(k) ?? null, setI
 const S = await import('../src/storage.ts');
 const E = await import('../src/economy/market/engine.ts');
 const B = await import('../src/economy/market/broker.ts');
-const { COMPANIES, SUCCESSOR } = await import('../src/economy/market/companies.ts');
-const { ensureDailyMarketOpen, getFxQuote, cashOutToRealMoney } = await import('../src/economy/stocks.ts');
+const { COMPANIES } = await import('../src/economy/market/companies.ts');
+const { ensureDailyMarketOpen, getFxQuote, cashOutToRealMoney, addPlan, startSaving, endSaving, togglePlan } = await import('../src/economy/stocks.ts');
 const { DAY_TICKS, INDEX_K, RANGES } = E;
 const raw = () => JSON.parse(store.get(KEY));
 const HOUR = 3_600_000;
@@ -56,15 +56,24 @@ for (const k of series) assert.deepEqual(E2.quoteAt(k, now), E.quoteAt(k, now));
 // 2. News explains the move it is printed next to; calm companies move less than jumpy ones
 const year = now + 365 * DAY_TICKS;
 const news = E.newsBetween(0, year);
-assert.ok(news.length > 400);
-for (const n of news) {
+const clues = news.filter((n) => n.kind === 'clue');
+const results = news.filter((n) => n.kind === 'result');
+assert.ok(clues.length > 300);
+// Every heads-up is out first and is answered the next day; most are right; a surprise says so
+for (const c of clues.filter((n) => n.tick < year - 2 * DAY_TICKS)) {
+  const r = results.find((n) => n.k === c.k && E.dayOf(n.tick) === E.dayOf(c.tick) + 1);
+  assert.deepEqual([r.clue, r.surprise], [c.headline, r.up !== c.up]);
+}
+const right = results.filter((n) => !n.surprise).length / results.length;
+assert.ok(right > 0.75 && right < 0.87, `heads-ups right: ${right}`);
+for (const n of results) {
   assert.equal(n.up, n.after > n.before, n.headline);
   assert.equal(n.after, E.priceAt(n.k, n.tick) + (E.dividendsBetween(n.tick, n.tick).find((d) => d.k === n.k)?.amount ?? 0));
   assert.equal(n.before, E.priceAt(n.k, n.tick - 1));
 }
 for (const k of COMPANIES.keys()) {
   for (const up of [true, false]) {
-    const told = news.filter((n) => n.k === k && n.up === up).map((n) => n.headline);
+    const told = clues.filter((n) => n.k === k && n.up === up).map((n) => n.headline);
     assert.ok(told.every((h, i) => h !== told[i - 1]), 'the same story is never told twice in a row');
   }
 }
@@ -74,14 +83,22 @@ const swing = (temper) => {
   return Math.sqrt(all.reduce((n, x) => n + x * x, 0) / all.length);
 };
 assert.ok(swing('calm') * 1.4 < swing('medium') && swing('medium') * 1.4 < swing('jumpy'));
-assert.ok(COMPANIES.every((c, k) => c.good.length === 5 && c.bad.length === 5 && Math.min(...E.barsFor(k, year, 'All', false).map((b) => b.l)) > 50));
+assert.ok(COMPANIES.every((c, k) => c.good.length === 4 && c.bad.length === 4 && Math.min(...E.barsFor(k, year, 'All', false).map((b) => b.l)) > 50));
 
-// 3. No free coins from jumping the clock: "wait N days" and "jump until it is up 5%" earn nothing on average
+// 3. No free coins from jumping the clock: "wait 60 days", "jump until it is up 5%" and "buy on every good heads-up" earn nothing on average
 const DAYS = 3650;
 const closes = COMPANIES.map((_, k) => E.barsFor(k, DAYS * DAY_TICKS - 1, 'All', false).length && Array.from({ length: DAYS }, (_, d) => E.priceAt(k, (d + 1) * DAY_TICKS - 1)));
 const paid = COMPANIES.map(() => new Float64Array(DAYS));
 for (const d of E.dividendsBetween(0, DAYS * DAY_TICKS - 1)) paid[d.k][E.dayOf(d.tick)] += d.amount;
-const gains = { wait: [], target: [] };
+const gains = { wait: [], target: [], clue: [] };
+const longNews = E.newsBetween(0, DAYS * DAY_TICKS - 1);
+const answers = new Map(longNews.filter((n) => n.kind === 'result').map((n) => [`${n.k}:${E.dayOf(n.tick)}`, n]));
+for (const c of longNews) {
+  const r = c.kind === 'clue' && c.up && answers.get(`${c.k}:${E.dayOf(c.tick) + 1}`);
+  if (r) gains.clue.push(r.after / E.priceAt(c.k, c.tick) - 1);
+}
+const biggest = Math.max(...closes.flatMap((px) => px.slice(1).map((p, i) => Math.abs(p / px[i] - 1))));
+assert.ok(biggest < 0.17 && closes.flatMap((px) => px.slice(1).filter((p, i) => Math.abs(p / px[i] - 1) > 0.15)).length <= 5, `biggest day ${biggest}`);
 closes.forEach((px, k) => {
   for (let d = 0; d + 60 < DAYS; d += 60) {
     let got = 0;
@@ -120,7 +137,7 @@ const oldStored = {
 };
 const realNow = Date.now;
 Date.now = () => T0;
-const PX = (id) => (oldQuotes[id] || S.DEFAULT_STOCK_PRICES[id]) * 100;
+const PX = (id) => (oldQuotes[id] || S.OLD_SHARES[id].price) * 100;
 store.set(KEY, JSON.stringify(oldStored));
 for (const hero of ['marble', 'smarthog']) {
   const before = oldStored.profiles[hero];
@@ -136,12 +153,12 @@ for (const hero of ['marble', 'smarthog']) {
   const s = B.summary(after);
   assert.equal(s.cash + s.value, before.coins * 100 + oldWorth, `${hero}: nothing lost, nothing added`);
   assert.equal(s.unrealized + s.realized, oldWorth - oldCost + before.portfolio.realizedPnl * 100, 'same total profit');
-  assert.ok(entries.every(([id]) => after.portfolio.trades.some((t) => t.kind === 'convert' && t.sym === SUCCESSOR[id])));
+  assert.ok(entries.every(([id]) => after.portfolio.trades.some((t) => t.kind === 'convert' && t.sym === S.OLD_SHARES[id].sym)));
   assert.deepEqual([after.portfolio.holdings, after.portfolio.offerHistory, after.portfolio.claimedOfferIds], [{}, before.portfolio.offerHistory, ['o0']]);
   assert.equal(ensureDailyMarketOpen(after), after, 'converting happens once');
 }
 const bank = S.loadSave().market;
-assert.deepEqual([bank.parentOffers, bank.cashOuts, bank.fx.baseCoinsPerUnit, bank.fx.spreadPct], [oldMarket.parentOffers, oldMarket.cashOuts, 120, 10]);
+assert.deepEqual([bank.plans, bank.retiredOffers, bank.parentOffers, bank.cashOuts, bank.fx.baseCoinsPerUnit, bank.fx.spreadPct], [[], ['Tidy fund'], undefined, oldMarket.cashOuts, 120, 10]);
 assert.deepEqual(S.loadHeroProfile('marble').owned.includes('hat_crown'), true);
 assert.equal(ensureDailyMarketOpen(S.switchHero(S.loadSave(), 'rosebud')).portfolio.trades.length, 0);
 // An old iPad's save code, imported here, converts the same way
@@ -253,4 +270,46 @@ S.applyImportedSave(await S.parseSaveCode(code));
 assert.deepEqual([raw().profiles.marble.coins, raw().profiles.marble.portfolio], [mine.coins, mine.portfolio]);
 Date.now = realNow;
 
-console.log(`stocks check passed (${news.length} news items, ${JSON.stringify(seen)}, clock jumps: ${fairness.join(', ')}, year 2099 opens in ${Math.round(slowest)} ms)`);
+// 8. Family savings: a fixed extra, paid once; taking coins back early costs nothing and does not pay the extra
+Date.now = () => T0;
+const start = B.syncMarket({ ...structuredClone(S.loadSave()), coins: 100, market: { ...S.loadSave().market, clock: 0, plans: [], retiredOffers: ['Tidy fund'] } }, T0);
+start.portfolio = { ...start.portfolio, positions: {}, orders: [], trades: [], deposits: [], claimedOfferIds: [], cents: 40, settledTo: now };
+for (const bad of [{ coins: 0 }, { days: 0 }, { bonus: 0 }, { bonus: 1.5 }, { title: ' ' }]) assert.equal(addPlan(start, { title: 'A', coins: 30, days: 5, bonus: 4, ...bad }), null);
+const planned = addPlan(start, { title: 'Bike', coins: 30, days: 5, bonus: 4 });
+const planId = planned.market.plans[0].id;
+assert.deepEqual(planned.market.retiredOffers, [], 'the note to parents goes once a new plan is set');
+let saver = startSaving(planned, planId);
+assert.deepEqual([saver.coins, startSaving(saver, planId)], [70, null], 'one saving per plan at a time');
+S.saveState(saver);
+assert.deepEqual([S.loadSave().portfolio.deposits, S.loadSave().market.plans], [saver.portfolio.deposits, saver.market.plans]);
+S.applyImportedSave(await S.parseSaveCode(await S.exportSaveCode()));
+assert.deepEqual(S.loadSave().portfolio.deposits, saver.portfolio.deposits);
+const nearly = B.syncMarket(saver, T0 + 5 * 24 * HOUR - 4 * 60_000);
+const earlyOut = endSaving(nearly, planId);
+assert.deepEqual([earlyOut.paid, B.cashCents(earlyOut.save), endSaving(earlyOut.save, planId)], [30, 10_040, null]);
+assert.ok(startSaving(earlyOut.save, planId), 'after taking coins back she may start again');
+const ready = B.syncMarket(togglePlan(saver, planId), T0 + 5 * 24 * HOUR);
+const finished = endSaving(ready, planId);
+assert.deepEqual([finished.paid, B.cashCents(finished.save)], [34, 10_440], 'turning a plan off keeps savings already in it');
+assert.deepEqual([endSaving(finished.save, planId), startSaving(togglePlan(finished.save, planId), planId)], [null, null], 'the extra is paid once');
+assert.equal(startSaving({ ...planned, coins: 29 }, planId), null);
+// A parent resets a wrong clock: the saving still takes its five days
+const wrong = startSaving(B.syncMarket(planned, T0 + 900 * 24 * HOUR), planId);
+assert.equal(B.restartClock(wrong, T0).portfolio.deposits[0].due, E.tickMs(now) + 5 * 24 * HOUR);
+
+// 9. The bank follows the market clock: going back never finds a better rate than the days already seen or the real one
+const rateAt = (s, ms) => { const next = ensureDailyMarketOpen(s, ms); return [next, next.market.fx.todayRate]; };
+const DAY = 24 * HOUR;
+const honest = Array.from({ length: 40 }, (_, d) => rateAt(start, T0 + d * DAY)[1]);
+assert.ok(Math.max(...honest) > Math.min(...honest));
+for (let ahead = 1; ahead < 40; ahead++) {
+  const [seen, there] = rateAt(start, T0 + ahead * DAY);
+  for (let real = 0; real < ahead; real++) assert.equal(rateAt(seen, T0 + real * DAY)[1], Math.max(there, honest[real]));
+}
+// The numbers are the ones the bank always used for that date
+const wave = (key) => { const i = Date.parse(key) / 86_400_000; return Math.round(100 * (1 + Math.sin((i * Math.PI * 2) / 18) * 0.1 + Math.sin((i * Math.PI * 2) / 7) * 0.05)); };
+assert.equal(honest[0], wave('2026-12-25'));
+assert.equal(honest[12], wave('2027-01-06'));
+Date.now = realNow;
+
+console.log(`stocks check passed (${news.length} news items, ${JSON.stringify(seen)}, clock jumps: ${fairness.join(', ')}, heads-ups right ${Math.round(right * 100)}%, biggest day ${(biggest * 100).toFixed(1)}%, year 2099 opens in ${Math.round(slowest)} ms)`);

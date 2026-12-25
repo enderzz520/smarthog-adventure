@@ -1,25 +1,27 @@
 import './stocks.css';
 import { playSfx } from '../audio';
 import { GUESTS } from '../guests';
-import type { FxCurrency, HeroId, ParentOffer, SaveState } from '../types';
+import type { FxCurrency, HeroId, SaveState, SavingDeposit, SavingPlan } from '../types';
 import { el } from '../ui/dom';
-import { cashCents, marketTick, marketWaits, restartClock, syncMarket } from './market/broker';
+import { cashCents, marketTick, marketWaits, restartClock } from './market/broker';
 import { dayLabel, money, timeLabel } from './market/charts';
-import { dayOf } from './market/engine';
+import { dayOf, tickAt } from './market/engine';
 import { createMarketView, type MarketTab } from './market/marketUI';
 import {
-  addParentOffer,
+  addPlan,
   cashOutToRealMoney,
   ensureDailyMarketOpen,
   getFxQuote,
-  investInParentOffer,
+  endSaving,
+  isDue,
+  planIsOpen,
+  startSaving,
   minCashOutCoins,
-  toggleParentOffer,
+  togglePlan,
   updateFxSettings,
   type FxQuote,
 } from './stocks';
 
-const DAY_MS = 86_400_000;
 const DISCLAIMER = 'Pretend learning money. Zero real money is charged. Zero network calls.';
 
 type TabId = MarketTab | 'offers' | 'bank';
@@ -27,34 +29,28 @@ const TABS: ReadonlyArray<readonly [TabId, string]> = [
   ['market', 'Markets'],
   ['portfolio', 'Portfolio'],
   ['news', 'News'],
-  ['offers', 'Family offers'],
+  ['offers', 'Family savings'],
   ['bank', 'AU$ Bank'],
 ];
 const isMarketTab = (tab: TabId): tab is MarketTab => tab !== 'offers' && tab !== 'bank';
 
-interface OfferDraft {
+interface PlanDraft {
   title: string;
-  emoji: string;
-  detail: string;
-  min: string;
-  max: string;
-  winChance: string;
-  winReturn: string;
-  loseReturn: string;
+  coins: string;
+  days: string;
+  bonus: string;
 }
 
 interface ScreenModel {
   save: SaveState;
   heroName: string;
-  offerText: Record<string, string>;
   parentOpen: boolean;
   bankOpen: boolean;
-  draft: OfferDraft;
+  draft: PlanDraft;
   fxCurrency: FxCurrency;
   fxBase: string;
   fxSpread: string;
   cashRaw: string;
-  now: number;
 }
 
 export function renderStocksScreen(opts: {
@@ -72,20 +68,10 @@ export function renderStocksScreen(opts: {
   let bankOpen = false;
   let cashTouched = false;
   let cashText = '';
-  const offerText: Record<string, string> = {};
   let fxCurrency: FxCurrency = 'AUD';
   let fxBase = '100';
   let fxSpread = '8';
-  const draft: OfferDraft = {
-    title: '',
-    emoji: '🎁',
-    detail: '',
-    min: '10',
-    max: '50',
-    winChance: '50',
-    winReturn: '150',
-    loseReturn: '50',
-  };
+  const draft: PlanDraft = { title: '', coins: '', days: '', bonus: '' };
   let focusSel: { key: string; start: number | null; end: number | null } | null = null;
 
   const root = el('section', {
@@ -129,7 +115,6 @@ export function renderStocksScreen(opts: {
     return {
       save,
       heroName: opts.heroName,
-      offerText,
       parentOpen,
       bankOpen,
       draft,
@@ -137,7 +122,6 @@ export function renderStocksScreen(opts: {
       fxBase,
       fxSpread,
       cashRaw: cashTouched ? cashText : String(quote.cashOutRate),
-      now: Date.now(),
     };
   }
 
@@ -216,7 +200,7 @@ export function renderStocksScreen(opts: {
   const timer = window.setInterval(() => {
     if (document.hidden || market.busy()) return;
     const save = opts.getSave();
-    const next = syncMarket(save);
+    const next = ensureDailyMarketOpen(save);
     if (next === save) return;
     opts.commit(next);
     if (isMarketTab(tab)) paint();
@@ -246,19 +230,13 @@ export function renderStocksScreen(opts: {
     if (!field) return;
     rememberFocus();
     const value = event.target.value;
-    if (field === 'offer-amt' && event.target.dataset.id) {
-      offerText[event.target.dataset.id] = value;
-    } else if (field === 'cash') {
+    if (field === 'cash') {
       cashTouched = true;
       cashText = value;
     } else if (field === 'post-title') draft.title = value;
-    else if (field === 'post-emoji') draft.emoji = value;
-    else if (field === 'post-detail') draft.detail = value;
-    else if (field === 'post-min') draft.min = value;
-    else if (field === 'post-max') draft.max = value;
-    else if (field === 'post-win') draft.winChance = value;
-    else if (field === 'post-winret') draft.winReturn = value;
-    else if (field === 'post-loseret') draft.loseReturn = value;
+    else if (field === 'post-coins') draft.coins = value;
+    else if (field === 'post-days') draft.days = value;
+    else if (field === 'post-bonus') draft.bonus = value;
     else if (field === 'fx-base') fxBase = value;
     else if (field === 'fx-spread') fxSpread = value;
     else return;
@@ -295,28 +273,28 @@ export function renderStocksScreen(opts: {
     }
     if (act === 'pin-clock') {
       opts.onRequestParentPin('Restart the market at this iPad’s time', () => {
-        opts.commit(restartClock(opts.getSave()));
+        opts.commit(ensureDailyMarketOpen(restartClock(opts.getSave())));
         paint();
       });
       return;
     }
-    if (act === 'offer-step' && node.dataset.id) {
-      const offer = save.market.parentOffers.find((item) => item.id === node.dataset.id);
-      if (!offer) return;
-      const delta = Number(node.dataset.dir);
-      const current = Number(offerText[offer.id] ?? offer.minCoins);
-      const base = Number.isInteger(current) ? current : offer.minCoins;
-      const amount = Math.min(offer.maxCoins, Math.max(offer.minCoins, base + (Number.isFinite(delta) ? delta : 0)));
-      offerText[offer.id] = String(amount);
-      paint();
+    if (act === 'save-start' && node.dataset.id) {
+      const latest = ensureDailyMarketOpen(save);
+      const next = startSaving(latest, node.dataset.id);
+      if (next) commitNext(next, 'Your coins are saved. You can take them back any time.', 'click');
+      else fail('You need more coins for this plan.', save.muted);
       return;
     }
-    if (act === 'offer-invest' && node.dataset.id) {
-      invest(save, node.dataset.id);
+    if (act === 'save-end' && node.dataset.id) {
+      const before = save.portfolio.deposits.find((d) => d.planId === node.dataset.id);
+      const result = endSaving(save, node.dataset.id);
+      if (!before || !result) return;
+      const early = result.paid === before.coins;
+      commitNext(result.save, early ? `All ${fmtCoins(result.paid)} coins are back with you.` : `You got ${fmtCoins(result.paid)} coins: ${fmtCoins(before.coins)} saved and ${fmtCoins(before.bonus)} extra.`, early ? 'click' : 'correct');
       return;
     }
     if (act === 'pin-offer') {
-      opts.onRequestParentPin('Post a family offer', () => {
+      opts.onRequestParentPin('Set a saving plan', () => {
         parentOpen = true;
         note = '';
         paint();
@@ -329,16 +307,12 @@ export function renderStocksScreen(opts: {
       return;
     }
     if (act === 'offer-post') {
-      postOffer(save);
+      postPlan(save);
       return;
     }
     if (act === 'offer-toggle' && node.dataset.id) {
-      const next = toggleParentOffer(save, node.dataset.id);
-      if (next === save) {
-        fail('That offer is not here.', save.muted);
-        return;
-      }
-      commitNext(next, next.market.parentOffers.find((item) => item.id === node.dataset.id)?.active ? 'Offer turned on.' : 'Offer turned off.', 'click');
+      const next = togglePlan(save, node.dataset.id);
+      commitNext(next, 'Saving plan changed.', 'click');
       return;
     }
     if (act === 'pin-cash') {
@@ -349,8 +323,8 @@ export function renderStocksScreen(opts: {
         fail(reason, save.muted);
         return;
       }
-      opts.onRequestParentPin('Approve cash-out', () => {
-        const latest = opts.getSave();
+      opts.onRequestParentPin(`Approve cash-out on ${dayLabel(dayOf(marketTick(save)), { weekday: 'short', day: 'numeric', month: 'short' })}`, () => {
+        const latest = ensureDailyMarketOpen(opts.getSave());
         const latestQuote = getFxQuote(latest.market.fx);
         const latestCoins = Number(cashTouched ? cashText : String(latestQuote.cashOutRate));
         const blocked = cashBlockReason(latest, latestCoins, latestQuote);
@@ -404,79 +378,14 @@ export function renderStocksScreen(opts: {
     }
   }
 
-  function invest(save: SaveState, offerId: string): void {
-    const offer = save.market.parentOffers.find((item) => item.id === offerId);
-    if (!offer) {
-      fail('That offer is gone.', save.muted);
+  function postPlan(save: SaveState): void {
+    const next = addPlan(save, { title: draft.title, coins: whole(draft.coins) ?? 0, days: whole(draft.days) ?? 0, bonus: whole(draft.bonus) ?? 0 });
+    if (!next) {
+      fail('Fill in every box: a name, coins (1 to 100,000), days (1 to 365) and extra coins (1 to 100,000).', save.muted);
       return;
     }
-    const amount = Number(offerText[offer.id] ?? offer.minCoins);
-    if (!Number.isInteger(amount)) {
-      fail('Type a whole number of coins.', save.muted);
-      return;
-    }
-    if (amount < offer.minCoins || amount > offer.maxCoins) {
-      fail(`Use between ${offer.minCoins} and ${offer.maxCoins} coins.`, save.muted);
-      return;
-    }
-    if (save.coins < amount) {
-      fail('You need more coins for that.', save.muted);
-      return;
-    }
-    const result = investInParentOffer(save, offerId, amount);
-    if (!result) {
-      fail('That offer is closed, or you already tried it once.', save.muted);
-      return;
-    }
-    const message = result.bet.won
-      ? `You got ${result.bet.returned} coins back.`
-      : result.bet.returned === 0
-        ? 'You got 0 coins back. That is a total loss.'
-        : `You got ${result.bet.returned} coins back. That is less than you put in.`;
-    commitNext(result.save, message, result.bet.won ? 'correct' : 'gentle');
-  }
-
-  function postOffer(save: SaveState): void {
-    const title = draft.title.trim();
-    const min = Number(draft.min);
-    const max = Number(draft.max);
-    const winChance = Number(draft.winChance);
-    const winReturn = Number(draft.winReturn);
-    const loseReturn = Number(draft.loseReturn);
-    if (!title) {
-      fail('Add a title so your child knows the offer.', save.muted);
-      return;
-    }
-    if (!Number.isInteger(min) || !Number.isInteger(max) || min < 1 || max < min) {
-      fail('Min and max coins need whole numbers, and max must be at least min.', save.muted);
-      return;
-    }
-    if (!Number.isInteger(winChance) || winChance < 0 || winChance > 100) {
-      fail('Win chance must be a whole number from 0 to 100.', save.muted);
-      return;
-    }
-    if (!Number.isInteger(winReturn) || winReturn < 0 || winReturn > 1000) {
-      fail('Win return must be a whole number from 0 to 1000.', save.muted);
-      return;
-    }
-    if (!Number.isInteger(loseReturn) || loseReturn < 0 || loseReturn > 200) {
-      fail('Lose return must be a whole number from 0 to 200.', save.muted);
-      return;
-    }
-    const next = addParentOffer(save, {
-      title,
-      emoji: draft.emoji.trim() || '🎁',
-      detail: draft.detail.trim(),
-      minCoins: min,
-      maxCoins: max,
-      winChancePct: winChance,
-      winReturnPct: winReturn,
-      loseReturnPct: loseReturn,
-      expiresAt: Date.now() + 30 * DAY_MS,
-    });
-    draft.title = '';
-    draft.detail = '';
-    commitNext(next, 'Offer posted for 30 days.', 'click');
+    Object.assign(draft, { title: '', coins: '', days: '', bonus: '' });
+    commitNext(next, 'Saving plan is ready.', 'click');
   }
 
   function saveBank(save: SaveState): void {
@@ -525,13 +434,8 @@ function heroLabel(id: HeroId, currentId: HeroId, currentName: string): string {
   return GUESTS[id].name;
 }
 
-function offerIsOpen(offer: ParentOffer, claimed: readonly string[], now: number): boolean {
-  return offer.active && now < offer.expiresAt && !claimed.includes(offer.id);
-}
-
 function whole(value: string): number | null {
-  const n = Number(value);
-  return Number.isInteger(n) ? n : null;
+  return /^\d{1,6}$/.test(value.trim()) ? Number(value) : null;
 }
 
 function button(text: string, className: string, act: string, extra?: Record<string, string>, disabled = false): HTMLButtonElement {
@@ -574,7 +478,9 @@ function renderNote(note: string): HTMLElement {
 
 function renderOffers(m: ScreenModel): HTMLElement {
   const { save } = m;
-  const open = save.market.parentOffers.filter((offer) => offerIsOpen(offer, save.portfolio.claimedOfferIds, m.now));
+  const open = save.market.plans.filter((plan) => planIsOpen(save, plan));
+  const { deposits } = save.portfolio;
+  const retired = save.market.retiredOffers;
   const history = [...save.portfolio.offerHistory].reverse();
   return el('div', {
     className: 'stk-panel',
@@ -582,143 +488,95 @@ function renderOffers(m: ScreenModel): HTMLElement {
       el('p', { className: 'stk-disclaimer', text: DISCLAIMER }),
       el('p', {
         className: 'stk-hint',
-        text: 'A parent writes the chance before you invest. You can try each offer once. You might get coins back, or lose them.',
+        text: 'Put coins away for some days and get extra coins at the end. Need them sooner? Take them all back any time, just without the extra.',
       }),
+      retired.length > 0
+        ? el('p', {
+            className: 'stk-advice',
+            text: `For parents: the old win-or-lose offers are closed (${retired.join(', ')}). No coins were waiting in them. Please set a saving plan instead.`,
+          })
+        : null,
+      ...(deposits.length > 0
+        ? [el('h2', { className: 'stk-kicker', text: 'Your savings' }), el('div', { className: 'stk-cards', children: deposits.map((d) => depositCard(d, save)) })]
+        : []),
+      el('h2', { className: 'stk-kicker', text: 'Saving plans' }),
       open.length === 0
-        ? el('p', { className: 'stk-empty', text: 'No offers yet. A parent can post one.' })
-        : el('div', { className: 'stk-cards', children: open.map((offer) => offerCard(offer, m)) }),
-      el('section', {
-        className: 'stk-results',
-        children: [
-          el('h2', { className: 'stk-kicker', text: 'Recent Offer Results' }),
-          history.length === 0
-            ? el('p', { className: 'stk-empty', text: 'No investments yet.' })
-            : el('div', {
-                className: 'stk-news-list',
-                children: history.map((bet) =>
-                  el('p', {
-                    className: `stk-result${bet.won ? ' is-win' : ' is-loss'}`,
-                    text: bet.won
-                      ? `${bet.title}: put in ${bet.invested}, got ${bet.returned} back.`
-                      : bet.returned === 0
-                        ? `${bet.title}: put in ${bet.invested}, got 0 back. Total loss.`
-                        : `${bet.title}: put in ${bet.invested}, got ${bet.returned} back.`,
-                  })
-                ),
-              }),
-        ],
-      }),
-      m.parentOpen ? parentForm(m) : button('🔒 Post New Offer (Parent PIN)', 'stk-btn stk-btn-pin', 'pin-offer'),
+        ? el('p', { className: 'stk-empty', text: 'No plans to start right now. A parent can set one.' })
+        : el('div', { className: 'stk-cards', children: open.map((plan) => planCard(plan, save)) }),
+      m.parentOpen ? parentForm(m) : button('🔒 Set a saving plan (Parent PIN)', 'stk-btn stk-btn-pin', 'pin-offer'),
+      history.length === 0
+        ? null
+        : el('section', {
+            className: 'stk-results',
+            children: [
+              el('h2', { className: 'stk-kicker', text: 'Old offers' }),
+              ...history.map((bet) => el('p', { className: 'stk-result', text: `${bet.title}: put in ${bet.invested}, got ${bet.returned} back.` })),
+            ],
+          }),
     ],
   });
 }
 
-function offerCard(offer: ParentOffer, m: ScreenModel): HTMLElement {
-  const amount = m.offerText[offer.id] ?? String(offer.minCoins);
-  const loseAll = offer.loseReturnPct <= 0;
-  const days = Math.ceil((offer.expiresAt - m.now) / DAY_MS);
+const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
+
+function planCard(plan: SavingPlan, save: SaveState): HTMLElement {
+  const short = plan.coins - save.coins;
   return el('article', {
-    className: 'stk-card stk-offer',
+    className: 'stk-offer',
     children: [
-      el('div', {
-        className: 'stk-card-top',
-        children: [
-          el('span', { className: 'stk-emoji', text: offer.emoji, attrs: { 'aria-hidden': 'true' } }),
-          el('div', {
-            children: [
-              el('h3', { className: 'stk-name', text: offer.title }),
-              offer.detail ? el('p', { className: 'stk-sector', text: offer.detail }) : null,
-            ],
-          }),
-        ],
-      }),
-      el('div', {
-        className: 'stk-odds',
-        children: [
-          el('p', { className: 'stk-odd', text: `Win chance: ${offer.winChancePct}%` }),
-          el('p', { className: 'stk-odd', text: `Win return: ${offer.winReturnPct}% back` }),
-          el('p', {
-            className: `stk-odd${loseAll ? ' is-loseall' : ''}`,
-            text: loseAll ? `Lose return: ${offer.loseReturnPct}% — you lose it all` : `Lose return: ${offer.loseReturnPct}% back`,
-          }),
-        ],
-      }),
-      el('p', { className: 'stk-hold', text: `Min ${offer.minCoins} · Max ${offer.maxCoins} coins · ${days <= 1 ? 'Ends today' : `Ends in ${days} days`}` }),
-      el('div', {
-        className: 'stk-stepper',
-        children: [
-          button('−', 'stk-btn stk-step', 'offer-step', { 'data-id': offer.id, 'data-dir': '-1', 'aria-label': `Fewer coins for ${offer.title}` }),
-          el('label', {
-            className: 'stk-amt',
-            children: [
-              el('span', { className: 'stk-visually-hidden', text: `Coins to invest in ${offer.title}` }),
-              el('input', {
-                className: 'stk-input',
-                attrs: {
-                  'data-field': 'offer-amt',
-                  'data-focus': `offer-amt:${offer.id}`,
-                  'data-id': offer.id,
-                  value: amount,
-                  type: 'text',
-                  inputmode: 'numeric',
-                  autocomplete: 'off',
-                },
-              }),
-            ],
-          }),
-          button('+', 'stk-btn stk-step', 'offer-step', { 'data-id': offer.id, 'data-dir': '1', 'aria-label': `More coins for ${offer.title}` }),
-        ],
-      }),
-      button('Invest Now', 'stk-btn stk-btn-buy', 'offer-invest', { 'data-id': offer.id, 'aria-label': `Invest now in ${offer.title}` }),
+      el('h3', { className: 'stk-name', text: plan.title }),
+      el('p', { text: `Save ${fmtCoins(plan.coins)} coins for ${days(plan.days)}. Get ${fmtCoins(plan.coins + plan.bonus)} back.` }),
+      el('p', { className: 'stk-hold', text: short > 0 ? `You need ${fmtCoins(short)} more coins to start.` : `That is ${fmtCoins(plan.bonus)} extra.` }),
+      button('Start saving', 'stk-btn stk-btn-buy', 'save-start', { 'data-id': plan.id, 'aria-label': `Start saving: ${plan.title}` }, short > 0),
+    ],
+  });
+}
+
+function depositCard(d: SavingDeposit, save: SaveState): HTMLElement {
+  const due = isDue(save, d);
+  const left = Math.ceil((d.due - save.market.clock) / 86_400_000);
+  return el('article', {
+    className: 'stk-offer',
+    children: [
+      el('h3', { className: 'stk-name', text: d.title }),
+      el('p', { text: due ? `Ready: ${fmtCoins(d.coins)} saved and ${fmtCoins(d.bonus)} extra.` : `${fmtCoins(d.coins)} coins saved. ${fmtCoins(d.coins + d.bonus)} back on ${dayLabel(dayOf(tickAt(d.due)))}.` }),
+      el('p', { className: 'stk-hold', text: due ? 'Collect it whenever you like.' : `${days(left)} to go.` }),
+      due
+        ? button(`Collect ${fmtCoins(d.coins + d.bonus)} coins`, 'stk-btn stk-btn-buy', 'save-end', { 'data-id': d.planId })
+        : button(`Take back ${fmtCoins(d.coins)} coins now`, 'stk-btn', 'save-end', { 'data-id': d.planId }),
     ],
   });
 }
 
 function parentForm(m: ScreenModel): HTMLElement {
-  const min = whole(m.draft.min);
-  const winReturn = whole(m.draft.winReturn);
-  const loseReturn = whole(m.draft.loseReturn);
-  const winChance = whole(m.draft.winChance);
-  const sample = min != null && min > 0 ? min : 10;
-  const winBack = winReturn != null ? Math.round((sample * winReturn) / 100) : null;
-  const loseBack = loseReturn != null ? Math.round((sample * loseReturn) / 100) : null;
-  const preview =
-    winBack == null || loseBack == null || winChance == null
-      ? 'Use whole numbers so the preview can show the real return.'
-      : loseBack === 0
-        ? `If a child invests ${sample} coins, a win (${winChance}% chance) gives ${winBack} back. A loss gives 0 back. That is a total loss.`
-        : `If a child invests ${sample} coins, a win (${winChance}% chance) gives ${winBack} back. A loss gives ${loseBack} back.`;
+  const [coins, length, bonus] = [whole(m.draft.coins), whole(m.draft.days), whole(m.draft.bonus)];
   return el('section', {
     className: 'stk-form',
     children: [
-      el('h2', { className: 'stk-kicker', text: 'Post a new offer' }),
-      el('p', { className: 'stk-hint', text: 'This stays on the iPad. It lasts 30 days. Your child can invest once.' }),
+      el('h2', { className: 'stk-kicker', text: 'Set a saving plan' }),
+      el('p', { className: 'stk-hint', text: 'You choose every number. Each child can finish a plan once. Taking coins back early costs nothing.' }),
       el('div', {
         className: 'stk-form-grid',
         children: [
-          field('Title', 'post-title', m.draft.title, false, 60),
-          field('Emoji', 'post-emoji', m.draft.emoji, false, 16),
-          field('Detail', 'post-detail', m.draft.detail, false, 140),
-          field('Min coins', 'post-min', m.draft.min, true),
-          field('Max coins', 'post-max', m.draft.max, true),
-          field('Win chance %', 'post-win', m.draft.winChance, true),
-          field('Win return %', 'post-winret', m.draft.winReturn, true),
-          field('Lose return %', 'post-loseret', m.draft.loseReturn, true),
+          field('Name', 'post-title', m.draft.title, false, 60),
+          field('Coins to save', 'post-coins', m.draft.coins, true, 6),
+          field('Days', 'post-days', m.draft.days, true, 3),
+          field('Extra coins at the end', 'post-bonus', m.draft.bonus, true, 6),
         ],
       }),
-      el('p', { className: `stk-odd${loseBack === 0 ? ' is-loseall' : ''}`, text: preview }),
-      button('Post offer', 'stk-btn stk-btn-buy', 'offer-post'),
-      el('h2', { className: 'stk-kicker', text: 'Offers you already posted' }),
-      m.save.market.parentOffers.length === 0
-        ? el('p', { className: 'stk-empty', text: 'None yet.' })
+      coins && length && bonus
+        ? el('p', { className: 'stk-odd', text: `Your child puts in ${fmtCoins(coins)}, waits ${days(length)}, and gets ${fmtCoins(coins + bonus)} back.` })
+        : null,
+      button('Add this plan', 'stk-btn stk-btn-buy', 'offer-post'),
+      m.save.market.plans.length === 0
+        ? null
         : el('div', {
-            className: 'stk-toggle-list',
-            children: m.save.market.parentOffers.map((offer) =>
+            children: m.save.market.plans.map((plan) =>
               el('div', {
                 className: 'stk-toggle-row',
                 children: [
-                  el('p', { className: 'stk-hold', text: `${offer.emoji} ${offer.title} · ${offer.active ? 'On' : 'Off'}` }),
-                  button(offer.active ? 'Turn off' : 'Turn on', 'stk-btn', 'offer-toggle', { 'data-id': offer.id }),
+                  el('p', { className: 'stk-hold', text: `${plan.title}: ${fmtCoins(plan.coins)} for ${days(plan.days)}, ${fmtCoins(plan.bonus)} extra · ${plan.active ? 'On' : 'Off'}` }),
+                  button(plan.active ? 'Turn off' : 'Turn on', 'stk-btn', 'offer-toggle', { 'data-id': plan.id }),
                 ],
               })
             ),
@@ -771,7 +629,7 @@ function renderBank(m: ScreenModel): HTMLElement {
         className: 'stk-calc',
         children: [
           el('h2', { className: 'stk-kicker', text: 'Coin to real-money calculator' }),
-          el('p', { className: 'stk-hint', text: 'Pretend money only. The bank asks for more coins than the mid rate. That gap is the 汇率差 / spread.' }),
+          el('p', { className: 'stk-hint', text: 'Pretend money only. The bank asks for more coins than the mid rate. That gap is the spread.' }),
           field('Coins to cash out', 'cash', m.cashRaw, true),
           button(`Use 1 ${quote.symbol}`, 'stk-btn', 'cash-one'),
           el('p', { className: 'stk-hold', text: `Smallest cash-out today: ${min} coins.` }),
@@ -786,7 +644,7 @@ function renderBank(m: ScreenModel): HTMLElement {
                     className: 'stk-spread-line',
                     text:
                       gap != null && gap > 0
-                        ? `汇率差 / spread keeps ${fmtMoney(quote.symbol, gap)}.`
+                        ? `The spread keeps ${fmtMoney(quote.symbol, gap)}.`
                         : 'No spread on this amount. The bank rate matches the mid rate.',
                   }),
                 ],

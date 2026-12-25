@@ -1,5 +1,5 @@
 import { el } from '../../ui/dom';
-import { DAY_TICKS, INDEX_K, barTicks, basePrice, barsFor, dayOf, dividendsBetween, newsBetween, tickMs, type Range } from './engine';
+import { DAY_TICKS, INDEX_K, barTicks, basePrice, barsFor, dayOf, dayStartUtc, dividendsBetween, newsBetween, tickMs, type Range } from './engine';
 import type { WorthPoint } from './broker';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -32,7 +32,7 @@ export function move(change: number, pct: number | null, className = ''): HTMLEl
 
 /** The exchange's own calendar day, the same on every device. */
 export function dayLabel(day: number, opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }): string {
-  return new Date(Date.UTC(2026, 5, 1 + day)).toLocaleDateString('en-AU', { ...opts, timeZone: 'UTC' });
+  return new Date(dayStartUtc(day)).toLocaleDateString('en-AU', { ...opts, timeZone: 'UTC' });
 }
 export function timeLabel(tick: number): string {
   return new Date(tickMs(tick)).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
@@ -208,7 +208,7 @@ export function priceChart(opts: {
   const stories = k === INDEX_K ? [] : newsBetween(bars[0].from, now).filter((n) => n.k === k);
   const pays = k === INDEX_K ? [] : dividendsBetween(bars[0].from, now).filter((d) => d.k === k);
   const marks = [
-    ...stories.map((n) => ({ i: barAt(n.tick), sign: 'N', text: `${n.up ? '▲' : '▼'} ${n.headline}` })),
+    ...stories.map((n) => ({ i: barAt(n.tick), sign: n.kind === 'clue' ? '?' : 'N', text: n.kind === 'clue' ? `Heads-up: ${n.headline}` : `${n.up ? '▲' : '▼'} ${n.headline}` })),
     ...pays.map((d) => ({ i: barAt(d.tick), sign: 'D', text: `Dividend: ${money(d.amount)} for each share` })),
   ];
   const seen = candles ? bars.flatMap((b) => [b.h, b.l]) : bars.map((b) => b.c);

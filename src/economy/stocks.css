@@ -300,6 +300,10 @@
 .stk-news { display: flex; gap: 14px; width: 100%; padding: 14px 0; border: 0; border-top: 1px solid var(--rule); background: none; text-align: left; }
 .stk-about .stk-news:first-of-type { border-top: 0; }
 .stk-news-copy { flex: 1; min-width: 0; }
+.stk-news-copy > strong { display: block; }
+.stk-news-copy > .stk-dim { display: block; }
+.stk-news-terms { display: flex; gap: 24px; }
+.stk-tag { color: var(--accent); font-size: 0.85rem; font-weight: 650; }
 .stk-news-copy p { margin: 2px 0 4px; }
 
 /* ---------- order form and word help ---------- */
@@ -364,18 +368,12 @@
 .stk-compare { display: flex; flex-wrap: wrap; gap: 4px 20px; }
 .stk-advice, .stk-calc-out { padding-left: 12px; border-left: 4px solid var(--accent); font-weight: 600; }
 .stk-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 14px; }
-.stk-card-top { display: flex; align-items: center; gap: 12px; }
-.stk-emoji { font-size: 1.8rem; }
-.stk-odds { font-weight: 600; }
-.stk-odd.is-loseall { color: var(--down); }
-.stk-amt { flex: 1; }
 .stk-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 10px; }
 .stk-label-text { display: block; color: var(--dim); }
 .stk-actions { display: flex; gap: 8px; }
 .stk-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--rule); }
 .stk-ledger-row, .stk-result { padding: 8px 0; border-top: 1px solid var(--rule); }
 .stk-btn-buy { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
-.stk-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ---------- landscape: list and company side by side ---------- */
 @media (min-width: 1000px) {

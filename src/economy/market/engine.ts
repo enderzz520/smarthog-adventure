@@ -6,6 +6,9 @@
  * exactly what it pays). So the average gain is zero however long you wait, and jumping the iPad's clock
  * forward earns nothing on average. Looking ahead and going back is blocked by the market clock in broker.ts.
  *
+ * News comes first and the price moves the next day. A heads-up is right 4 times out of 5, and a surprise moves the
+ * price 4 times as far, so reading the news explains the moves but buying on every heads-up earns nothing on average.
+ *
  * Only + and × on doubles: Math.exp/log may differ between browsers, these do not.
  */
 import { COMPANIES, INDEX_SYM, type Temper } from './companies';
@@ -18,11 +21,13 @@ const FIRST_TICK = DAY_TICKS * 30;
 /** A clock set decades ahead must not make the app compute forever. */
 const LAST_TICK = DAY_TICKS * 365 * 15;
 
-/** Size of a normal day's wobble, chance of news per day, and news jump range. */
+const CLUE_RIGHT = 0.8;
+const SURPRISE = CLUE_RIGHT / (1 - CLUE_RIGHT);
+/** Size of a normal day's wobble, chance of a heads-up per day, and how far an expected result moves the price. */
 const TEMPER: Record<Temper, { day: number; news: number; jump: [number, number] }> = {
-  calm: { day: 0.006, news: 0.1, jump: [0.015, 0.035] },
-  medium: { day: 0.011, news: 0.13, jump: [0.025, 0.055] },
-  jumpy: { day: 0.018, news: 0.17, jump: [0.04, 0.09] },
+  calm: { day: 0.006, news: 0.12, jump: [0.009, 0.013] },
+  medium: { day: 0.011, news: 0.15, jump: [0.013, 0.019] },
+  jumpy: { day: 0.018, news: 0.2, jump: [0.018, 0.025] },
 };
 const MARKET_DAY = 0.004;
 const SPREAD = 0.0767; // turns a daily wobble into the largest step of one tick
@@ -35,7 +40,13 @@ export const keyOf = (sym: string): number => SYMS.indexOf(sym);
 export interface NewsEvent {
   tick: number;
   k: number;
+  /** A clue says what may happen tomorrow; the result comes the next day and moves the price. */
+  kind: 'clue' | 'result';
+  /** Where the clue points, or where the price went. */
   up: boolean;
+  /** Results only: the clue this answers, and whether it went the other way. */
+  clue?: string;
+  surprise?: boolean;
   headline: string;
   why: string;
   before: number;
@@ -81,6 +92,8 @@ const unit = (h: number) => h / 4294967296;
 export const tickAt = (ms: number): number =>
   Math.max(FIRST_TICK, Math.min(LAST_TICK, Math.floor((ms - START_MS) / TICK_MS)));
 export const tickMs = (tick: number): number => START_MS + tick * TICK_MS;
+/** Midnight UTC of the exchange's calendar date, for printing dates. */
+export const dayStartUtc = (day: number): number => Date.UTC(2026, 5, 1 + day);
 export const dayOf = (tick: number): number => Math.floor(tick / DAY_TICKS);
 
 /** Quiet at night, busy in the day: 0.35 before 5 am, 1 from 9 am to 8 pm, then down again until 11 pm. */
@@ -100,7 +113,11 @@ function buildDay(day: number, start: Float64Array): DayTicks {
   COMPANIES.forEach((co, k) => {
     const mood = TEMPER[co.temper];
     const roll = (n: number) => unit(hash(5000 + k * 16 + n, day));
-    const newsAt = roll(0) < mood.news ? 210 + Math.floor(roll(1) * 360) : -1;
+    // Yesterday's clue is answered today; otherwise today may bring a new one
+    const due = start[N * 3 + k];
+    const clueAt = !due && roll(0) < mood.news ? 210 + Math.floor(roll(1) * 360) : -1;
+    const newsAt = due ? 210 + Math.floor(roll(1) * 360) : -1;
+    end[N * 3 + k] = 0;
     const d = co.dividend;
     const divAt = d && day >= d.first && (day - d.first) % d.every === 0 ? 360 : -1;
     const crowd = 0.7 + roll(5) * 0.7;
@@ -110,18 +127,29 @@ function buildDay(day: number, start: Float64Array): DayTicks {
       const step = (((h & 0xffff) / 65535) * 2 - 1) * mood.day * SPREAD * busy(i);
       let traded = (co.volume / 560) * crowd * busy(i) * (0.4 + (h >>> 16) / 54613);
       if (i === newsAt) {
-        const up = roll(2) < 0.5;
-        const size = mood.jump[0] + roll(3) * (mood.jump[1] - mood.jump[0]);
+        const hinted = due <= 4;
+        const [clue, result, why, twist, whyNot] = [...co.good, ...co.bad][due - 1];
+        const surprise = roll(6) >= CLUE_RIGHT;
+        const up = hinted !== surprise;
+        const size = (mood.jump[0] + roll(3) * (mood.jump[1] - mood.jump[0])) * (surprise ? SURPRISE : 1);
         const before = Math.max(1, Math.round(p));
         p *= up ? 1 + size : 1 - size;
-        const told = N + k + (up ? 0 : N);
-        let story = Math.floor(roll(4) * 5);
-        if (story + 1 === end[told]) story = (story + 1) % 5;
-        end[told] = story + 1;
-        const [headline, why] = (up ? co.good : co.bad)[story];
-        news.push({ tick: base + i, k, up, headline, why, before, after: Math.max(1, Math.round(p)) });
+        news.push({
+          tick: base + i, k, kind: 'result', up, clue, surprise,
+          headline: surprise ? twist : result, why: surprise ? whyNot : why, before, after: Math.max(1, Math.round(p)),
+        });
       } else {
         p *= 1 + step + co.beta * wave[i];
+      }
+      if (i === clueAt) {
+        const up = roll(2) < 0.5;
+        const told = N + k + (up ? 0 : N);
+        let story = Math.floor(roll(4) * 4);
+        if (story + 1 === end[told]) story = (story + 1) % 4;
+        end[told] = story + 1;
+        end[N * 3 + k] = story + 1 + (up ? 0 : 4);
+        const now = Math.max(1, Math.round(p));
+        news.push({ tick: base + i, k, kind: 'clue', up, headline: (up ? co.good : co.bad)[story][0], why: '', before: now, after: now });
       }
       if (newsAt >= 0 && i >= newsAt && i < newsAt + 60) traded *= 5 - (i - newsAt) / 15;
       if (i === divAt && d) {
@@ -154,8 +182,8 @@ function barOf(px: Int32Array, vol: Int32Array, from: number, to: number, base: 
   return bar;
 }
 
-/** What each day starts from: every price, then the last good and bad story told (so none repeats at once). */
-const first = new Float64Array(N * 3);
+/** What each day starts from: every price, then the last good and bad story told (so none repeats at once), then the clue still to be answered. */
+const first = new Float64Array(N * 4);
 COMPANIES.forEach((c, k) => (first[k] = c.start));
 const starts: Float64Array[] = [first];
 const records: DayRecord[] = [];

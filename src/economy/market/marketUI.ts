@@ -188,15 +188,22 @@ export function createMarketView(opts: {
   }
 
   // ---------- one company ----------
-  function newsItem(n: NewsEvent, withLogo: boolean): HTMLElement {
+  function newsItem(n: NewsEvent, withLogo: boolean, now: number): HTMLElement {
+    const waiting = n.kind === 'clue' && !newsBetween(n.tick, now).some((r) => r.k === n.k && r.kind === 'result');
     const co = COMPANIES[n.k];
     const pct = ((n.after - n.before) / n.before) * 100;
     const inside: Child[] = [
       withLogo ? logo(co.sym) : null,
       div('stk-news-copy',
+        el('span', { className: 'stk-tag', text: n.kind === 'clue' ? 'Heads-up' : n.surprise ? 'Surprise' : 'As expected' }),
         el('strong', { text: n.headline }),
-        el('p', { text: n.why }),
-        div('stk-news-effect', el('b', { text: co.sym }), ` ${money(n.before)} → ${money(n.after)} `, move(n.after - n.before, pct)),
+        ...(n.kind === 'clue'
+          ? [el('p', { text: waiting ? 'Would this help or hurt the company? The answer comes tomorrow.' : 'The answer came the next day.' })]
+          : [
+              el('p', { text: n.why }),
+              div('stk-news-effect', el('b', { text: co.sym }), ` ${money(n.before)} → ${money(n.after)} `, move(n.after - n.before, pct)),
+              span('stk-dim', `The heads-up was: ${n.clue}`),
+            ]),
         span('stk-dim', `${dayLabel(dayOf(n.tick), { weekday: 'short', day: 'numeric', month: 'short' })}, ${timeLabel(n.tick)}`)
       ),
     ];
@@ -270,7 +277,7 @@ export function createMarketView(opts: {
                     el('button', { className: 'stk-mover', attrs: { type: 'button' }, onClick: () => open(c.sym), children: [el('strong', { text: c.sym }), span('stk-dim', c.name), move(m.change, m.pct)] })
                   ))
                 ),
-            co ? div('stk-about', el('h3', { text: 'Company news' }), ...(news.length ? news.map((n) => newsItem(n, false)) : [el('p', { className: 'stk-dim', text: 'No news in the last 60 days.' })])) : null,
+            co ? div('stk-about', el('h3', { text: 'Company news' }), ...(news.length ? news.map((n) => newsItem(n, false, now)) : [el('p', { className: 'stk-dim', text: 'No news in the last 60 days.' })])) : null,
           ],
         }),
         co
@@ -309,17 +316,17 @@ export function createMarketView(opts: {
 
   function portfolioPane(save: SaveState, now: number): HTMLElement {
     const s = summary(save);
-    const total = s.cash + s.held + s.value;
+    const total = s.cash + s.held + s.saved + s.value;
     const today = s.holdings.reduce((n, h) => n + h.today, 0);
     const trades = [...save.portfolio.trades].reverse();
     const points = worthHistory(save, worthRange);
     const top = s.industries[0];
     const share = top ? Math.round((top[1] / s.value) * 100) : 0;
     const spreadTip = s.holdings.length === 1
-      ? 'All your shares are in one company. If it has a bad day, you feel all of it.'
+      ? 'All your shares are in one company. Whatever happens to it happens to all your shares.'
       : share >= 60
-        ? `${share}% is in ${INDUSTRY_NAMES[top[0]]}. A bad week there would hurt most of your shares.`
-        : 'Nicely spread. One company’s bad day only touches part of your shares.';
+        ? `${share}% is in ${INDUSTRY_NAMES[top[0]]}. When that industry moves, most of your shares move with it.`
+        : 'Nicely spread. One company’s news only touches part of your shares.';
     const moved = trades.some((t) => t.kind === 'convert' && now - tickAt(t.at) < 14 * DAY_TICKS);
     return el('section', {
       className: 'stk-page',
@@ -337,7 +344,8 @@ export function createMarketView(opts: {
             stat('unreal', move(s.unrealized, s.cost > 0 ? (s.unrealized / s.cost) * 100 : null)),
             stat('real', move(s.realized, null)),
             stat('dividend', `${money(s.dividends)}`, 'Dividends'),
-            stat('held', money(s.held))
+            stat('held', money(s.held)),
+            s.saved > 0 ? stat('saved', money(s.saved)) : null
           )
         ),
         points.length > 0
@@ -415,8 +423,9 @@ export function createMarketView(opts: {
       children: [
         div('stk-card',
           el('h3', { text: 'News from the last 14 days' }),
-          el('p', { className: 'stk-dim', text: 'Good news often lifts a price at once. Bad news often drops it. By the time you read it, the price has already moved.' }),
-          ...items.map((n) => newsItem(n, true))
+          el('p', { className: 'stk-dim', text: 'A heads-up comes first. The next day brings the answer, and the price moves. Heads-ups are right about 4 times out of 5. Surprises move prices the most.' }),
+          div('stk-news-terms', term('clue'), term('surprise')),
+          ...items.map((n) => newsItem(n, true, now))
         ),
       ],
     });

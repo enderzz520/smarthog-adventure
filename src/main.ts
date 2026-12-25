@@ -579,7 +579,7 @@ async function ensureController(): Promise<GameController> {
             : undefined;
         const capRes = captureStageMonsterOrBoss(save, res);
         save = capRes.save;
-        save = ensureDailyMarketOpen(save, today);
+        save = ensureDailyMarketOpen(save);
         save = advanceContractProgress(save, { kind: 'clear_stages', delta: 1 });
         save = settleNpcSales(save);
         stageExtras = {
@@ -679,7 +679,7 @@ function showWorld() {
   const today = localDateKey();
   worldDay = today;
   const prevRef = save;
-  save = ensureDailyMarketOpen(save, today);
+  save = ensureDailyMarketOpen(save);
   save = ensureScheduledJobs(save, today);
   const expired = settleExpiredContracts(save);
   save = expired.save;

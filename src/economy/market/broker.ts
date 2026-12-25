@@ -3,9 +3,9 @@
  * a girl's cash is her whole coins plus `portfolio.cents` (0–99) of change.
  * Every helper returns a new save and does not change the one it was given.
  */
-import { DEFAULT_STOCK_PRICES, STOCK_IDS } from '../../storage';
+import { OLD_SHARES } from '../../storage';
 import type { LimitOrder, Position, SaveState, TradeRecord } from '../../types';
-import { COMPANIES, SUCCESSOR, type Industry } from './companies';
+import { COMPANIES, type Industry } from './companies';
 import {
   RANGES, barTicks, barsFor, dividendsBetween, firstCross, firstDay, keyOf, newsBetween, priceAt, quoteAt, tickAt, tickMs, DAY_TICKS, type Range,
 } from './engine';
@@ -58,17 +58,16 @@ function fill(save: SaveState, side: 'buy' | 'sell', sym: string, qty: number, p
 }
 
 /**
- * Old shares (tickers that used real brands) become shares of the made-up company, worth exactly the same
+ * Old shares become shares of the made-up company, worth exactly the same
  * right now. What does not make a whole share is paid out as coins and change. Total profit stays the same too.
  */
 function convertOldShares(save: SaveState, tick: number): void {
-  for (const id of STOCK_IDS) {
+  for (const [id, { price: startPrice, sym }] of Object.entries(OLD_SHARES)) {
     const old = save.portfolio.holdings[id];
     if (!old) continue;
-    const sym = SUCCESSOR[id];
     const quote = save.market.quotes[id];
     // A bust emptied only the active girl's shares; her sister's came back at the starting price on the next open
-    const price = quote && !quote.busted && quote.price > 0 ? quote.price : DEFAULT_STOCK_PRICES[id];
+    const price = quote && !quote.busted && quote.price > 0 ? quote.price : startPrice;
     const px = priceAt(keyOf(sym), tick);
     const worth = old.shares * price * 100;
     const paid = Math.round(old.avgCost * 100 * old.shares);
@@ -90,6 +89,11 @@ function convertOldShares(save: SaveState, tick: number): void {
 function settle(save: SaveState, now: number): void {
   const from = save.portfolio.settledTo;
   save.portfolio.settledTo = now;
+  // A parent moved the market clock back: savings made at the wrong later time keep their number of days
+  if (from > now) {
+    const at = tickMs(now);
+    for (const d of save.portfolio.deposits) if (d.start > at) [d.start, d.due] = [at, at + d.due - d.start];
+  }
   // Nothing to catch up on: a first visit, or a parent restarted the market clock
   if (from === 0 || from >= now) return;
   const events: Array<{ tick: number; run: () => void }> = dividendsBetween(from + 1, now).map((d) => ({
@@ -242,6 +246,7 @@ export function summary(save: SaveState) {
     holdings, value, cost,
     cash: cashCents(save),
     held: heldCents(save),
+    saved: save.portfolio.deposits.reduce((n, d) => n + d.coins * 100, 0),
     unrealized: value - cost,
     realized: Math.round(save.portfolio.realizedPnl * 100),
     dividends: save.portfolio.trades.reduce((n, t) => n + (t.kind === 'dividend' ? t.amt : 0), 0),
