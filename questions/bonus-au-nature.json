@@ -10,8 +10,8 @@
     "correct": "left",
     "why": "A newborn joey climbs into mum's pouch to grow.",
     "explain": "A newborn kangaroo joey is tiny, about the size of a jellybean. It crawls blindly through mum's fur into her safe, warm pouch, where it drinks milk and grows strong for months.",
-    "emojiLeft": "🦘",
-    "emojiRight": "🪵"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "bonus_au_02",
@@ -52,8 +52,8 @@
     "correct": "left",
     "why": "An echidna baby is called a puggle and hatches hairless.",
     "explain": "Baby echidnas hatch from leathery eggs inside mum's pouch and are called puggles! They are born smooth and spineless. At about seven weeks old they start to grow spines, so mum moves them into a cosy burrow.",
-    "emojiLeft": "🍼",
-    "emojiRight": "🐾"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "bonus_au_05",
@@ -94,8 +94,8 @@
     "correct": "left",
     "why": "Their laughing chorus tells rival birds to keep out.",
     "explain": "Laughing kookaburras belong to the kingfisher family and live in bushland and parks. Families sing their loud koo-koo-kaa-kaa chorus at dawn and dusk to warn neighbouring birds that this patch of trees is already taken.",
-    "emojiLeft": "🌳",
-    "emojiRight": "🎭"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "bonus_au_08",
@@ -109,7 +109,7 @@
     "why": "Most wild quokkas live safely on Rottnest Island.",
     "explain": "Quokkas are small wallabies famous for their friendly, smiling faces. Most wild quokkas live off Western Australia on Rottnest Island, called Wadjemup by Noongar people. Please admire them gently and never feed them human snacks!",
     "emojiLeft": "🏔️",
-    "emojiRight": "🏝️🌿"
+    "emojiRight": "🏝️"
   },
   {
     "topicId": "bonus_au_09",
@@ -136,7 +136,7 @@
     "correct": "left",
     "why": "Lyrebirds mimic dozens of forest birds and real sounds.",
     "explain": "Male superb lyrebirds have fancy tail feathers shaped like a musical harp called a lyre. They are champion copycats, able to accurately mimic twenty or more other bird species, plus barking dogs, camera clicks, and alarms!",
-    "emojiLeft": "🎵",
+    "emojiLeft": "🐦",
     "emojiRight": "🐋"
   },
   {
@@ -150,8 +150,8 @@
     "correct": "left",
     "why": "Emu dads warm the green eggs for eight weeks.",
     "explain": "After mum lays big dark-green eggs, the emu dad takes over! He warms the nest for about eight weeks with little food or water, then protects and teaches the striped chicks as they grow.",
-    "emojiLeft": "🥚",
-    "emojiRight": "🪹"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "bonus_au_12",
@@ -164,8 +164,8 @@
     "correct": "right",
     "why": "Rusty iron on the surface gives Uluru its red glow.",
     "explain": "Uluru is a giant sandstone rock in Australia's Red Centre, sacred to Anangu Traditional Owners. Fresh rock inside is actually grey! Air and water rust the iron at the surface, giving Uluru its glowing red colour, especially at sunset.",
-    "emojiLeft": "🎨",
-    "emojiRight": "🪨"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "bonus_au_13",
@@ -234,8 +234,8 @@
     "correct": "left",
     "why": "Saltwater crocs are much bigger, broader-snouted, and very dangerous.",
     "explain": "Australia has two crocodile species in the tropical north. Freshwater crocs have narrow snouts and mostly eat fish, while huge saltwater crocs have broad snouts and live in rivers or seas. Always obey crocodile warning signs!",
-    "emojiLeft": "🌊",
-    "emojiRight": "💧"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "bonus_au_18",
@@ -276,8 +276,8 @@
     "correct": "left",
     "why": "Big thin ears release heat and spot tiny sounds.",
     "explain": "Bilbies are shy desert marsupials with silky fur and huge pink ears. Those oversized ears listen carefully for insects moving underground and release extra body heat, keeping bilbies cool across warm dry country.",
-    "emojiLeft": "🏜️",
-    "emojiRight": "🌲"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "bonus_au_21",
@@ -290,8 +290,8 @@
     "correct": "right",
     "why": "Dingoes mostly howl to talk across wide bushland.",
     "explain": "Dingoes are Australia's wild native dogs with sandy golden coats and bushy tails. Unlike pet dogs, dingoes rarely bark. Instead they howl like wolves to contact pack mates across vast deserts, grasslands, and coastal beaches.",
-    "emojiLeft": "🔊",
-    "emojiRight": "🌙"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "bonus_au_22",
@@ -304,7 +304,7 @@
     "correct": "left",
     "why": "Cassowaries swallow large fruits and drop seeds undamaged.",
     "explain": "The southern cassowary is a tall flightless bird with electric-blue neck skin and a spongy helmet called a casque. By swallowing huge rainforest fruits whole, it walks far and leaves seeds inside ready-made fertiliser piles!",
-    "emojiLeft": "🍈",
+    "emojiLeft": "🌰",
     "emojiRight": "⛏️"
   },
   {
@@ -318,8 +318,8 @@
     "correct": "left",
     "why": "Stretchy skin flaps let it glide like a kite.",
     "explain": "Sugar gliders are tiny possums that sip sweet tree sap and nectar. Stretchy furry skin between their wrists and ankles opens like a kite, letting them glide up to fifty metres while steering with their tail!",
-    "emojiLeft": "🌳",
-    "emojiRight": "🪶"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "bonus_au_24",
@@ -332,8 +332,8 @@
     "correct": "right",
     "why": "Tiny grooves in its skin carry dew to its mouth.",
     "explain": "The thorny devil is a spiky desert lizard that loves munching ants. When morning dew lands on its body, microscopic grooves between its scales pull tiny water droplets straight along its skin toward its mouth.",
-    "emojiLeft": "🐾",
-    "emojiRight": "💧"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "bonus_au_25",
@@ -388,8 +388,8 @@
     "correct": "left",
     "why": "The Murray stretches about 2,500 kilometres across southeast Australia.",
     "explain": "Starting high in the Snowy Mountains, the mighty Murray River winds about 2,500 kilometres before reaching the Southern Ocean in South Australia. It nourishes farms, river red gums, Murray cod, and communities along three Australian states.",
-    "emojiLeft": "🛶",
-    "emojiRight": "🌉"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "bonus_au_29",
@@ -416,7 +416,7 @@
     "correct": "left",
     "why": "Peeling bark clears off pests, moss, and old layers.",
     "explain": "Many Australian gum trees shed strips or ribbons of bark each year as their trunks grow thicker. Peeling away old bark helps toss off insects, fungus, and hitchhiking moss, leaving smooth silvery-white or colourful patched trunks underneath.",
-    "emojiLeft": "🌳",
-    "emojiRight": "☁️"
+    "emojiLeft": "",
+    "emojiRight": ""
   }
 ]

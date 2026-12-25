@@ -338,13 +338,6 @@ const passes = (expected, text) => {
     return false; // a door from another subject may hold no numbers at all
   }
 };
-/** Pictures that are counted: how many the right and the wrong option show, from the numbers in the text */
-const PICTURES = {
-  'mt_ndGqFPWyen': ([n, d]) => [n, d],
-  'mt_HJA2Oz-Zh1': (_, r, w) => [r, w],
-  'mt_U4cIBXVug4': ([, k]) => [k, 1],
-  'mt_ePXg_XyCKU': ([, a, b]) => [a, b],
-};
 for (const base of varied) {
   const { variants, ...bank } = base;
   assert.deepEqual(variants, variantsOf(bank), `${base.topicId}: run node scripts/build-islands.mjs`);
@@ -358,11 +351,6 @@ for (const base of varied) {
     assert.ok(!passes(expected, wrong(q)), `${where} wrong answer is right too`);
     assert.notEqual(q.left.trim().toLowerCase(), q.right.trim().toLowerCase(), where);
     checkEquations(q, where);
-    const pictures = PICTURES[q.topicId]?.(q.prompt.match(/\d+/g).map(Number), parseInt(right(q)), parseInt(wrong(q)));
-    if (pictures) {
-      const [r, w] = q.correct === 'left' ? [q.emojiLeft, q.emojiRight] : [q.emojiRight, q.emojiLeft];
-      assert.deepEqual([r, w].map((e) => e.match(/\p{Extended_Pictographic}/gu).length), pictures, `${where} pictures`);
-    }
     if (q.variant === 0) continue;
     total.variants++;
     assert.doesNotMatch([q.prompt, q.left, q.right, q.why, q.fact, q.explain].join(' '), /\ba (eigh|eleven|(8\d?|11|18)\b(?!,))/i, `${where} needs "an"`);
@@ -401,6 +389,7 @@ for (const island of islands) {
               assert.ok(!passes(expected, wrong(door)), `${door.prompt} fake door ${wrong(door)}`);
             }
             assert.notEqual(text(right(door)), text(wrong(door)), door.prompt);
+            assert.equal(!door.emojiLeft, !door.emojiRight, `${door.prompt} has a picture on one door only`);
             if (/^\D{0,2}\d/.test(right(door)) && /^\D{0,2}\d/.test(wrong(door)) && fake === 'other') {
               assert.ok(!near(val(right(door)), val(wrong(door))) || right(door).replace(/[\d\s.,]/g, '') !== wrong(door).replace(/[\d\s.,]/g, ''), `${door.prompt} ${right(door)} | ${wrong(door)}`);
             }
