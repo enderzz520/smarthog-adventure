@@ -166,7 +166,7 @@ export function renderFactoryScreen(opts: {
     }
 
     const gatherBanner = el('section', {
-      className: 'fac-card fac-gather-hero',
+      className: 'fac-card crayon-frame fac-gather-hero',
       children: [
         el('div', {
           className: 'fac-gather-copy',
@@ -185,7 +185,7 @@ export function renderFactoryScreen(opts: {
     });
 
     const dropBar = el('section', {
-      className: 'fac-card fac-drop-card',
+      className: 'fac-card crayon-frame fac-drop-card',
       children: [
         el('div', {
           className: 'fac-drop-head',
@@ -231,7 +231,7 @@ export function renderFactoryScreen(opts: {
               ? ' fac-mat-shimmer fac-mat-starlight'
               : '';
         return el('article', {
-          className: `fac-card fac-mat-card fac-rarity-${def.rarity}${specialCls}`,
+          className: `fac-card crayon-frame fac-mat-card fac-rarity-${def.rarity}${specialCls}`,
           children: [
             el('div', {
               className: 'fac-mat-top',
@@ -407,7 +407,7 @@ export function renderFactoryScreen(opts: {
               : '🧺 Workshop Good';
 
         return el('article', {
-          className: `fac-card fac-recipe-card${recipe.tier === 3 ? ' is-platinum' : ''}${ready ? ' is-ready' : ''}`,
+          className: `fac-card crayon-frame fac-recipe-card${recipe.tier === 3 ? ' is-platinum' : ''}${ready ? ' is-ready' : ''}`,
           children: [
             el('div', {
               className: 'fac-recipe-head',
@@ -465,7 +465,7 @@ export function renderFactoryScreen(opts: {
         render();
       });
       listSection = el('section', {
-        className: 'fac-card fac-empty-card',
+        className: 'fac-card crayon-frame fac-empty-card',
         children: [
           el('h2', { text: '🧺 Put Your Crafts on the Stall' }),
           el('p', {
@@ -539,7 +539,7 @@ export function renderFactoryScreen(opts: {
       });
 
       listSection = el('section', {
-        className: 'fac-card fac-list-panel',
+        className: 'fac-card crayon-frame fac-list-panel',
         children: [
           el('h2', { text: '🏷️ Price & List from Your Bag' }),
           pickerRow,
@@ -597,7 +597,7 @@ export function renderFactoryScreen(opts: {
     });
 
     const bellBar = el('section', {
-      className: 'fac-card fac-bell-bar',
+      className: 'fac-card crayon-frame fac-bell-bar',
       children: [
         el('div', {
           children: [
@@ -694,7 +694,7 @@ export function renderFactoryScreen(opts: {
             btns.push(parentBtn);
 
             return el('article', {
-              className: `fac-card fac-stall-card${isMine ? ' is-mine' : ' is-sister'}`,
+              className: `fac-card crayon-frame fac-stall-card${isMine ? ' is-mine' : ' is-sister'}`,
               children: [
                 el('div', {
                   className: 'fac-recipe-head',
@@ -730,7 +730,7 @@ export function renderFactoryScreen(opts: {
         });
 
     const shelfSection = el('section', {
-      className: 'fac-card fac-shelf-section',
+      className: 'fac-card crayon-frame fac-shelf-section',
       children: [
         el('h2', { text: `🏪 Active Stall Shelf (${activeListings.length})` }),
         shelfContent,
@@ -740,7 +740,7 @@ export function renderFactoryScreen(opts: {
     // 4) Recent Sales History Strip
     const soldListings = save.stallListings.filter((l) => Boolean(l.soldTo)).slice(-8).reverse();
     const historySection = el('section', {
-      className: 'fac-card fac-history-section',
+      className: 'fac-card crayon-frame fac-history-section',
       children: [
         el('div', {
           className: 'fac-drop-head',
@@ -804,7 +804,7 @@ export function renderFactoryScreen(opts: {
     });
 
     const header = el('header', {
-      className: 'fac-topbar',
+      className: 'fac-topbar crayon-frame',
       children: [
         backBtn,
         el('div', {

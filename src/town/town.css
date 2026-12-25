@@ -1,20 +1,18 @@
 /* SmartHog's town. Buttons, tabs and pet figures come from economy/pets.css. */
-.town-screen { padding: 12px; -webkit-user-select: none; user-select: none; }
+.town-screen { padding: 9px 12px 12px; -webkit-user-select: none; user-select: none; }
 .town-shell { max-width: 1220px; gap: 10px; }
 .town-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); flex-basis: 380px; }
 .town-main { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
 
 /* The map is as big as the space between the top bar and the menu bar allows */
-.town-map-box { overflow-x: auto; }
+/* The frame sits around the map, so the map keeps its size and a phone scrolls it inside the frame */
+.town-map-box { overflow-x: auto; justify-self: center; width: min(100% + 13px, max(673px, calc((100dvh - 212px) * 4 / 3 + 13px))); border-width: 10px; --frame: var(--frame-green); }
 .town-map {
   position: relative;
   isolation: isolate;
-  width: min(100%, max(660px, calc((100dvh - 212px) * 4 / 3)));
-  margin: 0 auto;
+  width: 100%;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  border: 3.5px solid var(--pets-ink);
-  border-radius: 22px;
   container-type: inline-size;
 }
 .town-ground { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -59,7 +57,7 @@
 .town-treat.is-floating { transform: translate(-50%, -50%); }
 .town-fx { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
 
-.town-panel { display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--pets-cream); border: 3.5px solid var(--pets-ink); border-radius: 22px; line-height: 1.4; }
+.town-panel { display: flex; flex-direction: column; gap: 10px; padding: 5px; border-width: 12px; line-height: 1.4; }
 .town-panel h2 { font-size: 1.4rem; line-height: 1.15; }
 .town-line { font-weight: 700; }
 .town-next { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
@@ -90,7 +88,8 @@
 
 @media (max-width: 900px) {
   .town-main { grid-template-columns: minmax(0, 1fr); }
-  .town-map { width: max(100%, 660px); }
+  .town-map-box { width: calc(100% + 13px); }
+  .town-map { width: max(100%, 653px); }
   .town-next { flex-direction: row; text-align: left; }
   .town-shelf { max-height: none; }
 }

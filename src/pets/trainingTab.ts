@@ -93,7 +93,7 @@ export function createTrainingTab(ctx: PetCtx) {
     const last = l.right.length === l.questions.length;
     const name = SKILLS.find((s) => s.id === l.skill)!.name;
     return el('section', {
-      className: 'pets-card pet-lesson',
+      className: 'pets-card crayon-frame pet-lesson',
       children: [
         el('div', {
           className: 'pet-lesson-top',
@@ -152,7 +152,7 @@ export function createTrainingTab(ctx: PetCtx) {
         className: 'pet-training',
         children: [
           el('div', {
-            className: 'pets-card pet-coach',
+            className: 'pets-card crayon-frame pet-coach',
             children: [
               petFigure(save, ctx.petId()),
               el('div', {
@@ -190,7 +190,7 @@ export function createTrainingTab(ctx: PetCtx) {
               if (level === top || loading) train.setAttribute('disabled', '');
               const using = active === def.id;
               return el('article', {
-                className: `pets-card pet-skill${using ? ' is-used' : ''}`,
+                className: `pets-card crayon-frame pet-skill${using ? ' is-used' : ''}`,
                 children: [
                   el('h3', { text: level ? `${def.name} · Lv.${level}` : def.name }),
                   mine ? el('span', { className: 'pet-own', text: `${ctx.petName()} was born with this` }) : null,

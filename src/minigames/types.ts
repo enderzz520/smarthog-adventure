@@ -91,7 +91,7 @@ export function gameShell(icon: string, title: string, onBack: () => void) {
   const body = el('div', { className: 'mg-body' });
   const tools = el('div', { className: 'mg-tools' });
   const root = el('section', {
-    className: 'mg-game',
+    className: 'mg-game crayon-frame',
     children: [
       el('header', {
         className: 'mg-game-head',

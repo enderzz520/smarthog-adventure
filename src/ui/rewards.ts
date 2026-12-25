@@ -395,7 +395,7 @@ export function renderRewardsScreen(opts: {
     });
 
   const renderStuff = (save: SaveState) => {
-    const wrap = el('div', { className: 'rewards-sections' });
+    const wrap = el('div', { className: 'rewards-sections crayon-frame' });
     wrap.append(catPills());
     const grid = el('div', { className: 'shop-grid' });
     const ownedItems = ITEMS.filter((i) => save.owned.includes(i.id) && matchesCat(i));
@@ -467,7 +467,7 @@ export function renderRewardsScreen(opts: {
   };
 
   const renderShop = (save: SaveState) => {
-    const wrap = el('div', { className: 'rewards-sections' });
+    const wrap = el('div', { className: 'rewards-sections crayon-frame' });
     const deals = getDailySpotlight();
     const spot = el('section', {
       className: 'spotlight-card',
@@ -543,7 +543,7 @@ export function renderRewardsScreen(opts: {
       );
     }
     return el('div', {
-      className: 'rewards-sections',
+      className: 'rewards-sections crayon-frame',
       children: [el('p', { className: 'rewards-tip', text: t('trainTip') }), grid],
     });
   };
@@ -616,7 +616,7 @@ export function renderRewardsScreen(opts: {
       );
     }
     return el('div', {
-      className: 'rewards-sections',
+      className: 'rewards-sections crayon-frame',
       children: [
         el('p', { className: 'rewards-tip', text: t('realTip') }),
         mine.length ? el('h2', { className: 'rewards-h2', text: `🎟️ ${t('myCoupons')}` }) : null,
@@ -642,7 +642,7 @@ export function renderRewardsScreen(opts: {
       });
 
     const chestRow = el('section', {
-      className: 'chest-bar',
+      className: 'chest-bar crayon-frame',
       children: save.chests.length
         ? [
             el('div', {
@@ -670,7 +670,7 @@ export function renderRewardsScreen(opts: {
     const wishPrice = wishId ? defPrice(wishId) : 0;
     const wishPct = wishPrice > 0 ? Math.max(0, Math.min(100, Math.round((save.coins / wishPrice) * 100))) : 0;
     const wishBar = el('section', {
-      className: 'wish-bar',
+      className: 'wish-bar crayon-frame',
       children: [
         el('h2', { text: `⭐ ${t('wishlistTitle')}` }),
         wishId
@@ -702,7 +702,7 @@ export function renderRewardsScreen(opts: {
       className: 'style-studio',
       children: [
         el('div', {
-          className: 'style-mirror',
+          className: 'style-mirror crayon-frame',
           children: [
             el('h2', { text: t('styleMirrorTitle') }),
             el('div', {
@@ -785,7 +785,7 @@ export function renderRewardsScreen(opts: {
 
     root.replaceChildren(
       el('header', {
-        className: 'rewards-header',
+        className: 'rewards-header crayon-frame',
         children: [
           el('button', {
             className: 'btn btn-secondary',

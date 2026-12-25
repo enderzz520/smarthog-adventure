@@ -75,7 +75,7 @@ export function renderLibrary(opts: {
           el('div', {
             className: 'library-readers',
             children: READERS.map((r) => {
-              const btn = button(`library-reader-pick is-${r.heroId}`, '', () => {
+              const btn = button(`library-reader-pick crayon-frame is-${r.heroId}`, '', () => {
                 opts.onPickReader(r.heroId);
                 showShelves();
               });
@@ -147,7 +147,7 @@ export function renderLibrary(opts: {
       return new Date(y, m - 1, d).toLocaleDateString('en-AU', { weekday: 'long' });
     };
     return el('section', {
-      className: 'library-card library-stamps',
+      className: 'library-card crayon-frame library-stamps',
       children: [
         el('div', {
           children: [
@@ -179,7 +179,7 @@ export function renderLibrary(opts: {
 
   function createBadgeCard(): HTMLElement {
     return el('section', {
-      className: 'library-card',
+      className: 'library-card crayon-frame',
       children: [
         el('h2', { text: `🏅 ${t('libraryBadges')}` }),
         el('ul', {
@@ -222,7 +222,7 @@ export function renderLibrary(opts: {
             children: [
               button('btn btn-secondary', `← ${t('backToMap')}`, opts.onBack),
               el('div', {
-                className: 'library-tag',
+                className: 'library-tag crayon-frame',
                 children: [
                   createHeroAvatar(save.heroId, 56, 'marble-art-img', save.equipped),
                   el('h1', { text: t('libraryLibrarian', { name }) }),
@@ -241,7 +241,7 @@ export function renderLibrary(opts: {
             const books = BOOKS.filter((b) => shelfOf(lib(), b.id) === shelf);
             if (shelf === 'reading') books.sort((a, b) => at(b) - at(a));
             return el('section', {
-              className: 'library-shelf',
+              className: 'library-shelf crayon-frame',
               children: [
                 el('h2', { text: `${emoji} ${t(key)} (${books.length})` }),
                 shelf === 'done' && stars > 0

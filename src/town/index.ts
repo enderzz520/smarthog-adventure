@@ -47,8 +47,8 @@ export function renderTown(opts: {
   let line = '';
 
   const root = el('main', { className: 'screen pets-screen town-screen' });
-  const mapBox = el('div', { className: 'town-map-box' });
-  const panel = el('section', { className: 'town-panel' });
+  const mapBox = el('div', { className: 'town-map-box crayon-frame' });
+  const panel = el('section', { className: 'town-panel crayon-frame' });
   const sfx = (kind: Parameters<typeof playSfx>[0]) => playSfx(kind, opts.getSave().muted);
 
   const button = (text: string, onClick: () => void, className = 'pets-btn-primary', off = false) => {
@@ -328,7 +328,7 @@ export function renderTown(opts: {
           className: 'pets-grid',
           children: all[section].map((e) =>
             el('div', {
-              className: `pets-pet-card town-card${e.found ? '' : ' is-unknown'}`,
+              className: `pets-pet-card town-card${e.found ? ' crayon-frame' : ' is-unknown'}`,
               children: [entryArt(e), el('strong', { text: e.name }), e.found ? null : el('span', { className: 'pets-small pets-muted', text: e.how })],
             })
           ),
@@ -341,7 +341,7 @@ export function renderTown(opts: {
     const save = opts.getSave();
     root.classList.toggle('is-calm', save.reducedMotion);
     const header = el('header', {
-      className: 'pets-topbar',
+      className: 'pets-topbar crayon-frame',
       children: [
         button('Back', () => {
           sfx('click');
