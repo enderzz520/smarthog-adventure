@@ -93,6 +93,8 @@ interface Parts {
   head?: HTMLCanvasElement;
   legs: HTMLCanvasElement[];
   fingers: HTMLCanvasElement;
+  /** No neck, so new hair would hang over the body: the hero's own sprout and wand go back on top of it */
+  overHair?: HTMLCanvasElement;
 }
 
 /**
@@ -126,7 +128,10 @@ const NECK_HALF_W = 34;
 
 function cutParts(heroId: HeroId, img: HTMLImageElement, look: PuppetLook, skin?: SkinColour): Parts {
   const rig = HERO_RIGS[heroId];
-  const swaps = (['hat', 'wand', 'shield', 'cape'] as const).filter((s) => look[s] && look[s] !== 'wand_star' && rig.swap[s]);
+  const swaps = (['hat', 'hair', 'wand', 'shield', 'cape'] as const).filter(
+    // Older hair pictures are too small to cover a head, so the drawn hair stays under them
+    (s) => look[s] && look[s] !== 'wand_star' && rig.swap[s] && (s !== 'hair' || GEAR_FITS[look[s]!])
+  );
   const key = [heroId, skin?.swatch, look.shoes ? 1 : 0, ...swaps].join('|');
   const cached = partsCache.get(key);
   if (cached) return cached;
@@ -165,6 +170,11 @@ function cutParts(heroId: HeroId, img: HTMLImageElement, look: PuppetLook, skin?
   const parts: Parts = {
     head: rig.head && cut(rig.head.poly),
     fingers: cut(rig.mounts.hand.fingers),
+    overHair: rig.head
+      ? undefined
+      : layer((ctx) => {
+          for (const poly of [...(rig.swap.hat ?? []), ...(rig.swap.wand ?? []), rig.mounts.hand.fingers]) ctx.drawImage(cut(poly), 0, 0);
+        }),
     legs: rig.legs.map((leg) => {
       const c = cut(leg.poly);
       // The drawn shoe would peek out around the new one
@@ -203,7 +213,7 @@ function cutParts(heroId: HeroId, img: HTMLImageElement, look: PuppetLook, skin?
   return parts;
 }
 
-/** No hair or shield has pencil art yet; `wear` still draws the older pictures */
+/** No shield has pencil art of this kind yet; `wear` still draws the older pictures */
 const noFit = () => {};
 
 function turn(ctx: CanvasRenderingContext2D, [x, y]: Pt, deg: number): void {
@@ -276,7 +286,7 @@ export function drawHero(
   // 1. Behind everything: cape or wings, swinging from the collar
   ctx.save();
   turn(ctx, [m.back.x, m.back.y], pose.cape);
-  wear('cape', (art, fit) => pin(ctx, art, fit.pivot, m.back.x, m.back.y, m.back.w * fit.size, 0, false, m.back.len * (fit.tall ?? 1)));
+  wear('cape', (art, fit) => pin(ctx, art, fit.pivot, m.back.x, m.back.y, m.back.w * fit.size, 0, false, fit.tall && m.back.len * fit.tall));
   ctx.restore();
 
   // 2. Legs with their shoes, tucked behind the body
@@ -306,7 +316,10 @@ export function drawHero(
     pin(ctx, art, fit.pivot, l[0], l[1], eyeGap * fit.size, eyeTilt - 8);
     pin(ctx, art, fit.pivot, r[0], r[1], eyeGap * fit.size, eyeTilt + 8, true);
   });
-  wear('hair', noFit);
+  wear('hair', (art, fit) => {
+    pin(ctx, art, fit.pivot, m.hair.x, m.hair.y, m.hair.w * fit.size);
+    if (parts.overHair) ctx.drawImage(parts.overHair, 0, 0);
+  });
   wear('glasses', (art, fit) =>
     pin(ctx, art, fit.pivot, (eyeL[0] + eyeR[0]) / 2, (eyeL[1] + eyeR[1]) / 2, eyeGap * fit.size, eyeTilt)
   );

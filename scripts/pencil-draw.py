@@ -179,6 +179,129 @@ class Sheet:
         return Image.fromarray((np.clip(np.dstack([self.rgb, self.alpha]), 0, 1) * 255).astype(np.uint8), "RGBA")
 
 
+# ---- the fine pencil: worn gear and shop pictures (docs/ART-STYLE.md). The Sheet above is the thick crayon. ----
+
+GRAPHITE = (78, 70, 66)
+
+
+def mix(a, b, k):
+    return tuple(x + (y - x) * k for x, y in zip(a, b))
+
+
+class Fine(Sheet):
+    """Thin graphite outline, dense short hatching in three layers, a lit side and a shaded side"""
+
+    def _soft(self, win, x0, y0, w, h, pts, blur, closed=True, width=0):
+        im = Image.new("L", (w, h))
+        d = ImageDraw.Draw(im)
+        moved = [(x - x0, y - y0) for x, y in pts]
+        if closed:
+            d.polygon(moved, fill=255)
+        else:
+            d.line(moved, fill=255, width=width, joint="curve")
+        return np.asarray(im.filter(ImageFilter.GaussianBlur(blur)), np.float32) / 255
+
+    def paint(self, pts, colour, angle=55, holes=(), folds=(), wash=(), line=6, bulge=60, relief=1.0, stroke=(46, 5), light=None, dark=None, lit=0.0, solid=1.0):
+        """
+        One coloured-in thing. angle: hatching direction, a number or f(x, y).
+        folds: (points, width, how much lighter or darker). wash: (shape, colour, blur, strength), a second colour melting in.
+        bulge: how far the shading reaches in from the edge. lit: lifts or lowers the whole tone. solid: below 1 it is see-through.
+        """
+        win, x0, y0, w, h = self._window(pts, 6)
+        mask = np.asarray(self._area(x0, y0, w, h, pts, holes).filter(ImageFilter.GaussianBlur(1.0)), np.float32) / 255
+        # Light from the upper left: the edges facing it glow, the ones facing away fall into shade
+        wide = np.pad(mask, bulge * 2)
+        soft = np.asarray(Image.fromarray((wide * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(bulge * 0.55)), np.float32)[bulge * 2:-bulge * 2, bulge * 2:-bulge * 2] / 255
+        gy, gx = np.gradient(soft)
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        tone = 0.56 + lit + (gx * 0.75 + gy) * bulge * 0.62 * relief - 0.16 * relief * ((xx / w + yy / h) - 1)
+        for line_pts, width, k in folds:
+            tone = tone + k * np.minimum(1, 1.5 * self._soft(win, x0, y0, w, h, line_pts, width * 0.42, False, max(2, int(width))))
+        tone = np.clip(tone, 0.02, 1.0)
+
+        def maps(c, up, down):
+            return np.array(up or mix(c, (255, 253, 244), 0.62), np.float32), np.array(c, np.float32), np.array(down or mix(darker(c, 0.6), (70, 60, 110), 0.14), np.float32)
+
+        up, mid, down = (np.broadcast_to(v, (h, w, 3)).copy() for v in maps(colour, light, dark))
+        for shape, c, blur, strength in wash:
+            k = (self._soft(win, x0, y0, w, h, shape, blur) * strength)[..., None]
+            for field, v in zip((up, mid, down), maps(c, None, None)):
+                field[...] = field * (1 - k) + v * k
+
+        def ramp(value, i=slice(None)):
+            value = np.clip(value, 0, 1)[..., None]
+            return np.where(value > 0.5, mid[i] + (up[i] - mid[i]) * (value * 2 - 1), down[i] + (mid[i] - down[i]) * value * 2)
+
+        page = ramp(tone + 0.05)
+        area = max(1.0, float(mask.sum()))
+        rng = np.random.default_rng(random.randrange(1 << 30))
+        length, width = stroke
+        for turn, share in ((0, 0.62), (24, 0.42), (-9, 0.55)):
+            im = Image.fromarray(np.clip(page, 0, 255).astype(np.uint8))
+            d = ImageDraw.Draw(im)
+            tries = int(area / (length * width) * 2.1 * (w * h) / area)
+            cx, cy = rng.integers(0, w, tries), rng.integers(0, h, tries)
+            on = mask[cy, cx] > 0.02
+            cx, cy = cx[on], cy[on]
+            colours = np.clip(ramp(tone[cy, cx] + rng.normal(0, 0.15, len(cx)), (cy, cx)), 0, 255).astype(np.uint8)
+            for x, y, c, size, jig, bow, thick in zip(cx.tolist(), cy.tolist(), colours.tolist(), rng.uniform(0.45, 1.2, len(cx)).tolist(), rng.normal(0, 7, len(cx)).tolist(), rng.uniform(-3, 3, len(cx)).tolist(), rng.integers(max(1, width - 2), width + 2, len(cx)).tolist()):
+                a = math.radians((angle(x + x0, y + y0) if callable(angle) else angle) + turn + jig)
+                ux, uy, half = math.cos(a), math.sin(a), length * size / 2
+                d.line([(x - ux * half, y - uy * half), (x - uy * bow, y + ux * bow), (x + ux * half, y + uy * half)], fill=tuple(c), width=thick)
+            page = page * (1 - share) + np.asarray(im.filter(ImageFilter.GaussianBlur(0.7)), np.float32) * share
+        # The paper's tooth stays a little pale under the pencil
+        pale = (np.clip(0.42 - self.tooth[win], 0, 1) * 0.36)[..., None]
+        page = page * (1 - pale) + 255 * np.array(PAPER, np.float32) * pale
+        a = mask * solid
+        below = self.alpha[win] * (1 - a)
+        self.rgb[win] = np.where((a + below)[..., None] > 0.004, (page / 255 * a[..., None] + self.rgb[win] * below[..., None]) / np.maximum(a + below, 0.004)[..., None], self.rgb[win])
+        self.alpha[win] = a + below
+        if line:
+            for edge in (pts, *holes):
+                self.trace(edge, line, closed=True)
+
+    def trace(self, pts, width=5, colour=GRAPHITE, closed=False, press=225):
+        """A sharp pencil: one smooth line that presses harder here and lighter there"""
+        pts = np.array([*pts, pts[0]] if closed else pts, float)
+        far = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(pts, axis=0).T))])
+        at = np.arange(0, far[-1], 2.0)
+        ph = [random.uniform(0, 6.28) for _ in range(3)]
+        x = np.interp(at, far, pts[:, 0]) + 0.8 * np.sin(at / 47 + ph[0])
+        y = np.interp(at, far, pts[:, 1]) + 0.8 * np.sin(at / 53 + ph[1])
+        win, x0, y0, w, h = self._window(list(zip(x, y)), width + 4)
+        im = Image.new("L", (w, h))
+        d = ImageDraw.Draw(im)
+        half = width / 2 * (1 + 0.22 * np.sin(at / 71 + ph[2]))
+        for px, py, r in zip((x - x0).tolist(), (y - y0).tolist(), half.tolist()):
+            d.ellipse([px - r, py - r, px + r, py + r], fill=press)
+        k = np.asarray(im.filter(ImageFilter.GaussianBlur(0.9)), np.float32) / 255 * (0.8 + 0.2 * self.tooth[win])
+        ink = np.array(colour, np.float32) / 255
+        self.rgb[win] = self.rgb[win] * (1 - k[..., None]) + ink * k[..., None]
+        self.alpha[win] = np.maximum(self.alpha[win], k)
+
+    def cut_out(self, border=20):
+        """Scissors: a narrow rim of white paper and the faint grey edge of the cut"""
+        a = Image.fromarray((np.clip(self.alpha, 0, 1) * 255).astype(np.uint8)).point(lambda v: 255 if v > 128 else 0)
+
+        def grown(by):
+            near = np.asarray(a.filter(ImageFilter.MaxFilter(by // 2 * 2 + 1)).filter(ImageFilter.GaussianBlur(by * 0.45)), np.float32) / 255
+            return np.clip((near - 0.5) * by * 0.5 + 0.5, 0, 1)
+
+        paper, rim = grown(border), grown(border + 5)
+        base = np.array(PAPER, np.float32) * (0.985 + 0.015 * self.tooth[..., None])
+        edge = np.array((150, 146, 140), np.float32) / 255
+        under = edge * (1 - paper[..., None]) + base * paper[..., None]
+        k = np.clip(self.alpha, 0, 1)
+        whole = k + rim * (1 - k)
+        out = (self.rgb * k[..., None] + under * (rim * (1 - k))[..., None]) / np.maximum(whole, 0.004)[..., None]
+        return Image.fromarray((np.clip(np.dstack([out, whole]), 0, 1) * 255).astype(np.uint8), "RGBA")
+
+
+def away_from(cx, cy, turn=0.0):
+    """Hatching that fans out from a point, like hair from a parting or veins from a wing's root"""
+    return lambda x, y: math.degrees(math.atan2(y - cy, x - cx)) + turn
+
+
 # ---- finishing ----
 
 def trim(im, pad=4):
@@ -267,11 +390,29 @@ def monster_snail():
 
 
 def glasses_heart():
-    s = Sheet(1000, 460, seed=3)
-    s.shape(curve([(430, 165), (500, 138), (570, 165), (566, 205), (500, 180), (434, 205)]), RED, line=10, shade=False)
-    for cx in (258, 742):
-        s.shape(heart(cx, 215, 222), PINK, angle=55, holes=[heart(cx, 212, 138)], line=12, dark=RED)
-    return drop_shadow(fit(trim(s.image(), 12), 300))
+    s = Fine(1200, 640, seed=3)
+    rose, deep = (240, 112, 158), (176, 44, 104)
+    s.paint(curve([(520, 262), (560, 226), (600, 214), (640, 226), (680, 262), (672, 300), (636, 268), (600, 258), (564, 268), (528, 300)]), rose, 8, dark=deep, bulge=22, stroke=(26, 4))
+    for sx in (-1, 1):
+        s.paint(curve([(600 + sx * 520, 200), (600 + sx * 566, 196), (600 + sx * 574, 238), (600 + sx * 520, 262)]), rose, 80, dark=deep, bulge=18, stroke=(24, 4))
+        cx = 600 + sx * 292
+        s.paint(heart(cx, 300, 214), (255, 150, 190), 60, line=0, solid=0.16, relief=0.3)
+        s.paint(heart(cx, 300, 268), rose, away_from(cx, 290, 78), holes=[heart(cx, 297, 198)], dark=deep, bulge=34, stroke=(34, 4), relief=1.3)
+        # Light catching the rim
+        s.line(curve([(cx - 212, 210), (cx - 176, 140), (cx - 112, 112)], False), (255, 246, 248), 13, 1, 1, press=205)
+        s.line(curve([(cx + 62, 126), (cx + 108, 112)], False), (255, 246, 248), 11, 1, 1, press=190)
+    return fit(trim(s.cut_out(20)), 360)
+
+
+def makeup_rainbow():
+    s = Fine(1000, 620, seed=8)
+    for r, c in zip((400, 340, 280, 220), ((236, 92, 104), (250, 200, 74), (112, 190, 110), (92, 164, 222))):
+        arc = lambda q: [(500 + q * math.cos(a), 480 - q * 0.92 * math.sin(a)) for a in np.linspace(0.02, math.pi - 0.02, 60)]
+        s.paint(arc(r) + arc(r - 62)[::-1], c, away_from(500, 480, 90), bulge=24, line=0 if r < 400 else 6, stroke=(40, 5), relief=0.8)
+    s.trace([(500 + 158 * math.cos(a), 480 - 158 * 0.92 * math.sin(a)) for a in np.linspace(0, math.pi, 40)], 6)
+    for sx in (-1, 1):
+        s.paint(curve([(500 + sx * (x - 500), y) for x, y in ((590, 520), (606, 452), (668, 440), (708, 380), (790, 384), (822, 436), (890, 440), (922, 500), (880, 556), (760, 562), (640, 560))]), (226, 236, 248), 30, light=(255, 255, 253), dark=(158, 180, 214), bulge=44, stroke=(34, 5), lit=0.18)
+    return fit(trim(s.cut_out(26)), 256)
 
 
 def makeup_butterfly():
@@ -287,21 +428,118 @@ def makeup_butterfly():
 
 
 def cape_hero():
-    s = Sheet(1500, 1000, seed=21)
-    cape = curve([(330, 70), (480, 22), (640, 70), (800, 150), (890, 400), (935, 640), (960, 880), (860, 935), (760, 885), (650, 955), (540, 900), (430, 960), (320, 900), (210, 950), (110, 900), (18, 880), (34, 640), (78, 400), (170, 150)])
-    s.shape(cape, RED, angle=76, line=12, dark=(150, 30, 60), gap=12)
-    for a, b in (((330, 150), (170, 870)), ((430, 160), (390, 900)), ((540, 160), (600, 880)), ((640, 150), (800, 850))):
-        mid = ((a[0] + b[0]) / 2 + random.uniform(-22, 22), (a[1] + b[1]) / 2)
-        s.line(curve([a, mid, b], False, 24), (128, 28, 48), 12, 2, 4)
-    s.shape(dense(star(484, 540, 170)), YELLOW, angle=50, line=11)
-    bow = lambda sx: curve([(1230, 470), (1230 + sx * 90, 390), (1230 + sx * 200, 370), (1230 + sx * 215, 500), (1230 + sx * 190, 610), (1230 + sx * 80, 560)])
+    s = Fine(1300, 1240, seed=21)
+    red, deep = (222, 58, 62), (124, 22, 48)
+    # The lining shows where the hem swings up
+    s.paint(curve([(96, 1050), (240, 1000), (420, 1060), (650, 1010), (880, 1060), (1060, 1000), (1204, 1050), (1120, 1120), (900, 1130), (650, 1100), (400, 1130), (180, 1120)]), (150, 34, 58), 84, dark=(86, 14, 40), bulge=40)
+    hem = [(1240, 1030), (1160, 1120), (1040, 1085), (930, 1030), (820, 1120), (700, 1165), (590, 1080), (480, 1050), (380, 1130), (270, 1150), (170, 1070), (60, 1035)]
+    cape = curve([(440, 96), (540, 62), (650, 54), (760, 62), (860, 96), (960, 170), (1040, 330), (1110, 560), (1180, 800), *hem, (120, 800), (190, 560), (260, 330), (340, 170)])
+    valleys = [[(500, 130), (400, 420), (300, 760), (232, 1110)], [(580, 130), (540, 480), (500, 800), (478, 1050)], [(720, 130), (770, 480), (800, 800), (890, 1050)], [(800, 130), (900, 420), (1000, 760), (1082, 1080)]]
+    ridges = [[(450, 140), (330, 440), (220, 760), (160, 1040)], [(540, 130), (470, 440), (410, 780), (370, 1110)], [(650, 130), (655, 500), (650, 800), (690, 1140)], [(765, 130), (840, 440), (900, 760), (985, 1050)], [(850, 140), (970, 440), (1080, 760), (1160, 1090)]]
+    valleys, ridges = ([curve(v, False, 20) for v in group] for group in (valleys, ridges))
+    s.paint(cape, red, away_from(650, -700), dark=deep, bulge=80, stroke=(64, 5), folds=[(v, 60, -0.34) for v in valleys] + [(r, 50, 0.25) for r in ridges])
+    for v in valleys:
+        s.trace(v[8:], 4, (112, 24, 44), press=170)
+    gold, amber = (248, 196, 62), (186, 116, 30)
+    s.paint(dense(star(650, 600, 196)), gold, 58, dark=amber, bulge=46, stroke=(36, 5), relief=1.3)
+    for i in range(5):
+        a = math.radians(-90 + 72 * i)
+        s.trace([(650, 600), (650 + 168 * math.cos(a), 600 + 168 * math.sin(a))], 3, (170, 112, 36), press=150)
+    s.paint(curve([(420, 110), (530, 60), (650, 46), (770, 60), (880, 110), (868, 168), (760, 128), (650, 116), (540, 128), (432, 168)]), gold, 6, dark=amber, bulge=26, stroke=(34, 5), relief=1.2)
+
+    b = Fine(700, 640, seed=22)
     for sx in (-1, 1):
-        s.shape(curve([(1230, 540), (1230 + sx * 60, 560), (1230 + sx * 130, 720), (1230 + sx * 50, 700)]), RED, line=13, angle=80)
-        s.shape(bow(sx), RED, angle=40 * sx, line=15)
-    s.shape(blob(1230, 498, 62), YELLOW, line=14)
-    im = s.image()
-    save(drop_shadow(fit(trim(im.crop((990, 0, 1500, 1000)), 12), 150)), "gear/cape_hero_front")
-    return fit(trim(im.crop((0, 0, 990, 1000))), 360)
+        X = lambda v: 350 + sx * v
+        b.paint(curve([(X(6), 300), (X(70), 330), (X(150), 480), (X(178), 580), (X(112), 548), (X(64), 588), (X(22), 440)]), red, 78, dark=deep, bulge=36, stroke=(40, 5))
+        b.paint(curve([(X(20), 262), (X(110), 150), (X(230), 92), (X(300), 140), (X(306), 280), (X(270), 392), (X(150), 372), (X(30), 320)]), red, away_from(350, 285), dark=deep, bulge=54, stroke=(44, 5), relief=1.2,
+                folds=[(curve([(X(50), 280), (X(150), 240), (X(240), 200)], False), 26, -0.36), (curve([(X(50), 300), (X(150), 310), (X(220), 320)], False), 22, -0.32)])
+        b.trace(curve([(X(56), 276), (X(140), 240), (X(206), 212)], False), 4, (112, 24, 44), press=180)
+        b.trace(curve([(X(56), 306), (X(130), 310), (X(186), 318)], False), 4, (112, 24, 44), press=180)
+    b.paint(blob(350, 286, 74, 72, wob=0.01), gold, 50, dark=amber, bulge=30, stroke=(26, 4), relief=1.4)
+    b.line(curve([(312, 268), (326, 244), (350, 234)], False), (255, 252, 236), 11, 1, 1, press=215)
+    save(fit(trim(b.cut_out(26)), 200), "gear/cape_hero_front")
+    return fit(trim(s.cut_out(26)), 460)
+
+
+def cape_fairy():
+    s = Fine(1700, 1240, seed=31)
+    aqua, lilac, vein = (138, 214, 230), (188, 160, 232), (74, 140, 168)
+    for sx in (-1, 1):
+        X = lambda v: 850 + sx * v
+        side = lambda pts: [(X(x), y) for x, y in pts]
+        lower = curve(side([(20, 640), (150, 660), (330, 720), (470, 830), (520, 980), (470, 1120), (350, 1170), (220, 1080), (120, 900)]))
+        upper = curve(side([(20, 600), (90, 400), (230, 210), (430, 90), (640, 60), (770, 130), (800, 290), (740, 470), (600, 620), (400, 700), (180, 690)]))
+        s.paint(lower, aqua, away_from(X(0), 640), dark=(66, 128, 172), light=(240, 253, 252), bulge=90, stroke=(56, 5), lit=0.1, wash=[(side([(330, 900), (560, 860), (560, 1220), (260, 1220)]), lilac, 70, 0.85)])
+        s.paint(upper, aqua, away_from(X(0), 620), dark=(66, 128, 172), light=(240, 253, 252), bulge=110, stroke=(60, 5), lit=0.1, wash=[(side([(560, 0), (860, 0), (860, 520), (680, 520), (600, 260)]), lilac, 80, 0.9)])
+        for end, bend in (((700, 150), -50), ((750, 300), -20), ((660, 480), 20), ((470, 640), 30), ((470, 130), -60)):
+            v = curve(side([(50, 600), (end[0] * 0.55, 600 + (end[1] - 600) * 0.55 + bend), end]), False, 20)
+            s.trace(v, 4, vein, press=190)
+            for k, turn in ((24, 1), (30, -1)):  # little side veins
+                x, y = v[k]
+                s.trace(curve([(x, y), (x + sx * 46, y + turn * 26), (x + sx * 84, y + turn * 66)], False, 8), 3, vein, press=130)
+        for end in ((460, 900), (420, 1090), (280, 1080)):
+            s.trace(curve(side([(50, 660), (end[0] * 0.55, 660 + (end[1] - 660) * 0.45), end]), False, 20), 4, vein, press=180)
+        for x, y, r in ((690, 215, 34), (712, 350, 26), (600, 160, 22), (440, 1010, 30), (360, 1110, 20)):
+            s.paint(blob(X(x), y, r, n=20, wob=0), (250, 214, 120), 40, bulge=14, stroke=(16, 4), line=4)
+        for x, y, r in ((380, 330, 34), (560, 420, 26), (300, 850, 24)):
+            s.paint(dense(star(X(x), y, r, inner=0.36), 8), (255, 252, 226), 40, bulge=10, stroke=(14, 3), line=3, lit=0.3, relief=0.4)
+    s.paint(blob(850, 622, 34, 92, n=20, wob=0), lilac, 86, bulge=22, stroke=(26, 4), relief=1.3)
+    return fit(trim(s.cut_out(26)), 512)
+
+
+def cape_leaf_cloak():
+    s = Fine(1400, 1240, seed=41)
+
+    def leaf(x, y, long, wide, lean, c):
+        a = math.radians(90 + lean)
+        at = lambda u, v: (x + math.cos(a) * u * long - math.sin(a) * v * wide, y + math.sin(a) * u * long + math.cos(a) * v * wide)
+        edge = [at(0, 0), at(0.16, 0.34), at(0.42, 0.5), at(0.7, 0.36), at(0.9, 0.12), at(1.02, 0), at(0.9, -0.12), at(0.7, -0.36), at(0.42, -0.5), at(0.16, -0.34)]
+        s.paint(curve(edge, steps=10), c, lambda px, py: 90 + lean + (38 if (px - x) * math.sin(a) - (py - y) * math.cos(a) < 0 else -38), bulge=38, stroke=(38, 5), line=5, folds=[([at(0.05, 0.05), at(0.92, 0.05)], 14, -0.25)])
+        rib = darker(c, 0.62)
+        s.trace([at(u, 0) for u in np.linspace(0.02, 0.94, 12)], 5, rib, press=210)
+        for u in (0.24, 0.42, 0.6):
+            for side in (-1, 1):
+                s.trace(curve([at(u, 0), at(u + 0.1, side * 0.17), at(u + 0.17, side * 0.31)], False, 6), 3, rib, press=160)
+
+    s.paint(curve([(560, 130), (700, 100), (840, 130), (1000, 520), (1230, 1010), (960, 1060), (700, 1070), (440, 1060), (170, 1010), (400, 520)]), (62, 120, 64), 80, line=0)
+    greens = [(104, 178, 84), (128, 194, 92), (84, 160, 88), (150, 200, 88)]
+    for y, half, n, long, wide in ((850, 520, 8, 320, 200), (640, 430, 7, 320, 200), (430, 330, 6, 310, 190), (240, 230, 5, 290, 170), (92, 190, 5, 250, 150)):
+        order = sorted(range(n), key=lambda i: -abs(i - (n - 1) / 2))
+        for i in order:
+            u = i / (n - 1) * 2 - 1
+            leaf(700 + u * half, y + 26 * abs(u) + random.uniform(-8, 8), long * random.uniform(0.94, 1.04), wide, -u * 20 + random.uniform(-3, 3), greens[(i * 3 + y // 100) % 4])
+    for sx in (-1, 1):  # collar
+        for d, lean in ((210, 74), (120, 84)):
+            leaf(700 + sx * 18, 118, d, 104, -sx * lean, greens[1 if d > 150 else 3])
+    s.paint(blob(700, 122, 56, wob=0.01), (248, 196, 62), 50, dark=(186, 116, 30), bulge=26, stroke=(22, 4), relief=1.4)
+    s.line(curve([(672, 110), (682, 92), (700, 84)], False), (255, 252, 236), 9, 1, 1, press=215)
+    return fit(trim(s.cut_out(26)), 480)
+
+
+def hair_pigtails():
+    """Drawn round an empty face: 700 px is one head width and (750, 400) the middle of the hairline, see `hair` in src/heroRig.ts"""
+    s = Fine(1500, 1080, seed=51)
+    P = lambda x, y: (750 + 700 * x, 400 + 700 * y)
+    pink, deep, strand = (244, 150, 188), (176, 74, 128), (178, 82, 132)
+    for sx in (-1, 1):
+        tail = curve([P(sx * x, y) for x, y in ((0.58, 0.06), (0.70, -0.07), (0.86, -0.03), (0.965, 0.14), (0.985, 0.36), (0.93, 0.58), (0.83, 0.76), (0.80, 0.62), (0.70, 0.66), (0.71, 0.46), (0.64, 0.26))])
+        locks = [curve([P(sx * x, y) for x, y in pts], False, 16) for pts in (((0.62, 0.07), (0.78, 0.10), (0.89, 0.32), (0.84, 0.70)), ((0.62, 0.09), (0.73, 0.18), (0.80, 0.38), (0.78, 0.58)), ((0.63, 0.05), (0.80, 0.02), (0.94, 0.24), (0.91, 0.54)))]
+        s.paint(tail, pink, lambda x, y, sx=sx: 90 - sx * (52 - 0.17 * (y - 380)), dark=deep, bulge=60, stroke=(62, 5), relief=1.2, folds=[(locks[0], 24, -0.24), (locks[1], 20, -0.2), (curve([P(sx * 0.74, 0.02), P(sx * 0.88, 0.12), P(sx * 0.93, 0.32)], False), 34, 0.28)])
+        for lock in locks:
+            s.trace(lock[4:], 4, strand, press=180)
+    face = [(0.565, 0.40), (0.47, 0.27), (0.43, 0.14), (0.38, 0.105), (0.27, 0.10), (0.15, 0.065), (0.05, -0.01), (0.0, -0.035), (-0.05, 0.0), (-0.15, 0.07), (-0.27, 0.10), (-0.38, 0.105), (-0.43, 0.14), (-0.47, 0.27), (-0.565, 0.40)]
+    cap = curve([P(x, y) for x, y in face + [(-0.60, 0.22), (-0.59, 0.02), (-0.53, -0.18), (-0.39, -0.33), (-0.2, -0.405), (0, -0.425), (0.2, -0.405), (0.39, -0.33), (0.53, -0.18), (0.59, 0.02), (0.60, 0.22)]])
+    shine = curve([P(x, y) for x, y in ((-0.5, -0.06), (-0.36, -0.2), (-0.18, -0.27), (0.02, -0.285), (0.2, -0.27), (0.38, -0.19), (0.5, -0.06))], False)
+    s.paint(cap, pink, away_from(*P(0, -0.5)), dark=deep, bulge=70, stroke=(64, 5), folds=[(shine, 46, 0.34), ([P(0, -0.4), P(0, -0.05)], 20, -0.3)])
+    for x0, x1, y1 in ((0.03, 0.11, 0.035), (0.07, 0.21, 0.075), (0.12, 0.32, 0.09), (0.17, 0.43, 0.10), (0.22, 0.51, 0.24), (0.27, 0.56, 0.30)):
+        for sx in (-1, 1):
+            s.trace(curve([P(sx * x0, -0.405 + x0 * 0.12), P(sx * (x0 * 0.35 + x1 * 0.72), -0.16), P(sx * x1, y1)], False, 20)[3:], 4, strand, press=165)
+    s.trace([P(0.004 * math.sin(i), -0.41 + 0.37 * i / 12) for i in range(13)], 4, strand)
+    for sx in (-1, 1):  # ties
+        for turn in (-1, 1):
+            s.paint(curve([P(sx * 0.615, 0.075), P(sx * (0.615 + turn * 0.05), 0.075 - 0.075), P(sx * (0.615 + turn * 0.12), 0.075 - 0.06), P(sx * (0.615 + turn * 0.125), 0.075 + 0.05), P(sx * (0.615 + turn * 0.05), 0.075 + 0.06)]), (250, 206, 78), away_from(*P(sx * 0.615, 0.075)), dark=(196, 126, 36), bulge=26, stroke=(24, 4), relief=1.2)
+        s.paint(blob(*P(sx * 0.615, 0.075), 25, wob=0.01), (250, 206, 78), 40, dark=(196, 126, 36), bulge=14, stroke=(16, 4))
+    return fit(s.cut_out(24), 512)
 
 
 def wand_flower():
@@ -675,7 +913,7 @@ def gate(colour):
 
 JOBS = {
     "monster-snail": monster_snail,
-    **{f"gear/{f.__name__}": f for f in (hat_wizard, glasses_heart, makeup_butterfly, cape_hero, wand_flower, shoes_rainboots)},
+    **{f"gear/{f.__name__}": f for f in (hat_wizard, glasses_heart, makeup_butterfly, makeup_rainbow, cape_hero, cape_fairy, cape_leaf_cloak, hair_pigtails, wand_flower, shoes_rainboots)},
     **{f"scene/prop-{b}-{i}": partial(prop, b, i) for b in PROPS for i in (1, 2, 3, 4)},
     "scene/sky": sky, "scene/far": far, "scene/mid": mid, "scene/path": path,
     **{f"scene/cloud-{i}": partial(cloud, i) for i in (1, 2, 3, 4)},

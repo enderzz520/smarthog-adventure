@@ -55,6 +55,7 @@ export const ITEM_ART = new Set<string>([
 /** Coloured-pencil art, public/assets/pencil/gear/<id>.webp; how each piece is worn is in src/gearFit.ts */
 export const PENCIL_GEAR = new Set<string>([
   'hat_wizard', 'glasses_heart', 'makeup_butterfly', 'cape_hero', 'wand_flower', 'shoes_rainboots',
+  'cape_fairy', 'cape_leaf_cloak', 'hair_pigtails', 'makeup_rainbow',
 ]);
 export const CHEST_ART = true;
 
