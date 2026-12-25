@@ -85,6 +85,8 @@ export type RunCard =
 export interface GameCallbacks {
   /** Must call `onDone` once the card is closed */
   onCard(card: RunCard, onDone: () => void): void;
+  /** The backdrop and the road can be drawn: take the loading card down. Comes before the first card. */
+  onStageReady(): void;
   onHudUpdate(hud: HudState): void;
   /** A question gate or Boss door came up */
   onQuestionShown?(q: QuestionItem): void;

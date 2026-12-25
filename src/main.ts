@@ -274,8 +274,8 @@ let pendingJobNotice = '';
 let breakTimerId: number | null = null;
 let cancelWaitingBreak = () => {};
 let navToken = 0;
-/** True once the runner has drawn its first frame; until then a stage start shows a loading card. */
-let runnerReady = false;
+/** From a stage start until the runner can draw it; the loading card is up and the last stage stays hidden. */
+let stageLoading = false;
 
 function requestParentPin(title: string, onOk: () => void): void {
   const fresh = loadSave();
@@ -507,12 +507,13 @@ async function ensureController(): Promise<GameController> {
   const { createGameController } = await import('./game/GameController');
   if (controller) return controller; // a second tap or a retry got here first
   controller = createGameController(gameEl, {
+    onStageReady: () => {
+      stageLoading = false;
+      gameEl.classList.remove('is-loading');
+      uiEl.querySelector('.loading-card')?.remove();
+      activeHud?.root.classList.remove('is-hidden');
+    },
     onHudUpdate: (hud: HudState) => {
-      if (!runnerReady) {
-        runnerReady = true;
-        uiEl.querySelector('.loading-card')?.remove();
-        activeHud?.root.classList.remove('is-hidden');
-      }
       activeHud?.updateHud(hud, getIslandRewardCount(hud.age));
     },
     onQuestionShown: (q) => {
@@ -934,6 +935,7 @@ async function startRun(
   if (age !== 4 && !bossOnly) stage = { ...stage, questions: stage.questions.map(fresh) };
   stopSpeech();
   primeSpeech(save.muted);
+  const hadCard = Boolean(uiEl.querySelector('.loading-card'));
   clearCurrentScreen();
   const token = navToken;
   setScreen('playing');
@@ -946,7 +948,7 @@ async function startRun(
   currentPracticeList = practiceList;
 
   gameEl.style.backgroundImage = `url(./assets/art/${backdropFor(stage.biome).file}.webp)`;
-  gameEl.classList.add('is-active');
+  gameEl.classList.add('is-active', 'is-loading');
 
   activeHud = createHudOverlay({
     heroId: save.heroId,
@@ -967,10 +969,12 @@ async function startRun(
     onPause: () => openInRunPause(),
   });
   uiEl.append(activeHud.root);
-  if (!runnerReady) {
-    activeHud.root.classList.add('is-hidden');
-    uiEl.append(createLoadingCard(t('loadingStage')));
-  }
+  stageLoading = true;
+  activeHud.root.classList.add('is-hidden');
+  const card = createLoadingCard(t('loadingStage'));
+  // Pictures that are already here take a moment: no card then, unless one was up already
+  if (!hadCard) card.classList.add('is-late');
+  uiEl.append(card);
 
   const isNew = (q: QuestionItem) => Boolean(q.teach) && !save.learning.topics[q.topicId];
   // Without the linked islands the run still works, with plain Math Boost gates
@@ -1009,11 +1013,11 @@ async function startRun(
     teachTopicIds: stage.questions.filter(isNew).slice(0, 2).map((q) => q.topicId),
   });
   // The pictures can hang too, and there is no menu on this screen
-  if (!runnerReady) window.setTimeout(() => !runnerReady && failed(), 45_000);
+  if (stageLoading) window.setTimeout(() => stageLoading && failed(), 45_000);
 }
 
 function openInRunPause() {
-  if (screenMode !== 'playing') return;
+  if (screenMode !== 'playing' || stageLoading) return;
   controller?.setPaused(true);
   stopSpeech();
   playSfx('click', save.muted);
