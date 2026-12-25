@@ -99,7 +99,7 @@ export function createHudOverlay(opts: {
   const comboBadge = el('div', { className: 'hud-combo-badge is-hidden' });
   const topLeftCluster = el('div', {
     className: 'hud-top-left',
-    children: [heroPanel, comboBadge],
+    children: [heroPanel],
   });
 
   // --- Top-Center Progress Track ---
@@ -107,6 +107,7 @@ export function createHudOverlay(opts: {
     className: 'hud-progress-track',
     attrs: { 'aria-label': 'Stage progress' },
   });
+  const topCenter = el('div', { className: 'hud-top-center', children: [progressTrack, comboBadge] });
 
   // --- Top-Right Controls ---
   const rewardBadge = el('div', { className: 'hud-pill hud-reward' });
@@ -144,7 +145,7 @@ export function createHudOverlay(opts: {
 
   const topRow = el('div', {
     className: 'hud-top-row',
-    children: [topLeftCluster, progressTrack, topRightCluster],
+    children: [topLeftCluster, topCenter, topRightCluster],
   });
 
   // --- Prompt Banner (Knowledge Gate or Math Power-Up Banner) ---

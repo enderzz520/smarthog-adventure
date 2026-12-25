@@ -213,7 +213,7 @@ export function openPauseDialog(
             },
           }),
           el('button', {
-            className: 'btn btn-accent btn-block',
+            className: 'btn btn-secondary btn-block',
             text: `↻ ${t('restartStage')}`,
             attrs: { type: 'button' },
             onClick: () => {
@@ -321,7 +321,7 @@ export function openExplainDialog(
     body,
     actions: [
       el('button', {
-        className: 'btn btn-accent',
+        className: 'btn btn-secondary',
         text: `🔊 ${t('explainListen')}`,
         attrs: { type: 'button' },
         onClick: () => {
@@ -369,7 +369,7 @@ export function openTeachDialog(
     ],
     actions: [
       el('button', {
-        className: 'btn btn-accent',
+        className: 'btn btn-secondary',
         text: `🔊 ${t('teachListen')}`,
         attrs: { type: 'button' },
         onClick: () => speakExplanation(speech, age, muted),

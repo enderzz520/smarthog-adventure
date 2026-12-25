@@ -268,7 +268,7 @@ export function renderWorldScreen(opts: {
               ],
             }),
             el('button', {
-              className: 'btn btn-accent',
+              className: 'btn btn-secondary',
               text: t('cheerBannerDismiss'),
               attrs: { type: 'button' },
               onClick: () => {
@@ -371,7 +371,7 @@ export function renderWorldScreen(opts: {
           className: 'island-card-footer',
           children: [
             el('button', {
-              className: 'btn btn-primary btn-block island-play-btn',
+              className: 'btn btn-secondary btn-block island-play-btn',
               text: `▶ ${t('play')} ${t('islandLabel', { age })}`,
               attrs: { type: 'button' },
               onClick: () => {
@@ -466,7 +466,7 @@ export function renderIslandScreen(opts: {
 
   const specialActionBtn = isIsland4
     ? el('button', {
-        className: 'btn btn-accent island-feature-btn',
+        className: 'btn btn-secondary island-feature-btn',
         text: `📔 ${t('stickerBookBtn', { count: opts.save.stickers.length })}`,
         attrs: { type: 'button' },
         onClick: () => {
@@ -475,7 +475,7 @@ export function renderIslandScreen(opts: {
         },
       })
     : el('button', {
-        className: `btn ${missedCount > 0 ? 'btn-accent' : 'btn-secondary'} island-feature-btn`,
+        className: 'btn btn-secondary island-feature-btn',
         text: `🏝️ ${t('reviewCoveBtn', { count: missedCount })}`,
         attrs: { type: 'button' },
         onClick: () => {
@@ -1129,7 +1129,7 @@ export function renderPostStageScreen(opts: {
         }),
         missedCount > 0
           ? el('button', {
-              className: 'btn btn-accent',
+              className: 'btn btn-secondary',
               text: `🏝️ ${t('reviewCoveBtn', { count: missedCount })}`,
               attrs: { type: 'button' },
               onClick: () => {
@@ -1215,7 +1215,7 @@ export function renderPostStageScreen(opts: {
           })
         : null,
       el('button', {
-        className: 'btn btn-accent',
+        className: 'btn btn-secondary',
         text: `↻ ${t('replayStage')}`,
         attrs: { type: 'button' },
         onClick: () => {
@@ -1236,7 +1236,7 @@ export function renderPostStageScreen(opts: {
         : null,
       opts.onOpenMiniGameBreak
         ? el('button', {
-            className: 'btn btn-accent',
+            className: 'btn btn-secondary',
             text: `🧩 ${t('postMiniGameBreak')}`,
             attrs: { type: 'button' },
             onClick: () => {

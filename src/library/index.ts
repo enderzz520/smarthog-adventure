@@ -162,7 +162,7 @@ export function renderLibrary(opts: {
             const label = i === 0 ? t('libraryToday') : dayName(day);
             const done = readDays.includes(day);
             const btn = button(
-              `btn ${done ? 'btn-ghost' : i === 0 ? 'btn-accent' : 'btn-secondary'}`,
+              `btn ${done ? 'btn-ghost' : i === 0 ? 'btn-primary' : 'btn-secondary'}`,
               done ? `✅ ${label}` : `${label}: ${t('libraryStampBtn')}`,
               () => {
                 opts.update((l) => stampDay(l, day));
@@ -304,7 +304,7 @@ export function renderLibrary(opts: {
               className: 'library-note library-waiting',
               children: [
                 el('p', { text: `⏳ ${t('libraryWaitingNote')}` }),
-                button('btn btn-accent btn-block', `🔑 ${t('confirmOpen')}`, () => opts.onConfirmBooks(() => showShelves())),
+                button('btn btn-secondary btn-block', `🔑 ${t('confirmOpen')}`, () => opts.onConfirmBooks(() => showShelves())),
               ],
             })
           : null,
@@ -320,7 +320,7 @@ export function renderLibrary(opts: {
               children: [
                 el('p', { className: 'dialog-copy', text: t('libraryBorrowHint') }),
                 ...BORROW_LINKS.map((link) =>
-                  button('btn btn-accent', `🔑 ${link.name}`, () =>
+                  button('btn btn-secondary', `🔑 ${link.name}`, () =>
                     opts.onRequestParentPin(t('libraryBorrowPin', { name: link.name }), () => {
                       window.open(link.url, '_blank', 'noopener');
                     })

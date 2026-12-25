@@ -181,7 +181,7 @@ export function renderCoder(ctx: GameCtx): GameView {
   };
   const REPEATS = [2, 3, 5];
   const loopBtns = REPEATS.map((n) =>
-    el('button', { className: 'btn btn-accent mg-code-btn', text: `🔁 ×${n}`, onClick: () => changeLast({ times: n }, '🔁 repeats it') })
+    el('button', { className: 'btn btn-secondary mg-code-btn', text: `🔁 ×${n}`, onClick: () => changeLast({ times: n }, '🔁 repeats it') })
   );
   const ifRow = el('div', {
     className: 'mg-palette mg-if-row',
@@ -214,7 +214,7 @@ export function renderCoder(ctx: GameCtx): GameView {
     playBtn,
     el('button', { className: 'btn btn-ghost', text: '↩️ Undo', onClick: () => !running && history.length && ((program = history.pop()!), drawProgram()) }),
     el('button', { className: 'btn btn-ghost', text: '🧹 Clear', onClick: () => edit([]) }),
-    el('button', { className: 'btn btn-accent', text: '💡 Hint', onClick: hint })
+    el('button', { className: 'btn btn-secondary', text: '💡 Hint', onClick: hint })
   );
   load(level);
 

@@ -146,7 +146,7 @@ export function renderSkillsScreen(opts: {
               }),
             ],
           }),
-          button('btn-accent', `🖨️ ${t('sheetOpen')}`, opts.onOpenSheet),
+          button('btn-secondary', `🖨️ ${t('sheetOpen')}`, opts.onOpenSheet),
         ],
       }),
       el('div', {
