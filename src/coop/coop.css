@@ -24,17 +24,10 @@
 }
 .coop-root h1, .coop-root h2, .coop-root h3 { margin: 0; }
 
-/* Paper in a crayon frame: the answer boards of the island runs, cut in nine so any size works */
-.coop-card, .coop-topbar, .coop-mode-card, .coop-hero-card, .coop-tray, .coop-item, .coop-basket {
-  border: 18px solid transparent;
-  border-image: var(--frame) 46 stretch;
-  background: var(--coop-cream) padding-box;
-  box-shadow: 2px 5px 8px rgba(43, 45, 66, 0.25);
-}
-.coop-card, .coop-topbar, .coop-basket { --frame: url('/assets/pencil/scene/gate-amber.webp'); }
-.coop-mode-card { --frame: url('/assets/pencil/scene/gate-green.webp'); }
-.coop-hero-card.coop-mia, .coop-tray.coop-mia, .coop-mia .coop-item { --frame: url('/assets/pencil/scene/gate-blue.webp'); }
-.coop-hero-card.coop-zoe, .coop-tray.coop-zoe, .coop-zoe .coop-item { --frame: url('/assets/pencil/scene/gate-red.webp'); }
+/* The crayon frames themselves are .crayon-frame in style.css; amber is the plain one */
+.coop-mode-card { --frame: var(--frame-green); }
+.coop-hero-card.coop-mia, .coop-tray.coop-mia, .coop-mia .coop-item { --frame: var(--frame-blue); }
+.coop-hero-card.coop-zoe, .coop-tray.coop-zoe, .coop-zoe .coop-item { --frame: var(--frame-red); }
 
 .coop-card { padding: 4px 8px; }
 .coop-muted { color: #4c566a; font-weight: 500; }
@@ -187,6 +180,10 @@
 /* A game or the summary has the page to itself */
 .coop-root:has(> :only-child) { min-height: 100dvh; }
 
+/* Key hints only help where there is a mouse, and so most likely a keyboard */
+@media not ((any-hover: hover) and (any-pointer: fine)) { .coop-root .coop-keys { display: none; } }
+.coop-keys { white-space: pre; }
+
 /* Picnic Express */
 .coop-picnic { flex: 1; }
 .coop-picnic-board { flex: 1 1 auto; max-height: 720px; display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 14px; align-items: stretch; }
@@ -209,11 +206,10 @@
 }
 .coop-root .coop-item { font-size: 1.2rem; font-weight: 800; }
 .coop-root .is-yummy .coop-item { font-size: 2.6rem; line-height: 1; }
-/* Letters only help where there is a mouse, and so most likely a keyboard */
-.coop-item kbd { display: none; position: absolute; right: 4px; bottom: 2px; font-size: 0.8rem; line-height: 1; opacity: 0.6; }
-@media (any-hover: hover) and (any-pointer: fine) { .coop-item kbd { display: block; } }
-.coop-root .coop-item.is-picked { --frame: url('/assets/pencil/scene/gate-amber.webp'); background-color: #fde68a; }
-.coop-root .coop-item.is-done { --frame: url('/assets/pencil/scene/gate-green.webp'); opacity: 0.7; box-shadow: none; }
+
+.coop-item kbd { position: absolute; right: 4px; bottom: 2px; font-size: 0.8rem; line-height: 1; opacity: 0.6; }
+.coop-root .coop-item.is-picked { --frame: var(--frame-amber); background-color: #fde68a; }
+.coop-root .coop-item.is-done { --frame: var(--frame-green); opacity: 0.7; box-shadow: none; }
 .coop-basket {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center;
   padding: 6px;

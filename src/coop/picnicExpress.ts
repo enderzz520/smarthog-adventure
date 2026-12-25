@@ -44,7 +44,7 @@ export function renderPicnicExpress(o: CoopGameOptions): CoopView {
 
   const header = (extra?: HTMLElement) =>
     el('header', {
-      className: 'coop-topbar',
+      className: 'coop-topbar crayon-frame',
       children: [
         el('button', { className: 'coop-btn coop-back', text: '← Team Hub', onClick: () => o.onExit() }),
         el('h1', { text: '🧺 Island Picnic Express' }),
@@ -144,14 +144,14 @@ export function renderPicnicExpress(o: CoopGameOptions): CoopView {
     const cards = who === 'mia' ? mia : zoe;
     const name = who === 'mia' ? o.mia.name : o.zoe.name;
     return el('section', {
-      className: `coop-tray coop-${who}`,
+      className: `coop-tray crayon-frame coop-${who}`,
       children: [
         el('h2', { text: `${who === 'mia' ? '●' : '◆'} ${name}’s tray` }),
         ...cards.map((c, i) => {
           const b = el('button', {
-            className: `coop-item${c.done ? ' is-done' : ''}${sel[who] === i ? ' is-picked' : ''}`,
+            className: `coop-item crayon-frame${c.done ? ' is-done' : ''}${sel[who] === i ? ' is-picked' : ''}`,
             attrs: { 'data-slot': `${who}-${i}`, 'aria-label': `${c.label}, key ${c.key.toUpperCase()}` },
-            children: [el('span', { className: 'coop-item-label', text: c.done ? '✓' : c.label }), el('kbd', { text: c.key.toUpperCase() })],
+            children: [el('span', { className: 'coop-item-label', text: c.done ? '✓' : c.label }), el('kbd', { className: 'coop-keys', text: c.key.toUpperCase() })],
             onClick: () => tap(who, i),
           });
           b.disabled = c.done;
@@ -173,7 +173,7 @@ export function renderPicnicExpress(o: CoopGameOptions): CoopView {
         children: [
           tray('mia'),
           el('section', {
-            className: `coop-basket${celebrate ? ' is-celebrate' : ''}`,
+            className: `coop-basket crayon-frame${celebrate ? ' is-celebrate' : ''}`,
             children: [
               el('div', { className: 'coop-animal', text: animal.emoji }),
               el('p', { className: 'coop-order-title', text: mode === 'yummy' ? `${animal.name}’s order` : `${animal.name} wants matching pairs` }),

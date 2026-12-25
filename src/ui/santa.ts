@@ -30,7 +30,7 @@ export function createSantaCard(save: SaveState, onOpen: () => void): HTMLElemen
   const count = santaDone(save).length;
   const allDone = count === SANTA_STEPS.length;
   return el('button', {
-    className: 'today-card santa-card',
+    className: 'today-card crayon-frame santa-card',
     attrs: { type: 'button' },
     children: [
       el('strong', { text: `🎅 ${t('santaTitle')}` }),

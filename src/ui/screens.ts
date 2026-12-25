@@ -199,7 +199,7 @@ export function renderWorldScreen(opts: {
   const unbindLongPress = bindLongPress(logoBtn, openParentMenu);
 
   const topbar = el('header', {
-    className: 'home-top',
+    className: 'home-top crayon-frame',
     children: [
       logoBtn,
       el('h1', { className: 'brand-title', text: t('appTitle') }),
@@ -234,7 +234,7 @@ export function renderWorldScreen(opts: {
   });
 
   const story = el('div', {
-    className: 'story-banner',
+    className: 'story-banner crayon-frame',
     children: [
       el('span', { className: 'story-emoji', text: '🏝️' }),
       el('p', { text: t('storyBanner') }),
@@ -339,7 +339,7 @@ export function renderWorldScreen(opts: {
     const progressText = `★ ${t('starsProgress', { earned, total: maxStars })}`;
 
     const card = el('article', {
-      className: `island-card island-age-${age}${isAge78 ? ' is-featured-78' : ''}`,
+      className: `island-card crayon-frame island-age-${age}${isAge78 ? ' is-featured-78' : ''}`,
       children: [
         el('div', {
           className: `island-card-hero island-hero-${age}`,
@@ -799,7 +799,7 @@ function nextGiftDay(days: number): number {
 function createDaysCard(save: SaveState): HTMLElement {
   const today = checkedInToday(save);
   return el('section', {
-    className: `streak-card${today ? ' is-done' : ''}`,
+    className: `streak-card crayon-frame${today ? ' is-done' : ''}`,
     children: [
       el('span', { className: 'streak-flame', text: '📅' }),
       el('div', {
@@ -825,7 +825,7 @@ function createLevelBoard(
   );
   const together = levels.filter((l) => !isGuest(l.id)).reduce((sum, l) => sum + l.level, 0);
   return el('section', {
-    className: 'level-board',
+    className: 'level-board crayon-frame',
     attrs: { 'aria-label': t('levelBoardTitle') },
     children: [
       el('h2', { className: 'level-board-title', text: `🌟 ${t('levelBoardTitle')}` }),
