@@ -171,8 +171,8 @@ const SPEED_PROFILES: Record<SpeedMultiplier, SpeedProfile> = {
 };
 
 const INK = 0x2b2d42;
-/** Sample island for the coloured-pencil art (docs/ART-STYLE.md) */
-const PENCIL_ISLAND = 6;
+/** Islands with the coloured-pencil boardwalk, gates and monsters (docs/ART-STYLE.md); Island 7 gets its own road */
+const PENCIL_ISLANDS = [6, 8, 9];
 /** Puppet texture: square side, hero height inside it, and where the soles are (0 = top) */
 const HERO_TEX = 680;
 const HERO_TEX_H = 340;
@@ -260,7 +260,7 @@ export class RunnerScene extends Phaser.Scene {
   /** Hero and gear are drawn as one paper puppet (src/heroPuppet.ts) into this texture */
   private heroCanvas?: Phaser.Textures.CanvasTexture;
   private heroPose: Pose = REST;
-  /** Layered pencil scenery, road, gates and monsters; only PENCIL_ISLAND uses them so far */
+  /** Pencil boardwalk, roadside things, gates and monsters; only on PENCIL_ISLANDS */
   private pencilWorld?: PencilWorld;
   private gateSprites: Phaser.GameObjects.Image[] = [];
   private gearPet?: Phaser.GameObjects.Image | Phaser.GameObjects.Text;
@@ -516,11 +516,11 @@ export class RunnerScene extends Phaser.Scene {
   }
 
   private get pencil(): boolean {
-    return this.age === PENCIL_ISLAND && Boolean(this.pencilWorld);
+    return PENCIL_ISLANDS.includes(this.age) && Boolean(this.pencilWorld);
   }
 
   private applyPencilWorld(): void {
-    const on = this.age === PENCIL_ISLAND && PencilWorld.ready(this);
+    const on = PENCIL_ISLANDS.includes(this.age) && PencilWorld.ready(this);
     if (on) {
       this.pencilWorld ??= new PencilWorld(this);
       this.pencilWorld.setBiome(this.biome.id);

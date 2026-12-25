@@ -107,29 +107,36 @@ export class PencilWorld {
   /** Lays the boardwalk into perspective, one thin strip at a time; its far end melts into the horizon */
   private drawGround({ w, h, horizonY, project }: WorldView): void {
     const gh = Math.ceil(h - horizonY);
-    if (this.ground.width !== w || this.ground.height !== gh) {
-      this.ground.setSize(w, gh);
+    // Only as wide as the road at the bottom edge: a full-screen canvas costs more to clear and copy every frame
+    const bottom = project(0, 1).roadHalfW;
+    const top = project(0, 0).roadHalfW;
+    const gw = Math.ceil(bottom * 2.46);
+    if (this.ground.width !== gw || this.ground.height !== gh) {
+      this.ground.setSize(gw, gh);
       this.groundImg.setTexture('pw-ground').setOrigin(0, 0);
     }
-    this.groundImg.setPosition(0, horizonY);
+    const cx = Math.round(gw / 2);
+    this.groundImg.setPosition(Math.round(w / 2) - cx, horizonY);
     const ctx = this.ground.getContext();
-    ctx.clearRect(0, 0, w, gh);
+    ctx.clearRect(0, 0, gw, gh);
+    ctx.fillStyle = 'rgba(43,45,66,0.2)';
+    ctx.beginPath();
+    ctx.moveTo(cx - top * 1.17, 0);
+    ctx.lineTo(cx + top * 1.23, 0);
+    ctx.lineTo(cx + bottom * 1.23, gh);
+    ctx.lineTo(cx - bottom * 1.17, gh);
+    ctx.fill();
     const { path } = this;
-    const src = (img: { height: number }, v0: number, v1: number): [number, number] => {
-      const wrapped = ((v0 % 1) + 1) % 1;
-      const sy = wrapped * img.height;
-      return [Math.min(sy, img.height - 1), Math.max(1, Math.min(img.height - sy, (v1 - v0) * img.height))];
-    };
     for (let y = 0; y < gh; ) {
-      const band = y < gh * 0.12 ? 1 : y < gh * 0.4 ? 2 : 3;
+      const band = y < gh * 0.12 ? 2 : y < gh * 0.4 ? 3 : 4;
       const z0 = Math.pow(y / gh, 1 / 1.75);
       const z1 = Math.pow((y + band) / gh, 1 / 1.75);
-      const half = project(0, z0).roadHalfW;
+      const half = top + (bottom - top) * (y / gh);
+      const v = (((z0 - this.scroll) * PATH_TILES) % 1 + 1) % 1;
+      const sy = Math.min(v * path.height, path.height - 1);
+      const sh = Math.max(1, Math.min(path.height - sy, (z1 - z0) * PATH_TILES * path.height));
       ctx.globalAlpha = Math.min(1, (y + 1) / (gh * 0.05));
-      ctx.fillStyle = 'rgba(43,45,66,0.2)';
-      ctx.fillRect(w / 2 - half * 1.17, y, half * 2.4, band);
-      const [py, psh] = src(path, z0 * PATH_TILES - this.scroll * PATH_TILES, z1 * PATH_TILES - this.scroll * PATH_TILES);
-      ctx.drawImage(path, 0, py, path.width, psh, w / 2 - half * 1.13, y, half * 2.26, band);
+      ctx.drawImage(path, 0, sy, path.width, sh, cx - half * 1.13, y, half * 2.26, band);
       y += band;
     }
     ctx.globalAlpha = 1;
