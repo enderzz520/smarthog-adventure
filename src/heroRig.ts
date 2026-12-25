@@ -1,0 +1,91 @@
+import { GUEST_IDS, GUESTS, type GuestId } from './guests';
+import type { HeroId } from './types';
+
+/**
+ * Paper-puppet rigs. All numbers are pixels in public/assets/art/hero-<id>.png.
+ *
+ * The child's drawing is never redrawn: the parts below are cut out of the same picture at run
+ * time, so at rest the puppet is pixel-for-pixel the original. To add a hero, add one entry here
+ * (see docs/ART-STYLE.md, "Adding a hero"); to add gear, add one entry in src/gearFit.ts.
+ */
+export type Pt = [number, number];
+
+export interface LegRig {
+  poly: Pt[];
+  /** Hip joint */
+  pivot: Pt;
+  /** The body keeps everything above this line, so the leg slides behind the skirt */
+  cutY: number;
+  /** Shoe seat: ankle centre x, sole y, foot length. Toes point left unless `flip`. */
+  foot: { x: number; y: number; w: number; flip?: boolean };
+}
+
+export interface HeroRig {
+  w: number;
+  h: number;
+  /** Heroes with a neck. Without it (Marble) head gear rides on the body. */
+  head?: { poly: Pt[]; pivot: Pt };
+  legs: [LegRig, LegRig];
+  /** Outline of the clothes. A bought colour goes inside it and nowhere else: never face, hands or hair. */
+  clothes?: Pt[];
+  /** Bits of the drawing that make way for gear in the same place (own sword, own hair bun...) */
+  swap: Partial<Record<'hat' | 'wand' | 'shield', Pt[][]>>;
+  mounts: {
+    /** Where a hat brim crosses the forehead, head width there, head tilt (degrees) */
+    hat: { x: number; y: number; w: number; rot: number };
+    /** Pupils, left then right on the picture */
+    eyes: [Pt, Pt];
+    cheeks: [Pt, Pt];
+    /** Collar knot, shoulder width, and how far a cape may hang down before it hides the feet */
+    back: { x: number; y: number; w: number; len: number };
+    /** Palm that holds the wand, wand lean (degrees), fingers drawn again over the stick */
+    hand: { x: number; y: number; rot: number; fingers: Pt[] };
+  };
+}
+
+export const HERO_RIGS: Record<HeroId, HeroRig> = {
+  smarthog: {
+    w: 194,
+    h: 280,
+    head: {
+      poly: [[50, 0], [194, 0], [194, 109], [150, 109], [147, 99], [138, 102], [128, 106], [118, 109], [100, 111], [86, 108], [83, 118], [70, 124], [50, 122]],
+      pivot: [107, 112],
+    },
+    legs: [
+      { poly: [[82, 212], [97, 212], [101, 228], [101, 280], [58, 280], [58, 252], [78, 228]], pivot: [89, 217], cutY: 223, foot: { x: 88, y: 270, w: 32 } },
+      { poly: [[139, 212], [150, 212], [157, 228], [157, 280], [116, 280], [116, 252], [134, 246], [134, 228]], pivot: [144, 217], cutY: 223, foot: { x: 144, y: 268, w: 32 } },
+    ],
+    clothes: [[89, 110], [100, 111], [101, 118], [106, 121], [112, 116], [117, 109], [129, 106], [130, 122], [140, 150], [151, 182], [150, 200], [147, 219], [134, 219], [125, 222], [112, 218], [100, 219], [94, 222], [82, 219], [70, 222], [69, 218], [75, 203], [78, 180], [80, 160], [82, 140], [86, 118]],
+    swap: { wand: [[[0, 140], [62, 160], [67, 172], [67, 197], [71, 205], [67, 217], [0, 224]]] },
+    mounts: {
+      hat: { x: 114, y: 28, w: 92, rot: 4 },
+      eyes: [[90, 48], [129, 50]],
+      cheeks: [[84, 72], [138, 74]],
+      back: { x: 107, y: 116, w: 84, len: 128 },
+      hand: { x: 71, y: 202, rot: -24, fingers: [[66, 190], [78, 190], [78, 208], [66, 208]] },
+    },
+  },
+  marble: {
+    w: 280,
+    h: 277,
+    legs: [
+      { poly: [[100, 234], [120, 234], [132, 248], [132, 277], [78, 277], [80, 248]], pivot: [110, 238], cutY: 246, foot: { x: 108, y: 271, w: 44 } },
+      { poly: [[163, 234], [182, 230], [204, 244], [204, 277], [150, 277], [152, 248]], pivot: [172, 236], cutY: 244, foot: { x: 175, y: 269, w: 44, flip: true } },
+    ],
+    swap: {
+      hat: [[[80, 0], [182, 0], [182, 45], [150, 58], [141, 64], [141, 72], [132, 72], [132, 64], [122, 60], [80, 45]]],
+      wand: [
+        [[215, 80], [280, 80], [280, 150], [243, 152], [238, 150], [233, 152], [228, 148], [216, 126]],
+        [[222, 171], [237, 168], [242, 180], [242, 202], [216, 202]],
+      ],
+    },
+    mounts: {
+      hat: { x: 141, y: 82, w: 118, rot: 0 },
+      eyes: [[118, 126], [178, 122]],
+      cheeks: [[103, 150], [188, 146]],
+      back: { x: 148, y: 188, w: 140, len: 74 },
+      hand: { x: 236, y: 161, rot: 12, fingers: [[224, 150], [246, 150], [246, 171], [224, 171]] },
+    },
+  },
+  ...(Object.fromEntries(GUEST_IDS.map((id) => [id, GUESTS[id].rig])) as Record<GuestId, HeroRig>),
+};

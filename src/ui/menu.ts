@@ -1,7 +1,6 @@
 import { playSfx } from '../audio';
-import { getFxQuote } from '../economy/stocks';
 import { t, type I18nKey } from '../i18n';
-import { ITEM_BY_ID, localDateKey, petLevelFromXp } from '../rewards';
+import { localDateKey } from '../rewards';
 import { MINI_GAME_IDS } from '../storage';
 import type { SaveState } from '../types';
 import { el } from './dom';
@@ -48,67 +47,19 @@ function menuScreen(icon: string, title: string, cards: HTMLElement[]): HTMLElem
   });
 }
 
-export function renderTownScreen(opts: {
-  save: SaveState;
-  onOpenFactory: () => void;
-  onOpenPets: () => void;
-  onOpenStocks: () => void;
-  onOpenContracts: () => void;
-}): HTMLElement {
-  const { save } = opts;
-  const { muted } = save;
+/** Short notes on the four houses of the town map. */
+export function townNotes(save: SaveState): Partial<Record<'factory' | 'contracts', string>> {
   const stallCount = save.stallListings.filter((l) => !l.soldTo).length;
-  const petCount = save.owned.filter((id) => ITEM_BY_ID.get(id)?.slot === 'pet').length + save.pets.fused.length;
-  const buddyLv = save.equipped.pet ? petLevelFromXp(save.pets.growth[save.equipped.pet]?.xp ?? 0).level : 0;
-  const fx = getFxQuote(save.market.fx);
   const jobs = save.contracts.active.length;
-  return menuScreen('🏘️', t('townTitle'), [
-    dockCard({
-      id: 'factory',
-      icon: '🏭',
-      title: t('dockFactoryTitle'),
-      sub: t('dockFactorySub'),
-      badges: [
-        save.factory.lastDailyGatherDate !== localDateKey() ? pill(`🧺 ${t('dockBasketReady')}`, true) : null,
-        stallCount > 0 ? pill(`🏪 ${t('dockStallCount', { count: stallCount })}`) : null,
-      ],
-      muted,
-      onClick: opts.onOpenFactory,
-    }),
-    dockCard({
-      id: 'pets',
-      icon: '🐾',
-      title: t('dockPetsTitle'),
-      sub: t('dockPetsSub'),
-      badges: [
-        pill(`🐾 ${t('dockPetCount', { count: petCount })}`),
-        buddyLv > 0 ? pill(t('dockPetLv', { lv: buddyLv }), true) : null,
-      ],
-      muted,
-      onClick: opts.onOpenPets,
-    }),
-    dockCard({
-      id: 'stocks',
-      icon: '📈',
-      title: t('dockStocksTitle'),
-      sub: t('dockStocksSub'),
-      badges: [pill(`💱 ${t('dockFxBadge', { sym: fx.symbol, rate: fx.cashOutRate })}`)],
-      muted,
-      onClick: opts.onOpenStocks,
-    }),
-    dockCard({
-      id: 'contracts',
-      icon: '📜',
-      title: t('dockContractsTitle'),
-      sub: t('dockContractsSub'),
-      badges: [
-        pill(`⭐ ${t('dockTrustScore', { score: save.contracts.creditScore })}`),
-        jobs > 0 ? pill(t('dockActiveContracts', { count: jobs }), true) : null,
-      ],
-      muted,
-      onClick: opts.onOpenContracts,
-    }),
-  ]);
+  return {
+    factory:
+      save.factory.lastDailyGatherDate !== localDateKey()
+        ? t('dockBasketReady')
+        : stallCount > 0
+          ? t('dockStallCount', { count: stallCount })
+          : undefined,
+    contracts: jobs > 0 ? t('dockActiveContracts', { count: jobs }) : undefined,
+  };
 }
 
 export function renderPlayScreen(opts: {

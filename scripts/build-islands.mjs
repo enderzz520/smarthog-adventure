@@ -30,6 +30,32 @@ const STAGE1_FEATURED_SUBJECTS = [
   'Physics & Science',
 ];
 
+/**
+ * Pairs that trade places after sorting. Everything else keeps its stage, so earned stars still match.
+ * Island 7: hard history moves later, where there is room for a teach card; two teach cards per stage is the limit.
+ */
+const SWAPS = {
+  7: [
+    ['mt_B1ATUEVNPz', 'mt_MVlTa0XKgo'],
+    ['mt_yNGrY9xJ8Y', 'bonus_au_23'], // builds on the Egyptian god above, so it moves too
+    ['mt_e1Yr6rhRNW', 'bonus_au_26'],
+    ['mt_cJ8CeyRKKs', 'bonus_au_25'],
+    ['mt_f4O__f3OU4', 'bonus_au_30'],
+    ['bonus_phy_01', 'bonus_phy_09'],
+  ],
+  9: [['mt_Yw1_4Nfsql', 'mt_dlm3NspUyy']],
+};
+
+/** Each island opens with two easy questions; the first Soroban question comes after them, with its teach card. */
+const STAGE1_FIRST = {
+  6: ['mt_ezc2m_0dzN', 'mt_RioBUxHz1X'],
+  7: ['bonus_au_01', 'mt_MOY_2Cqalz', 'bonus_ab_01'],
+  8: ['mt_EedcpioR0v', 'mt_nIl1kKZHsk', 'bonus_ab_09'],
+  9: ['mt_dlm3NspUyy', 'mt_JBWMqZVO7S'],
+};
+
+const MAX_TEACH_PER_STAGE = 2;
+
 const ADVENTURE_BIOMES = [
   { biome: 'reef', zone: 'Coral Reef' },
   { biome: 'volcano', zone: 'Volcano Valley' },
@@ -200,6 +226,23 @@ function topoSortInterleaved(islandTopics, deps) {
   return ordered;
 }
 
+function arrange(ordered, age) {
+  const at = (id) => {
+    const i = ordered.findIndex((t) => t.id === id);
+    if (i === -1) throw new Error(`Island ${age}: cannot arrange unknown topic ${id}`);
+    return i;
+  };
+  for (const [a, b] of SWAPS[age] ?? []) {
+    const [i, j] = [at(a), at(b)];
+    [ordered[i], ordered[j]] = [ordered[j], ordered[i]];
+  }
+  (STAGE1_FIRST[age] ?? []).forEach((id, to) => {
+    if (at(id) >= 10) throw new Error(`Island ${age}: ${id} is not in stage 1`);
+    ordered.splice(to, 0, ...ordered.splice(at(id), 1));
+  });
+  return ordered;
+}
+
 const { topics } = JSON.parse(fs.readFileSync(TOPICS_PATH, 'utf8'));
 const { dependencies } = JSON.parse(fs.readFileSync(DEPS_PATH, 'utf8'));
 const bonusByAge = loadBonusByAge();
@@ -233,7 +276,7 @@ for (let age = 4; age <= 12; age++) {
     });
   }
 
-  const ordered = topoSortInterleaved(islandTopics, dependencies);
+  const ordered = arrange(topoSortInterleaved(islandTopics, dependencies), age);
 
   // Verify every intra-island prerequisite edge is respected
   const pos = new Map(ordered.map((t, idx) => [t.id, idx]));
@@ -253,6 +296,9 @@ for (let age = 4; age <= 12; age++) {
   const stages = [];
   for (let i = 0; i < ordered.length; i += stageSize) {
     const chunk = ordered.slice(i, i + stageSize);
+    if (chunk.filter((t) => teachCards.has(t.id)).length > MAX_TEACH_PER_STAGE) {
+      throw new Error(`Island ${age} stage ${stages.length} has more than ${MAX_TEACH_PER_STAGE} teach cards`);
+    }
     const subjCounts = new Map();
     for (const t of chunk) subjCounts.set(t.subject, (subjCounts.get(t.subject) || 0) + 1);
     const subjects = [...subjCounts.entries()]

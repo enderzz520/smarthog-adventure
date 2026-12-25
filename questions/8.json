@@ -404,7 +404,7 @@
     "why": "In 3/4, the numerator 3 counts the parts you have.",
     "emojiLeft": "🔽",
     "emojiRight": "🔝",
-    "fact": "An ecosystem is all the living things in a place, working together."
+    "fact": "The bottom number is the denominator. It tells how many equal parts make one whole."
   },
   {
     "topicId": "mt_SUOhjmRqv9",
@@ -1097,7 +1097,7 @@
     "why": "25 × 4 is a known fact (100), so mental is fastest.",
     "emojiLeft": "🧠",
     "emojiRight": "📝",
-    "fact": "Four 25-cent coins make one dollar, so 25 × 4 = 100."
+    "fact": "Four lots of 25 cents make one dollar, so 25 × 4 = 100."
   },
   {
     "topicId": "mt_3VmBdlAeOZ",
@@ -1981,14 +1981,14 @@
   },
   {
     "topicId": "mt_Ruk2-lyGPZ",
-    "prompt": "Which organ soaks up most of the water?",
+    "prompt": "Which organ soaks water out of leftover food waste?",
     "left": "Large intestine",
     "right": "Small intestine",
     "correct": "left",
-    "why": "The large intestine absorbs water and forms waste.",
+    "why": "The large intestine takes back water, leaving solid waste.",
     "emojiLeft": "💧",
     "emojiRight": "🍎",
-    "fact": "Your small intestine is about 6 metres long—longer than a car!"
+    "fact": "Your small intestine soaks up most of your water first. It is about 6 metres long!"
   },
   {
     "topicId": "mt_Tls5qJ4p0L",

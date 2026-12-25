@@ -47,14 +47,19 @@ export interface CouponDef {
 
 /** Art files live in public/assets/items/<id>.png. Add an id here once its PNG exists. */
 export const ITEM_ART = new Set<string>([
-  'hat_flower', 'hat_bunny', 'hat_wizard', 'hat_pirate', 'hat_crown', 'hat_helmet',
-  'wand_bubble', 'wand_flower', 'wand_rainbow', 'wand_lightning', 'wand_dragon',
+  'hat_flower', 'hat_bunny', 'hat_pirate', 'hat_crown', 'hat_helmet',
+  'wand_bubble', 'wand_rainbow', 'wand_lightning', 'wand_dragon',
   'shield_leaf', 'shield_shell', 'shield_crystal',
   'pet_wombat', 'pet_koala', 'pet_joey', 'pet_platypus', 'pet_kookaburra',
+]);
+/** Coloured-pencil art, public/assets/pencil/gear/<id>.webp; how each piece is worn is in src/gearFit.ts */
+export const PENCIL_GEAR = new Set<string>([
+  'hat_wizard', 'glasses_heart', 'makeup_butterfly', 'cape_hero', 'wand_flower', 'shoes_rainboots',
 ]);
 export const CHEST_ART = true;
 
 export function itemArtUrl(id: string): string | null {
+  if (PENCIL_GEAR.has(id)) return `./assets/pencil/gear/${id}.webp`;
   return ITEM_ART.has(id) ? `./assets/items/${id}.png` : null;
 }
 
@@ -109,6 +114,8 @@ export const ITEMS: ItemDef[] = [
   { id: 'cape_fairy', slot: 'cape', name: 'Fairy Wings', blurb: 'Gossamer wings for garden hops.', emoji: '🧚', price: 220, rarity: 'rare' },
   { id: 'cape_butterfly', slot: 'cape', name: 'Butterfly Wings', blurb: 'Big bright wings for twirling.', emoji: '🦋', price: 220, rarity: 'rare' },
   { id: 'cape_jetpack', slot: 'cape', name: 'Jet Pack', blurb: 'Whoosh! Pretend sky zoom.', emoji: '🚀', price: 340, rarity: 'epic' },
+  // Shoes — dress-up only
+  { id: 'shoes_rainboots', slot: 'shoes', name: 'Rain Boots', blurb: 'Splish, splash, splosh!', emoji: '👢', price: 120, rarity: 'common' },
   // Expanded Boutique shop items (8 playful, age-safe items)
   { id: 'hat_sunhat', slot: 'hat', name: 'Sunny Straw Hat', blurb: 'Wide brim for bright island days!', emoji: '👒', price: 140, rarity: 'common' },
   { id: 'hair_ribbon_pony', slot: 'hair', name: 'Ribbon Ponytail', blurb: 'Swishy ponytail tied with a bow.', emoji: '🎀', price: 150, rarity: 'common' },
@@ -261,7 +268,7 @@ export interface Loadout {
   bonusPower: number;
   bonusHp: number;
   bonusBuddies: number;
-  tint: number;
+  skin?: SkinDef;
   sparkColors?: number[];
   hatId?: string;
   wandId?: string;
@@ -275,6 +282,7 @@ export interface Loadout {
   glassesId?: string;
   makeupId?: string;
   capeId?: string;
+  shoesId?: string;
 }
 
 /** Pet XP needed to reach Lv.1..Lv.5. Lv.5 is MAX at 320 XP. */
@@ -339,7 +347,7 @@ export function computeLoadout(save: SaveState): Loadout {
     bonusPower: Math.min(CAP_POWER, power),
     bonusHp: Math.min(CAP_HP, hp),
     bonusBuddies: petBonus.buddies,
-    tint: SKIN_BY_ID.get(eq.skin)?.tint ?? 0xffffff,
+    skin: SKIN_BY_ID.get(eq.skin),
     sparkColors: wand?.sparkColors,
     hatId: eq.hat,
     wandId: eq.wand,
@@ -351,6 +359,7 @@ export function computeLoadout(save: SaveState): Loadout {
     glassesId: eq.glasses,
     makeupId: eq.makeup,
     capeId: eq.cape,
+    shoesId: eq.shoes,
   };
 }
 
@@ -550,6 +559,7 @@ export function applyOutfitPreset(save: SaveState, idx: number): SaveState {
     glasses: keep(src.glasses),
     makeup: keep(src.makeup),
     cape: keep(src.cape),
+    shoes: keep(src.shoes),
   };
   return { ...save, equipped };
 }
