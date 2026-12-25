@@ -1,126 +1,9 @@
 import { playNote, playSfx } from '../audio';
 import { el } from '../ui/dom';
-import { celebrate, createScope, gameShell, levelChips, starText, svg, type GameCtx, type GameView } from './types';
-
-type Pt = [number, number];
-export type PieceType = 'L' | 'M' | 'S' | 'Q' | 'P';
-
-/** Classic tangram set in "small-triangle leg = 1" units (total area 8). */
-export const BASE: Record<PieceType, Pt[]> = {
-  L: [[0, 0], [2, 0], [0, 2]],
-  M: [[0, 0], [2, 0], [1, 1]],
-  S: [[0, 0], [1, 0], [0, 1]],
-  Q: [[0, 0], [1, 0], [1, 1], [0, 1]],
-  P: [[0, 0], [1, 0], [2, 1], [1, 1]],
-};
-/** One full tangram set, in tray order. */
-export const SET: PieceType[] = ['L', 'L', 'M', 'P', 'Q', 'S', 'S'];
-
-export interface TangramPuzzle {
-  name: string;
-  icon: string;
-  /** Exact solved placement of each piece; the silhouette is drawn as their union, so it is solvable by construction. */
-  pieces: Array<{ type: PieceType; pts: Pt[] }>;
-}
-
-export const TANGRAM_PUZZLES: TangramPuzzle[] = [
-  { name: 'Sailboat', icon: '⛵', pieces: [
-    { type: 'L', pts: [[3, 1], [3, 3], [1, 3]] },
-    { type: 'L', pts: [[3, 1], [3, 3], [5, 3]] },
-    { type: 'M', pts: [[3, 3], [5, 3], [4, 4]] },
-    { type: 'P', pts: [[0, 3], [1, 3], [2, 4], [1, 4]] },
-    { type: 'Q', pts: [[2, 3], [3, 3], [3, 4], [2, 4]] },
-    { type: 'S', pts: [[1, 3], [2, 3], [2, 4]] },
-    { type: 'S', pts: [[3, 3], [4, 4], [3, 4]] },
-  ] },
-  { name: 'House', icon: '🏠', pieces: [
-    { type: 'L', pts: [[2, 0], [2, 2], [0, 2]] },
-    { type: 'L', pts: [[2, 0], [2, 2], [4, 2]] },
-    { type: 'M', pts: [[3, 2], [3, 4], [2, 3]] },
-    { type: 'P', pts: [[1, 3], [2, 3], [3, 4], [2, 4]] },
-    { type: 'Q', pts: [[1, 2], [2, 2], [2, 3], [1, 3]] },
-    { type: 'S', pts: [[2, 2], [3, 2], [2, 3]] },
-    { type: 'S', pts: [[1, 3], [2, 4], [1, 4]] },
-  ] },
-  { name: 'Fish', icon: '🐟', pieces: [
-    { type: 'L', pts: [[0, 0], [0, 2], [2, 2]] },
-    { type: 'L', pts: [[0, 2], [2, 2], [0, 4]] },
-    { type: 'M', pts: [[0, 1], [0, 3], [-1, 2]] },
-    { type: 'P', pts: [[-1, 2], [-1, 3], [-2, 4], [-2, 3]] },
-    { type: 'Q', pts: [[-2, 1], [-1, 1], [-1, 2], [-2, 2]] },
-    { type: 'S', pts: [[-1, 1], [0, 1], [-1, 2]] },
-    { type: 'S', pts: [[-1, 2], [0, 3], [-1, 3]] },
-  ] },
-  { name: 'Rocket', icon: '🚀', pieces: [
-    { type: 'L', pts: [[0, 1], [2, 1], [0, 3]] },
-    { type: 'L', pts: [[2, 1], [2, 3], [0, 3]] },
-    { type: 'M', pts: [[0, 1], [2, 1], [1, 0]] },
-    { type: 'P', pts: [[1.5, 4], [1.5, 5], [0.5, 6], [0.5, 5]] },
-    { type: 'Q', pts: [[0.5, 3], [1.5, 3], [1.5, 4], [0.5, 4]] },
-    { type: 'S', pts: [[0.5, 3], [0.5, 4], [-0.5, 4]] },
-    { type: 'S', pts: [[1.5, 3], [1.5, 4], [2.5, 4]] },
-  ] },
-  { name: 'Turtle', icon: '🐢', pieces: [
-    { type: 'L', pts: [[0, 2], [2, 0], [2, 2]] },
-    { type: 'L', pts: [[2, 0], [4, 2], [2, 2]] },
-    { type: 'M', pts: [[2, 2], [4, 2], [3, 3]] },
-    { type: 'P', pts: [[3, 1], [4, 1], [5, 2], [4, 2]] },
-    { type: 'Q', pts: [[1, 2], [2, 2], [2, 3], [1, 3]] },
-    { type: 'S', pts: [[0, 2], [1, 2], [1, 3]] },
-    { type: 'S', pts: [[2, 2], [3, 3], [2, 3]] },
-  ] },
-  { name: 'Kangaroo', icon: '🦘', pieces: [
-    { type: 'L', pts: [[3, 2], [5, 2], [5, 4]] },
-    { type: 'L', pts: [[3, 2], [3, 4], [5, 4]] },
-    { type: 'M', pts: [[2, 4], [2, 6], [1, 5]] },
-    { type: 'P', pts: [[3, 3], [3, 4], [2, 5], [2, 4]] },
-    { type: 'Q', pts: [[4, 1], [5, 1], [5, 2], [4, 2]] },
-    { type: 'S', pts: [[4, 0], [4, 1], [5, 1]] },
-    { type: 'S', pts: [[4, 4], [5, 4], [5, 5]] },
-  ] },
-  { name: 'Koala', icon: '🐨', pieces: [
-    { type: 'L', pts: [[1, 1], [3, 1], [1, 3]] },
-    { type: 'L', pts: [[3, 1], [3, 3], [1, 3]] },
-    { type: 'M', pts: [[1, 3], [3, 3], [2, 4]] },
-    { type: 'P', pts: [[3, 1], [3, 2], [4, 1], [4, 0]] },
-    { type: 'Q', pts: [[0, 0], [1, 0], [1, 1], [0, 1]] },
-    { type: 'S', pts: [[0, 1], [1, 1], [1, 2]] },
-    { type: 'S', pts: [[3, 0], [4, 0], [3, 1]] },
-  ] },
-  { name: 'Castle', icon: '🏰', pieces: [
-    { type: 'L', pts: [[1, 2], [3, 2], [1, 4]] },
-    { type: 'L', pts: [[3, 2], [3, 4], [1, 4]] },
-    { type: 'M', pts: [[1, 2], [3, 2], [2, 1]] },
-    { type: 'P', pts: [[3, 3], [3, 4], [4, 3], [4, 2]] },
-    { type: 'Q', pts: [[0, 3], [1, 3], [1, 4], [0, 4]] },
-    { type: 'S', pts: [[0, 3], [1, 3], [1, 2]] },
-    { type: 'S', pts: [[3, 2], [4, 2], [3, 3]] },
-  ] },
-];
-
-const centroid = (pts: Pt[]): Pt => [
-  pts.reduce((s, p) => s + p[0], 0) / pts.length,
-  pts.reduce((s, p) => s + p[1], 0) / pts.length,
-];
-const rotate = ([x, y]: Pt, deg: number): Pt => {
-  const r = (deg * Math.PI) / 180;
-  return [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)];
-};
-/** Piece outline centred on its centroid, rotated by deg. */
-export function shapeAt(type: PieceType, deg: number): Pt[] {
-  const c = centroid(BASE[type]);
-  return BASE[type].map((p) => rotate([p[0] - c[0], p[1] - c[1]], deg));
-}
-const key = (pts: Pt[]) =>
-  pts.map(([x, y]) => `${(Math.round(x * 100) / 100 + 0).toFixed(2)},${(Math.round(y * 100) / 100 + 0).toFixed(2)}`).sort().join(' ');
-
-/** Rotation (multiple of 45°) that turns the base piece into these solved points, or -1 if impossible (e.g. flipped). */
-export function rotationFor(type: PieceType, pts: Pt[]): number {
-  const c = centroid(pts);
-  const want = key(pts.map((p) => [p[0] - c[0], p[1] - c[1]] as Pt));
-  for (let deg = 0; deg < 360; deg += 45) if (key(shapeAt(type, deg)) === want) return deg;
-  return -1;
-}
+import { DAILY } from './award';
+import { dailyTangram } from './daily';
+import { centroid, rotationFor, SET, shapeAt, shapeKey, TANGRAM_PUZZLES, type PieceType, type Pt, type TangramPuzzle } from './tangramShapes';
+import { celebrate, createScope, gameShell, levelChips, openingLevel, starText, svg, tomorrowNote, type GameCtx, type GameView } from './types';
 
 const COLORS = ['#f87171', '#60a5fa', '#facc15', '#a78bfa', '#4ade80', '#fb923c', '#2dd4bf'];
 const TRAY: Pt[] = [[10.4, 2], [13.6, 2], [16, 1.6], [10.6, 5.4], [13.4, 5.4], [15.9, 4.8], [15.9, 7.4]];
@@ -133,7 +16,8 @@ interface Piece { type: PieceType; rot: number; x: number; y: number; g: SVGGEle
 export function renderTangram(ctx: GameCtx): GameView {
   const scope = createScope();
   const shell = gameShell('🧩', 'Tangram Island Builder', ctx.back);
-  let level = Math.min(ctx.levelsDone().length, TANGRAM_PUZZLES.length - 1);
+  let level = openingLevel(ctx, TANGRAM_PUZZLES.length);
+  let puzzle: TangramPuzzle & { placed?: number } = TANGRAM_PUZZLES[0];
   let freeMilestone = false;
   let hints = 0;
   let selected: Piece | null = null;
@@ -161,9 +45,9 @@ export function renderTangram(ctx: GameCtx): GameView {
 
   function trySnap(p: Piece): void {
     if (level < 0) return;
-    const shapeKey = key(shapeAt(p.type, p.rot));
+    const looks = shapeKey(shapeAt(p.type, p.rot));
     const slot = slots.find(
-      (s) => !s.filled && s.type === p.type && Math.hypot(s.x - p.x, s.y - p.y) < SNAP_DIST && key(shapeAt(s.type, s.rot)) === shapeKey
+      (s) => !s.filled && s.type === p.type && Math.hypot(s.x - p.x, s.y - p.y) < SNAP_DIST && shapeKey(shapeAt(s.type, s.rot)) === looks
     );
     if (!slot) return;
     slot.filled = true;
@@ -176,10 +60,9 @@ export function renderTangram(ctx: GameCtx): GameView {
 
   function solved(): void {
     const stars = hints === 0 ? 3 : 2;
-    const puzzle = TANGRAM_PUZZLES[level];
     const coins = ctx.complete(level, stars, `${puzzle.icon} ${puzzle.name} Builder`);
     playSfx('victory', ctx.muted);
-    shell.status.textContent = `You built the ${puzzle.name}! ${starText(stars)}`;
+    shell.status.textContent = `You built the ${puzzle.name}! ${starText(stars)}${level < DAILY ? '' : ' What does it look like to you?'}${tomorrowNote(level)}`;
     sparkle();
     celebrate(shell.root, scope, `${puzzle.icon} ${puzzle.name} complete!`, coins);
     drawChips();
@@ -207,9 +90,9 @@ export function renderTangram(ctx: GameCtx): GameView {
     g.addEventListener('pointerdown', (e) => {
       if (piece.locked) return;
       e.preventDefault();
-      g.setPointerCapture(e.pointerId);
       select(piece);
       pieceLayer.append(g);
+      g.setPointerCapture(e.pointerId); // after append: moving the node drops the capture
       const [px, py] = toSvg(e);
       drag = { id: e.pointerId, dx: px - piece.x, dy: py - piece.y, sx: e.clientX, sy: e.clientY, moved: false };
     });
@@ -269,6 +152,7 @@ export function renderTangram(ctx: GameCtx): GameView {
   }
 
   function load(index: number): void {
+    shell.root.querySelector('.mg-celebrate')?.remove();
     level = index;
     hints = 0;
     selected = null;
@@ -278,7 +162,7 @@ export function renderTangram(ctx: GameCtx): GameView {
     fx.replaceChildren();
     slots = [];
     if (index >= 0) {
-      const puzzle = TANGRAM_PUZZLES[index];
+      puzzle = index < DAILY ? TANGRAM_PUZZLES[index] : dailyTangram(ctx.daily.date, ctx.daily.grade + index - DAILY);
       const all = puzzle.pieces.flatMap((p) => p.pts);
       const minX = Math.min(...all.map((p) => p[0]));
       const maxX = Math.max(...all.map((p) => p[0]));
@@ -299,7 +183,7 @@ export function renderTangram(ctx: GameCtx): GameView {
       shell.status.textContent = '🌈 Free Build! Make anything you can imagine, then tap “I made it!”';
     }
     // Early levels start with a few pieces already placed (scaffolding fades as levels grow).
-    const prefill = index < 0 ? 0 : Math.max(0, 3 - Math.floor(index / 2));
+    const prefill = index < 0 ? 0 : (puzzle.placed ?? Math.max(0, 3 - Math.floor(index / 2)));
     pieces = SET.map((type, i) => makePiece(type, i, TRAY[i][0], TRAY[i][1], 0));
     for (let n = 0; n < prefill; n++) {
       const slot = slots[n];
@@ -315,7 +199,7 @@ export function renderTangram(ctx: GameCtx): GameView {
   }
 
   function drawChips(): void {
-    levelChips(shell.levels, TANGRAM_PUZZLES.length, level, ctx.levelsDone(), load, (i) => TANGRAM_PUZZLES[i].icon);
+    levelChips(shell.levels, TANGRAM_PUZZLES.length, level, ctx.levelsDone(), load, (i) => TANGRAM_PUZZLES[i].icon, ctx.daily);
     shell.levels.append(
       el('button', { className: `mg-chip${level < 0 ? ' is-current' : ''}`, text: '🌈 Free Build', onClick: () => load(-1) })
     );

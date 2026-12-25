@@ -1,7 +1,9 @@
 import './starstruck.css';
 import { playNote, playSfx } from '../audio';
 import { el } from '../ui/dom';
-import { celebrate, createScope, gameShell, levelChips, starText, type GameCtx, type GameView } from './types';
+import { DAILY } from './award';
+import { dailyStars } from './daily';
+import { celebrate, createScope, gameShell, levelChips, levelName, openingLevel, starText, tomorrowNote, type GameCtx, type GameView } from './types';
 
 export interface StarstruckPuzzle {
   title: string;
@@ -28,6 +30,7 @@ const PATCH = [
   { fill: '#bae6fd', icon: '🌊', name: 'wave' },
   { fill: '#fef08a', icon: '☀️', name: 'sun' },
   { fill: '#ddd6fe', icon: '🍄', name: 'mushroom' },
+  { fill: '#fed7aa', icon: '🍁', name: 'maple' },
 ] as const;
 const RULE = "1 ⭐ per row, column & patch — stars can't touch corners!";
 const NOTES = [523.25, 587.33, 659.25, 783.99, 880];
@@ -101,7 +104,10 @@ export function renderStarstruck(ctx: GameCtx): GameView {
   const scope = createScope();
   const shell = gameShell('🌟', 'Star Garden', ctx.back);
   if (ctx.reducedMotion) shell.root.classList.add('ss-calm');
-  let level = Math.min(ctx.levelsDone().length, STARSTRUCK_PUZZLES.length - 1);
+  const puzzleAt = (i: number) =>
+    i < DAILY ? STARSTRUCK_PUZZLES[i] : dailyStars(ctx.daily.date, ctx.daily.grade + i - DAILY);
+  let level = openingLevel(ctx, STARSTRUCK_PUZZLES.length);
+  let current = puzzleAt(level);
   let board = emptyBoard(4);
   let history: Mark[][][] = [];
   let starFirst = true;
@@ -120,7 +126,7 @@ export function renderStarstruck(ctx: GameCtx): GameView {
     grid
   );
 
-  const puzzle = () => STARSTRUCK_PUZZLES[level];
+  const puzzle = () => current;
 
   function snapshot(): void {
     history.push(cloneBoard(board));
@@ -194,12 +200,12 @@ export function renderStarstruck(ctx: GameCtx): GameView {
     paint();
     drawChips();
     if (isWin(p, board)) {
-      shell.status.textContent = `Garden glowing! ${starText(3)}`;
+      shell.status.textContent = `Garden glowing! ${starText(3)}${tomorrowNote(level)}`;
       if (!awarded) {
         awarded = true;
         const coins = ctx.complete(level, 3, p.title);
         playSfx('victory', ctx.muted);
-        celebrate(shell.root, scope, `${p.title} solved!`, coins);
+        celebrate(shell.root, scope, `${level < DAILY ? p.title : levelName(level)} solved!`, coins);
         drawChips();
       }
       return;
@@ -291,6 +297,7 @@ export function renderStarstruck(ctx: GameCtx): GameView {
     scope.clearTimers();
     shell.root.querySelector('.mg-celebrate')?.remove();
     level = i;
+    current = puzzleAt(i);
     const n = sizeOf(puzzle());
     board = emptyBoard(n);
     history = [];
@@ -303,7 +310,7 @@ export function renderStarstruck(ctx: GameCtx): GameView {
     drawChips();
   }
 
-  const drawChips = () => levelChips(shell.levels, STARSTRUCK_PUZZLES.length, level, ctx.levelsDone(), load);
+  const drawChips = () => levelChips(shell.levels, STARSTRUCK_PUZZLES.length, level, ctx.levelsDone(), load, undefined, ctx.daily);
 
   modeBtn.addEventListener('click', () => {
     starFirst = !starFirst;

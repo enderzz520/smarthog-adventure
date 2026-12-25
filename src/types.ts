@@ -115,6 +115,8 @@ export interface SaveState {
   portfolio: PortfolioState;
   contracts: ContractProgress;
   pets: PetProgress;
+  /** Per-hero town (src/town) */
+  town: TownProgress;
   /** Per-hero answer history & library reading record (see types below) */
   learning: LearningLog;
   library: LibraryProgress;
@@ -129,6 +131,8 @@ export interface SaveState {
   /** Shared family settings, custom coupons, co-op & daily summary */
   customCoupons: CustomCouponDef[];
   disabledCouponIds: string[];
+  /** Coupons that start switched off and that a parent switched on */
+  enabledCouponIds: string[];
   sessionGoalMin: number;
   coop: CoopProgress;
   todaySummary: SessionLog;
@@ -230,10 +234,18 @@ export interface CustomCouponDef {
 
 export type MiniGameId = 'wordwheel' | 'starstruck' | 'sudoku' | 'jigsaw' | 'tangram' | 'coder' | 'balance' | 'rhythm';
 
+/** Which of one day's puzzles are solved: 0 = the main one, 1 and 2 = the harder extras. */
+export interface DailyPuzzleLog {
+  date: string;
+  done: number[];
+}
+
 export interface MiniGameProgress {
   starsByGame: Partial<Record<MiniGameId, number>>;
   levelsDone: Partial<Record<MiniGameId, number[]>>;
+  /** From before the daily puzzles; kept from old saves but no longer used */
   lastDailyCoins: Partial<Record<MiniGameId, string>>;
+  daily: Partial<Record<MiniGameId, DailyPuzzleLog>>;
 }
 
 export interface SisterCheer {
@@ -245,12 +257,16 @@ export interface SisterCheer {
   seen?: boolean;
 }
 
+export type CoopMode = 'bridgeDash' | 'picnicExpress';
+
 export interface CoopProgress {
   sisterStars: number;
   twinDashClears: number;
   picnicClears: number;
   teamChestCount: number;
+  /** Old daily bonus date. Kept for old saves, no longer used */
   lastDailyCoopDate: string;
+  daily: Partial<Record<CoopMode, DailyPuzzleLog>>;
   lastTeamChestDate: string;
   cheers: SisterCheer[];
 }
@@ -463,7 +479,6 @@ export interface JobOffer {
   durationHours: number;
   rewardCoins: number;
   depositCoins: number;
-  penaltyCoins: number;
   source: 'island' | 'parent';
   scheduledDate: string;
   active: boolean;
@@ -481,7 +496,6 @@ export interface ActiveContract {
   progress: number;
   rewardCoins: number;
   depositCoins: number;
-  penaltyCoins: number;
   signedAt: number;
   deadlineAt: number;
   status: 'active' | 'completed' | 'breached';
@@ -494,6 +508,7 @@ export interface ContractProgress {
   history: ActiveContract[];
   creditScore: number;
   completedCount: number;
+  /** Kept from old saves; nothing counts missed jobs any more */
   breachedCount: number;
 }
 
@@ -570,4 +585,13 @@ export interface PetProgress {
   treats: Record<string, number>;
   home: PetHome;
   diary: PetDiaryEntry[];
+}
+
+export interface TownProgress {
+  /** Place id -> level; missing means an empty plot */
+  built: Record<string, number>;
+  /** x is the middle and y the foot of the piece, in percent of the map */
+  placed: Array<{ id: string; x: number; y: number }>;
+  /** Factory works made at least once. The Factory itself forgets a work once it is sold. */
+  made: string[];
 }

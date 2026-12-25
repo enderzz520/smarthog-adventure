@@ -12,7 +12,7 @@ import { petFrame, type PetAction } from './frames.ts';
 const INK = '#4a3f35';
 
 /** A slightly wobbly edge and paper grain keep the placeholders close to the pencil artwork. */
-function draw(body: string, w = 100, h = 100): string {
+export function draw(body: string, w = 100, h = 100): string {
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w * 2}" height="${h * 2}" viewBox="0 0 ${w} ${h}">` +
     `<filter id="p" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="3" result="n"/>` +
