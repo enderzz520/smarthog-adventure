@@ -165,7 +165,7 @@ export const COUPONS: CouponDef[] = [
   { id: 'cp_craft', emoji: '🎨', title: 'Craft time', detail: '20 minutes of craft with Mum or Dad.', price: 120 },
   { id: 'cp_boardgame', emoji: '🎲', title: 'Board game time', detail: 'Pick a board game to play with Dad.', price: 120 },
   { id: 'cp_bike', emoji: '🚲', title: 'Bike ride together', detail: 'A bike or scooter ride with family.', price: 150 },
-  { id: 'cp_show', emoji: '🎬', title: '20 minute show', detail: 'Watch 20 minutes of a show you choose.', price: 150 },
+  { id: 'cp_show', emoji: '🎬', title: '20 minute show', detail: 'Watch 20 minutes of a show you choose.', price: 150, startsOff: true },
   { id: 'cp_ipad', emoji: '📱', title: 'Extra iPad games', detail: '15 more minutes of iPad games.', price: 150, startsOff: true },
   { id: 'cp_walk', emoji: '🌳', title: 'Adventure walk', detail: 'A walk together. You choose where to go.', price: 150 },
   { id: 'cp_cookdinner', emoji: '🍳', title: 'Cook together', detail: 'Make lunch or dinner with Mum or Dad.', price: 150 },
