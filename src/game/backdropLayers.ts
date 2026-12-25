@@ -88,6 +88,27 @@ function deepen(src: HTMLCanvasElement, horizon: number, stretch: number): HTMLC
   return out;
 }
 
+/** How a picture has to be cut, stretched and scaled to fill w × h with its level line at horizonY */
+function fitOf(src: HTMLImageElement, horizon: number, w: number, h: number, horizonY: number) {
+  const fill = (h - horizonY) / ((1 - horizon) * src.height);
+  const scale = Math.max(w / src.width, horizonY / (horizon * src.height), fill / MAX_STRETCH);
+  return { scale, stretch: Math.max(1, fill / scale), keep: Math.min(1, w / (src.width * scale)) };
+}
+
+/** The same picture as a still canvas, for games that draw without Phaser (co-op bridge) */
+export function paintBackdrop(src: HTMLImageElement, horizon: number, w: number, h: number, horizonY: number): HTMLCanvasElement {
+  const { scale, stretch, keep } = fitOf(src, horizon, w, h, horizonY);
+  const pic = deepen(narrow(src, keep, horizon), horizon, stretch);
+  const out = document.createElement('canvas');
+  out.width = Math.round(w);
+  out.height = Math.round(h);
+  const size = Math.max(scale, w / pic.width);
+  out
+    .getContext('2d')!
+    .drawImage(pic, (w - pic.width * size) / 2, horizonY - Math.round(src.height * horizon) * size, pic.width * size, pic.height * size);
+  return out;
+}
+
 /**
  * The painted scene behind the road: one picture whose level line sits exactly on the
  * road's horizon, plus paper clouds drifting over the sky. Roadside things are a separate layer.
@@ -171,10 +192,7 @@ export class BackdropLayers {
     const src = textures.get(file).getSourceImage() as HTMLImageElement;
     // Big enough to reach the top, the bottom and both sides with the level line on the road's horizon
     const wide = this.w * DRIFT_ROOM;
-    const fill = (this.h - this.horizonY) / ((1 - horizon) * src.height);
-    const scale = Math.max(wide / src.width, this.horizonY / (horizon * src.height), fill / MAX_STRETCH);
-    const stretch = Math.max(1, fill / scale);
-    const keep = Math.min(1, wide / (src.width * scale));
+    const { scale, stretch, keep } = fitOf(src, horizon, wide, this.h, this.horizonY);
     const key = `${file}@${Math.round(keep * 100)}-${Math.round(stretch * 100)}`;
     if (!textures.exists(key)) textures.addCanvas(key, deepen(narrow(src, keep, horizon), horizon, stretch));
     const old = this.img?.texture.key;

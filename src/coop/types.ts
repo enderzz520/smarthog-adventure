@@ -46,6 +46,8 @@ export interface CoopGameOptions {
   questionsPool: QuestionItem[];
   date: string;
   slot: number;
+  /** How often this puzzle was started before, since the hub was opened */
+  replay: number;
   onFinish: (result: CoopGameResult) => void;
   onExit: () => void;
 }

@@ -1035,8 +1035,8 @@ body {
 /* Top-Center Dotted Stage Progress */
 .hud-progress-track {
   justify-self: center;
-  display: flex;
-  flex-wrap: wrap;
+  min-width: 0;
+  display: flex; /* always one row: the dots get smaller instead */
   align-items: center;
   justify-content: center;
   gap: 6px;
@@ -1048,10 +1048,12 @@ body {
 }
 
 .progress-dot {
+  flex: 0 1 auto;
   display: inline-grid;
   place-items: center;
   width: 24px;
-  height: 24px;
+  min-width: 0;
+  aspect-ratio: 1;
   border-radius: 50%;
   font-size: 0.78rem;
   font-weight: 900;
@@ -3105,7 +3107,6 @@ dialog.app-dialog[open] {
 
   .progress-dot {
     width: 18px;
-    height: 18px;
     font-size: 0.68rem;
   }
 
@@ -3196,7 +3197,6 @@ dialog.app-dialog[open] {
 
   .progress-dot {
     width: 16px;
-    height: 16px;
     font-size: 0.65rem;
   }
 
