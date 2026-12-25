@@ -1,9 +1,10 @@
 import { cosmeticArtUrl, fusedPetArtUrl } from '../avatarArt';
 import { itemArtUrl } from '../rewards';
-import type { PetStage, SaveState } from '../types';
+import type { MaterialId, PetStage, SaveState } from '../types';
 import { el } from '../ui/dom';
 import { careOf, stageOf } from './care.ts';
 import { NECK, NECK_DEFAULT, NECK_FUSED, PAINT_BY_ID, ROOM_ITEM_BY_ID, type FoodDef, type PaintDef } from './data.ts';
+import { FACES_ASLEEP } from './facesAsleep.ts';
 import { petFrame, type PetAction } from './frames.ts';
 import { NECKS } from './necks.ts';
 
@@ -27,6 +28,8 @@ const picture = (src: string, className: string, alt = '') =>
 
 export const propArt = (id: PropId, className = 'pet-icon') => picture(pencil(PROP_ART[id]), className);
 export const foodArt = (food: FoodDef, className = 'pet-food-art') => picture(pencil(`food/${food.id}`), className);
+/** Factory and Contract Hall use the pictures from the feeding shelf */
+export const materialArt = (id: MaterialId, className = 'mat-art') => picture(pencil(`food/mat_${id}`), className);
 export const roomArt = (id: string, className = 'pet-room-thumb') => picture(pencil(`room/${id}`), className);
 
 /** Wallpaper or floor on the room itself or on its sample in the shelf */
@@ -46,7 +49,7 @@ export function petLook(save: Pick<SaveState, 'pets'>, petId: string, stage: Pet
   const exact = petFrame(petId, stage, action);
   const idle = petFrame(petId, stage, 'idle');
   const fused = save.pets.fused.find((f) => f.id === petId);
-  const base = itemArtUrl(petId) ?? cosmeticArtUrl(petId) ?? (fused ? fusedPetArtUrl(fused) : '');
+  const base = itemArtUrl(petId) ?? cosmeticArtUrl(petId, action === 'sleep' ? FACES_ASLEEP : undefined) ?? (fused ? fusedPetArtUrl(fused) : '');
   return { src: exact ?? idle ?? base, stageDrawn: Boolean(exact ?? idle), actionDrawn: action === 'idle' || Boolean(exact) };
 }
 

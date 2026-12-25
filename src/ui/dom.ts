@@ -306,10 +306,10 @@ export const ART_ASSETS = {
   marble: './assets/art/hero-marble.png',
   rosebud: './assets/art/hero-rosebud.png',
   buddy: './assets/art/buddy-pebble.png',
-  monsterT1: './assets/art/monster-t1.png',
-  monsterT2: './assets/art/monster-t2.png',
-  monsterT3: './assets/art/monster-t3.png',
-  bossStormKing: './assets/art/boss-storm-king.png',
+  monsterT1: './assets/pencil/pets/pet_mon_puff-grown.webp',
+  monsterT2: './assets/pencil/pets/pet_mon_sparkling-grown.webp',
+  monsterT3: './assets/pencil/pets/pet_boss_cloud_dragon-grown.webp',
+  bossStormKing: './assets/pencil/pets/pet_boss_storm_king-grown.webp',
   backdrop: './assets/art/bg-archipelago.webp',
 } as const;
 

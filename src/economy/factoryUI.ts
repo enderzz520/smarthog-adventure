@@ -1,6 +1,7 @@
 import './factory.css';
 import { playSfx } from '../audio';
 import { cosmeticArtUrl } from '../avatarArt';
+import { materialArt } from '../pets/art.ts';
 import { equip, ITEM_BY_ID, itemArtUrl, localDateKey } from '../rewards';
 import { MATERIAL_IDS } from '../storage';
 import type { HeroId, MaterialId, SaveState, StallListing } from '../types';
@@ -60,11 +61,10 @@ function recipeArtNode(recipe: CraftRecipe): HTMLElement {
   });
 }
 
-function formatGained(gained: Partial<Record<MaterialId, number>>): string {
+function gainedNodes(gained: Partial<Record<MaterialId, number>>): Array<Node | string> {
   return (Object.entries(gained) as Array<[MaterialId, number]>)
     .filter(([, n]) => n > 0)
-    .map(([id, n]) => `${MATERIALS[id].emoji} ${MATERIALS[id].name} +${n}`)
-    .join(', ');
+    .flatMap(([id, n], i) => [i ? ', ' : '', materialArt(id), ` ${MATERIALS[id].name} +${n}`]);
 }
 
 function priceBadgeInfo(askPrice: number, fairPrice: number): { cls: string; text: string } {
@@ -90,13 +90,13 @@ export function renderFactoryScreen(opts: {
   let craftFilter: CraftFilter = 'all';
   let selectedBagId = '';
   let draftAskPrice = 50;
-  let toastText = '';
+  let toast: Array<Node | string> = [];
   let toastTone: 'info' | 'good' | 'warn' = 'info';
 
   const root = el('main', { className: 'screen fac-screen' });
 
-  const setNotice = (text: string, tone: 'info' | 'good' | 'warn' = 'good') => {
-    toastText = text;
+  const setNotice = (text: string | Array<Node | string>, tone: 'info' | 'good' | 'warn' = 'good') => {
+    toast = [text].flat();
     toastTone = tone;
   };
 
@@ -160,7 +160,7 @@ export function renderFactoryScreen(opts: {
         }
         opts.commit(res.save);
         playSfx('correct', current.muted);
-        setNotice(`🧺 Gathered: ${formatGained(res.gained)}!`, 'good');
+        setNotice(['🧺 Gathered: ', ...gainedNodes(res.gained), '!'], 'good');
         render();
       });
     }
@@ -236,7 +236,7 @@ export function renderFactoryScreen(opts: {
             el('div', {
               className: 'fac-mat-top',
               children: [
-                el('span', { className: 'fac-mat-emoji', text: def.emoji, attrs: { 'aria-hidden': 'true' } }),
+                materialArt(id, 'fac-mat-art'),
                 el('span', { className: 'fac-count-badge', text: `×${count}` }),
               ],
             }),
@@ -333,7 +333,7 @@ export function renderFactoryScreen(opts: {
           ingNodes.push(
             el('span', {
               className: `fac-ing-pill ${ok ? 'is-ok' : 'is-short'}`,
-              text: `${ok ? '✓' : '▲'} ${mat.emoji} ${mat.name} ${have}/${need}`,
+              children: [ok ? '✓ ' : '▲ ', materialArt(matId), ` ${mat.name} ${have}/${need}`],
             })
           );
         }
@@ -851,10 +851,10 @@ export function renderFactoryScreen(opts: {
       }),
     });
 
-    const toastNode = toastText
+    const toastNode = toast.length
       ? el('div', {
           className: `fac-toast is-${toastTone}`,
-          text: toastText,
+          children: toast,
           attrs: { role: 'status', 'aria-live': 'polite' },
         })
       : null;

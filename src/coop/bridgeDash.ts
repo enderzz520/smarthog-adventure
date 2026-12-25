@@ -578,7 +578,7 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
     const cy = HORIZON - 30;
     const img = art.boss;
     const sway = o.reducedMotion ? 0 : Math.sin(clock * 1.5) * 10;
-    if (ready(img)) ctx.drawImage(img, cx - 80 + sway, cy - 100, 160, 160);
+    if (ready(img)) ctx.drawImage(img, cx - 74 + sway, cy - 103, 148, 163);
     else {
       ctx.fillStyle = '#94a3b8';
       ctx.strokeStyle = INK;

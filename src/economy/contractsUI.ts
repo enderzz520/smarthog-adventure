@@ -1,7 +1,9 @@
 import './contracts.css';
+import { materialArt } from '../pets/art.ts';
 import { el } from '../ui/dom';
 import type { ActiveContract, JobKind, JobOffer, MaterialId, SaveState } from '../types';
 import {
+  MATERIAL_EMOJI,
   MATERIAL_IDS,
   MATERIAL_LABELS,
   RECIPE_LABELS,
@@ -110,6 +112,12 @@ function jobById(save: SaveState, jobId: string): JobOffer | undefined {
 
 function signedJobIds(save: SaveState): Set<string> {
   return new Set(save.contracts.active.map((c) => c.jobId));
+}
+
+/** The picture of the material to deliver, or the job's emoji (also when a parent chose another one) */
+function jobIcon(job: Pick<JobOffer, 'kind' | 'targetId' | 'emoji'>, className?: string): Node | string {
+  const id = job.targetId as MaterialId;
+  return job.kind === 'deliver_mat' && MATERIAL_EMOJI[id] === job.emoji ? materialArt(id, className) : job.emoji;
 }
 
 function progressPct(c: { progress: number; targetCount: number }): number {
@@ -353,7 +361,7 @@ export function renderContractsScreen(opts: {
         el('div', {
           className: 'ch-job-top',
           children: [
-            el('span', { className: 'ch-emoji', text: c.emoji }),
+            el('span', { className: 'ch-emoji', children: [jobIcon(c, 'ch-mat-art')] }),
             el('div', {
               children: [
                 el('h3', { className: 'ch-h3', text: c.title }),
@@ -423,7 +431,7 @@ export function renderContractsScreen(opts: {
         el('div', {
           className: 'ch-job-top',
           children: [
-            el('span', { className: 'ch-emoji', text: job.emoji }),
+            el('span', { className: 'ch-emoji', children: [jobIcon(job, 'ch-mat-art')] }),
             el('div', {
               children: [
                 el('h3', { className: 'ch-h3', text: job.title }),
@@ -452,7 +460,7 @@ export function renderContractsScreen(opts: {
       attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ch-sign-title' },
       children: [
         el('h2', { className: 'ch-h2', text: '✍️ Contract Scroll', attrs: { id: 'ch-sign-title' } }),
-        el('p', { className: 'ch-copy', text: `${job.emoji} ${job.title}` }),
+        el('p', { className: 'ch-copy', children: [jobIcon(job), ` ${job.title}`] }),
         term(COPY.promise, job.standard),
         term(COPY.timeLimit, `${job.durationHours} ${COPY.hours}`),
         term(COPY.reward, `+🪙 ${job.rewardCoins}`),
@@ -527,7 +535,7 @@ export function renderContractsScreen(opts: {
               return el('div', {
                 className: 'ch-parent-row',
                 children: [
-                  el('span', { text: `${job.emoji} ${job.title}` }),
+                  el('span', { children: [jobIcon(job), ` ${job.title}`] }),
                   del,
                 ],
               });
@@ -629,7 +637,7 @@ export function renderContractsScreen(opts: {
               children: items.map((c) =>
                 el('li', {
                   className: 'ch-hist-ok',
-                  text: `✅ ${c.emoji} ${c.title}  +${c.rewardCoins}`,
+                  children: ['✅ ', jobIcon(c), ` ${c.title}  +${c.rewardCoins}`],
                 })
               ),
             }),

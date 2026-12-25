@@ -149,6 +149,12 @@
   line-height: 1;
 }
 
+.ch-mat-art {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+
 .ch-time,
 .ch-tier {
   display: inline-flex;

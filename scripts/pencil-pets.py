@@ -1096,6 +1096,45 @@ def star_emperor(stage, asleep):
 
 
 #: Drawn awake and asleep at three ages
+def snail():
+    """The road snail, big enough to be a Boss: same pose, spiral, odd eyes and one tooth as the first drawing"""
+    s = Fine(1560, 1420, seed=611)
+    green, deep, edge = (118, 184, 96), (44, 104, 64), dict(bulge=60, stroke=(40, 5), line=7)
+    for x, y, foot, lean in ((190, 520, 215, -8), (398, 450, 372, 14)):
+        s.paint(curve([(x - 30, y), (x + 30, y), (foot + 38, 840), (foot - 38, 840)]), green, 86, dark=deep, bulge=22, stroke=(30, 4), line=6)
+    # Body: a tall head in front, the tail runs out flat
+    s.paint(curve([(118, 960), (170, 790), (300, 745), (408, 810), (460, 990), (700, 1090), (1130, 1120), (1450, 1255), (1400, 1325), (1210, 1345), (620, 1352), (260, 1345), (150, 1250)]), green, lambda x, y: 70 if x < 420 else 12, dark=deep, wash=[(blob(700, 1330, 640, 60), (196, 214, 128), 40, 0.7)], **edge)
+    for x in range(520, 1330, 90):
+        s.trace(curve([(x, 1290 + (x - 520) * 0.012), (x + 14, 1318), (x + 10, 1342)], False), 4, mix(green, deep, 0.7))
+    # Shell: yellow with one long red ribbon wound into it
+    cx, cy, R = 880, 720, 460
+    s.paint(blob(cx, cy, R, R * 0.96, n=30, wob=0.004), (252, 204, 84), away_from(cx, cy, 90), dark=(206, 128, 40), relief=1.3, bulge=110, stroke=(44, 5), line=0)
+    ribbon = lambda t, side: (cx + (r := (R - 52) * (1 - t) ** 0.9 + side * (36 - 17 * t) * min(1, t * 14)) * math.cos(a := -0.5 + t * math.tau * 3.0), cy + r * 0.96 * math.sin(a))
+    n = 260
+    for k in range(0, n, 10):
+        # In short pieces, because a ribbon that winds over itself is no simple outline
+        at = [(k + i) / n for i in range(0, 12, 2)]
+        piece = [ribbon(min(t, 0.965), 1) for t in at] + [ribbon(min(t, 0.965), -1) for t in at[::-1]]
+        lit = 0.13 * (-math.cos(-0.5 + at[2] * math.tau * 3.0 - math.pi / 4))
+        s.paint(piece, (220, 70, 56), math.degrees(-0.5 + at[2] * math.tau * 3.0) + 90, dark=(158, 42, 48), bulge=8, relief=0, stroke=(30, 4), line=0, lit=lit)
+    for side in (1, -1):
+        s.trace([ribbon(i / n * 0.965, side) for i in range(n + 1)], 5, (122, 50, 46))
+    s.trace(blob(cx, cy, R, R * 0.96, n=30, wob=0.004), 8, closed=True)
+    # Eyes on stalks: one bigger than the other, looking two ways
+    for x, y, r, lx, ly in ((186, 470, 104, -0.24, 0.2), (408, 396, 118, 0.26, -0.1)):
+        s.paint(blob(x, y, r, n=24, wob=0.004), (250, 249, 243), 60, dark=(184, 194, 206), bulge=34, stroke=(24, 3), line=7)
+        px, py = x + lx * r, y + ly * r
+        s.paint(blob(px, py, r * 0.52, r * 0.58, n=20, wob=0.004), (42, 34, 36), 80, light=(74, 60, 58), dark=(18, 14, 18), bulge=14, stroke=(16, 3), line=3)
+        for dx, dy, q in ((-0.18, -0.22, 0.17), (0.18, 0.2, 0.08)):
+            s.paint(blob(px + dx * r, py + dy * r, q * r, wob=0), (255, 255, 252), 60, bulge=6, stroke=(8, 3), line=0, lit=0.4)
+    tint(s, 172, 990, 58, 40, (240, 112, 124), 0.75)
+    s.trace(curve([(196, 1010), (250, 1068), (322, 1066), (374, 1000)], False), 9, INK)
+    s.paint(dense([(270, 1072), (318, 1070), (298, 1126)], 8), (255, 252, 242), 80, bulge=6, stroke=(8, 3), line=4)
+    for x, y, r in ((248, 1220, 34), (450, 1262, 28), (960, 1262, 32), (1180, 1272, 24)):
+        s.paint(blob(x, y, r, n=18, wob=0.01), (84, 176, 172), 50, dark=(28, 100, 112), bulge=12, stroke=(14, 3), line=4)
+    return scissors(s, 640, 24)
+
+
 PETS = {
     "pet_quokka": quokka, "pet_wood_owl": wood_owl, "pet_mon_puff": puff, "pet_mon_sparkling": mist_cub, "pet_mon_ember": ember, "pet_mon_frost": frost,
     "pet_boss_cloud_dragon": cloud_dragon, "pet_boss_storm_king": storm_king, "pet_boss_reef_titan": reef_titan, "pet_boss_star_emperor": star_emperor,
@@ -1988,6 +2027,7 @@ PAINTS = {
 }
 
 JOBS = {
+    "monster-snail": snail,
     **{f"pets/{pet}-{stage}{'-sleep' if asleep else ''}": partial(pet_picture, pet, stage, asleep) for pet in PETS for stage in STAGES for asleep in (False, True)},
     **{f"pets/{pet}-sleep": partial(pet_picture, pet, "grown", True) for pet in SLEEPERS},
     **{f"pets/{f.__name__}": f for f in (nest, medal)},
@@ -2014,6 +2054,17 @@ def write_necks(necks):
 HEADS = {"pet_wood_owl": 0.72, "pet_mon_puff": 1, "pet_mon_sparkling": 1, "pet_mon_frost": 1, "pet_boss_reef_titan": 1, "pet_boss_star_emperor": 1, "pet_kookaburra": 0.62, "pet_joey": 0.42, "pet_platypus": 0.66, "pet_wombat": 0.6}
 
 
+#: Head of a pet lying down, in shares of the picture: right edge of the ears, right edge of the cheek, chin. The rest are all face
+LYING = {
+    "pet_wombat": (0.59, 0.6, 0.86), "pet_koala": (0.79, 0.62, 0.86), "pet_joey": (0.54, 0.5, 0.88), "pet_platypus": (0.5, 0.52, 0.86),
+    "pet_kookaburra": (1, 1, 0.62), "pet_quokka": (0.8, 0.73, 0.85), "pet_wood_owl": (1, 1, 0.72), "pet_mon_ember": (0.66, 0.74, 0.86),
+    "pet_boss_cloud_dragon": (0.88, 0.8, 0.86), "pet_boss_storm_king": (0.6, 0.7, 0.8), "pet_fuse_wombala": (0.84, 0.76, 0.85),
+    "pet_fuse_skyhopper": (0.68, 0.72, 0.85), "pet_fuse_riverowl": (1, 1, 0.62), "pet_fuse_pebbleguard": (0.65, 0.68, 0.86),
+    "pet_fuse_sunbird": (0.8, 0.75, 0.84), "pet_fuse_starhop": (0.78, 0.74, 0.85), "pet_fuse_sky_emperor": (0.66, 0.74, 0.86),
+    "pet_fuse_cloud_koala": (0.9, 0.73, 0.84),
+}
+
+
 def write_faces():
     """Small faces for the badge of a pet the child fused. Inside the code, because an SVG picture cannot load files"""
     root = Path(__file__).resolve().parent.parent
@@ -2023,27 +2074,40 @@ def write_faces():
         im.save(out, "WEBP", quality=64, alpha_quality=40, method=6)
         return "data:image/webp;base64," + base64.b64encode(out.getvalue()).decode()
 
-    lines = ""
-    for pet in (*SLEEPERS, *PETS):
-        im = Image.open(root / (f"public/assets/items/{pet}.png" if pet in SLEEPERS else f"public/assets/pencil/pets/{pet}-baby.webp")).convert("RGBA")
-        im = trim(im)
-        share = HEADS.get(pet, 0.62)
-        if share < 1:
-            # The head only, cut round below the chin, with a new paper edge
-            head = im.crop((0, 0, im.width, int(im.height * share)))
-            x0, _, x1, y1 = head.getbbox()
-            keep = Image.new("L", head.size)
-            ImageDraw.Draw(keep).rounded_rectangle((x0, -y1, x1, y1 - 8), (x1 - x0) * 0.36, fill=255)
-            head.putalpha(ImageChops.multiply(head.getchannel("A"), keep.filter(ImageFilter.GaussianBlur(1))))
-            im = Image.new("RGBA", head.size, (253, 250, 242, 0))
-            im.putalpha(head.getchannel("A").filter(ImageFilter.MaxFilter(13)).filter(ImageFilter.GaussianBlur(1)))
-            im = trim(Image.alpha_composite(im, head))
+    def cut_head(im, ears, cheek, chin):
+        """The head only, cut round below the chin, with a new paper edge"""
+        w, h = im.size
+        head = im.crop((0, 0, w, int(h * chin)))
+        x0, _, x1, y1 = head.getbbox()
+        right = min(x1, int(w * cheek))
+        keep = Image.new("L", head.size)
+        d = ImageDraw.Draw(keep)
+        d.rounded_rectangle((x0, -y1, right, y1 - 8), (right - x0) * 0.36, fill=255)
+        if ears < 1:
+            d.rounded_rectangle((x0, -h, w * ears, h * 0.4), h * 0.12, fill=255)
+        head.putalpha(ImageChops.multiply(head.getchannel("A"), keep.filter(ImageFilter.GaussianBlur(1))))
+        im = Image.new("RGBA", head.size, (253, 250, 242, 0))
+        im.putalpha(head.getchannel("A").filter(ImageFilter.MaxFilter(13)).filter(ImageFilter.GaussianBlur(1)))
+        return trim(Image.alpha_composite(im, head))
+
+    def face(file, *box):
+        im = trim(Image.open(root / "public/assets" / file).convert("RGBA"))
+        im = cut_head(im, *box) if box and box[2] < 1 else im
         im.thumbnail((96, 96), Image.Resampling.LANCZOS)
-        face = Image.new("RGBA", (96, 96))
-        face.paste(im, ((96 - im.width) // 2, (96 - im.height) // 2))
-        lines += f"  {pet}: '{url(face)}',\n"
+        out = Image.new("RGBA", (96, 96))
+        out.paste(im, ((96 - im.width) // 2, (96 - im.height) // 2))
+        return url(out)
+
+    def table(name, faces):
+        return f"export const {name}: Record<string, string> = {{\n" + "".join(f"  {pet}: '{f}',\n" for pet, f in faces) + "};\n"
+
+    pets = (*SLEEPERS, *PETS)
+    awake = [(p, face(f"items/{p}.png" if p in SLEEPERS else f"pencil/pets/{p}-baby.webp", 1, 1, HEADS.get(p, 0.62))) for p in pets]
+    asleep = [(p, face(f"pencil/pets/{p}-sleep.webp" if p in SLEEPERS else f"pencil/pets/{p}-baby-sleep.webp", *LYING.get(p, ()))) for p in pets]
     (root / "src/pets/faces.ts").write_text(
-        f"// Written by scripts/pencil-pets.py: pictures inside the badge of a pet the child fused\nexport const BADGE = '{url(badge())}';\nexport const FACES: Record<string, string> = {{\n{lines}}};\n")
+        f"// Written by scripts/pencil-pets.py: pictures inside the badge of a pet the child fused\nexport const BADGE = '{url(badge())}';\n" + table("FACES", awake))
+    (root / "src/pets/facesAsleep.ts").write_text(
+        "// Written by scripts/pencil-pets.py: the same faces with closed eyes. Only the town loads them (pets/art.ts), so the game opens as fast as before\n" + table("FACES_ASLEEP", asleep))
 
 
 if __name__ == "__main__":

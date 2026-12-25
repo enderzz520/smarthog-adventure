@@ -2,6 +2,7 @@ import type { I18nKey } from '../i18n';
 import type { Loadout } from '../rewards';
 import type { QuestionItem } from '../types';
 import { nextVariant } from './adaptive';
+import { petPicture } from './monsterArt';
 import type { SectionId } from './sections';
 
 /* ---------- Classic Boss (Islands 6, 8, 9, Review Cove, Today's Adventure, Santa) ---------- */
@@ -99,22 +100,31 @@ export const BOSS_MOVES: Record<MoveId, MoveDef> = {
   toss: { icon: '🪨', title: 'moveToss', hint: 'twistRocksHint', section: { id: 'rocks', rows: 4 } },
 };
 
+export interface BossArt {
+  key: string;
+  file: string;
+  /** Picture height for a Boss of size 1, as a share of the usual height, so every body looks equally big */
+  tall: number;
+  /** Where the feet are, as a fraction of the picture's height from the top */
+  foot: number;
+}
+
 export interface BossDef {
   name: I18nKey;
   /** Texture and picture. A new drawing only needs a new file here (docs/ART-STYLE.md). */
-  art: { key: string; file: string };
+  art: BossArt;
   /** 1 = as big as the classic Boss */
   size: number;
   /** One shield per move. The last chapter's new move always comes last. */
   moves: MoveId[];
 }
 
-const ART = {
-  crab: { key: 'monster-t1', file: './assets/art/monster-t1.png' },
-  berry: { key: 'monster-t2', file: './assets/art/monster-t2.png' },
-  dragon: { key: 'monster-t3', file: './assets/art/monster-t3.png' },
-  snail: { key: 'monster-snail', file: './assets/pencil/monster-snail.webp' },
-  storm: { key: 'boss-storm-king', file: './assets/art/boss-storm-king.png' },
+const ART: Record<'crab' | 'berry' | 'dragon' | 'snail' | 'storm', BossArt> = {
+  crab: { key: 'monster-t1', file: petPicture('pet_mon_puff'), tall: 1.08, foot: 0.98 },
+  berry: { key: 'monster-t2', file: petPicture('pet_mon_sparkling'), tall: 1.02, foot: 0.98 },
+  dragon: { key: 'monster-t3', file: petPicture('pet_boss_cloud_dragon'), tall: 0.97, foot: 0.985 },
+  snail: { key: 'monster-snail', file: './assets/pencil/monster-snail.webp', tall: 1, foot: 0.97 },
+  storm: { key: 'boss-storm-king', file: petPicture('pet_boss_storm_king'), tall: 1.02, foot: 0.985 },
 };
 
 export type BossId = 'berry' | 'snail' | 'littleStorm' | 'dragon' | 'claw' | 'stormKing';
