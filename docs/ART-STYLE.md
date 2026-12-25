@@ -97,6 +97,14 @@ uv run --with pillow --with numpy python3 scripts/pencil-draw.py gear/hat_wizard
 
 孩子给怪物起了名字，就在那一行加 `name`。每一关它第一次走出来时会显示一次。有名字的怪物不会挡住还没答的题牌。
 
+## 宠物（Pets）
+
+`scripts/pencil-pets.py` 借用 `pencil-draw.py` 的 `Fine` 细笔，画宠物、小屋和围巾。总表：`docs/pets-overview.webp`。
+
+- 每只三个阶段（baby、young、grown），各有醒着和睡着两张；开心、吃东西由 `pets.css` 让醒着的图动起来。
+- 袋熊、考拉、小袋鼠、鸭嘴兽、笑翠鸟醒着用最早的原图，只有睡姿是新画的。
+- 不带参数全部重画，同时写 `src/pets/necks.ts`（围巾位置）和 `src/pets/faces.ts`（孩子自己融合的徽章里的小脸）。
+
 ## 加一件装备（Adding gear）
 
 1. 在 `pencil-draw.py` 画图，存到 `public/assets/pencil/gear/<编号>.webp`。

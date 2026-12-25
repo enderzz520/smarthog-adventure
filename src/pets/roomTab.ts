@@ -1,5 +1,5 @@
 import { el } from '../ui/dom';
-import { roomArt, roomScene } from './art.ts';
+import { paintArt, roomArt, roomScene } from './art.ts';
 import { buyForRoom, fitRoom, paintRoom, placeInRoom, putAway } from './care.ts';
 import { follow, type PetCtx } from './context.ts';
 import { PAINT_BY_ID, PAINTS, ROOM_ITEM_BY_ID, ROOM_ITEMS } from './data.ts';
@@ -144,8 +144,7 @@ export function createRoomTab(ctx: PetCtx) {
               ...ROOM_ITEMS.map((i) => card(i.id, i.name, i.price, home.placed.some((p) => p.id === i.id), roomArt(i.id), i.gift)),
               ...PAINTS.map((p) => {
                 const swatch = el('span', { className: `pet-swatch pet-room-${p.part}` });
-                swatch.style.setProperty('--paint', p.color);
-                swatch.style.setProperty('--line', p.line);
+                paintArt(swatch, p);
                 return card(p.id, p.name, p.price, home[p.part] === p.id, swatch);
               }),
             ],

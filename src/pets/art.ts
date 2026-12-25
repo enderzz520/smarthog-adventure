@@ -3,8 +3,9 @@ import { itemArtUrl } from '../rewards';
 import type { PetStage, SaveState } from '../types';
 import { el } from '../ui/dom';
 import { careOf, stageOf } from './care.ts';
-import { NECK, NECK_DEFAULT, NECK_FUSED, PAINT_BY_ID, ROOM_ITEM_BY_ID, type FoodDef } from './data.ts';
+import { NECK, NECK_DEFAULT, NECK_FUSED, PAINT_BY_ID, ROOM_ITEM_BY_ID, type FoodDef, type PaintDef } from './data.ts';
 import { petFrame, type PetAction } from './frames.ts';
+import { NECKS } from './necks.ts';
 
 // Placeholder drawings (own work) until the colored-pencil set is ready. Final pet art goes into frames.ts;
 // to replace a prop, point its entry here at an image file.
@@ -72,15 +73,13 @@ const PROP_ART = {
   mud: draw('<path d="M14 54 Q8 30 34 30 Q46 10 64 28 Q92 26 86 52 Q94 76 66 74 Q48 90 34 74 Q12 76 14 54Z" fill="#7a5a3c"/><circle cx="40" cy="46" r="4" fill="#94724f" stroke="none"/><circle cx="62" cy="56" r="5" fill="#94724f" stroke="none"/>'),
   foam: draw('<g stroke-width="1.8" stroke="#8fb0bd"><circle cx="36" cy="54" r="22" fill="#f4fafb"/><circle cx="64" cy="48" r="20" fill="#f4fafb"/><circle cx="52" cy="70" r="16" fill="#f4fafb"/><circle cx="50" cy="34" r="12" fill="#f4fafb"/></g>'),
   bush: draw('<path d="M8 84 Q-2 58 20 50 Q18 22 48 26 Q62 6 84 24 Q112 22 112 48 Q134 62 118 84Z" fill="#8fae7e"/><path d="M34 60 q8-10 16 0M66 48 q8-10 16 0M80 70 q8-10 16 0" stroke-width="2"/>', 126, 90),
-  nest: draw('<path d="M4 14 Q60 44 116 14 Q118 52 92 58 H28 Q2 52 4 14Z" fill="#c69a63"/><path d="M14 28 L34 52M30 32 L48 56M50 36 L62 57M70 36 L78 56M88 31 L92 52M104 24 L102 44M14 44 L40 34M50 50 L84 40" stroke-width="1.8"/>', 120, 64),
-  medal: draw('<path d="M34 50 L24 96 L50 82 L76 96 L66 50Z" fill="#8fa9b8"/><circle cx="50" cy="38" r="30" fill="#d9b867"/><path d="M50 22l5 11 12 1-9 8 3 12-11-7-11 7 3-12-9-8 12-1Z" fill="#fbeeb8" stroke-width="1.6"/>'),
-  blanket: draw('<path d="M6 22 Q30 6 60 14 Q92 4 114 22 L118 112 Q60 126 2 112Z" fill="#a9b98d"/><path d="M6 22 Q30 6 60 14 Q92 4 114 22 L115 40 Q60 26 5 40Z" fill="#e6cda8"/><path d="M30 60h12M70 54h12M48 82h12M88 84h12M18 92h10" stroke="#dfe3c8" stroke-width="5"/>', 120, 122),
+  nest: './assets/pencil/pets/nest.webp',
+  medal: './assets/pencil/pets/medal.webp',
 } as const;
 
 export type PropId = keyof typeof PROP_ART;
 
-const scarfArt = (color: string) =>
-  draw(`<path d="M4 8 Q50 26 96 8 L92 24 Q50 40 8 24Z" fill="${color}"/><path d="M60 26 L82 60 L62 56 L50 30Z" fill="${color}"/><path d="M20 18l6 8M38 23l4 8M72 20l-4 9" stroke="#fffdf6" stroke-width="3"/>`, 100, 64);
+const scarfArt = (color: string) => `./assets/pencil/pets/scarf-${color.slice(1)}.webp`;
 
 const picture = (src: string, className: string, alt = '') =>
   el('img', { className, attrs: { src, alt, draggable: 'false', decoding: 'async' } });
@@ -90,7 +89,16 @@ export const foodArt = (food: FoodDef, className = 'pet-food-art') =>
   FOOD_ART[food.id]
     ? picture(FOOD_ART[food.id], className)
     : el('span', { className: `${className} is-text`, text: MATERIAL_MARK[food.id] ?? '', attrs: { 'aria-hidden': 'true' } });
-export const roomArt = (id: string, className = 'pet-room-thumb') => picture(ROOM_ART[id], className);
+const ROOM_DRAWN = new Set(['round_rug', 'basket_bed', 'leafy_plant', 'bookshelf', 'wall_cream', 'floor_wood']);
+const roomSrc = (id: string) => (ROOM_DRAWN.has(id) ? `./assets/pencil/room/${id}.webp` : ROOM_ART[id]);
+export const roomArt = (id: string, className = 'pet-room-thumb') => picture(roomSrc(id), className);
+
+/** Wallpaper or floor on the room itself or on its sample in the shelf */
+export function paintArt(node: HTMLElement, paint: PaintDef): void {
+  node.style.setProperty('--paint', paint.color);
+  node.style.setProperty('--line', paint.line);
+  if (ROOM_DRAWN.has(paint.id)) node.style.background = `url(${roomSrc(paint.id)}) center / 100% 100%`;
+}
 
 /** Factory materials keep the signs they have in the Factory. */
 const MATERIAL_MARK: Record<string, string> = {
@@ -123,9 +131,8 @@ export function petFigure(
   const look = petLook(save, petId, stage, action);
   const { scarf } = careOf(save, petId);
   const body = el('span', { className: 'pet-body', children: [picture(look.src, 'pet-body-img', name)] });
-  // Final drawings decide themselves where a scarf goes; until then it is laid over today's picture
-  if (scarf && !look.stageDrawn && action !== 'sleep') {
-    const neck = NECK[petId] ?? (petId.startsWith('pet_fuse_') ? NECK_FUSED : NECK_DEFAULT);
+  if (scarf && action !== 'sleep') {
+    const neck = NECKS[`${petId}@${stage}`] ?? NECK[petId] ?? (petId.startsWith('pet_fuse_') ? NECK_FUSED : NECK_DEFAULT);
     const img = picture(scarfArt(scarf), 'pet-scarf');
     img.style.left = `${neck.x}%`;
     img.style.top = `${neck.y}%`;
@@ -133,12 +140,11 @@ export function petFigure(
     body.append(img);
   }
   return el('span', {
-    className: `pet-figure is-${stage}${look.actionDrawn ? '' : ` act-${action}`}`,
+    className: `pet-figure is-${stage}${action === 'sleep' ? ' is-lying' : look.actionDrawn ? '' : ` act-${action}`}`,
     children: [
       body,
-      !look.stageDrawn && stage === 'baby' && action !== 'sleep' ? propArt('nest', 'pet-nest') : null,
-      !look.stageDrawn && stage === 'grown' && action !== 'sleep' ? propArt('medal', 'pet-medal') : null,
-      action === 'sleep' && !look.actionDrawn ? propArt('blanket', 'pet-blanket') : null,
+      stage === 'baby' && action !== 'sleep' ? propArt('nest', 'pet-nest') : null,
+      stage === 'grown' && action !== 'sleep' ? propArt('medal', 'pet-medal') : null,
       action === 'sleep' ? el('span', { className: 'pet-zzz', text: 'z z', attrs: { 'aria-hidden': 'true' } }) : null,
     ],
   });
@@ -151,8 +157,7 @@ export function roomScene(save: Pick<SaveState, 'pets'>, make?: (id: string, img
   for (const part of ['wall', 'floor'] as const) {
     const paint = PAINT_BY_ID.get(home[part])!;
     const node = el('div', { className: `pet-room-${part}` });
-    node.style.setProperty('--paint', paint.color);
-    node.style.setProperty('--line', paint.line);
+    paintArt(node, paint);
     room.append(node);
   }
   for (const spot of home.placed) {

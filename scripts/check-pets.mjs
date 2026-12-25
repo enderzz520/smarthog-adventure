@@ -1,6 +1,7 @@
 // Pet raising check: old saves keep their pets, time away is gentle, growth and training neither get stuck nor run away.
 // Run: npm run check:pets
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { mock } from 'node:test';
 
@@ -304,11 +305,11 @@ for (const parent of ['pet_joey', 'pet_quokka', 'pet_koala', 'pet_mon_ember']) {
   assert.ok(P.petArtUrl(out.fused.id, out.fused));
 }
 // New drawings plugged into frames.ts are used in runs too, per stage
-assert.equal(petFrame('pet_koala', 'baby', 'idle'), null);
-PET_FRAMES['pet_koala@baby'] = { idle: './x.png' };
-const babyRun = R.computeLoadout(withSkill('toss', 0, 0));
-assert.deepEqual([babyRun.petId, cosmeticArtUrl(babyRun.petId), babyRun.petScale], ['pet_koala@baby', './x.png', 0.7]);
-delete PET_FRAMES['pet_koala@baby'];
+const babyRun = R.computeLoadout(withSkill('', 0, 0, 'pet_quokka'));
+assert.deepEqual([babyRun.petId, cosmeticArtUrl(babyRun.petId), babyRun.petScale], ['pet_quokka@baby', petFrame('pet_quokka', 'baby', 'idle'), 0.7]);
+// The first five keep their own picture awake; only their sleep is new
+assert.deepEqual([petFrame('pet_koala', 'baby', 'idle'), R.computeLoadout(withSkill('toss', 0, 0)).petId], [null, 'pet_koala']);
+for (const files of Object.values(PET_FRAMES)) for (const file of Object.values(files)) assert.ok(existsSync(new URL(`../public/${file}`, import.meta.url)), file);
 for (const key of Object.keys(PET_FRAMES)) assert.ok(PET_STAGES.includes(key.split('@')[1]), key);
 
 console.log('pets check passed');
