@@ -175,9 +175,9 @@ assert.deepEqual(D.MONSTERS.map((m) => m.id), Object.keys(wins));
 for (const [id, [age, stage]] of Object.entries(wins)) assert.ok(Pets.captureIdsForStage(age, stage).some((m) => m.id === id), id);
 
 // 10. Every picture file exists, each level has its own
-const files = new Set([Art.townSrc.map()]);
+const files = new Set([Art.townSrc.map(), Art.townSrc.sea(), Art.townSrc.plots()]);
 for (const p of D.PLACES) {
-  const looks = [0, ...p.levels.map((_, i) => i + 1)].map((level) => Art.townSrc.place(p.id, level));
+  const looks = p.levels.map((_, i) => i + 1).map((level) => Art.townSrc.place(p.id, level));
   assert.equal(new Set(looks).size, looks.length, p.id);
   looks.forEach((src) => files.add(src));
   for (const l of p.levels) {

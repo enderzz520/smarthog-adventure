@@ -2,11 +2,21 @@
 .town-screen { padding: 9px 12px 12px; -webkit-user-select: none; user-select: none; }
 .town-shell { max-width: 1220px; gap: 10px; }
 .town-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); flex-basis: 380px; }
-.town-main { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
-
-/* The map is as big as the space between the top bar and the menu bar allows */
-/* The frame sits around the map, so the map keeps its size and a phone scrolls it inside the frame */
-.town-map-box { overflow-x: auto; justify-self: center; width: min(100% + 13px, max(673px, calc((100dvh - 212px) * 4 / 3 + 13px))); border-width: 10px; --frame: var(--frame-green); }
+/* One framed picture: the island in the middle, the sea on both sides, the cards on the sea.
+   The map is as big as the space between the top bar and the menu bar allows, but always leaves room for the cards. */
+.town-main {
+  --map-w: min(calc((100dvh - 212px) * 4 / 3), calc(min(100vw - 24px, 1220px) - 352px));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--map-w) minmax(0, 1fr);
+  align-items: start;
+  border-width: 10px;
+  --frame: var(--frame-green);
+  background-image: var(--town-sea);
+  background-position: center;
+  background-size: cover;
+}
+.town-map-box { grid-column: 2; grid-row: 1; min-width: 0; border: 0; background: none; box-shadow: none; }
+.town-main .town-map { -webkit-mask-image: linear-gradient(90deg, transparent, #000 2%, #000 98%, transparent); mask-image: linear-gradient(90deg, transparent, #000 2%, #000 98%, transparent); }
 .town-map {
   position: relative;
   isolation: isolate;
@@ -20,9 +30,10 @@
 .town-spot,
 .town-walker,
 .town-decor { position: absolute; transform: translate(-50%, -100%); padding: 0; border: 0; background: none; font: inherit; color: var(--pets-ink); touch-action: manipulation; }
-.town-spot { width: 15.5%; min-width: 64px; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
-.town-spot-img { width: 88%; aspect-ratio: 1; display: block; transform-origin: bottom; }
-.town-spot.is-plot .town-spot-img { width: 66%; margin-top: 22%; }
+.town-spot { width: 17.6%; min-width: 64px; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+.town-spot-img { width: 78%; aspect-ratio: 1; display: block; transform-origin: bottom; }
+.town-spot.is-plot .town-spot-img { width: 66%; margin-top: 10%; }
+.town-plot { background-size: 400% 100%; background-repeat: no-repeat; }
 .town-sign {
   position: relative;
   z-index: 1;
@@ -31,16 +42,16 @@
   border: 2px solid var(--pets-ink);
   border-radius: 7px;
   background: #fbf1dc;
-  font-size: clamp(11.5px, 1.75cqw, 16px);
+  font-size: clamp(16px, 2.15cqw, 20px);
   font-weight: 700;
   line-height: 1.25;
   white-space: nowrap;
 }
 .town-spot.is-house .town-sign { background: #fde047; }
-.town-spot.is-plot .town-sign { background: #f3e3c0; border-style: dashed; }
+.town-spot.is-plot .town-sign { background: #fffaf0; border-style: dashed; }
 .town-spot.is-picked .town-spot-img { filter: drop-shadow(0 0 3px #fffaf0) drop-shadow(0 0 5px #fffaf0); }
 .town-spot.is-picked .town-sign { outline: 3px solid #fffaf0; }
-.town-note { position: absolute; top: 0; right: -4%; padding: 2px 7px; border: 2px solid var(--pets-ink); border-radius: 9px; background: #fffaf0; font-size: clamp(10.5px, 1.4cqw, 13px); font-weight: 700; }
+.town-note { position: absolute; top: 0; right: -4%; padding: 2px 7px; border: 2px solid var(--pets-ink); border-radius: 9px; background: #fffaf0; font-size: 16px; font-weight: 700; white-space: nowrap; }
 /* Clear of the factory's chimneys */
 [data-id='factory'] .town-note { top: -9%; }
 :is(.town-spot, .town-walker, .town-decor):focus-visible { outline: 4px solid #facc15; outline-offset: 2px; border-radius: 12px; }
@@ -59,12 +70,19 @@
 .town-treat.is-floating { transform: translate(-50%, -50%); }
 .town-fx { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
 
-.town-panel { display: flex; flex-direction: column; gap: 10px; padding: 5px; border-width: 12px; line-height: 1.4; }
-.town-panel h2 { font-size: 1.4rem; line-height: 1.15; }
+.town-panel { position: relative; z-index: 2; grid-row: 1; display: flex; flex-direction: column; gap: 9px; margin: 10px 0 0; padding: 4px 5px 6px; border-width: 9px; font-size: 1rem; line-height: 1.35; --frame: var(--frame-blue); }
+.town-panel:not(.is-info) { grid-column: 3; margin-left: -12px; margin-right: 6px; --frame: var(--frame-orange); }
+.town-panel.is-info { grid-column: 1; margin-left: 6px; margin-right: -12px; }
+.town-panel[hidden] { display: none; }
+.town-panel h2 { font-size: 1.3rem; line-height: 1.15; }
+.town-panel .pets-btn { padding: 8px 6px; }
 .town-line { font-weight: 700; }
-.town-next { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
-.town-preview { width: 150px; aspect-ratio: 1; }
-.town-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 8px; max-height: calc(100dvh - 380px); min-height: 150px; overflow-y: auto; }
+.town-next { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.town-next h3 { font-size: 1.1rem; }
+.town-preview { width: 128px; max-width: 100%; aspect-ratio: 1; }
+.town-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; max-height: calc(100dvh - 268px); overflow-y: auto; }
+.town-shelf .pet-shelf-card { padding: 6px 4px; }
+.town-shelf .is-later { background: #f3eee0; border-style: dashed; }
 
 .town-book { display: flex; flex-direction: column; gap: 12px; }
 .town-sections { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
@@ -89,11 +107,13 @@
 @keyframes town-glow { 50% { opacity: 0.45; } }
 
 @media (max-width: 900px) {
-  .town-main { grid-template-columns: minmax(0, 1fr); }
-  .town-map-box { width: calc(100% + 13px); }
+  .town-main { display: flex; flex-direction: column; align-items: stretch; gap: 12px; border: 0; background: none; box-shadow: none; }
+  .town-main .town-map-box { order: -1; margin: 0 -6px; border: 10px solid transparent; border-image: var(--frame-green) 46 stretch; overflow-x: auto; }
   .town-map { width: max(100%, 653px); }
+  .town-main .town-panel { margin: 0; border-width: 12px; }
+  .town-panel.is-under { display: none; }
   .town-next { flex-direction: row; text-align: left; }
-  .town-shelf { max-height: none; }
+  .town-shelf { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); max-height: none; }
 }
 @media (max-width: 600px) {
   .town-sections { grid-template-columns: 1fr 1fr; }

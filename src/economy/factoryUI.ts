@@ -5,7 +5,7 @@ import { materialArt } from '../pets/art.ts';
 import { equip, ITEM_BY_ID, itemArtUrl, localDateKey } from '../rewards';
 import { MATERIAL_IDS } from '../storage';
 import type { HeroId, MaterialId, SaveState, StallListing } from '../types';
-import { artText, el, kidName } from '../ui/dom';
+import { artText, drawnEl as el, kidName } from '../ui/dom';
 import {
   buyStallListingAsParent,
   buyStallListingAsSister,

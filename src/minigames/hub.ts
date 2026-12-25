@@ -1,7 +1,7 @@
 import './minigames.css';
 import { playSfx } from '../audio';
 import type { MiniGameId, SaveState } from '../types';
-import { artText, createHeroAvatar, el } from '../ui/dom';
+import { artText, createHeroAvatar, drawnEl as el } from '../ui/dom';
 import { BALANCE_PUZZLES, renderBalance } from './balance';
 import { renderCoder } from './coder';
 import { CODER_LEVELS } from './coderLevels';

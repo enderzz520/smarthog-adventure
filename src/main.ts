@@ -79,7 +79,7 @@ import { bringHome } from './pets/care';
 import { advanceContractProgress, ensureScheduledJobs, returnedJobsNotice, settleExpiredContracts } from './economy/contracts';
 import { captureStageMonsterOrBoss, grantStagePetXp } from './economy/pets';
 import { rememberWorks } from './town/collection';
-import type { CoopCompletePayload } from './coop';
+import type { CoopCompletePayload, CoopMode } from './coop/types';
 import { recordWin, solveDaily, WIN_XP, type MiniGameAward } from './minigames/award';
 import { chestName, openChestDialog, openParentPinDialog, renderRewardsScreen } from './ui/rewards';
 import type {
@@ -706,6 +706,7 @@ function showWorld() {
     onContinue: () => void continueAdventure(),
     onOpenRewards: () => showRewards(),
     onOpenTown: () => void showTown(),
+    onOpenBossBridge: () => void showCoop('bridgeDash'),
     onStartToday: () => {
       if (adventureSteps(save).run) showToday();
       else void startAdventureRun();
@@ -853,11 +854,15 @@ async function navigateToIsland(age: number) {
 /** The big button on the home screen. */
 async function continueAdventure() {
   const next = nextStage(save, DEFAULT_SUMMARIES);
-  if (!next) return;
+  if (next) await playStage(next, () => void continueAdventure());
+}
+
+/** From a button straight into a stage. */
+async function playStage(next: { age: number; index: number }, retry: () => void) {
   primeSpeech(save.muted); // still inside the tap; iPad blocks speech that starts later
   clearCurrentScreen();
   uiEl.append(createLoadingCard(t('loadingStage')));
-  const island = await loadOr(() => loadIslandData(next.age), () => void continueAdventure());
+  const island = await loadOr(() => loadIslandData(next.age), retry);
   if (!island) return;
   currentIsland = island;
   currentFilter = 'mix';
@@ -1067,7 +1072,7 @@ function openInRunPause() {
   });
 }
 
-function showPostStage(res: StageResult, award: StageAward, stageExtras?: StagePostExtras) {
+function showPostStage(res: StageResult, award: StageAward, stageExtras?: StagePostExtras, allShown = false) {
   clearCurrentScreen();
   setScreen('post');
 
@@ -1138,6 +1143,7 @@ function showPostStage(res: StageResult, award: StageAward, stageExtras?: StageP
     onOpenRewards: () => showRewards(),
     wishlistReadyName,
     stageExtras,
+    allShown,
   });
 
   activeCleanup = cleanup;
@@ -1165,7 +1171,7 @@ function openNextChest() {
       saveState(save);
     },
     onClose: () => {
-      if (screenMode === 'post' && lastResult && lastAward) showPostStage(lastResult, lastAward, lastStageExtras);
+      if (screenMode === 'post' && lastResult && lastAward) showPostStage(lastResult, lastAward, lastStageExtras, true);
     },
   });
 }
@@ -1267,6 +1273,7 @@ async function showPets() {
         questions
       );
     },
+    onMeetPet: () => void playStage({ age: currentIslandAge(save), index: 0 }, () => void showPets()),
     onBack: () => void showTown(),
   });
   activeCleanup = cleanup;
@@ -1373,7 +1380,7 @@ async function showMiniGames(initialGame?: MiniGameId, returnTo: 'world' | 'isla
   window.scrollTo(0, 0);
 }
 
-async function showCoop() {
+async function showCoop(startWith?: CoopMode) {
   stopSpeech();
   controller?.stop();
   gameEl.classList.remove('is-active');
@@ -1388,7 +1395,7 @@ async function showCoop() {
         // The games also work without the island questions
         Promise.all([6, 7, 8].map(loadIslandData)).catch(() => []),
       ]),
-    () => void showCoop()
+    () => void showCoop(startWith)
   );
   if (!loaded) return;
   const [{ renderCoopHub }, islands] = loaded;
@@ -1397,6 +1404,7 @@ async function showCoop() {
   const miaSnap = loadHeroProfile('marble');
   const zoeSnap = loadHeroProfile('smarthog');
   const { element, cleanup } = renderCoopHub({
+    startWith,
     mia: {
       heroId: 'marble',
       name: 'Mia',
@@ -1530,6 +1538,7 @@ function showPlay() {
       save,
       onOpenMiniGames: () => void showMiniGames(),
       onOpenCoop: () => void showCoop(),
+      onOpenBossBridge: () => void showCoop('bridgeDash'),
     })
   );
 }

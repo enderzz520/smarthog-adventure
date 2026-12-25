@@ -1,23 +1,25 @@
-import { SHEET, SHEET_COLS, SHEET_ROWS } from './iconSheet';
+import { SHEET_COLS, SHEETS } from './iconSheet';
 
 /** Drawn by scripts/pencil-icons.py */
-export const SHEET_URL = './assets/pencil/ui/icons.webp';
 const VS16 = /\uFE0F/g;
-const CELLS = new Map(SHEET.flatMap((emojis, cell) => emojis.split(' ').map((e) => [e, cell] as const)));
+const CELLS = new Map(
+  SHEETS.flatMap(({ cells }, sheet) => cells.flatMap((emojis, cell) => emojis.split(' ').map((e) => [e, { sheet, cell }] as const)))
+);
 // Longest first, so a joined emoji is not taken apart
 const EMOJI = new RegExp(`(${[...CELLS.keys()].sort((a, b) => b.length - a.length).map((e) => `${[...e].join('\\uFE0F?')}\\uFE0F?`).join('|')})`, 'u');
 
 /** Words cut at the emoji we have a drawing for; the odd ones are the emoji */
 const cut = (text: string): string[] => text.split(EMOJI);
-const cellOf = (emoji: string): number => CELLS.get(emoji.replace(VS16, ''))!;
+const placeOf = (emoji: string): { sheet: number; cell: number } => CELLS.get(emoji.replace(VS16, ''))!;
 
 /** The emoji stays inside as text, so screen readers and `textContent` see what they always did */
 function icon(emoji: string): HTMLElement {
-  const cell = cellOf(emoji);
+  const { sheet, cell } = placeOf(emoji);
+  const { url, rows } = SHEETS[sheet];
   const node = document.createElement('i');
   node.className = 'icon';
   node.textContent = emoji;
-  node.style.background = `url(${SHEET_URL}) ${((cell % SHEET_COLS) / (SHEET_COLS - 1)) * 100}% ${(Math.floor(cell / SHEET_COLS) / (SHEET_ROWS - 1)) * 100}% / ${SHEET_COLS * 100}% ${SHEET_ROWS * 100}%`;
+  node.style.background = `url(${url}) ${((cell % SHEET_COLS) / (SHEET_COLS - 1)) * 100}% ${(Math.floor(cell / SHEET_COLS) / (rows - 1)) * 100}% / ${SHEET_COLS * 100}% ${rows * 100}%`;
   return node;
 }
 
@@ -43,38 +45,41 @@ export function drawnParts(text: string): Array<Node | string> {
   return [line];
 }
 
-let sheet: HTMLImageElement | null = null;
+const loaded: HTMLImageElement[] = [];
+
+/** The sheet as an image, asked for on first use; null until it is here */
+function art(sheet: number): HTMLImageElement | null {
+  if (!loaded[sheet]) {
+    loaded[sheet] = new Image();
+    loaded[sheet].src = SHEETS[sheet].url;
+  }
+  return loaded[sheet].complete && loaded[sheet].naturalWidth ? loaded[sheet] : null;
+}
 
 /** Makes a canvas write our drawings where its words have emoji. Returns the undo. */
 export function drawIconsOn(ctx: CanvasRenderingContext2D): () => void {
-  if (!sheet) {
-    sheet = new Image();
-    sheet.src = SHEET_URL;
-  }
-  const art = sheet;
+  art(0);
   const proto = CanvasRenderingContext2D.prototype;
   const size = () => Number(/([\d.]+)px/.exec(ctx.font)?.[1] ?? 16) * 1.25;
-  const width = (parts: string[]) => parts.reduce((sum, part, i) => sum + (i % 2 ? size() : proto.measureText.call(ctx, part).width), 0);
-  const ready = () => art.complete && art.naturalWidth > 0;
+  const widthOf = (part: string, i: number) => (i % 2 && art(placeOf(part).sheet) ? size() : proto.measureText.call(ctx, part).width);
+  const width = (parts: string[]) => parts.reduce((sum, part, i) => sum + widthOf(part, i), 0);
 
   const write = (kind: 'fillText' | 'strokeText') => (text: string, x: number, y: number) => {
     const parts = cut(text);
-    if (parts.length === 1 || !ready()) return proto[kind].call(ctx, text, x, y);
+    if (parts.length === 1) return proto[kind].call(ctx, text, x, y);
     const align = ctx.textAlign;
     const side = size();
     const middle = ctx.textBaseline === 'middle' ? y : y - side * 0.28;
     let at = x - (align === 'center' ? width(parts) / 2 : align === 'right' || align === 'end' ? width(parts) : 0);
     ctx.textAlign = 'left';
     parts.forEach((part, i) => {
-      if (i % 2) {
-        const cell = cellOf(part);
-        const w = art.naturalWidth / SHEET_COLS;
-        if (kind === 'fillText') ctx.drawImage(art, (cell % SHEET_COLS) * w, Math.floor(cell / SHEET_COLS) * w, w, w, at, middle - side / 2, side, side);
-        at += side;
-      } else {
-        proto[kind].call(ctx, part, at, y);
-        at += proto.measureText.call(ctx, part).width;
-      }
+      const { sheet, cell } = i % 2 ? placeOf(part) : { sheet: 0, cell: 0 };
+      const image = i % 2 ? art(sheet) : null;
+      if (image) {
+        const w = image.naturalWidth / SHEET_COLS;
+        if (kind === 'fillText') ctx.drawImage(image, (cell % SHEET_COLS) * w, Math.floor(cell / SHEET_COLS) * w, w, w, at, middle - side / 2, side, side);
+      } else proto[kind].call(ctx, part, at, y);
+      at += widthOf(part, i);
     });
     ctx.textAlign = align;
   };
@@ -84,7 +89,7 @@ export function drawIconsOn(ctx: CanvasRenderingContext2D): () => void {
   own.measureText = (text) => {
     const m = proto.measureText.call(ctx, text);
     const parts = cut(text);
-    if (parts.length === 1 || !ready()) return m;
+    if (parts.length === 1) return m;
     const { actualBoundingBoxAscent, actualBoundingBoxDescent, fontBoundingBoxAscent, fontBoundingBoxDescent } = m;
     const w = width(parts);
     return { width: w, actualBoundingBoxLeft: 0, actualBoundingBoxRight: w, actualBoundingBoxAscent, actualBoundingBoxDescent, fontBoundingBoxAscent, fontBoundingBoxDescent } as TextMetrics;

@@ -1,6 +1,6 @@
 import './wordwheel.css';
 import { playNote, playSfx, speakExplanation, stopSpeech } from '../audio';
-import { el } from '../ui/dom';
+import { drawnEl as el, setDrawn } from '../ui/dom';
 import { DAILY } from './award';
 import { dailyWheel } from './daily';
 import { celebrate, createScope, gameShell, levelChips, levelName, openingLevel, svg, tomorrowNote, type GameCtx, type GameView } from './types';
@@ -145,7 +145,7 @@ export function renderWordWheel(ctx: GameCtx): GameView {
 
   function select(w: WheelWord): void {
     selected = w;
-    shell.status.textContent = found.has(w.word) ? `✓ ${w.word}: ${w.clue}` : `🔎 ${w.clue} (${w.word.length} letters)`;
+    setDrawn(shell.status, found.has(w.word) ? `✓ ${w.word}: ${w.clue}` : `🔎 ${w.clue} (${w.word.length} letters)`);
     drawBoard();
   }
 
@@ -217,13 +217,13 @@ export function renderWordWheel(ctx: GameCtx): GameView {
       drawBoard(cellsOf(target).filter((k) => !before.has(k)));
       if (unfound().length === 0) return win();
       [...word].forEach((_, k) => scope.timeout(() => playNote(NOTES[k % NOTES.length], 0.2, 'triangle', ctx.muted), k * 90));
-      shell.status.textContent = `🎉 ${word}! ${unfound().length} more to find.`;
+      setDrawn(shell.status, `🎉 ${word}! ${unfound().length} more to find.`);
     } else if (puzzle.bonus.includes(word)) {
       bonus.add(word);
       showResult(word, 'is-good');
       playNote(1046.5, 0.3, 'sine', ctx.muted);
       drawBoard();
-      shell.status.textContent = `✨ Bonus word: ${word}! Nice find!`;
+      setDrawn(shell.status, `✨ Bonus word: ${word}! Nice find!`);
     } else {
       showResult(word, 'is-bad');
       playSfx('gentle', ctx.muted);
@@ -234,7 +234,7 @@ export function renderWordWheel(ctx: GameCtx): GameView {
   function win(): void {
     const coins = ctx.complete(level, 3, puzzle.theme);
     playSfx('victory', ctx.muted);
-    shell.status.textContent = `${puzzle.theme}: every word found! ⭐⭐⭐${tomorrowNote(level)}`;
+    setDrawn(shell.status, `${puzzle.theme}: every word found! ⭐⭐⭐${tomorrowNote(level)}`);
     celebrate(shell.root, scope, `${levelName(level)} solved!`, coins);
     drawChips();
   }
@@ -336,7 +336,7 @@ export function renderWordWheel(ctx: GameCtx): GameView {
   function hint(): void {
     const open = unfound();
     if (!open.length) {
-      shell.status.textContent = '🌟 Every word is found! Pick another board above.';
+      setDrawn(shell.status, '🌟 Every word is found! Pick another board above.');
       return;
     }
     const solved = solvedCells();
@@ -345,19 +345,19 @@ export function renderWordWheel(ctx: GameCtx): GameView {
     const w = order.find(hidden);
     if (!w) {
       select(order[0]);
-      shell.status.textContent = `💡 All the letters are showing — now spell ${order[0].word}!`;
+      setDrawn(shell.status, `💡 All the letters are showing — now spell ${order[0].word}!`);
       return;
     }
     hinted.add(hidden(w)!);
     playSfx('click', ctx.muted);
     select(w);
-    shell.status.textContent = `💡 ${w.clue} (${w.word.length} letters)`;
+    setDrawn(shell.status, `💡 ${w.clue} (${w.word.length} letters)`);
   }
 
   function sayClue(): void {
     const w = selected ?? unfound()[0];
     if (!w) {
-      shell.status.textContent = '🌟 Every word is found! Tap a word to hear its clue.';
+      setDrawn(shell.status, '🌟 Every word is found! Tap a word to hear its clue.');
       return;
     }
     select(w);
@@ -420,7 +420,7 @@ export function renderWordWheel(ctx: GameCtx): GameView {
     drawPath();
     drawBoard();
     drawChips();
-    shell.status.textContent = `${puzzle.theme}: swipe or tap letters to make words. Tap a clue to see its boxes!`;
+    setDrawn(shell.status, `${puzzle.theme}: swipe or tap letters to make words. Tap a clue to see its boxes!`);
   }
 
   shell.body.append(

@@ -22,6 +22,8 @@ export interface CoopCompletePayload {
 }
 
 export interface CoopHubOptions {
+  /** Opens the day's games of this kind straight away */
+  startWith?: CoopMode;
   mia: CoopHeroSnapshot;
   zoe: CoopHeroSnapshot;
   coop: CoopProgress;

@@ -1,4 +1,4 @@
-import { artText, el } from '../ui/dom';
+import { artText, drawnEl as el } from '../ui/dom';
 import { DAILY, DAILY_COUNT } from './award';
 
 /** Today's puzzles: the main one and two harder extras. */
