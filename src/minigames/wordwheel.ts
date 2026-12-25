@@ -131,7 +131,10 @@ export function renderWordWheel(ctx: GameCtx): GameView {
         const done = found.has(w.word);
         return el('button', {
           className: `ww-pill${done ? ' is-solved' : ''}${w === selected ? ' is-active' : ''}`,
-          text: done ? `✓ ${w.word}` : `${w.dir === 'h' ? '→' : '↓'} ${'•'.repeat(w.word.length)}`,
+          children: [
+            el('strong', { className: 'ww-pill-mark', text: done ? '✓' : w.dir === 'h' ? '→' : '↓', attrs: { 'aria-hidden': 'true' } }),
+            el('span', { children: [done ? `${w.word}: ${w.clue}` : w.clue, done ? null : el('small', { text: ` ${w.word.length} letters` })] }),
+          ],
           attrs: { 'aria-label': `${done ? w.word : `${w.word.length} letter word ${w.dir === 'h' ? 'across' : 'down'}`}: ${w.clue}` },
           onClick: () => select(w),
         });
@@ -385,12 +388,13 @@ export function renderWordWheel(ctx: GameCtx): GameView {
     drag = null;
 
     cells = new Map();
-    let cols = 0;
+    let [cols, rows] = [0, 0];
     puzzle.words.forEach((w) =>
       cellsOf(w).forEach((key, k) => {
         if (cells.has(key)) return;
         const [r, c] = key.split(',').map(Number);
         cols = Math.max(cols, c + 1);
+        rows = Math.max(rows, r + 1);
         const btn = el('button', { onClick: () => tapCell(key) });
         btn.dataset.letter = w.word[k];
         btn.style.gridArea = `${r + 1} / ${c + 1}`;
@@ -398,6 +402,7 @@ export function renderWordWheel(ctx: GameCtx): GameView {
       })
     );
     grid.style.setProperty('--cols', String(cols));
+    grid.style.setProperty('--rows', String(rows));
     grid.replaceChildren(...cells.values());
 
     slots = puzzle.letters.map((_, k) => k);
@@ -415,7 +420,7 @@ export function renderWordWheel(ctx: GameCtx): GameView {
     drawPath();
     drawBoard();
     drawChips();
-    shell.status.textContent = `${puzzle.theme}: swipe or tap letters to make words. Tap a box for its clue!`;
+    shell.status.textContent = `${puzzle.theme}: swipe or tap letters to make words. Tap a clue to see its boxes!`;
   }
 
   shell.body.append(

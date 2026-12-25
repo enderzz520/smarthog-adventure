@@ -1,7 +1,7 @@
 // UI flow check: rest reminders wait, load problems are named right, the next stage, and undo after a reset. Test data only.
 // Run: npm run check:ui
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 
 registerHooks({ resolve: (spec, ctx, next) => next(/^\.\.?\/[\w/]+$/.test(spec) ? `${spec}.ts` : spec, ctx) });
@@ -87,6 +87,19 @@ const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
   assert.deepEqual([back.coins, back.xp, back.stageStars], [500, 900, { '7-0': 3 }]);
   const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
   assert.match(main, /onResetProgress: \(\) => \{\s*requestParentPin\(/);
+}
+
+// 6. One of something is never "1 books"; a book marked as having a cover picture has the file, small enough for a shelf of 12
+{
+  const words = (text, count) => text.replace(/\{(\w+)\|([^|}]*)\|([^}]*)\}/g, (_, _k, one, many) => (count === 1 ? one : many)).replaceAll('{count}', count);
+  const en = JSON.parse(readFileSync(new URL('../src/i18n/en.json', import.meta.url), 'utf8'));
+  assert.equal(words(en.libraryNeedDays, 1), '1 reading day');
+  assert.equal(words(en.libraryNeedBooks, 5), '5 finished books');
+  const { BOOKS } = await import('../src/library/books.ts');
+  for (const b of BOOKS.filter((b) => b.cover)) {
+    const file = new URL(`../public/assets/library/cover-${b.id}.webp`, import.meta.url);
+    assert.ok(existsSync(file) && readFileSync(file).length <= 60 * 1024, `cover of ${b.id}`);
+  }
 }
 
 console.log('check:ui passed');

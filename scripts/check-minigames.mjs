@@ -176,7 +176,7 @@ everyDay('tangram', D.dailyTangram, ({ pieces, placed }, grade) => {
   return quarters.map((q) => q - (minY * 9 + minX) * 4).sort((a, b) => a - b).join();
 });
 
-for (const p of PICTURES) assert.ok(fs.existsSync(new URL(`../public/${p.src}`, import.meta.url)), p.src);
+for (const src of PICTURES.flatMap((p) => [p.src, p.scene ?? p.src])) assert.ok(fs.existsSync(new URL(`../public/${src}`, import.meta.url)), src);
 everyDay('jigsaw', D.dailyJigsaw, (p, grade) => {
   assert.ok(p.cols * p.rows >= [6, 8, 12, 15, 20][grade] && p.cols * p.rows <= [6, 9, 12, 16, 20][grade]);
   return `${p.src} ${p.cols}x${p.rows}`;

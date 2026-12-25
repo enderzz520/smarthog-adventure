@@ -299,7 +299,7 @@ export function dailyWheel(date: string, grade: number): WheelPuzzle {
   const [top, side] = [Math.min(...best.map((w) => w.r)), Math.min(...best.map((w) => w.c))];
   const used = new Set(best.map((w) => w.word));
   return {
-    theme: '☀️ Word Garden',
+    theme: '☀️ Word Wheel',
     letters: shuffled([...base], rand),
     bonus: others.map((w) => w.word).filter((w) => !used.has(w)),
     words: best.map((w) => ({ ...w, r: w.r - top, c: w.c - side })),
