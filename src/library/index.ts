@@ -4,9 +4,10 @@ import { t } from '../i18n';
 import { localDateKey } from '../rewards';
 import type { Equipped, HeroId, LibraryProgress, LibraryShelf, SaveState } from '../types';
 import { openNativeDialog, type DialogHandle } from '../ui/dialogs';
-import { createHeroAvatar, el } from '../ui/dom';
+import { createHeroAvatar, el, kidName } from '../ui/dom';
 import { BOOKS, BORROW_LINKS, type LibraryBook } from './books';
-import { libraryBadges, moveBook, secondsToday, shelfOf, stampDay, stampableDays } from './progress';
+import { renderCertificate } from './certificate';
+import { libraryBadges, moveBook, readingStars, secondsToday, shelfOf, stampDay, stampableDays } from './progress';
 import { renderReader } from './reader';
 
 const READERS = [
@@ -19,6 +20,8 @@ const SHELVES = [
   { shelf: 'want', emoji: '🔖', key: 'libraryShelfWant' },
   { shelf: 'done', emoji: '✅', key: 'libraryShelfDone' },
 ] as const;
+
+const STAR_HINTS = { 1: 'libraryStars1', 2: 'libraryStars2', 3: 'libraryStars3' } as const;
 
 export function renderLibrary(opts: {
   getSave: () => SaveState;
@@ -97,6 +100,38 @@ export function renderLibrary(opts: {
     return cover;
   }
 
+  /** Outlined until the book is finished, then filled in */
+  function createStars(book: LibraryBook): HTMLElement {
+    const earned = Boolean(lib().books[book.id]?.finishedOn);
+    return el('span', {
+      className: `library-stars${earned ? ' is-earned' : ''}`,
+      text: (earned ? '★' : '☆').repeat(book.stars),
+      attrs: { role: 'img', 'aria-label': t(earned ? 'libraryStarsEarned' : 'libraryStarsToEarn', { count: book.stars }) },
+    });
+  }
+
+  function showCertificate(book: LibraryBook) {
+    const { finishedOn } = lib().books[book.id];
+    if (!finishedOn) return;
+    const { heroId, equipped } = opts.getSave();
+    show(
+      renderCertificate({
+        name: kidName(heroId),
+        avatar: createHeroAvatar(heroId, 150, 'marble-art-img', equipped),
+        book,
+        finishedOn,
+        onPrint: () => {
+          click();
+          window.print();
+        },
+        onBack: () => {
+          click();
+          showShelves();
+        },
+      })
+    );
+  }
+
   function createStampCard(): HTMLElement {
     const { readDays } = lib();
     const today = localDateKey();
@@ -171,6 +206,7 @@ export function renderLibrary(opts: {
     const save = opts.getSave();
     const name = READERS.find((r) => r.heroId === save.heroId)?.name ?? '';
     const at = (book: LibraryBook) => lib().books[book.id]?.at ?? 0;
+    const stars = readingStars(lib());
     show(
       el('main', {
         className: 'library-screen',
@@ -202,6 +238,9 @@ export function renderLibrary(opts: {
               className: 'library-shelf',
               children: [
                 el('h2', { text: `${emoji} ${t(key)} (${books.length})` }),
+                shelf === 'done' && stars > 0
+                  ? el('p', { className: 'library-star-total', text: `⭐ ${t('libraryStarTotal', { count: stars })}` })
+                  : null,
                 books.length
                   ? el('div', {
                       className: 'library-shelf-row',
@@ -209,6 +248,7 @@ export function renderLibrary(opts: {
                         const btn = button('library-book', '', () => openBook(book));
                         btn.append(
                           createCover(book),
+                          createStars(book),
                           el('span', {
                             className: 'library-book-kind',
                             text: book.load ? `📖 ${t('libraryReadHere')}` : `🏛️ ${t('libraryBorrow')}`,
@@ -242,6 +282,13 @@ export function renderLibrary(opts: {
             : t('libraryBy', { author: book.author }),
         }),
         el('p', { className: 'dialog-copy', text: book.blurb }),
+        el('p', { className: 'library-stars-line', children: [createStars(book), ` ${t(STAR_HINTS[book.stars])}`] }),
+        record?.finishedOn
+          ? button('btn btn-accent btn-block', `🏅 ${t('certificateOpen')}`, () => {
+              dialog?.close();
+              showCertificate(book);
+            })
+          : null,
         book.grownUpNote ? el('p', { className: 'library-note', text: `👋 ${book.grownUpNote}` }) : null,
         book.load
           ? button(
@@ -283,6 +330,10 @@ export function renderLibrary(opts: {
   function moveTo(book: LibraryBook, shelf: LibraryShelf) {
     dialog?.close();
     opts.update((l) => moveBook(l, book.id, shelf));
+    if (shelf === 'done') {
+      showCertificate(book);
+      return;
+    }
     const key = SHELVES.find((s) => s.shelf === shelf)!.key;
     showShelves(t('libraryMoved', { title: book.title, shelf: t(key) }));
   }

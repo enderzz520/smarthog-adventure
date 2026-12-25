@@ -1,0 +1,48 @@
+/* Skill trees: one tree per subject, one mark per skill. */
+.screen-skills { display: flex; flex-direction: column; gap: 14px; }
+.skills-head, .skills-legend, .skills-note, .skill-tree {
+  background: var(--cream);
+  border: var(--outline);
+  border-radius: 22px;
+}
+.skills-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px 18px; }
+.skills-head > div { flex: 1 1 260px; }
+.skills-head h1, .skills-head p, .skills-note { margin: 0; }
+.skills-head h1 { font-size: 1.6rem; }
+.skills-head p { font-weight: 700; }
+.skills-islands { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.skills-legend { display: flex; flex-wrap: wrap; justify-content: space-around; gap: 8px 20px; margin: 0; padding: 12px 18px; list-style: none; }
+.skills-legend li { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.skills-legend strong { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.skill-mark svg { display: block; width: 28px; height: 28px; }
+.skills-trees { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.skill-tree {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 12px 14px;
+  font: inherit;
+  color: var(--ink);
+  box-shadow: var(--shadow-btn);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.skill-tree:focus-visible { outline: 4px solid #f59e0b; outline-offset: 3px; }
+.skill-tree strong { font-size: 1.2rem; }
+.skill-tree > span:last-child { font-weight: 700; color: var(--ink-soft); }
+.skill-tree-art { display: flex; align-items: flex-end; width: 100%; height: 220px; }
+.skill-tree-art svg { width: 100%; max-height: 100%; }
+.skills-note { padding: 12px 18px; font-weight: 700; }
+
+.dialog-skills.app-dialog { width: min(680px, calc(100vw - 28px)); }
+.dialog-skills h3 { display: flex; align-items: center; gap: 8px; margin: 0; }
+.dialog-skills p { margin: 2px 0 8px; }
+.dialog-skills ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.dialog-skills li { padding: 6px 12px; background: #fff; border: 2px solid var(--ink); border-radius: 12px; font-weight: 700; }
+
+@media (max-width: 600px) {
+  .skills-islands { grid-template-columns: 1fr 1fr; }
+  .skills-trees { grid-template-columns: 1fr 1fr; }
+  .skill-tree-art { height: 160px; }
+}

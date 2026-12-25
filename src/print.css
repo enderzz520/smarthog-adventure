@@ -1,0 +1,87 @@
+/* Pages made to be printed on A4: the reading certificate and the practice sheet. */
+.print-screen {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) 16px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.print-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+.paper {
+  padding: 36px 40px;
+  color: #2b2d42;
+  background: #fff;
+  border: var(--outline);
+  border-radius: 6px;
+}
+.paper h1, .paper p, .paper ol { margin: 0; }
+
+.certificate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 44px 40px;
+  text-align: center;
+  outline: 3px solid #4fa65b;
+  outline-offset: -16px;
+}
+.certificate-from { font-size: 1.1rem; font-weight: 700; }
+.certificate h1 { font-size: 2.7rem; line-height: 1.1; }
+.certificate-art { display: flex; align-items: center; justify-content: center; gap: 28px; margin: 8px 0; }
+.certificate-medal svg { display: block; width: 170px; }
+.certificate-lead { font-size: 1.2rem; }
+.certificate-name { min-width: 60%; padding: 0 20px 4px; font-size: 3rem; font-weight: 800; line-height: 1.1; border-bottom: 3px solid #2b2d42; }
+.certificate-book { font-size: 1.9rem; font-weight: 800; line-height: 1.2; }
+.certificate-author, .certificate-stars { font-size: 1.1rem; }
+.certificate-stars { font-weight: 800; }
+.certificate-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; width: 100%; margin-top: 26px; padding: 0 16px 8px; }
+.certificate-foot strong { display: block; min-height: 1.7em; border-bottom: 2px solid #2b2d42; }
+
+.sheet-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 20px; padding-bottom: 10px; border-bottom: 3px solid #2b2d42; }
+.sheet-head h1 { font-size: 1.7rem; }
+.sheet-head p { font-weight: 700; }
+.sheet-head .sheet-note { flex-basis: 100%; font-weight: 500; }
+.sheet ol { padding-left: 1.7em; }
+.sheet li::marker { font-weight: 800; }
+.sheet li { break-inside: avoid; }
+.sheet-questions li { padding: 11px 0 0 4px; }
+.sheet-questions p { font-size: 1.1rem; font-weight: 700; }
+.sheet-options { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 5px; }
+.sheet-option { display: flex; align-items: center; gap: 10px; padding: 5px 12px; border: 2px solid #8a90a6; border-radius: 12px; }
+.sheet-emoji { white-space: nowrap; }
+.sheet-answers li { padding: 8px 0 8px 4px; }
+.sheet-answers li + li { border-top: 1px solid #c9ccd8; }
+.sheet-answers li strong { display: block; }
+
+@media (max-width: 600px) {
+  .paper { padding: 24px 20px; }
+  .certificate h1 { font-size: 2rem; }
+  .certificate-art { gap: 10px; }
+  .certificate-medal svg { width: 120px; }
+}
+
+@media print {
+  @page { size: A4; margin: 12mm; }
+  html, body { height: auto; min-height: 0; background: #fff !important; }
+  body.has-nav #ui-root { padding: 0; }
+  .nav-bar, .print-bar, #game-root, dialog { display: none !important; }
+  .print-screen { max-width: none; padding: 0; display: block; }
+  .paper { padding: 0; border: 0; border-radius: 0; }
+  .sheet-answers { break-before: page; }
+  .sheet { font-size: 11pt; }
+  .sheet-questions li { padding-top: 5mm; }
+  .certificate {
+    min-height: 255mm;
+    justify-content: center;
+    gap: 5mm;
+    padding: 14mm;
+    border: 1.2mm solid #2b2d42;
+    outline-offset: -5mm;
+    break-inside: avoid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .certificate-foot { margin-top: 14mm; }
+}

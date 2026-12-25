@@ -61,6 +61,7 @@ export function renderTodayScreen(opts: {
   onSeeAnswer: () => void;
   onTell: () => void;
   onOpenLog: () => void;
+  onOpenSkills: () => void;
 }): HTMLElement {
   const { save } = opts;
   const done = adventureSteps(save);
@@ -139,6 +140,7 @@ export function renderTodayScreen(opts: {
         className: 'today-foot',
         children: [
           el('strong', { text: `📅 ${t('adventureDaysNamed', { name: kidName(save.heroId), days: save.streakDays })}` }),
+          button('btn-secondary', `🌳 ${t('skillsOpen')}`, opts.onOpenSkills),
           button('btn-ghost', `📋 ${t('todaySummaryBtn')}`, opts.onOpenLog),
         ],
       }),

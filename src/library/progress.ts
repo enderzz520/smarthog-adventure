@@ -1,5 +1,6 @@
 import { localDateKey, shiftDateKey } from '../rewards';
 import type { LibraryBookRecord, LibraryProgress, LibraryShelf } from '../types';
+import { BOOKS } from './books';
 
 export const STAMP_SECONDS = 15 * 60;
 
@@ -49,6 +50,11 @@ export function moveBook(
 export function savePage(lib: LibraryProgress, bookId: string, page: number): LibraryProgress {
   const shelf = shelfOf(lib, bookId) === 'done' ? 'done' : 'reading';
   return withBook(lib, bookId, { shelf, page });
+}
+
+/** Worked out from the finished books, never stored; reading a book again adds nothing. */
+export function readingStars(lib: LibraryProgress): number {
+  return BOOKS.reduce((sum, b) => sum + (lib.books[b.id]?.finishedOn ? b.stars : 0), 0);
 }
 
 export interface LibraryBadge {

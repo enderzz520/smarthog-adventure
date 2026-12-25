@@ -1017,7 +1017,7 @@ export function saveState(s: SaveState): void {
 /** Loads a specific hero's snapshot without switching the active hero. */
 export function loadHeroProfile(
   heroId: HeroId
-): Pick<SaveState, 'heroId' | 'equipped' | 'xp' | 'coins' | 'owned' | 'streakDays' | 'lastCheckIn' | 'chests' | 'learning' | 'library' | 'santa'> {
+): Pick<SaveState, 'heroId' | 'equipped' | 'xp' | 'coins' | 'owned' | 'streakDays' | 'lastCheckIn' | 'chests' | 'stageStars' | 'missedByIsland' | 'learning' | 'library' | 'santa'> {
   const safeHero = normalizeHero(heroId);
   const p = readProfiles(readStored())[safeHero];
   return {
@@ -1029,6 +1029,8 @@ export function loadHeroProfile(
     streakDays: p.streakDays,
     lastCheckIn: p.lastCheckIn,
     chests: p.chests,
+    stageStars: p.stageStars,
+    missedByIsland: p.missedByIsland,
     learning: p.learning,
     library: p.library,
     santa: p.santa,

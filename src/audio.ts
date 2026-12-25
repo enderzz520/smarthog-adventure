@@ -342,6 +342,27 @@ export function stopSpeech(): void {
   }
 }
 
+function createUtterance(synth: SpeechSynthesis, text: string, rate: number): SpeechSynthesisUtterance {
+  if (!voiceListenerAttached) {
+    voiceListenerAttached = true;
+    synth.addEventListener?.('voiceschanged', () => {
+      pickBestVoice(synth);
+    });
+  }
+  const utter = new SpeechSynthesisUtterance(text);
+  const voice = pickBestVoice(synth);
+  if (voice) {
+    utter.voice = voice;
+    utter.lang = voice.lang;
+  } else {
+    utter.lang = 'en-AU';
+  }
+  utter.rate = rate;
+  utter.pitch = 1.0;
+  utter.volume = 0.95;
+  return utter;
+}
+
 function speakWithWebSpeech(
   text: string,
   age: number,
@@ -359,26 +380,9 @@ function speakWithWebSpeech(
 
   try {
     const synth = window.speechSynthesis;
-    if (!voiceListenerAttached) {
-      voiceListenerAttached = true;
-      synth.addEventListener?.('voiceschanged', () => {
-        pickBestVoice(synth);
-      });
-    }
-
     synth.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    const voice = pickBestVoice(synth);
-    if (voice) {
-      utter.voice = voice;
-      utter.lang = voice.lang;
-    } else {
-      utter.lang = 'en-AU';
-    }
     const baseRate = age <= 4 ? 0.88 : age <= 8 ? 0.94 : 0.98;
-    utter.rate = rateOverride ?? baseRate;
-    utter.pitch = 1.0;
-    utter.volume = 0.95;
+    const utter = createUtterance(synth, text, rateOverride ?? baseRate);
 
     const finish = () => {
       if (seq !== speechSeq) return;
@@ -493,6 +497,48 @@ export function speakExplanation(text: string, age: number, muted = false): void
   const clean = normalizeSpokenMath(text);
   const rate = age <= 4 ? 0.9 : 0.94;
   speakWithWebSpeech(clean, age, seq, undefined, rate);
+}
+
+/** Keeps queued utterances alive: some browsers drop their events once nothing refers to them */
+let sentenceQueue: SpeechSynthesisUtterance[] = [];
+
+/**
+ * Reads sentences one after another. Every device reports when a sentence starts; only some report each word,
+ * so callers must look right with `onSentence` alone. Nothing is called after stopSpeech().
+ */
+export function speakSentences(
+  sentences: string[],
+  on: { sentence: (index: number) => void; word: (index: number, charIndex: number) => void; done: () => void },
+  muted = false
+): void {
+  stopSpeech();
+  if (muted || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  const seq = speechSeq;
+  const synth = window.speechSynthesis;
+  const live = (fn: () => void) => () => {
+    if (seq === speechSeq) fn();
+  };
+  const finish = live(() => {
+    voiceSpeaking = false;
+    on.done();
+  });
+  try {
+    sentenceQueue = sentences.map((text, i) => {
+      const utter = createUtterance(synth, text, 0.94);
+      utter.onstart = live(() => on.sentence(i));
+      utter.onboundary = (e) => {
+        if (seq === speechSeq && e.name !== 'sentence') on.word(i, e.charIndex);
+      };
+      utter.onerror = finish;
+      if (i === sentences.length - 1) utter.onend = finish;
+      return utter;
+    });
+    voiceSpeaking = sentenceQueue.length > 0;
+    for (const utter of sentenceQueue) synth.speak(utter);
+  } catch {
+    stopSpeech();
+    on.done();
+  }
 }
 
 export function speakPrompt(text: string, age: number, muted = false): void {

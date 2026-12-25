@@ -138,3 +138,12 @@
   .library-page-text { font-size: 1.25rem; }
   .library-reader-controls .btn { padding: 8px; }
 }
+
+/* Read to me: the sentence is marked on every device, the word only where the device reports it */
+.library-sentence.is-reading { background: #fef3c7; border-radius: 6px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.library-sentence .is-word { background: #facc15; border-radius: 6px; box-shadow: 0 0 0 2px #facc15; }
+
+.library-stars { font-size: 1.3rem; line-height: 1; text-align: center; color: var(--ink-soft); }
+.library-stars.is-earned { color: #b45309; }
+.library-screen .library-star-total { margin-top: 4px; font-weight: 800; }
+.library-stars-line { margin: 0; font-weight: 700; }

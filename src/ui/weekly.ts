@@ -21,6 +21,7 @@ export function renderWeeklyScreen(opts: {
   lastMergedOn: string;
   initialHero: HeroId;
   muted: boolean;
+  onOpenSheet: (heroId: HeroId) => void;
   onBack: () => void;
 }): HTMLElement {
   const root = el('main', { className: 'screen screen-weekly' });
@@ -91,6 +92,15 @@ export function renderWeeklyScreen(opts: {
           }),
           el('h1', { text: `📊 ${t('weeklyTitle')}` }),
           el('p', { text: t('weeklyRange', { from: date(r.from), to: date(r.to) }) }),
+          el('button', {
+            className: 'btn btn-accent',
+            text: `🖨️ ${t('sheetOpen')}`,
+            attrs: { type: 'button' },
+            onClick: () => {
+              playSfx('click', opts.muted);
+              opts.onOpenSheet(heroId);
+            },
+          }),
         ],
       }),
       el('div', {

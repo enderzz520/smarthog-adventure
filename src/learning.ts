@@ -17,6 +17,15 @@ export function isStuck(rec: TopicRecord): boolean {
   return !rec.ok && rec.badDays.length >= 2;
 }
 
+export type SkillState = 'mastered' | 'growing' | 'again' | 'new';
+
+/** `missedBefore`: listed in the Review Cove from before answers were saved, so there is no record of it. */
+export function skillState(rec: TopicRecord | undefined, missedBefore = false): SkillState {
+  if (!rec) return missedBefore ? 'again' : 'new';
+  if (isMastered(rec)) return 'mastered';
+  return rec.ok ? 'growing' : 'again';
+}
+
 /** Below this many answers a percentage says more about luck than about learning. */
 export const MIN_ANSWERS_FOR_PERCENT = 10;
 
