@@ -1956,7 +1956,7 @@ PROPS = (wash, play, sleep, train, full, clean, energy, mood, heart, heart_off, 
 
 # ---- things that go with a pet ----
 
-def nest():
+def nest(plain=False):
     s = Fine(1300, 700, seed=361)
     straw, deep = (226, 182, 112), (132, 88, 48)
     s.paint(curve([(50, 150), (330, 270), (650, 300), (970, 270), (1250, 150), (1270, 400), (1080, 600), (650, 660), (220, 600), (30, 400)]), straw, 10, dark=deep, bulge=90, stroke=(70, 5), line=0)
@@ -1971,7 +1971,43 @@ def nest():
         strokes(s, [([(u + 2, v + 4) for u, v in line], deep, 9), (line, c, 8), ([(u, v - 2) for u, v in line], mix(c, (255, 246, 214), 0.5), 2)], 0.95)
     for x, y, lean in ((190, 330, 60), (1080, 380, -70), (560, 470, 80)):
         pen.small_leaf(s, x, y, 110, 60, lean, (150, 188, 112))
-    return scissors(s, 420, 18)
+    return scissors(s, 900 if plain else 420, 18)
+
+
+def eggs():
+    """Three eggs in the nest, for a home without a pet"""
+    s = Fine(1500, 1180, seed=367)
+    def egg(x, y, r, tilt, colour, deep, mark, kind):
+        a, ring = math.radians(tilt), []
+        at = lambda u, v: (x + r * (u * math.cos(a) - v * math.sin(a)), y + r * (u * math.sin(a) + v * math.cos(a)))
+        for i in range(30):
+            t = math.tau * i / 30
+            ring.append(at(math.sin(t) * (1 - 0.13 * math.cos(t)), -1.32 * math.cos(t)))
+        s.paint(curve(ring), colour, away_from(x - r * 0.3, y - r * 0.4, 90), dark=deep, bulge=110, stroke=(46, 5), relief=1.3, line=8)
+        if kind == "star":
+            for u, v, q in ((-0.42, -0.5, 0.2), (0.36, -0.72, 0.16), (0.1, -0.1, 0.26), (-0.55, 0.22, 0.15), (0.6, 0.02, 0.16)):
+                s.paint(dense(star(*at(u, v), r * q), 8), mark, 50, dark=darker(mark, 0.7), bulge=14, stroke=(22, 4), line=5)
+        elif kind == "dot":
+            for u, v, q in ((-0.3, -0.75, 0.15), (0.32, -0.5, 0.2), (-0.45, -0.2, 0.2), (0.12, 0.06, 0.17), (0.6, 0.05, 0.14)):
+                s.paint(blob(*at(u, v), r * q, n=16, wob=0.03), mark, 50, dark=darker(mark, 0.7), bulge=14, stroke=(22, 4), line=5)
+        else:
+            for v in (-0.62, -0.1):
+                w = 0.8 if v < -0.3 else 0.97
+                zig = [at(-w + 2 * w * i / 8, v + (0.13 if i % 2 else -0.13)) for i in range(9)]
+                s.trace(zig, 46, darker(mark, 0.6))
+                s.trace(zig, 34, mark)
+        s.trace(curve([at(-0.62, -0.35), at(-0.5, -0.78), at(-0.25, -1.05)], False), 22, (255, 255, 250))
+    egg(420, 520, 235, -15, (150, 208, 226), (62, 116, 160), (255, 250, 236), "dot")
+    egg(1080, 520, 235, 15, (244, 168, 186), (170, 80, 112), (255, 246, 224), "star")
+    egg(750, 455, 285, 0, (252, 222, 132), (196, 128, 44), (120, 180, 110), "zig")
+    straw = nest(plain=True).resize((1500, 690), Image.LANCZOS)
+    top = scissors(s, 760, 14)
+    out = Image.new("RGBA", (760, 610))
+    top.thumbnail((640, 560))
+    out.alpha_composite(top, ((760 - top.width) // 2, 0))
+    straw.thumbnail((760, 400))
+    out.alpha_composite(straw, (0, 610 - straw.height))
+    return trim(out)
 
 
 def medal():
@@ -2030,7 +2066,7 @@ JOBS = {
     "monster-snail": snail,
     **{f"pets/{pet}-{stage}{'-sleep' if asleep else ''}": partial(pet_picture, pet, stage, asleep) for pet in PETS for stage in STAGES for asleep in (False, True)},
     **{f"pets/{pet}-sleep": partial(pet_picture, pet, "grown", True) for pet in SLEEPERS},
-    **{f"pets/{f.__name__}": f for f in (nest, medal)},
+    **{f"pets/{f.__name__}": f for f in (nest, eggs, medal)},
     **{f"pets/scarf-{c}": partial(scarf, c) for c in ("b5533c", "4f7f98", "6f8f55", "d9a53f")},
     **{f"food/{f.__name__}": f for f in FOODS},
     **{f"props/{f.__name__}": f for f in PROPS},

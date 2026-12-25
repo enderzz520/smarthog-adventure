@@ -11,9 +11,9 @@ import { itemArtUrl, localDateKey } from '../rewards';
 import { adventureSteps } from '../today';
 import type { SaveState } from '../types';
 import { el, kidName } from '../ui/dom';
-import { picture, townSrc } from './art.ts';
+import { picture, plotArt, townSrc } from './art.ts';
 import { collectionOf, rememberWorks, type CollectionEntry, type SectionId } from './collection.ts';
-import { DECOR_BY_ID, HOUSES, PLACE_BY_ID, PLACES, RESIDENT_BY_ID, WALKS, type HouseId } from './data.ts';
+import { DECOR, DECOR_BY_ID, HOUSES, PLACE_BY_ID, PLACES, RESIDENT_BY_ID, WALKS, type HouseId } from './data.ts';
 import { buildPlace, decorOf, fitTown, levelOf, nextLevel, petsOut, placeDecor, putDecorAway, residentsOut, treatOf } from './town.ts';
 
 const SECTIONS: ReadonlyArray<{ id: SectionId; label: string }> = [
@@ -48,6 +48,8 @@ export function renderTown(opts: {
 
   const root = el('main', { className: 'screen pets-screen town-screen' });
   const mapBox = el('div', { className: 'town-map-box crayon-frame' });
+  /** Left of the map: where she is and what she can do. Right of it: the place she picked, or the shelf. */
+  const info = el('section', { className: 'town-panel is-info crayon-frame' });
   const panel = el('section', { className: 'town-panel crayon-frame' });
   const sfx = (kind: Parameters<typeof playSfx>[0]) => playSfx(kind, opts.getSave().muted);
 
@@ -72,12 +74,12 @@ export function renderTown(opts: {
     renderPanel();
   };
 
-  const spotNode = (id: string, name: string, src: string, at: { x: number; y: number }, extra: string, note: string, onClick: () => void) =>
+  const spotNode = (id: string, name: string, img: HTMLElement, at: { x: number; y: number }, extra: string, note: string, onClick: () => void) =>
     stand(
       el('button', {
         className: `town-spot ${extra}`,
         attrs: { type: 'button', 'data-id': id, 'aria-label': note ? `${name}, ${note}` : name },
-        children: [picture(src, 'town-spot-img'), el('span', { className: 'town-sign', text: name })],
+        children: [img, el('span', { className: 'town-sign', text: name })],
         onClick,
       }),
       at
@@ -137,7 +139,7 @@ export function renderTown(opts: {
     const map = el('div', { className: `town-map${tab === 'decorate' ? ' is-decorating' : ''}`, children: [picture(townSrc.map(), 'town-ground')] });
     for (const h of HOUSES) {
       const note = opts.notes[h.id] ?? '';
-      const node = spotNode(h.id, h.name, townSrc.house(h.id), h, 'is-house', note, () => {
+      const node = spotNode(h.id, h.name, picture(townSrc.house(h.id), 'town-spot-img'), h, 'is-house', note, () => {
         if (tab === 'town') opts.onOpen(h.id);
       });
       if (note) node.append(el('span', { className: 'town-note', text: note }));
@@ -148,7 +150,7 @@ export function renderTown(opts: {
       const node = spotNode(
         p.id,
         p.name,
-        townSrc.place(p.id, level),
+        level ? picture(townSrc.place(p.id, level), 'town-spot-img') : plotArt(p.id),
         p,
         `${level ? '' : 'is-plot'}${justBuilt === p.id ? ' is-new' : ''}${picked === p.id ? ' is-picked' : ''}`,
         level ? `level ${level} of ${p.levels.length}` : 'not built yet',
@@ -231,7 +233,7 @@ export function renderTown(opts: {
             save.coins < next.price
           )
         : null,
-      next && save.coins < next.price ? el('p', { className: 'pets-small pets-muted', text: `You have ${save.coins} ${save.coins === 1 ? 'coin' : 'coins'}. The plot will wait for you.` }) : null,
+      next && save.coins < next.price ? el('p', { className: 'pets-muted', text: `You have ${save.coins} ${save.coins === 1 ? 'coin' : 'coins'}. The plot will wait for you.` }) : null,
     ];
   };
 
@@ -241,22 +243,23 @@ export function renderTown(opts: {
     const treat = treatOf(save, Object.values(adventureSteps(save, today)).every(Boolean), today);
     return [
       el('h2', { text: `${kidName(save.heroId)}’s Town` }),
-      el('p', { className: 'town-line', text: line || 'Tap a house to go in. Tap a plot to see what you can build.', attrs: { role: 'status' } }),
+      el('p', { className: 'town-line', text: (!picked && line) || 'Tap a house to go in. Tap a plot to see what you can build.', attrs: { role: 'status' } }),
       treat ? el('p', { text: treat.text }) : null,
       built ? el('p', { className: 'pets-muted', text: built === 1 ? 'You have built 1 place.' : `You have built ${built} places.` }) : null,
     ];
   };
 
-  const decorPanel = (): Array<HTMLElement | null> => {
-    const { town } = opts.getSave();
-    const owned = decorOf(town);
-    const isPlaced = (id: string) => town.placed.some((p) => p.id === id);
+  const isPlaced = (id: string) => opts.getSave().town.placed.some((p) => p.id === id);
+
+  const decorInfo = (): Array<HTMLElement | null> => {
+    const owned = decorOf(opts.getSave().town);
     const def = DECOR_BY_ID.get(picked);
     return [
       el('h2', { text: 'Decorate' }),
       el('p', {
+        className: 'town-line',
         attrs: { role: 'status' },
-        text: !owned.length ? 'Some places bring a piece you can put in town. The Garden’s first one is a flower pot.' : def ? `${def.name}: drag it where you like.` : 'Tap a piece to put it in town. Then drag it around.',
+        text: !owned.length ? 'These pieces come with the places you build. Tap one to see its place.' : def ? `${def.name}: drag it where you like.` : 'Tap a piece to put it in town. Then drag it around.',
       }),
       def && isPlaced(picked)
         ? button('Put it away', () => {
@@ -266,30 +269,57 @@ export function renderTown(opts: {
             render();
           }, 'pets-btn-back')
         : null,
+    ];
+  };
+
+  const decorShelf = (): HTMLElement[] => {
+    const { town } = opts.getSave();
+    const owned = decorOf(town);
+    const card = (id: string, note: string, extra: string, onClick: () => void) =>
+      el('button', {
+        className: `pet-shelf-card${extra}`,
+        attrs: { type: 'button' },
+        children: [picture(townSrc.decor(id), 'pet-room-thumb'), el('strong', { text: DECOR_BY_ID.get(id)!.name }), el('span', { className: 'pets-muted', text: note })],
+        onClick: () => {
+          sfx('click');
+          onClick();
+          render();
+        },
+      });
+    return [
       el('div', {
         className: 'town-shelf',
-        children: owned.map((id) =>
-          el('button', {
-            className: `pet-shelf-card${picked === id ? ' is-selected' : ''}`,
-            attrs: { type: 'button' },
-            children: [picture(townSrc.decor(id), 'pet-room-thumb'), el('strong', { text: DECOR_BY_ID.get(id)!.name }), el('span', { className: 'pets-small pets-muted', text: isPlaced(id) ? 'In town' : 'On the shelf' })],
-            onClick: () => {
-              sfx('click');
+        children: [
+          ...owned.map((id) =>
+            card(id, isPlaced(id) ? 'In town' : 'On the shelf', picked === id ? ' is-selected' : '', () => {
               picked = id;
               // New pieces start in the open middle of the town, a little apart from each other
               if (!isPlaced(id)) opts.commit(placeDecor(opts.getSave(), id, 44 + (town.placed.length % 4) * 4, 60 + (town.placed.length % 3) * 3));
-              render();
-            },
-          })
-        ),
+            })
+          ),
+          // Not hers yet: what it looks like and where it comes from. A tap shows that place.
+          ...DECOR.filter((d) => !owned.includes(d.id)).map((d) => {
+            const place = PLACES.find((p) => p.levels.some((l) => l.decor === d.id))!;
+            const level = place.levels.find((l) => l.decor === d.id)!;
+            return card(d.id, `Comes with the ${level.name} (${place.name})`, ' is-later', () => {
+              tab = 'town';
+              picked = place.id;
+              line = '';
+            });
+          }),
+        ],
       }),
     ];
   };
 
   const renderPanel = () => {
-    panel.replaceChildren(
-      ...(tab === 'decorate' ? decorPanel() : picked ? placePanel(picked) : welcomePanel()).filter((n) => n !== null)
-    );
+    const fill = (node: HTMLElement, parts: Array<HTMLElement | null>) => {
+      node.replaceChildren(...parts.filter((n) => n !== null));
+      node.hidden = !parts.length;
+    };
+    fill(info, tab === 'decorate' ? decorInfo() : welcomePanel());
+    fill(panel, tab === 'decorate' ? decorShelf() : picked ? placePanel(picked) : []);
+    info.classList.toggle('is-under', tab === 'town' && Boolean(picked));
   };
 
   const entryArt = (entry: CollectionEntry): HTMLElement => {
@@ -329,13 +359,15 @@ export function renderTown(opts: {
           children: all[section].map((e) =>
             el('div', {
               className: `pets-pet-card town-card${e.found ? ' crayon-frame' : ' is-unknown'}`,
-              children: [entryArt(e), el('strong', { text: e.name }), e.found ? null : el('span', { className: 'pets-small pets-muted', text: e.how })],
+              children: [entryArt(e), el('strong', { text: e.name }), e.found ? null : el('span', { className: 'pets-muted', text: e.how })],
             })
           ),
         }),
       ],
     });
   };
+
+  root.style.setProperty('--town-sea', `url(${townSrc.sea()})`);
 
   const render = (justBuilt = '') => {
     const save = opts.getSave();
@@ -376,7 +408,7 @@ export function renderTown(opts: {
       renderMap(justBuilt);
       renderPanel();
     }
-    const body = tab === 'collection' ? collection() : el('div', { className: 'town-main', children: [mapBox, panel] });
+    const body = tab === 'collection' ? collection() : el('div', { className: 'town-main crayon-frame', children: [info, mapBox, panel] });
     root.replaceChildren(el('div', { className: 'pets-shell town-shell', children: [header, body] }));
   };
 

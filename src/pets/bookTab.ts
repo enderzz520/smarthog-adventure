@@ -1,18 +1,18 @@
 import { getAllOwnedPets, NAMED_FUSIONS } from '../economy/pets';
 import { ITEM_BY_ID } from '../rewards';
 import { el } from '../ui/dom';
-import { petFigure, propArt } from './art.ts';
+import { petFigure, petLook, propArt } from './art.ts';
 import { careOf, GROW_DAYS, heartsOf, speciesOf, stageOf, traitOf } from './care.ts';
 import type { PetCtx } from './context.ts';
-import { FOOD_BY_ID, FRIEND_STEPS, ROOM_ITEM_BY_ID, SKILLS, SPECIES, STAGE_NAMES, TRAITS } from './data.ts';
+import { FOOD_BY_ID, FRIEND_STEPS, ROOM_ITEM_BY_ID, HABITATS, helpText, SKILLS, STAGE_NAMES, TRAITS } from './data.ts';
 import { describeEvent } from './diary.ts';
 import { PET_STAGES } from './frames.ts';
 
 const HOW_TO_MEET = (id: string): string => {
   const item = ITEM_BY_ID.get(id);
-  if (id.startsWith('pet_fuse_')) return 'Fusion Lab';
-  if (item && item.price > 0) return 'Style Studio shop';
-  return id === 'pet_wood_owl' ? 'Factory' : 'Win island stages';
+  if (id.startsWith('pet_fuse_')) return 'Mix two friends';
+  if (item && item.price > 0) return 'In the Style Studio';
+  return id === 'pet_wood_owl' ? 'Make it in the Factory' : 'Win island stages';
 };
 
 const niceDate = (key: string) => {
@@ -52,11 +52,12 @@ export function createBookTab(ctx: PetCtx) {
             })
           ),
         }),
+        el('p', { className: 'pet-help', text: helpText(species.skills) }),
         el('p', { text: species.about }),
         el('ul', {
           className: 'pet-facts',
           children: [
-            fact('On runs', species.skills.map((id) => SKILLS.find((s) => s.id === id)!.name).join(' or ')),
+            fact('Trick on runs', species.skills.map((id) => SKILLS.find((s) => s.id === id)!.name).join(' or ')),
             fact('Favourite food', loves.length ? loves.join(', ') : 'Try different foods'),
             fact('Favourite game', game ? (game === 'game:fetch' ? 'Throw the ball' : 'Hide and find') : 'Play both to find out'),
             fact('Favourite spot', spotFound ? ROOM_ITEM_BY_ID.get(species.spot)!.name : 'Something for the room'),
@@ -96,33 +97,49 @@ export function createBookTab(ctx: PetCtx) {
       if (openId) return page(openId);
       const save = ctx.getSave();
       const owned = getAllOwnedPets(save);
-      const ownedIds = new Set(owned.map((p) => p.id));
-      const missing = [...Object.keys(SPECIES), ...NAMED_FUSIONS.map((f) => f.id)].filter((id) => !ownedIds.has(id));
+      const friend = (pet: (typeof owned)[number]) =>
+        el('button', {
+          className: 'pet-spot',
+          attrs: { type: 'button' },
+          children: [petFigure(save, pet.id), el('span', { className: 'pet-tag', children: [el('strong', { text: pet.name }), el('span', { text: STAGE_NAMES[stageOf(careOf(save, pet.id))] })] })],
+          onClick: () => { ctx.sfx('click'); openId = pet.id; ctx.render(); },
+        });
+      /** Not met yet: a pencil shadow. No name and no trick, only where to look. */
+      const shadow = (id: string) => {
+        const shape = el('span', { className: 'pet-shadow', attrs: { 'aria-hidden': 'true' } });
+        shape.style.setProperty('--shape', `url(${petLook(save, id, 'young', 'idle').src})`);
+        return el('div', {
+          className: 'pet-spot',
+          children: [shape, el('span', { className: 'pet-tag', children: [el('strong', { text: '?', attrs: { 'aria-label': 'A pet you have not met' } }), el('span', { text: HOW_TO_MEET(id) })] })],
+        });
+      };
+      const mixed = owned.filter((p) => p.id.startsWith('pet_fuse_')).map((p) => p.id);
+      const homes = [...HABITATS, { name: 'Mixed Friends Meadow', art: 'bg-meadow', pets: [...new Set([...NAMED_FUSIONS.map((f) => f.id), ...mixed])] }];
       return el('section', {
         className: 'pet-book',
         children: [
           el('p', {
-            className: 'pets-small pets-muted',
-            text: `${owned.length} ${owned.length === 1 ? 'friend' : 'friends'} found. This is game food only: wild animals find their own.`,
+            className: 'pet-book-note',
+            text: `You have met ${owned.length} ${owned.length === 1 ? 'friend' : 'friends'}. ${owned.length ? 'Tap one to read about it.' : 'The shadows are pets you can meet.'} Food here is only for the game: wild animals find their own.`,
           }),
-          el('div', {
-            className: 'pets-grid',
-            children: [
-              ...owned.map((pet) =>
-                el('button', {
-                  className: 'pets-pet-card crayon-frame',
-                  attrs: { type: 'button' },
-                  children: [petFigure(save, pet.id), el('strong', { text: pet.name }), el('span', { className: 'pets-small pets-muted', text: STAGE_NAMES[stageOf(careOf(save, pet.id))] })],
-                  onClick: () => { ctx.sfx('click'); openId = pet.id; ctx.render(); },
-                })
-              ),
-              ...missing.map((id) =>
+          ...homes.map((home) => {
+            const node = el('section', {
+              className: 'pet-habitat crayon-frame',
+              children: [
+                el('h2', { className: 'pet-tag', text: home.name }),
                 el('div', {
-                  className: 'pets-pet-card is-unknown',
-                  children: [petFigure(save, id, { stage: 'young' }), el('strong', { text: '?' }), el('span', { className: 'pets-small pets-muted', text: HOW_TO_MEET(id) }), SPECIES[id] ? el('span', { className: 'pets-small', text: SKILLS.find((s) => s.id === SPECIES[id].skills[0])!.name }) : null],
-                })
-              ),
-            ],
+                  className: 'pet-spots',
+                  children: home.pets.map((id) => {
+                    const pet = owned.find((p) => p.id === id);
+                    return pet ? friend(pet) : shadow(id);
+                  }),
+                }),
+              ],
+            });
+            node.style.backgroundImage = `url(./assets/art/${home.art}.webp)`;
+            node.style.flexGrow = String(home.pets.length);
+            node.style.flexBasis = `${Math.min(home.pets.length, 6) * 150}px`;
+            return node;
           }),
         ],
       });
