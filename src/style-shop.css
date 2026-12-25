@@ -7,20 +7,6 @@
   left: auto;
   top: auto;
 }
-.marble-avatar-frame.dressed-hero .dressed-gear-cape,
-.marble-avatar-frame.dressed-hero img.dressed-gear-cape { z-index: 0; }
-.marble-avatar-frame.dressed-hero .dressed-gear-pet,
-.marble-avatar-frame.dressed-hero img.dressed-gear-pet { z-index: 2; }
-.dressed-hero-body { z-index: 1; }
-.dressed-hero .dressed-gear-hair { z-index: 2; }
-.dressed-hero .dressed-gear-makeup { z-index: 3; }
-.dressed-hero .dressed-gear-glasses { z-index: 4; }
-.dressed-hero .dressed-gear-hat { z-index: 5; }
-.dressed-hero .dressed-gear-shield { z-index: 3; }
-.dressed-hero .dressed-gear-wand {
-  z-index: 6;
-  transform: translate(-50%, -50%) rotate(-12deg);
-}
 .dressed-hero span.dressed-gear {
   display: grid;
   place-items: center;
@@ -28,28 +14,18 @@
   line-height: 1;
 }
 
-.dressed-hero[data-skin="skin_berry"] .dressed-hero-body {
-  filter: sepia(0.25) saturate(1.6) hue-rotate(-25deg) drop-shadow(0 4px 4px rgba(15, 31, 58, 0.25));
-}
-.dressed-hero[data-skin="skin_starlight"] .dressed-hero-body {
-  filter: sepia(0.2) saturate(1.35) brightness(1.12) drop-shadow(0 4px 4px rgba(15, 31, 58, 0.25));
-}
 
-.style-studio {
-  display: grid;
-  grid-template-columns: minmax(320px, 380px) 1fr;
-  gap: 16px;
-  align-items: start;
-}
+/* Landscape: the mirror stays put on the left while the goods scroll past on the right */
+.screen-rewards { grid-template-columns: 360px minmax(0, 1fr) minmax(0, 340px); gap: 12px 16px; }
+.screen-rewards > .rewards-header { grid-column: 1 / 3; }
+.screen-rewards > .style-mirror { position: sticky; top: 8px; align-self: start; }
+.shop-side { grid-column: 2 / -1; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.shop-side > * { min-width: 0; }
 .style-mirror {
   display: grid;
   justify-items: center;
   gap: 10px;
   padding: 14px 12px 16px;
-  background: linear-gradient(180deg, #bae6fd 0%, #fef9c3 58%, #86efac 100%);
-  border: 3.5px solid var(--ink);
-  border-radius: 24px;
-  box-shadow: var(--shadow-card);
 }
 .style-mirror h2 {
   margin: 0;
@@ -58,7 +34,7 @@
 .style-podium {
   position: relative;
   width: 196px;
-  height: 210px;
+  height: 246px; /* room for a tall hat under the title */
   display: grid;
   place-items: end center;
   padding-bottom: 12px;
@@ -97,12 +73,14 @@
 }
 .preset-row {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   width: 100%;
 }
+.style-mirror-actions { flex-wrap: nowrap; }
+.style-mirror-actions .btn { padding: 8px 10px; }
+/* One look, one line */
+.preset-slot .btn { min-width: 64px; min-height: 44px; padding: 4px 9px; touch-action: manipulation; }
 .style-mirror-actions .btn,
-.preset-row .btn,
 .cat-pills .btn-filter,
 .chest-mini-btn,
 .wish-star,
@@ -113,17 +91,17 @@
 }
 .preset-slot {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
   gap: 6px;
-  justify-items: center;
-  min-width: 92px;
+  align-items: center;
 }
 .preset-name {
   font-weight: 800;
   font-size: 0.85rem;
 }
 
-.wish-bar,
 .spotlight-card {
+  margin-bottom: 12px;
   padding: 12px 14px;
   background: #fff;
   border: 3px solid var(--ink);
@@ -147,7 +125,7 @@
   background: linear-gradient(90deg, #fde047, #fb923c);
 }
 .wish-copy {
-  margin: 8px 0 0;
+  margin: 6px 0 0;
   font-weight: 800;
 }
 .spotlight-grid {
@@ -173,7 +151,8 @@
   font-weight: 700;
 }
 
-.cat-pills { justify-content: flex-start; margin: 0 0 12px; }
+.cat-pills { flex-wrap: nowrap; justify-content: flex-start; margin: 0 0 6px; padding: 2px 2px 6px; overflow-x: auto; scrollbar-width: none; }
+.cat-pills .btn-filter { flex: none; }
 .shop-card-actions {
   display: grid;
   gap: 8px;
@@ -201,6 +180,7 @@
   cursor: pointer;
   padding: 4px;
 }
+.chest-mini-btn .chest-img { display: block; width: 50px; height: 50px; margin: auto; }
 .chest-mini-btn:focus-visible {
   outline: 4px solid var(--sun);
   outline-offset: 2px;
@@ -212,22 +192,26 @@
   touch-action: manipulation;
 }
 
+@media (min-width: 541px) {
+  .screen-rewards .shop-grid { grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); }
+  /* A deal lies on its side, so its price and buttons show without scrolling */
+  .spotlight-deal { grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-content: start; column-gap: 12px; row-gap: 2px; }
+  .spotlight-deal > :first-child { grid-row: 1 / span 3; }
+  .spotlight-deal > :last-child { grid-column: 1 / -1; margin-top: 6px; }
+  .spotlight-deal > .shop-card-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .spotlight-deal .shop-card-actions .btn { padding: 6px; }
+}
+
+/* Upright: hero beside the buttons, then chests and goal side by side, then the goods */
 @media (max-width: 900px) {
-  .style-studio {
-    grid-template-columns: 1fr;
-  }
-  .style-mirror {
-    grid-template-columns: auto 1fr;
-    justify-items: start;
-    align-items: center;
-  }
-  .style-mirror h2,
-  .style-tryon-pill,
-  .style-mirror-actions,
-  .preset-row {
-    grid-column: 1 / -1;
-    justify-self: center;
-  }
+  .screen-rewards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .screen-rewards > .rewards-header, .screen-rewards > .style-mirror, .shop-side > * { grid-column: 1 / -1; }
+  .screen-rewards > .style-mirror { position: static; grid-template-columns: 220px minmax(0, 1fr); align-items: center; }
+  .style-podium { grid-row: 1 / span 3; grid-column: 1; }
+  .style-mirror > :not(.style-podium) { grid-column: 2; }
+  .shop-side { display: contents; }
+  .shop-side > * { order: 2; }
+  .screen-rewards .chest-bar, .screen-rewards .wish-bar { grid-column: auto; order: 1; }
 }
 
 :root.reduced-motion .style-mirror,
@@ -248,22 +232,10 @@
 }
 
 @media (max-width: 540px) {
-  .style-studio {
-    grid-template-columns: 1fr;
-  }
-  .style-mirror {
-    grid-template-columns: 1fr;
-    justify-items: center;
-  }
-  .preset-slot {
-    min-width: 0;
-  }
-  .preset-row .btn {
-    min-width: 48px;
-    min-height: 48px;
-    padding: 6px 8px;
-    font-size: 0.86rem;
-  }
+  .screen-rewards .chest-bar, .screen-rewards .wish-bar { grid-column: 1 / -1; }
+  .screen-rewards > .style-mirror { grid-template-columns: minmax(0, 1fr); }
+  .style-podium { grid-row: auto; }
+  .style-mirror > :not(.style-podium) { grid-column: 1; }
   .shop-card .btn-price,
   .shop-card .btn-tryon,
   .shop-card .wish-star {

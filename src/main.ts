@@ -10,9 +10,11 @@ import {
   pickAdventureQuestions,
   pickLookBack,
 } from './today';
-import { moveBook } from './library/progress';
-import { buildAdaptivePool, swapSides } from './game/adaptive';
+import { fillShortStage, pickPracticeSheet } from './practice';
+import { answerWaitingBook, moveBook, waitingBooks } from './library/progress';
+import { buildAdaptivePool, freshNumbers, noteShown, randomSides } from './game/adaptive';
 import type { GameController, HudState } from './game/GameController';
+import { backdropFor } from './biomes';
 import { t } from './i18n';
 import {
   addSticker,
@@ -46,6 +48,7 @@ import {
 } from './ui/saveSafety';
 import {
   COUPONS,
+  chestOffer,
   ITEM_BY_ID,
   SKIN_BY_ID,
   addCustomCoupon,
@@ -54,7 +57,9 @@ import {
   equip,
   levelFromXp,
   localDateKey,
-  openChest,
+  isCouponOff,
+  isGiftCoupon,
+  takeFromChest,
   petLevelFromXp,
   toggleCouponEnabled,
   type StageAward,
@@ -68,11 +73,14 @@ import {
   grantStageMaterials,
   processNpcStallBuyers,
 } from './economy/factory';
-import { ensureDailyMarketOpen, tickMarketOnStageClear } from './economy/stocks';
-import { advanceContractProgress, ensureScheduledJobs, settleExpiredContracts } from './economy/contracts';
+import { ensureDailyMarketOpen } from './economy/stocks';
+import { latestHeadline } from './economy/market/broker';
+import { bringHome } from './pets/care';
+import { advanceContractProgress, ensureScheduledJobs, returnedJobsNotice, settleExpiredContracts } from './economy/contracts';
 import { captureStageMonsterOrBoss, grantStagePetXp } from './economy/pets';
+import { rememberWorks } from './town/collection';
 import type { CoopCompletePayload } from './coop';
-import type { MiniGameAward } from './minigames';
+import { recordWin, solveDaily, WIN_XP, type MiniGameAward } from './minigames/award';
 import { chestName, openChestDialog, openParentPinDialog, renderRewardsScreen } from './ui/rewards';
 import type {
   AdventureStep,
@@ -99,6 +107,7 @@ import {
   openPauseDialog,
   openReviewCoveDialog,
   openSaveTransferDialog,
+  openSettingsDialog,
   openStickerBookDialog,
   openTeachDialog,
   openTeacherDialog,
@@ -107,9 +116,11 @@ import {
   type DialogHandle,
 } from './ui/dialogs';
 import { GUESTS, isGuest } from './guests';
-import { ART_ASSETS, SPEED_STEPS, createHeroAvatar, el, kidName, sisterOf, type SubjectFilterId } from './ui/dom';
+import { ART_ASSETS, SPEED_STEPS, artText, createHeroAvatar, el, kidName, sisterOf, type SubjectFilterId } from './ui/dom';
+import { nextStage, whenFree, withTimeout } from './ui/flow';
 import { createHudOverlay, type HudView } from './ui/hud';
-import { createNavBar, renderPlayScreen, renderTownScreen, type NavTab } from './ui/menu';
+import { createLoadProblem } from './ui/loadProblem';
+import { createNavBar, renderPlayScreen, townNotes, type NavTab } from './ui/menu';
 import {
   renderIslandScreen,
   renderPostStageScreen,
@@ -136,15 +147,6 @@ function ensureTodaySummary(s: SaveState): SessionLog {
 
 function getAllHeroEquipped(): Record<HeroId, Equipped> {
   return perHero((p) => p.equipped);
-}
-
-function shuffleQuestions(list: QuestionItem[]): QuestionItem[] {
-  const arr = [...list];
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
 }
 
 const DEFAULT_SUMMARIES: Record<number, IslandSummary> = {
@@ -222,7 +224,8 @@ type ScreenMode =
   | 'santa'
   | 'town'
   | 'play'
-  | 'weekly';
+  | 'weekly'
+  | 'skills';
 let screenMode: ScreenMode = 'world';
 /** Day the home screen was drawn for */
 let worldDay = '';
@@ -240,6 +243,7 @@ uiEl.after(navBar.element);
 const NAV_TAB: Partial<Record<ScreenMode, NavTab | null>> = {
   playing: null,
   today: 'today',
+  skills: 'today',
   library: 'library',
   play: 'play',
   minigames: 'play',
@@ -266,11 +270,12 @@ let currentPracticeList: StageData[] | null = null;
 let lastResult: StageResult | null = null;
 let lastAward: StageAward | null = null;
 let lastStageExtras: StagePostExtras | undefined;
-let pendingBreachNotice = '';
+let pendingJobNotice = '';
 let breakTimerId: number | null = null;
+let cancelWaitingBreak = () => {};
 let navToken = 0;
-/** True once the runner has drawn its first frame; until then a stage start shows a loading card. */
-let runnerReady = false;
+/** From a stage start until the runner can draw it; the loading card is up and the last stage stays hidden. */
+let stageLoading = false;
 
 function requestParentPin(title: string, onOk: () => void): void {
   const fresh = loadSave();
@@ -363,36 +368,36 @@ function clearCurrentScreen() {
   uiEl.replaceChildren();
 }
 
+function toggleMute(): boolean {
+  save = { ...save, muted: !save.muted };
+  saveState(save);
+  if (save.muted) stopSpeech();
+  else playSfx('click', false);
+  syncDocumentPreferences();
+  rerenderCurrentMenu();
+  return save.muted;
+}
+
 function makeUtilities(): UtilityHandlers {
   return {
     save,
-    onToggleMute: () => {
-      save = { ...save, muted: !save.muted };
-      saveState(save);
-      if (save.muted) stopSpeech();
-      else playSfx('click', false);
-      syncDocumentPreferences();
-      rerenderCurrentMenu();
-    },
-    onSelectSpeed: (speed) => {
-      setSpeedMultiplier(speed);
-      rerenderCurrentMenu();
-    },
-    onSelectHero: (heroId) => selectHero(heroId),
-    onToggleReducedMotion: () => {
-      save = { ...save, reducedMotion: !save.reducedMotion };
-      saveState(save);
+    onToggleMute: toggleMute,
+    onOpenSettings: () => {
       playSfx('click', save.muted);
-      syncDocumentPreferences();
-      rerenderCurrentMenu();
-    },
-    onOpenCredits: () => {
-      playSfx('click', save.muted);
-      activeDialog = openCreditsDialog(save.heroId);
-    },
-    onOpenSaveTransfer: () => {
-      playSfx('click', save.muted);
-      openSyncSave();
+      activeDialog = openSettingsDialog({
+        muted: save.muted,
+        reducedMotion: save.reducedMotion,
+        speedMultiplier: save.speedMultiplier,
+        onToggleMute: toggleMute,
+        onSelectSpeed: setSpeedMultiplier,
+        onToggleReducedMotion: () => {
+          save = { ...save, reducedMotion: !save.reducedMotion };
+          saveState(save);
+          playSfx('click', save.muted);
+          syncDocumentPreferences();
+          return save.reducedMotion;
+        },
+      });
     },
   };
 }
@@ -500,14 +505,22 @@ function rerenderCurrentMenu() {
 async function ensureController(): Promise<GameController> {
   if (controller) return controller;
   const { createGameController } = await import('./game/GameController');
+  if (controller) return controller; // a second tap or a retry got here first
   controller = createGameController(gameEl, {
+    onStageReady: () => {
+      stageLoading = false;
+      gameEl.classList.remove('is-loading');
+      uiEl.querySelector('.loading-card')?.remove();
+      activeHud?.root.classList.remove('is-hidden');
+    },
     onHudUpdate: (hud: HudState) => {
-      if (!runnerReady) {
-        runnerReady = true;
-        uiEl.querySelector('.loading-card')?.remove();
-        activeHud?.root.classList.remove('is-hidden');
-      }
       activeHud?.updateHud(hud, getIslandRewardCount(hud.age));
+    },
+    onQuestionShown: (q) => {
+      const next = noteShown(save, [q]);
+      if (next === save) return;
+      save = next;
+      saveState(save);
     },
     onGateFeedback: (fb) => {
       activeHud?.updateFeedback(fb);
@@ -543,7 +556,8 @@ async function ensureController(): Promise<GameController> {
         recorded,
         prevStars
       );
-      save = awarded.save;
+      const brought = bringHome(awarded.save, res.petFinds ?? 0, localDateKey());
+      save = brought.save;
       let stageExtras: StagePostExtras | undefined;
       if (res.won !== false) {
         const today = localDateKey();
@@ -563,24 +577,27 @@ async function ensureController(): Promise<GameController> {
           prevPetId && newPetLv > prevPetLv
             ? {
                 name:
-                  ITEM_BY_ID.get(prevPetId)?.name ??
-                  save.pets.fused.find((f) => f.id === prevPetId)?.name ??
-                  'Buddy',
+                  save.pets.growth[prevPetId]?.care?.nick ||
+                  (ITEM_BY_ID.get(prevPetId)?.name ??
+                    save.pets.fused.find((f) => f.id === prevPetId)?.name ??
+                    'Buddy'),
                 level: newPetLv,
               }
             : undefined;
         const capRes = captureStageMonsterOrBoss(save, res);
         save = capRes.save;
-        const mktRes = tickMarketOnStageClear(save, today);
-        save = mktRes.save;
+        save = ensureDailyMarketOpen(save);
         save = advanceContractProgress(save, { kind: 'clear_stages', delta: 1 });
         save = settleNpcSales(save);
         stageExtras = {
-          materialsGained: matRes.gained,
+          materialsGained: brought.material
+            ? { ...matRes.gained, [brought.material]: (matRes.gained[brought.material] ?? 0) + 1 }
+            : matRes.gained,
           capturedPets: capRes.captured,
           starlightAwarded: starRes.awardedStarlight,
-          marketNews: mktRes.news[0]?.headline,
+          marketNews: latestHeadline(save),
           petLeveledUp,
+          petCoins: brought.coins,
         };
         const log = ensureTodaySummary(save);
         const clearedFacts = (currentStage?.questions ?? [])
@@ -646,7 +663,7 @@ function openReviewCoveForCurrentIsland() {
         title: t('reviewStageTitle'),
         subject: 'Review',
         biome: 'reef',
-        questions: questions.map(swapSides),
+        questions,
       };
       startRun(island.age, reviewStage, true, false, null);
     },
@@ -669,14 +686,11 @@ function showWorld() {
   const today = localDateKey();
   worldDay = today;
   const prevRef = save;
-  save = ensureDailyMarketOpen(save, today);
+  save = ensureDailyMarketOpen(save);
   save = ensureScheduledJobs(save, today);
   const expired = settleExpiredContracts(save);
   save = expired.save;
-  if (expired.breached.length > 0) {
-    const names = expired.breached.map((c) => `${c.title} (−${c.depositCoins + c.penaltyCoins}🪙)`).join(', ');
-    pendingBreachNotice = `Contract deadline passed: ${names}. Check Job Contracts to rebuild trust.`;
-  }
+  if (expired.returned.length > 0) pendingJobNotice = returnedJobsNotice(expired.returned);
   save = settleNpcSales(save);
   if (save !== prevRef && !saveState(save)) save = prevRef;
 
@@ -687,16 +701,19 @@ function showWorld() {
       currentFilter = 'mix';
       void navigateToIsland(age);
     },
+    onSelectHero: selectHero,
+    next: nextStage(save, DEFAULT_SUMMARIES),
+    onContinue: () => void continueAdventure(),
     onOpenRewards: () => showRewards(),
-    onOpenTown: () => showTown(),
+    onOpenTown: () => void showTown(),
     onStartToday: () => {
       if (adventureSteps(save).run) showToday();
       else void startAdventureRun();
     },
     onOpenSanta: isSantaDay() ? () => showSanta() : undefined,
-    breachedNotice: pendingBreachNotice || undefined,
-    onDismissBreach: () => {
-      pendingBreachNotice = '';
+    jobNotice: pendingJobNotice || undefined,
+    onDismissJobNotice: () => {
+      pendingJobNotice = '';
       showWorld();
     },
     onDismissCheers: () => {
@@ -723,6 +740,11 @@ function showWorld() {
 function openParentMenu() {
   activeDialog = openTeacherDialog({
     onOpenWeekly: () => void showWeekly(),
+    booksWaiting: READERS.map((id) => ({
+      name: kidName(id),
+      count: waitingBooks(loadHeroProfile(id).library).length,
+    })),
+    onConfirmBooks: () => confirmBooks(rerenderCurrentMenu),
     onPreviewSanta: () => {
       window.location.search = '?santa=preview';
     },
@@ -742,6 +764,10 @@ function openParentMenu() {
     onUndoReset: () => undoReset(),
     onOpenSafety: () => {
       activeDialog = openSaveSafetyDialog(exportSaveCode);
+    },
+    onOpenSaveTransfer: () => openSyncSave(),
+    onOpenCredits: () => {
+      activeDialog = openCreditsDialog(save.heroId);
     },
     onResetPin: () => {
       save = { ...save, parentPin: '' };
@@ -764,8 +790,8 @@ function openParentMenu() {
       scheduleBreakReminder();
     },
     allBuiltInCoupons: COUPONS,
-    customCoupons: save.customCoupons,
-    disabledCouponIds: save.disabledCouponIds,
+    customCoupons: save.customCoupons.filter((c) => !isGiftCoupon(c.id)),
+    disabledCouponIds: [...COUPONS, ...save.customCoupons].map((c) => c.id).filter((id) => isCouponOff(save, id)),
     onToggleCoupon: (couponId) => {
       save = toggleCouponEnabled(save, couponId);
       saveState(save);
@@ -788,38 +814,54 @@ function createLoadingCard(message: string): HTMLElement {
   });
 }
 
-function showLoadError(message: string) {
-  uiEl.append(
-    el('div', {
-      className: 'loading-card',
-      children: [
-        el('p', { text: message }),
-        el('button', {
-          className: 'btn btn-primary',
-          text: t('backToMap'),
-          attrs: { type: 'button' },
-          onClick: () => showWorld(),
-        }),
-      ],
-    })
-  );
+/** Clears the screen and offers another try, or a refresh when a new version is online. */
+function showLoadError(onRetry: () => void, onBack: () => void = showWorld, backLabel?: string) {
+  gameEl.classList.remove('is-active');
+  clearCurrentScreen();
+  if (screenMode === 'playing') setScreen('world');
+  uiEl.append(createLoadProblem({ getSave: () => save, onRetry, onBack, backLabel }));
+}
+
+/** Loads part of the game behind a loading card. Null: she went somewhere else, or it failed and the retry card is up. */
+async function loadOr<T>(
+  load: () => Promise<T>,
+  onRetry: () => void,
+  onBack: () => void = showWorld,
+  backLabel?: string
+): Promise<T | null> {
+  const token = navToken;
+  if (!uiEl.querySelector('.loading-card')) uiEl.append(createLoadingCard(t('loadingPage')));
+  try {
+    const got = await withTimeout(load());
+    if (token !== navToken) return null;
+    uiEl.querySelector('.loading-card')?.remove();
+    return got;
+  } catch (err) {
+    console.error(err);
+    if (token === navToken) showLoadError(onRetry, onBack, backLabel);
+    return null;
+  }
 }
 
 async function navigateToIsland(age: number) {
   clearCurrentScreen();
-  const token = navToken;
   uiEl.append(createLoadingCard(t('loadingIsland', { age })));
+  const island = await loadOr(() => loadIslandData(age), () => void navigateToIsland(age));
+  if (island) showIsland(island);
+}
 
-  try {
-    const island = await loadIslandData(age);
-    if (token !== navToken) return;
-    showIsland(island);
-  } catch (err) {
-    console.error(err);
-    if (token !== navToken) return;
-    clearCurrentScreen();
-    showLoadError(t('loadError'));
-  }
+/** The big button on the home screen. */
+async function continueAdventure() {
+  const next = nextStage(save, DEFAULT_SUMMARIES);
+  if (!next) return;
+  primeSpeech(save.muted); // still inside the tap; iPad blocks speech that starts later
+  clearCurrentScreen();
+  uiEl.append(createLoadingCard(t('loadingStage')));
+  const island = await loadOr(() => loadIslandData(next.age), () => void continueAdventure());
+  if (!island) return;
+  currentIsland = island;
+  currentFilter = 'mix';
+  void startRun(island.age, island.stages[next.index], false);
 }
 
 function showIsland(island: IslandData) {
@@ -858,7 +900,7 @@ function showIsland(island: IslandData) {
       const dlg = openNativeDialog({
         titleId: 'platinum-claim-title',
         titleText: `💎 ${t('platinumDialogTitle', { age: island.age })}`,
-        body: [el('p', { className: 'dialog-copy', text: t('platinumDialogBody', { age: island.age }) })],
+        body: [el('p', { className: 'dialog-copy', children: [artText(t('platinumDialogBody', { age: island.age }))] })],
         actions: [
           el('button', {
             className: 'btn btn-primary',
@@ -883,10 +925,17 @@ async function startRun(
   isSubjectPractice = false,
   practiceList: StageData[] | null = null,
   isAdventure = false,
-  santa: typeof currentSanta = null
+  santa: typeof currentSanta = null,
+  bossOnly = false
 ) {
+  const isIslandStage = !isReview && !isSubjectPractice && !isAdventure && !santa;
+  if (isIslandStage && currentIsland?.age === age) stage = fillShortStage(save, currentIsland, stage);
+  // Other numbers than last time, on random sides. A Boss retry keeps the questions she has just answered.
+  const fresh = (q: QuestionItem) => randomSides(freshNumbers(save, q));
+  if (age !== 4 && !bossOnly) stage = { ...stage, questions: stage.questions.map(fresh) };
   stopSpeech();
   primeSpeech(save.muted);
+  const hadCard = Boolean(uiEl.querySelector('.loading-card'));
   clearCurrentScreen();
   const token = navToken;
   setScreen('playing');
@@ -898,7 +947,8 @@ async function startRun(
   currentIsSubjectPractice = isSubjectPractice;
   currentPracticeList = practiceList;
 
-  gameEl.classList.add('is-active');
+  gameEl.style.backgroundImage = `url(./assets/art/${backdropFor(stage.biome).file}.webp)`;
+  gameEl.classList.add('is-active', 'is-loading');
 
   activeHud = createHudOverlay({
     heroId: save.heroId,
@@ -919,30 +969,31 @@ async function startRun(
     onPause: () => openInRunPause(),
   });
   uiEl.append(activeHud.root);
-  if (!runnerReady) {
-    activeHud.root.classList.add('is-hidden');
-    uiEl.append(createLoadingCard(t('loadingStage')));
-  }
+  stageLoading = true;
+  activeHud.root.classList.add('is-hidden');
+  const card = createLoadingCard(t('loadingStage'));
+  // Pictures that are already here take a moment: no card then, unless one was up already
+  if (!hadCard) card.classList.add('is-late');
+  uiEl.append(card);
 
   const isNew = (q: QuestionItem) => Boolean(q.teach) && !save.learning.topics[q.topicId];
   // Without the linked islands the run still works, with plain Math Boost gates
   const adaptiveLoad =
     isReview || (isAdventure && !santa) || age === 4
       ? null
-      : buildAdaptivePool(stage, loadIslandData, (q) => !isNew(q)).catch(() => null);
+      : withTimeout(buildAdaptivePool(stage, loadIslandData, (q) => !isNew(q), fresh), 10_000).catch(() => null);
 
-  let ctrl: GameController;
-  try {
-    ctrl = await ensureController();
-  } catch (err) {
-    console.error(err);
+  const failed = () => {
     if (token !== navToken) return;
-    gameEl.classList.remove('is-active');
-    clearCurrentScreen();
-    setScreen('world');
-    showLoadError(t('loadStageError'));
-    return;
-  }
+    controller?.stop();
+    showLoadError(() => void startRun(age, stage, isReview, isSubjectPractice, practiceList, isAdventure, santa, bossOnly));
+  };
+  const ctrl = await withTimeout(ensureController()).catch((err) => {
+    console.error(err);
+    failed();
+    return null;
+  });
+  if (!ctrl) return;
   const adaptive = await adaptiveLoad;
   if (token !== navToken || screenMode !== 'playing') return;
   ctrl.startStage({
@@ -950,6 +1001,7 @@ async function startRun(
     stage,
     isReview,
     gentleBoss: isAdventure || santa !== null,
+    bossOnly,
     muted: save.muted,
     reducedMotion: save.reducedMotion,
     slowPace: save.speedMultiplier === 1,
@@ -960,10 +1012,12 @@ async function startRun(
     // Practice lists can hold many new topics; two cards per run is the limit
     teachTopicIds: stage.questions.filter(isNew).slice(0, 2).map((q) => q.topicId),
   });
+  // The pictures can hang too, and there is no menu on this screen
+  if (stageLoading) window.setTimeout(() => stageLoading && failed(), 45_000);
 }
 
 function openInRunPause() {
-  if (screenMode !== 'playing') return;
+  if (screenMode !== 'playing' || stageLoading) return;
   controller?.setPaused(true);
   stopSpeech();
   playSfx('click', save.muted);
@@ -1071,6 +1125,10 @@ function showPostStage(res: StageResult, award: StageAward, stageExtras?: StageP
         );
       }
     },
+    onRetryBoss: () => {
+      if (!currentStage) return;
+      void startRun(res.age, currentStage, currentIsReview, currentIsSubjectPractice, currentPracticeList, false, null, true);
+    },
     onBackToIsland: () => {
       if (currentIsland) showIsland(currentIsland);
       else showWorld();
@@ -1093,19 +1151,18 @@ function heroName(heroId: HeroId): string {
 
 /** Opens the best waiting chest from anywhere (post-stage screen). */
 function openNextChest() {
-  const res = openChest(save);
-  if (!res) return;
-  save = res.save;
-  saveState(save);
+  const offer = chestOffer(save);
+  if (!offer) return;
   activeDialog = openChestDialog({
-    rarity: res.rarity,
-    prize: res.prize,
+    offer,
     muted: save.muted,
+    onTake: (id) => {
+      save = takeFromChest(save, offer, id) ?? save;
+      saveState(save);
+    },
     onWear: (id) => {
-      if (ITEM_BY_ID.has(id)) {
-        save = equip(save, id);
-        saveState(save);
-      }
+      save = equip(save, id);
+      saveState(save);
     },
     onClose: () => {
       if (screenMode === 'post' && lastResult && lastAward) showPostStage(lastResult, lastAward, lastStageExtras);
@@ -1131,6 +1188,7 @@ function showRewards() {
   });
   activeCleanup = cleanup;
   uiEl.append(element);
+  window.scrollTo(0, 0);
 }
 
 async function showFactory() {
@@ -1138,12 +1196,11 @@ async function showFactory() {
   controller?.stop();
   gameEl.classList.remove('is-active');
   clearCurrentScreen();
-  const token = navToken;
   setScreen('factory');
   playSfx('click', save.muted);
-  const { renderFactoryScreen } = await import('./economy');
-  if (token !== navToken || screenMode !== 'factory') return;
-  const { element, cleanup } = renderFactoryScreen({
+  const mod = await loadOr(() => import('./economy'), () => void showFactory(), () => void showTown(), t('townTitle'));
+  if (!mod) return;
+  const { element, cleanup } = mod.renderFactoryScreen({
     getSave: () => save,
     commit: (next) => {
       save = next;
@@ -1152,11 +1209,11 @@ async function showFactory() {
     creditHero: (heroId, fn) => updateHeroProfile(heroId, fn),
     onRequestParentPin: requestParentPin,
     onCrafted: (recipeId) => {
-      save = advanceContractProgress(save, { kind: 'craft', targetId: recipeId, delta: 1 });
+      save = rememberWorks(advanceContractProgress(save, { kind: 'craft', targetId: recipeId, delta: 1 }), recipeId);
       saveState(save);
     },
     heroName: heroName(save.heroId),
-    onBack: () => showTown(),
+    onBack: () => void showTown(),
   });
   activeCleanup = cleanup;
   uiEl.append(element);
@@ -1167,19 +1224,50 @@ async function showPets() {
   controller?.stop();
   gameEl.classList.remove('is-active');
   clearCurrentScreen();
-  const token = navToken;
   setScreen('pets');
   playSfx('click', save.muted);
-  const { renderPetsScreen } = await import('./economy');
-  if (token !== navToken || screenMode !== 'pets') return;
-  const { element, cleanup } = renderPetsScreen({
+  const mod = await loadOr(() => import('./economy'), () => void showPets(), () => void showTown(), t('townTitle'));
+  if (!mod) return;
+  const { element, cleanup } = mod.renderPetsScreen({
     getSave: () => save,
     commit: (next) => {
       save = next;
       saveState(save);
     },
     heroName: heroName(save.heroId),
-    onBack: () => showTown(),
+    pickQuestions: async () => {
+      const token = navToken;
+      try {
+        const questions = (await withTimeout(pickAdventureQuestions(save, loadIslandData))).slice(0, 3);
+        save = noteShown(save, questions);
+        saveState(save);
+        return questions;
+      } catch (err) {
+        if (token === navToken) showLoadError(() => void showPets(), () => void showTown(), t('townTitle'));
+        throw err;
+      }
+    },
+    // Lesson answers go into the same record as Today's Adventure
+    recordLesson: (questions, right) => {
+      const idsWhere = (ok: boolean) => questions.filter((_, i) => right[i] === ok).map((q) => q.topicId);
+      const clearedTopicIds = idsWhere(true);
+      save = recordStageResult(
+        {
+          age: currentIslandAge(save),
+          stageIndex: -1,
+          isReview: true,
+          won: false,
+          correctCount: clearedTopicIds.length,
+          totalCount: right.length,
+          stars: 0,
+          clearedTopicIds,
+          missedTopicIds: idsWhere(false),
+          missedDetails: [],
+        },
+        questions
+      );
+    },
+    onBack: () => void showTown(),
   });
   activeCleanup = cleanup;
   uiEl.append(element);
@@ -1190,12 +1278,11 @@ async function showStocks() {
   controller?.stop();
   gameEl.classList.remove('is-active');
   clearCurrentScreen();
-  const token = navToken;
   setScreen('stocks');
   playSfx('click', save.muted);
-  const { renderStocksScreen } = await import('./economy');
-  if (token !== navToken || screenMode !== 'stocks') return;
-  const { element, cleanup } = renderStocksScreen({
+  const mod = await loadOr(() => import('./economy'), () => void showStocks(), () => void showTown(), t('townTitle'));
+  if (!mod) return;
+  const { element, cleanup } = mod.renderStocksScreen({
     getSave: () => save,
     commit: (next) => {
       save = next;
@@ -1203,7 +1290,7 @@ async function showStocks() {
     },
     onRequestParentPin: requestParentPin,
     heroName: heroName(save.heroId),
-    onBack: () => showTown(),
+    onBack: () => void showTown(),
   });
   activeCleanup = cleanup;
   uiEl.append(element);
@@ -1214,12 +1301,11 @@ async function showContracts() {
   controller?.stop();
   gameEl.classList.remove('is-active');
   clearCurrentScreen();
-  const token = navToken;
   setScreen('contracts');
   playSfx('click', save.muted);
-  const { renderContractsScreen } = await import('./economy');
-  if (token !== navToken || screenMode !== 'contracts') return;
-  const { element, cleanup } = renderContractsScreen({
+  const mod = await loadOr(() => import('./economy'), () => void showContracts(), () => void showTown(), t('townTitle'));
+  if (!mod) return;
+  const { element, cleanup } = mod.renderContractsScreen({
     getSave: () => save,
     commit: (next) => {
       save = next;
@@ -1227,7 +1313,7 @@ async function showContracts() {
     },
     onRequestParentPin: requestParentPin,
     heroName: heroName(save.heroId),
-    onBack: () => showTown(),
+    onBack: () => void showTown(),
   });
   activeCleanup = cleanup;
   uiEl.append(element);
@@ -1238,71 +1324,53 @@ async function showMiniGames(initialGame?: MiniGameId, returnTo: 'world' | 'isla
   controller?.stop();
   gameEl.classList.remove('is-active');
   clearCurrentScreen();
-  const token = navToken;
   setScreen('minigames');
   playSfx('click', save.muted);
-  const { renderMiniGameHub } = await import('./minigames');
-  if (token !== navToken || screenMode !== 'minigames') return;
-  const { element, cleanup } = renderMiniGameHub({
+  const back = () => {
+    if (returnTo === 'santa') showSanta();
+    else if (returnTo === 'island' && currentIsland) showIsland(currentIsland);
+    else showWorld();
+  };
+  const mod = await loadOr(() => import('./minigames'), () => void showMiniGames(initialGame, returnTo), back);
+  if (!mod) return;
+  const { element, cleanup } = mod.renderMiniGameHub({
     save,
     heroName: heroName(save.heroId),
     initialGame,
     onAward: (award: MiniGameAward) => {
       const today = localDateKey();
-      const freshDaily = save.miniGames.lastDailyCoins[award.gameId] !== today;
-      const addCoins = freshDaily ? Math.max(0, Math.min(20, Math.floor(award.coins))) : 0;
-      const addXp = freshDaily ? Math.max(0, Math.min(20, Math.floor(award.xp))) : 0;
+      const win = recordWin(save.miniGames, award);
+      const addXp = win.coins > 0 ? WIN_XP : 0;
       const lvBefore = levelFromXp(save.xp).level;
       const lvAfter = levelFromXp(save.xp + addXp).level;
       const chests = [...save.chests];
       for (let lv = lvBefore + 1; lv <= lvAfter; lv++) {
         chests.push(lv % 5 === 0 ? 'gold' : 'silver');
       }
-      const prevDone = save.miniGames.levelsDone[award.gameId] ?? [];
-      const nextDone =
-        award.levelIndex !== undefined
-          ? Array.from(new Set([...prevDone, Math.floor(award.levelIndex)])).sort((a, b) => a - b)
-          : prevDone;
-      const prevStars = save.miniGames.starsByGame[award.gameId] ?? 0;
       const log = ensureTodaySummary(save);
       save = {
         ...save,
-        coins: save.coins + addCoins,
+        coins: save.coins + win.coins,
         xp: save.xp + addXp,
         chests,
-        miniGames: {
-          starsByGame: {
-            ...save.miniGames.starsByGame,
-            [award.gameId]: prevStars + Math.max(0, Math.floor(award.starsEarned)),
-          },
-          levelsDone: {
-            ...save.miniGames.levelsDone,
-            [award.gameId]: nextDone,
-          },
-          lastDailyCoins: freshDaily
-            ? { ...save.miniGames.lastDailyCoins, [award.gameId]: today }
-            : save.miniGames.lastDailyCoins,
-        },
+        miniGames: win.miniGames,
         todaySummary: {
           ...log,
           miniGamesPlayed: log.miniGamesPlayed + 1,
         },
       };
       save = grantMiniGameMaterials(save, today).save;
-      save = advanceContractProgress(save, { kind: 'workshop_levels', delta: 1 });
+      if (win.isNew) save = advanceContractProgress(save, { kind: 'workshop_levels', delta: 1 });
       save = markSanta(save, 'game');
       saveState(save);
       return save;
     },
     backLabel: returnTo === 'santa' ? `🎅 ${t('santaNav')}` : undefined,
-    onBack: () => {
-      if (returnTo === 'santa') showSanta();
-      else if (returnTo === 'island' && currentIsland) showIsland(currentIsland);
-      else showWorld();
-    },
+    onBack: back,
   });
   activeCleanup = cleanup;
   uiEl.append(element);
+  window.scrollTo(0, 0);
 }
 
 async function showCoop() {
@@ -1310,49 +1378,25 @@ async function showCoop() {
   controller?.stop();
   gameEl.classList.remove('is-active');
   clearCurrentScreen();
-  const token = navToken;
   setScreen('coop');
   playSfx('click', save.muted);
 
-  uiEl.append(
-    el('div', {
-      className: 'loading-card',
-      children: [
-        createHeroAvatar(save.heroId, 84, 'marble-art-img', save.equipped),
-        el('p', { text: t('loadingIsland', { age: 7 }) }),
-      ],
-    })
+  const loaded = await loadOr(
+    () =>
+      Promise.all([
+        import('./coop'),
+        // The games also work without the island questions
+        Promise.all([6, 7, 8].map(loadIslandData)).catch(() => []),
+      ]),
+    () => void showCoop()
   );
-
-  let questionsPool: QuestionItem[] = [];
-  let renderCoopHubFn: typeof import('./coop')['renderCoopHub'];
-  try {
-    const [mod, i6, i7, i8] = await Promise.all([
-      import('./coop'),
-      loadIslandData(6),
-      loadIslandData(7),
-      loadIslandData(8),
-    ]);
-    renderCoopHubFn = mod.renderCoopHub;
-    const all = [
-      ...i6.stages.flatMap((s) => s.questions),
-      ...i7.stages.flatMap((s) => s.questions),
-      ...i8.stages.flatMap((s) => s.questions),
-    ];
-    questionsPool = shuffleQuestions(all).slice(0, 42);
-  } catch {
-    if (token !== navToken || screenMode !== 'coop') return;
-    const mod = await import('./coop');
-    renderCoopHubFn = mod.renderCoopHub;
-    questionsPool = [];
-  }
-
-  if (token !== navToken || screenMode !== 'coop') return;
-  clearCurrentScreen();
+  if (!loaded) return;
+  const [{ renderCoopHub }, islands] = loaded;
+  const questionsPool = islands.flatMap((island) => island.stages.flatMap((stage) => stage.questions));
 
   const miaSnap = loadHeroProfile('marble');
   const zoeSnap = loadHeroProfile('smarthog');
-  const { element, cleanup } = renderCoopHubFn({
+  const { element, cleanup } = renderCoopHub({
     mia: {
       heroId: 'marble',
       name: 'Mia',
@@ -1372,9 +1416,8 @@ async function showCoop() {
     onComplete: (payload: CoopCompletePayload) => {
       const today = localDateKey();
       const fresh = loadSave();
-      const freshDaily = fresh.coop.lastDailyCoopDate !== today;
-      const coinsEach = freshDaily ? Math.max(0, Math.min(30, Math.floor(payload.coinsEach))) : 0;
-      const xpEach = freshDaily ? Math.max(0, Math.min(30, Math.floor(payload.xpEach))) : 0;
+      const { log: dailyLog, coins: coinsEach } = solveDaily(fresh.coop.daily[payload.mode], payload.date, payload.slot);
+      const xpEach = coinsEach > 0 ? WIN_XP : 0;
       const prevStars = fresh.coop.sisterStars;
       const starsEarned = Math.max(0, Math.floor(payload.sisterStarsEarned));
       const nextStars = prevStars + starsEarned;
@@ -1412,7 +1455,7 @@ async function showCoop() {
           picnicClears:
             updated.coop.picnicClears + (payload.mode === 'picnicExpress' ? 1 : 0),
           teamChestCount: updated.coop.teamChestCount + newChests,
-          lastDailyCoopDate: freshDaily ? today : updated.coop.lastDailyCoopDate,
+          daily: { ...updated.coop.daily, [payload.mode]: dailyLog },
           lastTeamChestDate: newChests > 0 ? today : updated.coop.lastTeamChestDate,
         },
         todaySummary: {
@@ -1461,14 +1504,22 @@ function showMenuPage(mode: ScreenMode, render: () => HTMLElement) {
   window.scrollTo(0, 0);
 }
 
-function showTown() {
+const TOWN_HOUSES = { factory: showFactory, pets: showPets, stocks: showStocks, contracts: showContracts };
+
+async function showTown() {
+  showMenuPage('town', () => createLoadingCard(t('townTitle')));
+  const mod = await loadOr(() => import('./town'), () => void showTown());
+  if (!mod) return;
   showMenuPage('town', () =>
-    renderTownScreen({
-      save,
-      onOpenFactory: () => void showFactory(),
-      onOpenPets: () => void showPets(),
-      onOpenStocks: () => void showStocks(),
-      onOpenContracts: () => void showContracts(),
+    mod.renderTown({
+      getSave: () => save,
+      commit: (next) => {
+        save = next;
+        saveState(save);
+      },
+      notes: townNotes(save),
+      onOpen: (house) => void TOWN_HOUSES[house](),
+      onBack: () => showWorld(),
     })
   );
 }
@@ -1483,34 +1534,78 @@ function showPlay() {
   );
 }
 
-async function showWeekly() {
+async function showWeekly(initialHero = save.heroId) {
   showMenuPage('weekly', () => createLoadingCard(t('weeklyTitle')));
-  const token = navToken;
   const profiles = perHero((p) => p);
   const ages = new Set(Object.values(profiles).flatMap((p) => Object.values(p.learning.topics).map((r) => r.age)));
-  try {
-    const [{ renderWeeklyScreen }, ...islands] = await Promise.all([
-      import('./ui/weekly'),
-      ...[...ages].filter((age) => age in DEFAULT_SUMMARIES).map(loadIslandData),
-    ]);
-    if (token !== navToken) return;
-    const questions = islands.flatMap((island) => island.stages.flatMap((stage) => stage.questions));
-    showMenuPage('weekly', () =>
-      renderWeeklyScreen({
-        profiles,
-        topicNames: new Map(questions.map((q) => [q.topicId, q.topicName ?? q.prompt])),
-        lastMergedOn: save.lastMergedOn,
-        initialHero: save.heroId,
-        muted: save.muted,
-        onBack: () => showWorld(),
-      })
-    );
-  } catch (err) {
-    console.error(err);
-    if (token !== navToken) return;
-    clearCurrentScreen();
-    showLoadError(t('todayLoadError'));
-  }
+  const loaded = await loadOr(
+    () =>
+      Promise.all([
+        import('./ui/weekly'),
+        Promise.all([...ages].filter((age) => age in DEFAULT_SUMMARIES).map(loadIslandData)),
+      ]),
+    () => void showWeekly(initialHero)
+  );
+  if (!loaded) return;
+  const [{ renderWeeklyScreen }, islands] = loaded;
+  const questions = islands.flatMap((island) => island.stages.flatMap((stage) => stage.questions));
+  const withVariants = new Set(questions.filter((q) => q.variants).map((q) => q.topicId));
+  showMenuPage('weekly', () =>
+    renderWeeklyScreen({
+      profiles,
+      topicNames: new Map(questions.map((q) => [q.topicId, q.topicName ?? q.prompt])),
+      hasVariants: (id) => withVariants.has(id),
+      lastMergedOn: save.lastMergedOn,
+      initialHero,
+      muted: save.muted,
+      onOpenSheet: (heroId) => void showPracticeSheet(heroId, 'weekly'),
+      onBack: () => showWorld(),
+    })
+  );
+}
+
+async function showSkills() {
+  showMenuPage('skills', () => createLoadingCard(t('skillsTitle', { name: kidName(save.heroId) })));
+  const loaded = await loadOr(
+    () => Promise.all([import('./ui/skills'), Promise.all(Object.keys(DEFAULT_SUMMARIES).map((age) => loadIslandData(Number(age))))]),
+    () => void showSkills(),
+    () => showToday(),
+    t('navToday')
+  );
+  if (!loaded) return;
+  const [{ renderSkillsScreen }, islands] = loaded;
+  const { element, cleanup } = renderSkillsScreen({
+    save,
+    islands,
+    initialAge: currentIslandAge(save),
+    onOpenSheet: () => void showPracticeSheet(save.heroId, 'skills'),
+    onBack: () => showToday(),
+  });
+  showMenuPage('skills', () => element);
+  activeCleanup = cleanup;
+}
+
+/** Opened from the skill trees or from the weekly report, and goes back there. */
+async function showPracticeSheet(heroId: HeroId, from: 'skills' | 'weekly') {
+  showMenuPage(from, () => createLoadingCard(t('sheetTitle')));
+  const back = () => void (from === 'skills' ? showSkills() : showWeekly(heroId));
+  const loaded = await loadOr(
+    () =>
+      Promise.all([
+        import('./ui/worksheet'),
+        pickPracticeSheet(heroId === save.heroId ? save : loadHeroProfile(heroId), loadIslandData),
+      ]),
+    () => void showPracticeSheet(heroId, from),
+    back,
+    t('back')
+  );
+  if (!loaded) return;
+  const [{ renderWorksheet }, sheet] = loaded;
+  if (heroId === save.heroId) {
+    save = noteShown(save, sheet.questions);
+    saveState(save);
+  } else updateHeroProfile(heroId, (p) => noteShown(p, sheet.questions));
+  showMenuPage(from, () => renderWorksheet({ name: kidName(heroId), sheet, muted: save.muted, onBack: back }));
 }
 
 /** Today's Adventure: a short run, a little reading, one look back. Steps can be done in any order. */
@@ -1526,6 +1621,7 @@ function showToday(message: string[] = []) {
       onOwnBook: () => finishStep('read'),
       onSeeAnswer: () => void lookBack('see'),
       onTell: () => void lookBack('tell'),
+      onOpenSkills: () => void showSkills(),
       onOpenLog: () => {
         activeDialog = openTodaySummaryDialog({
           heroId: save.heroId,
@@ -1571,17 +1667,16 @@ function startSantaStep(step: SantaStep) {
 async function startSantaQuiz() {
   primeSpeech(save.muted); // still inside the tap; iPad blocks speech that starts later
   clearCurrentScreen();
-  const token = navToken;
   uiEl.append(createLoadingCard(t('loadingStage')));
-  try {
-    const { default: questions } = (await import('./data/santa.json')) as unknown as { default: QuestionItem[] };
-    if (token !== navToken) return;
-    const stage: StageData = { index: 0, title: t('santaStepQuiz'), subject: 'Mixed', biome: 'crystal', questions };
-    void startRun(7, stage, false, false, null, false, 'quiz');
-  } catch (err) {
-    console.error(err);
-    if (token === navToken) showSanta([t('todayLoadError')]);
-  }
+  const mod = await loadOr(
+    async () => (await import('./data/santa.json')) as unknown as { default: QuestionItem[] },
+    () => void startSantaQuiz(),
+    () => showSanta(),
+    t('santaNav')
+  );
+  if (!mod) return;
+  const stage: StageData = { index: 0, title: t('santaStepQuiz'), subject: 'Mixed', biome: 'crystal', questions: mod.default };
+  void startRun(7, stage, false, false, null, false, 'quiz');
 }
 
 function finishStep(step: AdventureStep, message: string[] = []) {
@@ -1593,83 +1688,82 @@ function finishStep(step: AdventureStep, message: string[] = []) {
 async function startAdventureRun(santa: 'run' | null = null) {
   primeSpeech(save.muted); // still inside the tap; iPad blocks speech that starts later
   clearCurrentScreen();
-  const token = navToken;
   uiEl.append(createLoadingCard(t('loadingStage')));
-  try {
-    const questions = await pickAdventureQuestions(save, loadIslandData);
-    if (token !== navToken) return;
-    const stage: StageData = { index: 0, title: t('todayStageTitle'), subject: 'Mixed', biome: 'meadow', questions };
-    void startRun(currentIslandAge(save), stage, false, false, null, true, santa);
-  } catch (err) {
-    console.error(err);
-    if (token !== navToken) return;
-    (santa ? showSanta : showToday)([t('todayLoadError')]);
-  }
+  const questions = await loadOr(
+    () => pickAdventureQuestions(save, loadIslandData),
+    () => void startAdventureRun(santa),
+    () => (santa ? showSanta() : showToday()),
+    t(santa ? 'santaNav' : 'navToday')
+  );
+  if (!questions) return;
+  const stage: StageData = { index: 0, title: t('todayStageTitle'), subject: 'Mixed', biome: 'meadow', questions };
+  void startRun(currentIslandAge(save), stage, false, false, null, true, santa);
 }
 
 async function openAdventureReader(santa = false) {
   const book = pickAdventureBook(save.library);
   showMenuPage('today', () => createLoadingCard(t('libraryOpening')));
-  const token = navToken;
-  try {
-    const [{ renderReader }, { default: text }] = await Promise.all([import('./library/reader'), book.load!()]);
-    if (token !== navToken) return;
-    clearCurrentScreen();
-    const reader = renderReader({
-      book,
-      text,
-      getLibrary: () => save.library,
-      update: updateLibrary,
-      muted: save.muted,
-      closeLabel: (seconds) =>
-        santa
-          ? `${seconds >= SANTA_READ_SECONDS ? '✅' : '←'} ${t('santaNav')}`
-          : `${seconds >= READ_STEP_SECONDS ? '✅' : '←'} ${t('navToday')}`,
-      onClose: () => (santa ? showSanta() : showToday()),
-      onFinish: () => {
-        updateLibrary((lib) => moveBook(lib, book.id, 'done'));
-        if (santa) showSanta();
-        else finishStep('read');
-      },
-    });
-    activeCleanup = reader.cleanup;
-    uiEl.append(reader.element);
-  } catch (err) {
-    console.error(err);
-    if (token === navToken) (santa ? showSanta : showToday)([t('libraryLoadError')]);
-  }
+  const loaded = await loadOr(
+    () => Promise.all([import('./library/reader'), book.load!()]),
+    () => void openAdventureReader(santa),
+    () => (santa ? showSanta() : showToday()),
+    t(santa ? 'santaNav' : 'navToday')
+  );
+  if (!loaded) return;
+  const [{ renderReader }, { default: text }] = loaded;
+  clearCurrentScreen();
+  const reader = renderReader({
+    book,
+    text,
+    getLibrary: () => save.library,
+    update: updateLibrary,
+    muted: save.muted,
+    closeLabel: (seconds) =>
+      santa
+        ? `${seconds >= SANTA_READ_SECONDS ? '✅' : '←'} ${t('santaNav')}`
+        : `${seconds >= READ_STEP_SECONDS ? '✅' : '←'} ${t('navToday')}`,
+    onClose: () => (santa ? showSanta() : showToday()),
+    onFinish: () => {
+      updateLibrary((lib) => moveBook(lib, book.id, 'done'));
+      if (santa) showSanta();
+      else finishStep('read', [`🏅 ${t('todayCertificateReady', { title: book.title })}`]);
+    },
+  });
+  activeCleanup = reader.cleanup;
+  uiEl.append(reader.element);
 }
 
 async function lookBack(kind: 'see' | 'tell') {
   const token = navToken;
   const heroId = save.heroId;
   const sister = kidName(sisterOf(heroId));
-  try {
-    const { missed, learned } = await pickLookBack(save, loadIslandData);
-    if (token !== navToken) return;
-    if (learned.length === 0 && !missed) showToday([t('todayNoAnswers')]);
-    else if (kind === 'see') {
-      if (!missed) showToday([t('todayNoMissed', { sister })]);
-      else {
-        activeDialog = openExplainDialog(questionToRecord(missed), missed.age ?? 7, save.muted, () => {
-          // Leaving by another route also closes the card; only a normal close counts
-          if (token === navToken) finishStep('share');
-        });
-      }
-    } else if (learned.length === 0) showToday([t('todayNoAnswers')]);
+  const found = await loadOr(
+    () => pickLookBack(save, loadIslandData),
+    () => void lookBack(kind),
+    () => showToday(),
+    t('navToday')
+  );
+  if (!found) return;
+  const { missed, learned } = found;
+  if (learned.length === 0 && !missed) showToday([t('todayNoAnswers')]);
+  else if (kind === 'see') {
+    if (!missed) showToday([t('todayNoMissed', { sister })]);
     else {
-      activeDialog = openTellDialog({
-        sister,
-        sentences: learned,
-        onPick: (sentence) => {
-          sendCheer(heroId, sisterOf(heroId), '💡', sentence);
-          finishStep('share', [`💌 ${t('todayTold', { sister })}`]);
-        },
+      activeDialog = openExplainDialog(questionToRecord(missed), missed.age ?? 7, save.muted, () => {
+        // Leaving by another route also closes the card; only a normal close counts
+        if (token === navToken) finishStep('share');
       });
     }
-  } catch (err) {
-    console.error(err);
-    if (token === navToken) showToday([t('todayLoadError')]);
+  } else if (learned.length === 0) showToday([t('todayNoAnswers')]);
+  else {
+    activeDialog = openTellDialog({
+      sister,
+      sentences: learned,
+      onPick: (sentence) => {
+        sendCheer(heroId, sisterOf(heroId), '💡', sentence);
+        finishStep('share', [`💌 ${t('todayTold', { sister })}`]);
+      },
+    });
   }
 }
 
@@ -1686,16 +1780,38 @@ function updateLibrary(change: (lib: LibraryProgress) => LibraryProgress) {
   saveState(save);
 }
 
+const READERS = ['marble', 'smarthog'] as const;
+
+/** PIN first. The answers go to each girl's own record; `onClose` redraws the screen underneath. */
+function confirmBooks(onClose: () => void) {
+  requestParentPin(`🔑 ${t('confirmOpen')}`, () => {
+    const again = () => {
+      showWorld();
+      confirmBooks(rerenderCurrentMenu);
+    };
+    void loadOr(() => import('./library/confirm'), again).then((mod) => {
+      if (!mod) return;
+      activeDialog = mod.openConfirmBooksDialog({
+        libraries: READERS.map((heroId) => ({ heroId, library: loadHeroProfile(heroId).library })),
+        onAnswer: (heroId, bookId, finished) => {
+          updateHeroProfile(heroId, (p) => ({ ...p, library: answerWaitingBook(p.library, bookId, finished) }));
+          save = loadSave();
+        },
+        onClose,
+      });
+    });
+  });
+}
+
 async function showLibrary() {
   stopSpeech();
   controller?.stop();
   gameEl.classList.remove('is-active');
   clearCurrentScreen();
-  const token = navToken;
   setScreen('library');
-  const { renderLibrary } = await import('./library');
-  if (token !== navToken || screenMode !== 'library') return;
-  const { element, cleanup } = renderLibrary({
+  const mod = await loadOr(() => import('./library'), () => void showLibrary());
+  if (!mod) return;
+  const { element, cleanup } = mod.renderLibrary({
     getSave: () => save,
     update: updateLibrary,
     heroEquipped: getAllHeroEquipped(),
@@ -1704,35 +1820,34 @@ async function showLibrary() {
       syncDocumentPreferences();
     },
     onRequestParentPin: requestParentPin,
+    onConfirmBooks: confirmBooks,
     onBack: () => showWorld(),
   });
   activeCleanup = cleanup;
   uiEl.append(element);
 }
 
+/** A run, its pause card, a co-op game or any open card: the rest reminder waits until it is over. */
+function isInTheMiddle(): boolean {
+  return screenMode === 'playing' || document.querySelector('dialog[open], .ch-overlay, .coop-game') !== null;
+}
+
 function scheduleBreakReminder() {
   if (breakTimerId !== null) window.clearTimeout(breakTimerId);
+  cancelWaitingBreak();
   const goalMin = save.sessionGoalMin || 25;
   breakTimerId = window.setTimeout(() => {
-    const wasPlaying = screenMode === 'playing';
-    if (wasPlaying) {
-      controller?.setPaused(true);
-      stopSpeech();
-    }
-    activeDialog = openBreakReminderDialog({
-      heroId: save.heroId,
-      sessionGoalMin: goalMin,
-      todaySummary: ensureTodaySummary(save),
-      onContinue: () => {
-        if (wasPlaying && screenMode === 'playing') {
-          controller?.setPaused(false);
-        }
-        scheduleBreakReminder();
-      },
-      onRest: () => {
-        showWorld();
-        scheduleBreakReminder();
-      },
+    cancelWaitingBreak = whenFree(isInTheMiddle, () => {
+      activeDialog = openBreakReminderDialog({
+        heroId: save.heroId,
+        sessionGoalMin: goalMin,
+        todaySummary: ensureTodaySummary(save),
+        onContinue: () => scheduleBreakReminder(),
+        onRest: () => {
+          showWorld();
+          scheduleBreakReminder();
+        },
+      });
     });
   }, goalMin * 60 * 1000);
 }

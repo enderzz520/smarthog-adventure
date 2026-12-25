@@ -5,6 +5,7 @@ import type {
   CashOutRecord,
   ChestRarity,
   ContractProgress,
+  CoopMode,
   CoopProgress,
   CustomCouponDef,
   Equipped,
@@ -19,20 +20,21 @@ import type {
   LibraryBookRecord,
   LibraryProgress,
   LibraryShelf,
-  MarketNewsItem,
+  LimitOrder,
   MarketState,
   MaterialId,
   MiniGameId,
   MiniGameProgress,
   OfferBet,
   OutfitPreset,
-  ParentOffer,
   PetGrowthRecord,
   PetProgress,
   PortfolioState,
   QuestionItem,
   SantaLog,
   SantaStep,
+  SavingDeposit,
+  SavingPlan,
   SaveState,
   SessionLog,
   SisterCheer,
@@ -40,13 +42,14 @@ import type {
   StageResult,
   StallListing,
   StockHolding,
-  StockId,
-  StockQuote,
   TopicRecord,
+  TradeRecord,
 } from './types';
 import { GUEST_IDS, isGuest } from './guests';
-import { isMastered } from './learning';
+import { rightOnTwoDays, trimOkDays } from './learning';
+import { defaultHome, withCare } from './pets/care.ts';
 import { localDateKey } from './rewards';
+import { defaultTown, readTown } from './town/town.ts';
 
 const LIVE_KEY = 'marble_island_run_save_v1';
 /** Parents can try the Christmas challenge early with ?santa=preview. It plays on a copy, so the real save is never written. */
@@ -92,7 +95,9 @@ type ProfileKey =
   | 'portfolio'
   | 'contracts'
   | 'pets'
+  | 'town'
   | 'learning'
+  | 'variantsShown'
   | 'library'
   | 'adventure'
   | 'santa';
@@ -110,20 +115,23 @@ interface StoredSave extends Partial<Settings> {
 
 const HEROES: HeroId[] = ['smarthog', 'marble', ...GUEST_IDS];
 const CHEST_RARITIES: ChestRarity[] = ['wood', 'silver', 'gold'];
-const MINI_GAME_IDS: MiniGameId[] = ['wordwheel', 'starstruck', 'sudoku', 'jigsaw', 'tangram', 'coder', 'balance', 'rhythm'];
+export const MINI_GAME_IDS: MiniGameId[] = ['wordwheel', 'starstruck', 'sudoku', 'jigsaw', 'tangram', 'coder', 'balance', 'rhythm'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export const MATERIAL_IDS: readonly MaterialId[] = ['wood', 'shell', 'crystal', 'silk', 'honey', 'spark', 'starlight', 'platinum'];
-export const STOCK_IDS: readonly StockId[] = ['AAPL', 'DIS', 'NTDOY', 'LEGO', 'TSLA', 'GOOG', 'MARS', 'PIRATE'];
-export const DEFAULT_STOCK_PRICES: Record<StockId, number> = {
-  AAPL: 48,
-  DIS: 36,
-  NTDOY: 42,
-  LEGO: 32,
-  TSLA: 54,
-  GOOG: 45,
-  MARS: 25,
-  PIRATE: 18,
+/**
+ * Keys that saves from before the Island Exchange use for shares, never shown to anyone. Removing one would lose a
+ * child's old shares. `price` is the old starting price, `sym` the made-up company those shares become.
+ */
+export const OLD_SHARES: Readonly<Record<string, { price: number; sym: string }>> = {
+  AAPL: { price: 48, sym: 'QUIL' },
+  DIS: { price: 36, sym: 'MGAT' },
+  NTDOY: { price: 42, sym: 'PXMS' },
+  LEGO: { price: 32, sym: 'CLVB' },
+  TSLA: { price: 54, sym: 'VLTP' },
+  GOOG: { price: 45, sym: 'WOBL' },
+  MARS: { price: 25, sym: 'HSPK' },
+  PIRATE: { price: 18, sym: 'FTHM' },
 };
 const FX_CURRENCIES: FxCurrency[] = ['AUD', 'USD', 'CNY'];
 const JOB_KINDS: JobKind[] = ['craft', 'deliver_mat', 'clear_stages', 'workshop_levels', 'real_chore'];
@@ -198,8 +206,53 @@ function defaultPortfolio(): PortfolioState {
   return {
     holdings: {},
     realizedPnl: 0,
+    cents: 0,
+    positions: {},
+    orders: [],
+    trades: [],
+    watch: [],
+    theme: '',
+    settledTo: 0,
     offerHistory: [],
     claimedOfferIds: [],
+    deposits: [],
+  };
+}
+
+const TICKER_RE = /^[A-Z0-9]{2,6}$/;
+const MAX_CENTS = Number.MAX_SAFE_INTEGER;
+
+function normalizeOrder(o: LimitOrder): LimitOrder | null {
+  if (!o || !TICKER_RE.test(o.sym) || (o.side !== 'buy' && o.side !== 'sell')) return null;
+  const [qty, limit] = [clampInt(o.qty), clampInt(o.limit, 0, MAX_CENTS)];
+  if (qty < 1 || limit < 1) return null;
+  return { id: clampInt(o.id, 1), side: o.side, sym: o.sym, qty, limit, at: clampInt(o.at, 0, MAX_CENTS) };
+}
+
+function normalizeTrade(t: TradeRecord): TradeRecord | null {
+  if (!t || !TICKER_RE.test(t.sym) || !['buy', 'sell', 'dividend', 'convert'].includes(t.kind)) return null;
+  return {
+    at: clampInt(t.at, 0, MAX_CENTS),
+    kind: t.kind,
+    sym: t.sym,
+    qty: clampInt(t.qty),
+    px: clampInt(t.px, 0, MAX_CENTS),
+    amt: clampInt(t.amt, 0, MAX_CENTS),
+    basis: clampInt(t.basis, 0, MAX_CENTS),
+    ...(t.limit ? { limit: true as const } : {}),
+    ...(t.old ? { old: clampInt(t.old) } : {}),
+  };
+}
+
+function normalizeDeposit(d: SavingDeposit): SavingDeposit | null {
+  if (!d || typeof d.planId !== 'string' || clampInt(d.coins) < 1) return null;
+  return {
+    planId: d.planId,
+    title: typeof d.title === 'string' ? d.title.slice(0, 60) : '',
+    coins: clampInt(d.coins),
+    bonus: clampInt(d.bonus),
+    start: clampInt(d.start, 0, MAX_CENTS),
+    due: clampInt(d.due, 0, MAX_CENTS),
   };
 }
 
@@ -208,7 +261,7 @@ function normalizePortfolio(raw: unknown): PortfolioState {
   if (!raw || typeof raw !== 'object') return base;
   const src = raw as Partial<PortfolioState>;
   if (src.holdings && typeof src.holdings === 'object') {
-    for (const id of STOCK_IDS) {
+    for (const id of Object.keys(OLD_SHARES)) {
       const h = src.holdings[id] as Partial<StockHolding> | undefined;
       if (!h || typeof h !== 'object') continue;
       const shares = clampInt(h.shares);
@@ -241,11 +294,26 @@ function normalizePortfolio(raw: unknown): PortfolioState {
   const claimedOfferIds = Array.isArray(src.claimedOfferIds)
     ? Array.from(new Set(src.claimedOfferIds.filter((x): x is string => typeof x === 'string' && x.length > 0))).slice(-30)
     : [];
+  if (src.positions && typeof src.positions === 'object') {
+    for (const [sym, p] of Object.entries(src.positions)) {
+      const shares = clampInt(p?.shares, 0, MAX_CENTS);
+      if (TICKER_RE.test(sym) && shares > 0) base.positions[sym] = { shares, cost: clampInt(p.cost, 0, MAX_CENTS) };
+    }
+  }
+  const list = <T>(v: T[] | undefined): T[] => (Array.isArray(v) ? v : []);
   return {
     holdings: base.holdings,
-    realizedPnl: Number.isFinite(pnl) ? Math.round(pnl) : 0,
+    realizedPnl: Number.isFinite(pnl) ? Math.round(pnl * 100) / 100 : 0,
+    cents: clampInt(src.cents, 0, 99),
+    positions: base.positions,
+    orders: list(src.orders).map(normalizeOrder).filter((o) => o !== null),
+    trades: list(src.trades).map(normalizeTrade).filter((t) => t !== null),
+    watch: [...new Set(list(src.watch).filter((s) => typeof s === 'string' && TICKER_RE.test(s)))],
+    theme: src.theme === 'light' || src.theme === 'dark' ? src.theme : '',
+    settledTo: clampInt(src.settledTo, 0, MAX_CENTS),
     offerHistory,
     claimedOfferIds,
+    deposits: list(src.deposits).map(normalizeDeposit).filter((d) => d !== null),
   };
 }
 
@@ -283,7 +351,6 @@ function normalizeActiveContract(raw: unknown): ActiveContract | null {
     progress: clampInt(c.progress, 0, 999),
     rewardCoins: clampInt(c.rewardCoins),
     depositCoins: clampInt(c.depositCoins),
-    penaltyCoins: clampInt(c.penaltyCoins),
     signedAt: clampInt(c.signedAt, 0, Number.MAX_SAFE_INTEGER),
     deadlineAt: clampInt(c.deadlineAt, 0, Number.MAX_SAFE_INTEGER),
     status,
@@ -300,7 +367,7 @@ function normalizeContracts(raw: unknown): ContractProgress {
     ? src.active.map(normalizeActiveContract).filter((c): c is ActiveContract => c !== null && c.status === 'active').slice(0, 3)
     : [];
   const history = Array.isArray(src.history)
-    ? src.history.map(normalizeActiveContract).filter((c): c is ActiveContract => c !== null).slice(-15)
+    ? src.history.map(normalizeActiveContract).filter((c): c is ActiveContract => c !== null).slice(-30)
     : [];
   const scoreRaw = Number(src.creditScore);
   return {
@@ -313,7 +380,7 @@ function normalizeContracts(raw: unknown): ContractProgress {
 }
 
 function defaultPets(): PetProgress {
-  return { growth: {}, fused: [], treats: {} };
+  return { growth: {}, fused: [], treats: {}, home: defaultHome(), diary: [] };
 }
 
 function normalizePets(raw: unknown): PetProgress {
@@ -323,7 +390,7 @@ function normalizePets(raw: unknown): PetProgress {
   if (src.growth && typeof src.growth === 'object') {
     let count = 0;
     for (const [id, rec] of Object.entries(src.growth)) {
-      if (count >= 30) break;
+      if (count >= 200) break;
       if (!id || !rec || typeof rec !== 'object') continue;
       const g = rec as Partial<PetGrowthRecord>;
       base.growth[id] = {
@@ -428,16 +495,44 @@ function normalizeLearning(raw: unknown): LearningLog {
     for (const [topicId, rec] of Object.entries(raw.topics)) {
       if (!isRecord(rec)) continue;
       const r = rec as Partial<TopicRecord>;
-      base.topics[topicId] = {
-        age: clampInt(r.age, 0, 99),
-        at: clampInt(r.at, 0, Number.MAX_SAFE_INTEGER),
-        ok: r.ok === true,
-        okDays: normalizeDays(r.okDays).slice(-MAX_TOPIC_DAYS),
-        badDays: normalizeDays(r.badDays).slice(-MAX_TOPIC_DAYS),
-      };
+      const okDays = normalizeDays(r.okDays);
+      const versions = isRecord(r.okVariants) ? r.okVariants : {};
+      const okVariants = Object.fromEntries(
+        okDays.flatMap((day) => {
+          const list = normalizeVersions(versions[day]);
+          return list.length > 0 ? [[day, list]] : [];
+        })
+      );
+      base.topics[topicId] = trimOkDays(
+        {
+          age: clampInt(r.age, 0, 99),
+          at: clampInt(r.at, 0, Number.MAX_SAFE_INTEGER),
+          ok: r.ok === true,
+          okDays,
+          badDays: normalizeDays(r.badDays).slice(-MAX_TOPIC_DAYS),
+          okVariants,
+        },
+        MAX_TOPIC_DAYS
+      );
     }
   }
   return base;
+}
+
+function normalizeVersions(raw: unknown): number[] {
+  if (!Array.isArray(raw)) return [];
+  return [...new Set(raw.filter((v): v is number => Number.isInteger(v) && v >= 0 && v < 100))].sort((a, b) => a - b);
+}
+
+function normalizeShown(raw: unknown): SaveState['variantsShown'] {
+  if (!isRecord(raw)) return {};
+  return Object.fromEntries(
+    Object.entries(raw).flatMap(([id, v]) =>
+      Array.isArray(v) && normalizeVersions([v[0]]).length > 0
+        ? [[id, [v[0], clampInt(v[1], 0, Number.MAX_SAFE_INTEGER)] as [number, number]]]
+        : []
+    )
+  );
 }
 
 function defaultLibrary(): LibraryProgress {
@@ -467,9 +562,10 @@ function normalizeLibrary(raw: unknown): LibraryProgress {
 
 const ADVENTURE_STEPS: AdventureStep[] = ['run', 'read', 'share'];
 
+const DAILY_SLOTS = [0, 1, 2];
 const SANTA_STEPS: SantaStep[] = ['quiz', 'run', 'read', 'game'];
 
-function normalizeDayLog<Step extends string>(raw: unknown, steps: Step[]): { date: string; done: Step[] } {
+function normalizeDayLog<Step extends string | number>(raw: unknown, steps: Step[]): { date: string; done: Step[] } {
   if (!isRecord(raw) || typeof raw.date !== 'string' || !DATE_RE.test(raw.date)) return { date: '', done: [] };
   const done = Array.isArray(raw.done) ? raw.done : [];
   return { date: raw.date, done: steps.filter((step) => done.includes(step)) };
@@ -486,19 +582,12 @@ function defaultFx(): FxSettings {
 }
 
 function defaultMarket(): MarketState {
-  const quotes = {} as Record<StockId, StockQuote>;
-  for (const id of STOCK_IDS) {
-    const p = DEFAULT_STOCK_PRICES[id];
-    quotes[id] = { price: p, prevPrice: p, history: [p] };
-  }
   return {
-    quotes,
-    news: [],
-    tickCount: 0,
-    lastTickDate: '',
-    dailyTicksUsed: 0,
+    quotes: {},
+    clock: 0,
     fx: defaultFx(),
-    parentOffers: [],
+    plans: [],
+    retiredOffers: [],
     cashOuts: [],
   };
 }
@@ -508,21 +597,10 @@ function normalizeMarket(raw: unknown): MarketState {
   if (!raw || typeof raw !== 'object') return base;
   const src = raw as Partial<MarketState>;
   if (src.quotes && typeof src.quotes === 'object') {
-    for (const id of STOCK_IDS) {
-      const q = src.quotes[id] as Partial<StockQuote> | undefined;
+    for (const id of Object.keys(OLD_SHARES)) {
+      const q = src.quotes[id];
       if (!q || typeof q !== 'object') continue;
-      const fallback = DEFAULT_STOCK_PRICES[id];
-      const price = clampInt(q.price, 0, 100_000);
-      const prevPrice = Number.isFinite(Number(q.prevPrice)) ? clampInt(q.prevPrice, 0, 100_000) : fallback;
-      const history = Array.isArray(q.history)
-        ? q.history.map((n) => clampInt(n, 0, 100_000)).slice(-12)
-        : [price];
-      base.quotes[id] = {
-        price,
-        prevPrice,
-        history: history.length > 0 ? history : [price],
-        ...(q.busted ? { busted: true } : {}),
-      };
+      base.quotes[id] = { price: clampInt(q.price, 0, 100_000), ...(q.busted ? { busted: true } : {}) };
     }
   }
   const fxSrc = src.fx;
@@ -536,41 +614,22 @@ function normalizeMarket(raw: unknown): MarketState {
           lastFxDate: typeof fxSrc.lastFxDate === 'string' && DATE_RE.test(fxSrc.lastFxDate) ? fxSrc.lastFxDate : '',
         }
       : defaultFx();
-  const news: MarketNewsItem[] = Array.isArray(src.news)
-    ? src.news
-        .filter((n): n is MarketNewsItem => Boolean(n) && typeof n.id === 'string' && typeof n.headline === 'string')
-        .slice(-8)
-        .map((n) => ({
-          id: n.id,
-          stockId: n.stockId === 'FX' || STOCK_IDS.includes(n.stockId as StockId) ? n.stockId : 'FX',
-          headline: n.headline.slice(0, 140),
-          deltaPct: Number.isFinite(Number(n.deltaPct)) ? Math.max(-100, Math.min(500, Math.round(Number(n.deltaPct)))) : 0,
-          date: typeof n.date === 'string' && DATE_RE.test(n.date) ? n.date : '',
-        }))
-    : [];
-  const parentOffers: ParentOffer[] = Array.isArray(src.parentOffers)
-    ? src.parentOffers
-        .filter((o): o is ParentOffer => Boolean(o) && typeof o.id === 'string' && typeof o.title === 'string')
-        .slice(-8)
-        .map((o) => {
-          const minCoins = clampInt(o.minCoins, 1, 100_000) || 10;
-          const maxCoins = Math.max(minCoins, clampInt(o.maxCoins, minCoins, 100_000));
-          return {
-            id: o.id,
-            title: o.title.slice(0, 60),
-            detail: typeof o.detail === 'string' ? o.detail.slice(0, 140) : '',
-            emoji: typeof o.emoji === 'string' ? o.emoji : '🎁',
-            minCoins,
-            maxCoins,
-            winChancePct: clampInt(o.winChancePct, 0, 100),
-            winReturnPct: clampInt(o.winReturnPct, 0, 1000),
-            loseReturnPct: clampInt(o.loseReturnPct, 0, 200),
-            createdAt: clampInt(o.createdAt, 0, Number.MAX_SAFE_INTEGER),
-            expiresAt: clampInt(o.expiresAt, 0, Number.MAX_SAFE_INTEGER),
-            active: Boolean(o.active),
-          };
-        })
-    : [];
+  const plans: SavingPlan[] = (Array.isArray(src.plans) ? src.plans : [])
+    .filter((p) => p && typeof p.id === 'string' && typeof p.title === 'string' && clampInt(p.coins) > 0 && clampInt(p.days) > 0)
+    .slice(-8)
+    .map((p) => ({
+      id: p.id,
+      title: p.title.slice(0, 60),
+      coins: clampInt(p.coins, 1, 100_000),
+      days: clampInt(p.days, 1, 365),
+      bonus: clampInt(p.bonus, 0, 100_000),
+      active: Boolean(p.active),
+    }));
+  // Old win-or-lose offers paid out at once and never held a child's coins, so an open one is only a poster to take down
+  const oldOffers = (raw as { parentOffers?: Array<{ title?: unknown; active?: unknown }> }).parentOffers;
+  const retiredOffers = (Array.isArray(oldOffers) ? oldOffers.filter((o) => o?.active).map((o) => o.title) : (src.retiredOffers ?? []))
+    .filter((title): title is string => typeof title === 'string')
+    .map((title) => title.slice(0, 60));
   const cashOuts: CashOutRecord[] = Array.isArray(src.cashOuts)
     ? src.cashOuts
         .filter((c): c is CashOutRecord => Boolean(c) && typeof c.id === 'string' && HEROES.includes(c.heroId))
@@ -587,12 +646,10 @@ function normalizeMarket(raw: unknown): MarketState {
     : [];
   return {
     quotes: base.quotes,
-    news,
-    tickCount: clampInt(src.tickCount),
-    lastTickDate: typeof src.lastTickDate === 'string' && DATE_RE.test(src.lastTickDate) ? src.lastTickDate : '',
-    dailyTicksUsed: clampInt(src.dailyTicksUsed, 0, 50),
+    clock: clampInt(src.clock, 0, MAX_CENTS),
     fx,
-    parentOffers,
+    plans,
+    retiredOffers,
     cashOuts,
   };
 }
@@ -650,7 +707,6 @@ function normalizeJobBoard(raw: unknown): JobOffer[] {
       durationHours: clampInt(j.durationHours, 1, 720) || 24,
       rewardCoins: clampInt(j.rewardCoins),
       depositCoins: clampInt(j.depositCoins),
-      penaltyCoins: clampInt(j.penaltyCoins),
       source: j.source === 'parent' ? 'parent' : 'island',
       scheduledDate: typeof j.scheduledDate === 'string' && DATE_RE.test(j.scheduledDate) ? j.scheduledDate : '',
       active: Boolean(j.active),
@@ -658,7 +714,7 @@ function normalizeJobBoard(raw: unknown): JobOffer[] {
 }
 
 function defaultMiniGames(): MiniGameProgress {
-  return { starsByGame: {}, levelsDone: {}, lastDailyCoins: {} };
+  return { starsByGame: {}, levelsDone: {}, lastDailyCoins: {}, daily: {} };
 }
 
 function defaultCoop(): CoopProgress {
@@ -668,6 +724,7 @@ function defaultCoop(): CoopProgress {
     picnicClears: 0,
     teamChestCount: 0,
     lastDailyCoopDate: '',
+    daily: {},
     lastTeamChestDate: '',
     cheers: [],
   };
@@ -696,6 +753,7 @@ function normalizeEquipped(raw: Partial<Equipped> | undefined, ownedSet: Set<str
     glasses: keep(eq.glasses),
     makeup: keep(eq.makeup),
     cape: keep(eq.cape),
+    shoes: keep(eq.shoes),
   };
 }
 
@@ -714,6 +772,8 @@ function normalizeMiniGames(raw: unknown): MiniGameProgress {
     }
     const day = src.lastDailyCoins?.[id];
     if (typeof day === 'string' && DATE_RE.test(day)) base.lastDailyCoins[id] = day;
+    const daily = src.daily?.[id];
+    if (daily) base.daily[id] = normalizeDayLog(daily, DAILY_SLOTS);
   }
   return base;
 }
@@ -738,6 +798,8 @@ function normalizeCustomCoupons(raw: unknown): CustomCouponDef[] {
       price: Math.max(1, Math.floor(Number(c.price))),
     }));
 }
+
+const COOP_MODES: CoopMode[] = ['bridgeDash', 'picnicExpress'];
 
 function normalizeCoop(raw: unknown): CoopProgress {
   const base = defaultCoop();
@@ -774,6 +836,9 @@ function normalizeCoop(raw: unknown): CoopProgress {
       typeof src.lastDailyCoopDate === 'string' && DATE_RE.test(src.lastDailyCoopDate)
         ? src.lastDailyCoopDate
         : '',
+    daily: Object.fromEntries(
+      COOP_MODES.filter((mode) => src.daily?.[mode]).map((mode) => [mode, normalizeDayLog(src.daily?.[mode], DAILY_SLOTS)])
+    ),
     lastTeamChestDate:
       typeof src.lastTeamChestDate === 'string' && DATE_RE.test(src.lastTeamChestDate)
         ? src.lastTeamChestDate
@@ -819,7 +884,9 @@ function defaultProfile(): HeroProfile {
     portfolio: defaultPortfolio(),
     contracts: defaultContracts(),
     pets: defaultPets(),
+    town: defaultTown(),
     learning: defaultLearning(),
+    variantsShown: {},
     library: defaultLibrary(),
     adventure: normalizeDayLog(undefined, ADVENTURE_STEPS),
     santa: normalizeDayLog(undefined, SANTA_STEPS),
@@ -869,8 +936,10 @@ function normalizeProfile(raw: Partial<HeroProfile> | undefined): HeroProfile {
     factory: normalizeFactory(raw.factory),
     portfolio: normalizePortfolio(raw.portfolio),
     contracts: normalizeContracts(raw.contracts),
-    pets: normalizePets(raw.pets),
+    pets: withCare(normalizePets(raw.pets), raw.pets, ownedSet),
+    town: readTown(raw.town),
     learning: normalizeLearning(raw.learning),
+    variantsShown: normalizeShown(raw.variantsShown),
     library: normalizeLibrary(raw.library),
     adventure: normalizeDayLog(raw.adventure, ADVENTURE_STEPS),
     santa: normalizeDayLog(raw.santa, SANTA_STEPS),
@@ -890,6 +959,7 @@ function defaultSettings(): Settings {
     lastMergedOn: '',
     customCoupons: [],
     disabledCouponIds: [],
+    enabledCouponIds: [],
     sessionGoalMin: 25,
     coop: defaultCoop(),
     todaySummary: defaultTodaySummary(),
@@ -903,7 +973,7 @@ function defaultSettings(): Settings {
  * Raise this by one in every release that adds a save field. An older page then only reads the save and
  * asks for a refresh; without that it would write the save back without the fields it does not know.
  */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 /** Yesterday's good save, taken at the first read of each day: "YYYY-MM-DD" + the save text */
 const DAY_KEY = `${STORAGE_KEY}_day`;
@@ -1149,6 +1219,9 @@ function normalizeSettings(stored: StoredSave): Settings {
     disabledCouponIds: Array.isArray(stored.disabledCouponIds)
       ? stored.disabledCouponIds.filter((id): id is string => typeof id === 'string')
       : [],
+    enabledCouponIds: Array.isArray(stored.enabledCouponIds)
+      ? stored.enabledCouponIds.filter((id): id is string => typeof id === 'string')
+      : [],
     sessionGoalMin: Number.isFinite(goal) && goal >= 10 && goal <= 60 ? goal : 25,
     coop: normalizeCoop(stored.coop),
     todaySummary: normalizeTodaySummary(stored.todaySummary),
@@ -1185,6 +1258,9 @@ export function saveState(s: SaveState): boolean {
     disabledCouponIds: Array.isArray(s.disabledCouponIds)
       ? s.disabledCouponIds.filter((id): id is string => typeof id === 'string')
       : [],
+    enabledCouponIds: Array.isArray(s.enabledCouponIds)
+      ? s.enabledCouponIds.filter((id): id is string => typeof id === 'string')
+      : [],
     sessionGoalMin:
       Number.isFinite(s.sessionGoalMin) && s.sessionGoalMin >= 10 && s.sessionGoalMin <= 60
         ? Math.floor(s.sessionGoalMin)
@@ -1202,7 +1278,7 @@ export function saveState(s: SaveState): boolean {
 /** Loads a specific hero's snapshot without switching the active hero. */
 export function loadHeroProfile(
   heroId: HeroId
-): Pick<SaveState, 'heroId' | 'equipped' | 'xp' | 'coins' | 'owned' | 'streakDays' | 'lastCheckIn' | 'chests' | 'learning' | 'library' | 'santa'> {
+): Pick<SaveState, 'heroId' | 'equipped' | 'xp' | 'coins' | 'owned' | 'streakDays' | 'lastCheckIn' | 'chests' | 'stageStars' | 'missedByIsland' | 'learning' | 'variantsShown' | 'library' | 'santa'> {
   const safeHero = normalizeHero(heroId);
   const p = readProfiles(readStored())[safeHero];
   return {
@@ -1214,7 +1290,10 @@ export function loadHeroProfile(
     streakDays: p.streakDays,
     lastCheckIn: p.lastCheckIn,
     chests: p.chests,
+    stageStars: p.stageStars,
+    missedByIsland: p.missedByIsland,
     learning: p.learning,
+    variantsShown: p.variantsShown,
     library: p.library,
     santa: p.santa,
   };
@@ -1255,20 +1334,26 @@ function recordAnswers(save: SaveState, res: StageResult, questions: QuestionIte
   const at = Math.floor(now.getTime() / 1000);
   const { daily, topics } = save.learning;
   const today = ((daily[save.deviceId] ??= {})[day] ??= {});
-  const record = (topicId: string, subject: string | undefined, age: number, ok: boolean) => {
+  const record = (topicId: string, subject: string | undefined, age: number, ok: boolean, variant?: number) => {
     const tally = (today[subject ?? 'Mixed'] ??= [0, 0]);
     tally[ok ? 0 : 1] += 1;
     const rec = (topics[topicId] ??= { age, at, ok, okDays: [], badDays: [] });
     rec.at = at;
     rec.ok = ok;
     const days = ok ? rec.okDays : rec.badDays;
-    if (!days.includes(day)) days.push(day);
+    const isNewDay = !days.includes(day);
+    if (isNewDay) days.push(day);
+    // A day without versions counts under the old rule, so it stays without
+    if (ok && variant !== undefined && (isNewDay || rec.okVariants?.[day])) {
+      const versions = ((rec.okVariants ??= {})[day] ??= []);
+      if (!versions.includes(variant)) versions.push(variant);
+    }
   };
   for (const q of questions) {
     const ok = res.clearedTopicIds.includes(q.topicId);
-    if (ok || res.missedTopicIds.includes(q.topicId)) record(q.topicId, q.subject, q.age ?? res.age, ok);
+    if (ok || res.missedTopicIds.includes(q.topicId)) record(q.topicId, q.subject, q.age ?? res.age, ok, q.variant);
   }
-  for (const b of res.bonusAnswers ?? []) record(b.topicId, b.subject, b.age, b.ok);
+  for (const b of res.bonusAnswers ?? []) record(b.topicId, b.subject, b.age, b.ok, b.variant);
 }
 
 export function recordStageResult(res: StageResult, questions: QuestionItem[]): SaveState {
@@ -1291,7 +1376,7 @@ export function recordStageResult(res: StageResult, questions: QuestionItem[]): 
   };
   for (const id of res.clearedTopicIds) {
     // A topic leaves the Review Cove once it was right on two different days since the last miss
-    if (res.age === 4 || isMastered(save.learning.topics[id])) updateMissed(id, (list) => list.delete(id));
+    if (res.age === 4 || rightOnTwoDays(save.learning.topics[id])) updateMissed(id, (list) => list.delete(id));
   }
   if (res.age !== 4) {
     for (const id of res.missedTopicIds) updateMissed(id, (list) => list.add(id));
@@ -1434,7 +1519,8 @@ function compactProfileForExport(p: HeroProfile): Partial<HeroProfile> {
   if (
     Object.keys(mg.starsByGame).length > 0 ||
     Object.keys(mg.levelsDone).length > 0 ||
-    Object.keys(mg.lastDailyCoins).length > 0
+    Object.keys(mg.lastDailyCoins).length > 0 ||
+    Object.keys(mg.daily).length > 0
   ) {
     out.miniGames = mg;
   }
@@ -1456,7 +1542,14 @@ function compactProfileForExport(p: HeroProfile): Partial<HeroProfile> {
   const pf = p.portfolio;
   if (
     Object.keys(pf.holdings).length > 0 ||
+    Object.keys(pf.positions).length > 0 ||
     pf.realizedPnl !== 0 ||
+    pf.cents > 0 ||
+    pf.orders.length > 0 ||
+    pf.trades.length > 0 ||
+    pf.watch.length > 0 ||
+    pf.theme ||
+    pf.deposits.length > 0 ||
     pf.offerHistory.length > 0 ||
     pf.claimedOfferIds.length > 0
   ) {
@@ -1476,13 +1569,16 @@ function compactProfileForExport(p: HeroProfile): Partial<HeroProfile> {
   if (
     Object.keys(pt.growth).length > 0 ||
     pt.fused.length > 0 ||
-    Object.keys(pt.treats).length > 0
+    Object.keys(pt.treats).length > 0 ||
+    pt.home.items.length > defaultHome().items.length
   ) {
     out.pets = pt;
   }
+  if (Object.keys(p.town.built).length > 0 || p.town.made.length > 0) out.town = p.town;
   if (Object.keys(p.learning.topics).length > 0 || Object.keys(p.learning.daily).length > 0) {
     out.learning = p.learning;
   }
+  if (Object.keys(p.variantsShown).length > 0) out.variantsShown = p.variantsShown;
   const lib = p.library;
   if (Object.keys(lib.books).length > 0 || lib.readDays.length > 0 || lib.timer.seconds > 0) {
     out.library = lib;
@@ -1510,6 +1606,9 @@ function compactStoredForExport(normalized: StoredSave): StoredSave {
   if (normalized.disabledCouponIds && normalized.disabledCouponIds.length > 0) {
     out.disabledCouponIds = normalized.disabledCouponIds;
   }
+  if (normalized.enabledCouponIds && normalized.enabledCouponIds.length > 0) {
+    out.enabledCouponIds = normalized.enabledCouponIds;
+  }
   if (normalized.sessionGoalMin && normalized.sessionGoalMin !== 25) {
     out.sessionGoalMin = normalized.sessionGoalMin;
   }
@@ -1521,6 +1620,7 @@ function compactStoredForExport(normalized: StoredSave): StoredSave {
       c.picnicClears > 0 ||
       c.teamChestCount > 0 ||
       c.lastDailyCoopDate ||
+      Object.keys(c.daily).length > 0 ||
       c.lastTeamChestDate ||
       c.cheers.length > 0
     ) {
@@ -1551,12 +1651,11 @@ function compactStoredForExport(normalized: StoredSave): StoredSave {
       fx.spreadPct !== 8 ||
       Boolean(fx.lastFxDate);
     if (
-      m.tickCount > 0 ||
-      m.news.length > 0 ||
-      m.parentOffers.length > 0 ||
+      m.clock > 0 ||
+      Object.keys(m.quotes).length > 0 ||
+      m.plans.length > 0 ||
+      m.retiredOffers.length > 0 ||
       m.cashOuts.length > 0 ||
-      m.lastTickDate ||
-      m.dailyTicksUsed > 0 ||
       hasCustomFx
     ) {
       out.market = m;
@@ -1574,9 +1673,15 @@ function compactStoredForExport(normalized: StoredSave): StoredSave {
       isGuest(h) &&
       p.xp === 0 &&
       p.coins === 0 &&
+      p.portfolio.cents === 0 &&
+      p.portfolio.trades.length === 0 &&
+      p.portfolio.deposits.length === 0 &&
+      Object.keys(p.portfolio.holdings).length === 0 &&
+      Object.keys(p.town.built).length === 0 &&
       Object.keys(p.stageStars).length === 0 &&
       p.stickers.length === 0 &&
       Object.keys(p.learning.topics).length === 0 &&
+      Object.keys(p.variantsShown).length === 0 &&
       Object.keys(p.library.books).length === 0 &&
       p.library.readDays.length === 0;
     if (isEmptyGuest) continue;
@@ -1692,6 +1797,8 @@ export function applyImportedSave(parsed: SaveTransferSummary): SaveState | null
   const existingPin = typeof local.parentPin === 'string' ? local.parentPin : '';
   const settings = normalizeSettings(parsed.stored);
   const profiles = readProfiles(parsed.stored);
+  // A save from before must not turn this device's market back: its later prices were already seen here
+  settings.market.clock = Math.max(settings.market.clock, normalizeSettings(local).market.clock);
   writeStored({
     ...settings,
     parentPin: existingPin,
@@ -1705,6 +1812,26 @@ export function applyImportedSave(parsed: SaveTransferSummary): SaveState | null
 function newerRecord<T extends { at: number }>(a: T, b: T): T {
   if (a.at !== b.at) return a.at > b.at ? a : b;
   return JSON.stringify(a) >= JSON.stringify(b) ? a : b;
+}
+
+/** Versions right on each day. A day one device recorded without versions stays without, so nothing learned is lost. */
+function mergeOkVariants(a: TopicRecord, b: TopicRecord): TopicRecord['okVariants'] {
+  const out: Record<string, number[]> = {};
+  for (const day of [...a.okDays, ...b.okDays]) {
+    if ([a, b].some((r) => r.okDays.includes(day) && !r.okVariants?.[day])) continue;
+    out[day] = [...(a.okVariants?.[day] ?? []), ...(b.okVariants?.[day] ?? [])];
+  }
+  return out;
+}
+
+/** The later of the two devices knows what she saw last. */
+function mergeShown(a: SaveState['variantsShown'], b: SaveState['variantsShown']): SaveState['variantsShown'] {
+  const out = { ...a };
+  for (const [id, theirs] of Object.entries(b)) {
+    const mine = out[id];
+    if (!mine || theirs[1] > mine[1] || (theirs[1] === mine[1] && theirs[0] > mine[0])) out[id] = theirs;
+  }
+  return out;
 }
 
 function mergeLearning(a: LearningLog, b: LearningLog): LearningLog {
@@ -1726,6 +1853,7 @@ function mergeLearning(a: LearningLog, b: LearningLog): LearningLog {
           ...newerRecord(mine, theirs),
           okDays: [...mine.okDays, ...theirs.okDays],
           badDays: [...mine.badDays, ...theirs.badDays],
+          okVariants: mergeOkVariants(mine, theirs),
         }
       : theirs;
   }
@@ -1748,14 +1876,14 @@ function mergeLibrary(a: LibraryProgress, b: LibraryProgress): LibraryProgress {
 }
 
 /**
- * Works the Review Cove list out again from the merged answers: missed on either device and not mastered since.
+ * Works the Review Cove list out again from the merged answers: missed on either device and not right on two days since.
  * Starts from the two lists because the answer record also holds missed Helper questions, which never go there.
  */
 function mergeMissed(a: HeroProfile, b: HeroProfile, learning: LearningLog): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   for (const age of new Set([...Object.keys(a.missedByIsland), ...Object.keys(b.missedByIsland)])) {
     const ids = new Set([...(a.missedByIsland[age] ?? []), ...(b.missedByIsland[age] ?? [])]);
-    out[age] = [...ids].filter((id) => !isMastered(learning.topics[id]));
+    out[age] = [...ids].filter((id) => !rightOnTwoDays(learning.topics[id]));
   }
   return out;
 }
@@ -1771,7 +1899,7 @@ function mergeStickers(a: string[], b: string[]): string[] {
   return [...a, ...extra];
 }
 
-/** Levels done on either device are done. The daily coin dates belong to coins and stay. */
+/** Levels and daily puzzles solved on either device are solved, so neither pays its coins a second time. */
 function mergeMiniGames(a: MiniGameProgress, b: MiniGameProgress): MiniGameProgress {
   const out = structuredClone(a);
   for (const id of MINI_GAME_IDS) {
@@ -1779,6 +1907,12 @@ function mergeMiniGames(a: MiniGameProgress, b: MiniGameProgress): MiniGameProgr
     if (levels.size > 0) out.levelsDone[id] = [...levels].sort((x, y) => x - y);
     const stars = Math.max(a.starsByGame[id] ?? 0, b.starsByGame[id] ?? 0);
     if (stars > 0) out.starsByGame[id] = stars;
+    const [mine, theirs] = [a.daily[id], b.daily[id]];
+    if (mine && theirs && mine.date === theirs.date) {
+      out.daily[id] = normalizeDayLog({ date: mine.date, done: [...mine.done, ...theirs.done] }, DAILY_SLOTS);
+    } else if (theirs && (!mine || theirs.date > mine.date)) {
+      out.daily[id] = theirs;
+    }
   }
   return out;
 }
@@ -1813,6 +1947,7 @@ export function mergeImportedSave(parsed: SaveTransferSummary): SaveState {
       missedByIsland: mergeMissed(mine, theirs, learning),
       miniGames: mergeMiniGames(mine.miniGames, theirs.miniGames),
       learning,
+      variantsShown: mergeShown(mine.variantsShown, theirs.variantsShown),
       library: mergeLibrary(mine.library, theirs.library),
       santa: mergeSanta(mine.santa, theirs.santa),
       // Star gifts already given on the other device must not be paid again for the merged stars

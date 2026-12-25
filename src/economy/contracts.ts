@@ -1,3 +1,4 @@
+import { hash32 } from '../random';
 import type {
   ActiveContract,
   ContractProgress,
@@ -41,7 +42,7 @@ export const RECIPE_LABELS: Record<Tier1RecipeId, string> = {
   spark_lantern: 'Spark Lantern',
 };
 
-const MATERIAL_EMOJI: Record<MaterialId, string> = {
+export const MATERIAL_EMOJI: Record<MaterialId, string> = {
   wood: '🪵',
   shell: '🐚',
   crystal: '💎',
@@ -61,11 +62,10 @@ const RECIPE_EMOJI: Record<Tier1RecipeId, string> = {
   spark_lantern: '🏮',
 };
 
-const HISTORY_CAP = 15;
+/** Above JOB_BOARD_CAP, so every job finished today is still on record. storage.ts keeps the same number. */
+const HISTORY_CAP = 30;
 const MAX_ACTIVE = 3;
-const CREDIT_FLOOR = 10;
 const CREDIT_CEILING = 100;
-const CREDIT_BREACH = 18;
 const CREDIT_COMPLETE = 6;
 const JOB_BOARD_CAP = 16;
 
@@ -95,15 +95,6 @@ export function localDateKey(d: Date = new Date()): string {
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
-}
-
-function hash32(text: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
 }
 
 function pick<T>(items: readonly T[], seed: number): T {
@@ -194,7 +185,6 @@ function buildIslandJobs(today: string): JobOffer[] {
     durationHours: 24,
     rewardCoins: inRange(75, 120, hash32(`${today}:craft-reward`)),
     depositCoins: inRange(25, 40, hash32(`${today}:craft-deposit`)),
-    penaltyCoins: inRange(40, 60, hash32(`${today}:craft-penalty`)),
     source: 'island',
     scheduledDate: today,
     active: true,
@@ -211,7 +201,6 @@ function buildIslandJobs(today: string): JobOffer[] {
     durationHours: 24,
     rewardCoins: inRange(55, 85, hash32(`${today}:deliver-reward`)),
     depositCoins: inRange(20, 30, hash32(`${today}:deliver-deposit`)),
-    penaltyCoins: inRange(30, 45, hash32(`${today}:deliver-penalty`)),
     source: 'island',
     scheduledDate: today,
     active: true,
@@ -227,7 +216,6 @@ function buildIslandJobs(today: string): JobOffer[] {
     durationHours: 24,
     rewardCoins: 90,
     depositCoins: 30,
-    penaltyCoins: 50,
     source: 'island',
     scheduledDate: today,
     active: true,
@@ -243,7 +231,6 @@ function buildIslandJobs(today: string): JobOffer[] {
     durationHours: 24,
     rewardCoins: 70,
     depositCoins: 25,
-    penaltyCoins: 40,
     source: 'island',
     scheduledDate: today,
     active: true,
@@ -287,7 +274,6 @@ export function addParentJob(
     durationHours: clampInt(job.durationHours, 1, 720) || 24,
     rewardCoins: clampInt(job.rewardCoins, 0, 1_000_000),
     depositCoins: clampInt(job.depositCoins, 0, 1_000_000),
-    penaltyCoins: clampInt(job.penaltyCoins, 0, 1_000_000),
     source: 'parent',
     scheduledDate: today,
     active: true,
@@ -308,6 +294,21 @@ export function removeParentJob(save: SaveState, jobId: string): SaveState {
   return { ...save, jobBoard: next };
 }
 
+/** A job can be finished once a day; a family job is open again the next day. */
+export function isJobDoneToday(save: SaveState, jobId: string, now: number = Date.now()): boolean {
+  const today = localDateKey(new Date(now));
+  return contractsOf(save).history.some(
+    (c) => c.jobId === jobId && c.status === 'completed' && localDateKey(new Date(c.resolvedAt ?? 0)) === today
+  );
+}
+
+/** The very first job is free to sign when she cannot pay the deposit yet. */
+export function depositFor(save: SaveState, job: JobOffer): number {
+  const { active, completedCount } = contractsOf(save);
+  const isFirstJob = completedCount === 0 && active.length === 0;
+  return isFirstJob && save.coins < job.depositCoins ? 0 : job.depositCoins;
+}
+
 export function signContract(save: SaveState, jobId: string, now: number = Date.now()): SaveState | null {
   const board = Array.isArray(save.jobBoard) ? save.jobBoard : [];
   const job = board.find((j) => j.id === jobId);
@@ -316,7 +317,9 @@ export function signContract(save: SaveState, jobId: string, now: number = Date.
   const progress = contractsOf(save);
   if (progress.active.length >= MAX_ACTIVE) return null;
   if (progress.active.some((c) => c.jobId === jobId)) return null;
-  if (save.coins < job.depositCoins) return null;
+  if (isJobDoneToday(save, jobId, now)) return null;
+  const depositCoins = depositFor(save, job);
+  if (save.coins < depositCoins) return null;
 
   const contract: ActiveContract = {
     contractId: `c-${now}-${job.id}`,
@@ -329,8 +332,7 @@ export function signContract(save: SaveState, jobId: string, now: number = Date.
     targetCount: job.targetCount,
     progress: 0,
     rewardCoins: job.rewardCoins,
-    depositCoins: job.depositCoins,
-    penaltyCoins: job.penaltyCoins,
+    depositCoins,
     signedAt: now,
     deadlineAt: now + job.durationHours * 3_600_000,
     status: 'active',
@@ -340,68 +342,48 @@ export function signContract(save: SaveState, jobId: string, now: number = Date.
   return withContracts(
     save,
     { ...progress, active: [...progress.active, contract] },
-    { coins: save.coins - job.depositCoins }
+    { coins: save.coins - depositCoins }
   );
 }
 
-function applyBreach(
-  save: SaveState,
-  targets: ActiveContract[],
-  now: number
-): { save: SaveState; breached: ActiveContract[] } {
-  if (targets.length === 0) return { save, breached: [] };
+/** Takes a job off her list and gives the deposit back. Nothing else is lost. */
+function returnToBoard(save: SaveState, targets: ActiveContract[]): SaveState {
+  if (targets.length === 0) return save;
   const progress = contractsOf(save);
   const ids = new Set(targets.map((c) => c.contractId));
-  let coins = save.coins;
-  let creditScore = progress.creditScore;
-  let breachedCount = progress.breachedCount;
-  let history = progress.history.map(cloneContract);
-  const breached: ActiveContract[] = [];
+  return withContracts(
+    save,
+    { ...progress, active: progress.active.filter((c) => !ids.has(c.contractId)) },
+    { coins: save.coins + targets.reduce((sum, c) => sum + c.depositCoins, 0) }
+  );
+}
 
-  for (const c of targets) {
-    const resolved: ActiveContract = { ...c, status: 'breached', resolvedAt: now };
-    coins = Math.max(0, coins - c.penaltyCoins);
-    creditScore = Math.max(CREDIT_FLOOR, creditScore - CREDIT_BREACH);
-    breachedCount += 1;
-    history = pushHistory(history, resolved);
-    breached.push(resolved);
-  }
-
-  return {
-    save: withContracts(
-      save,
-      {
-        active: progress.active.filter((c) => !ids.has(c.contractId)).map(cloneContract),
-        history,
-        creditScore,
-        completedCount: progress.completedCount,
-        breachedCount,
-      },
-      { coins }
-    ),
-    breached,
-  };
+/** Finished work whose reward is still waiting never runs out of time. */
+export function isReadyToClaim(c: ActiveContract): boolean {
+  return c.kind !== 'real_chore' && c.kind !== 'deliver_mat' && c.progress >= c.targetCount;
 }
 
 export function settleExpiredContracts(
   save: SaveState,
   now: number = Date.now()
-): { save: SaveState; breached: ActiveContract[] } {
-  const expired = contractsOf(save).active.filter((c) => c.status === 'active' && now > c.deadlineAt);
-  return applyBreach(save, expired, now);
+): { save: SaveState; returned: ActiveContract[] } {
+  const returned = contractsOf(save).active.filter(
+    (c) => c.status === 'active' && now > c.deadlineAt && !isReadyToClaim(c)
+  );
+  return { save: returnToBoard(save, returned), returned };
 }
 
-export function abandonContract(
-  save: SaveState,
-  contractId: string,
-  now: number = Date.now()
-): { save: SaveState; breached: ActiveContract } | null {
+/** Friendly note about jobs that ran out of time while she was away. */
+export function returnedJobsNotice(jobs: ActiveContract[]): string {
+  const deposit = jobs.reduce((sum, c) => sum + c.depositCoins, 0);
+  return `${jobs.map((c) => c.title).join(', ')}: back on the board. Pick it again any time you like.${
+    deposit > 0 ? ` You got your 🪙 ${deposit} back.` : ''
+  }`;
+}
+
+export function abandonContract(save: SaveState, contractId: string): SaveState | null {
   const found = contractsOf(save).active.find((c) => c.contractId === contractId && c.status === 'active');
-  if (!found) return null;
-  const result = applyBreach(save, [found], now);
-  const breached = result.breached[0];
-  if (!breached) return null;
-  return { save: result.save, breached };
+  return found ? returnToBoard(save, [found]) : null;
 }
 
 function matchesProgressEvent(
@@ -512,10 +494,10 @@ export function deliverContractGoods(
   return finishCompleted(save, found, now, { ...factory, materials: nextMats });
 }
 
-export function creditTier(score: number): { label: string; emoji: string; tone: 'great' | 'good' | 'warn' } {
+export function creditTier(score: number): { label: string; emoji: string; tone: 'great' | 'good' } {
   if (score >= 85) return { label: 'Star Partner', emoji: '⭐', tone: 'great' };
   if (score >= 60) return { label: 'Reliable Builder', emoji: '👍', tone: 'good' };
-  return { label: 'Rebuilding Trust', emoji: '⚠️', tone: 'warn' };
+  return { label: 'Growing Helper', emoji: '🌱', tone: 'good' };
 }
 
 export function formatRemainingCalm(deadlineAt: number, now: number): string {

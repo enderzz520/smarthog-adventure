@@ -12,6 +12,12 @@
     "check:save": "node --experimental-strip-types --no-warnings scripts/check-save.mjs && node --experimental-strip-types --no-warnings scripts/check-save-guard.mjs",
     "check:adaptive": "node --experimental-strip-types --no-warnings scripts/check-adaptive.mjs",
     "check:today": "node --experimental-strip-types --no-warnings scripts/check-today.mjs",
+    "check:pets": "node --experimental-strip-types --no-warnings scripts/check-pets.mjs",
+    "check:stocks": "node --experimental-strip-types --no-warnings scripts/check-stocks.mjs",
+    "check:minigames": "node --experimental-strip-types --no-warnings scripts/check-minigames.mjs",
+    "check:variants": "node --experimental-transform-types --no-warnings scripts/check-variants.mjs",
+    "check:ui": "node --experimental-strip-types --no-warnings scripts/check-ui.mjs",
+    "check:town": "node --experimental-strip-types --no-warnings scripts/check-town.mjs",
     "check": "node scripts/check-coverage.mjs"
   },
   "keywords": [],

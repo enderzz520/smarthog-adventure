@@ -21,6 +21,12 @@
   --hud-glass: rgba(30, 32, 48, 0.88);
   --hud-glass-rim: rgba(255, 253, 246, 0.72);
   --outline: 3px solid var(--ink);
+  --frame-amber: url('/assets/pencil/scene/gate-amber.webp');
+  --frame-blue: url('/assets/pencil/scene/gate-blue.webp');
+  --frame-green: url('/assets/pencil/scene/gate-green.webp');
+  --frame-orange: url('/assets/pencil/scene/gate-orange.webp');
+  --frame-purple: url('/assets/pencil/scene/gate-purple.webp');
+  --frame-red: url('/assets/pencil/scene/gate-red.webp');
   --shadow-btn: 0 5px 0 var(--ink);
   --shadow-card: 0 7px 0 var(--ink), 0 12px 24px rgba(43, 45, 66, 0.16);
   --radius-card: 24px;
@@ -73,18 +79,26 @@ body {
   inset: 0;
   z-index: 1;
   display: none;
-  background: #38bdf8;
+  background: #38bdf8 center / cover; /* startRun adds the stage's backdrop, seen while the runner loads */
   touch-action: none;
+  overflow: hidden;
 }
 
 #game-root.is-active {
   display: block;
 }
 
+#game-root.is-loading canvas {
+  visibility: hidden; /* still holds the last stage */
+}
+
 #game-root canvas {
   display: block;
   width: 100% !important;
   height: 100% !important;
+  /* Drawn with extra pixels for sharp iPad screens, see createGameController */
+  transform: scale(var(--shrink, 1));
+  transform-origin: 0 0;
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
@@ -121,7 +135,16 @@ body {
 }
 
 .dressed-hero { position: relative; overflow: visible; }
-.dressed-hero-body { position: relative; z-index: 1; }
+/* The dressed hero (src/heroPuppet.ts); 180% of the frame = PUPPET_ROOM in src/ui/dom.ts */
+.hero-puppet {
+  position: absolute;
+  inset: -40%;
+  width: 180%;
+  height: 180%;
+  z-index: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 4px rgba(15, 31, 58, 0.25));
+}
 .marble-avatar-frame.dressed-hero img.dressed-gear,
 .dressed-gear {
   position: absolute;
@@ -132,12 +155,6 @@ body {
   height: auto;
   filter: drop-shadow(0 2px 2px rgba(15, 31, 58, 0.28));
 }
-/* Gear positions & sizes come from HERO_ANCHORS inline styles (src/avatarArt.ts) */
-.dressed-hero[data-skin="skin_gold"] .dressed-hero-body { filter: sepia(0.5) saturate(1.7) brightness(1.08) drop-shadow(0 4px 4px rgba(15, 31, 58, 0.25)); }
-.dressed-hero[data-skin="skin_ocean"] .dressed-hero-body { filter: hue-rotate(155deg) saturate(1.25) drop-shadow(0 4px 4px rgba(15, 31, 58, 0.25)); }
-.dressed-hero[data-skin="skin_sunset"] .dressed-hero-body { filter: sepia(0.35) saturate(1.55) hue-rotate(-18deg) drop-shadow(0 4px 4px rgba(15, 31, 58, 0.25)); }
-.dressed-hero[data-skin="skin_mint"] .dressed-hero-body { filter: hue-rotate(65deg) saturate(1.2) drop-shadow(0 4px 4px rgba(15, 31, 58, 0.25)); }
-.dressed-hero[data-skin="skin_galaxy"] .dressed-hero-body { filter: hue-rotate(230deg) saturate(1.3) drop-shadow(0 4px 4px rgba(15, 31, 58, 0.25)); }
 .dress-hint { margin: 2px 0 0; font-size: 0.9rem; font-weight: 700; color: var(--ink-soft); }
 
 .streak-card {
@@ -262,13 +279,8 @@ body {
   border-radius: 18px;
 }
 
-.btn-utility.is-off {
+.btn-icon.is-off {
   background: #e2e8f0;
-  color: var(--ink-soft);
-}
-
-.btn-utility.is-active {
-  background: #ccfbf1;
 }
 
 /* 2-Button Hero Picker Pill Group (>=64px touch targets) */
@@ -434,18 +446,6 @@ body {
     max(36px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
 
-/* Sketchbook Paper-Cutout Hero Banner on World Screen */
-.world-header {
-  padding: 20px 22px;
-  background: rgba(255, 253, 246, 0.92);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  border: 3.5px solid var(--ink);
-  border-radius: 28px;
-  box-shadow: inset 0 0 0 3px rgba(250, 204, 21, 0.22), var(--shadow-card);
-}
-
-.world-topbar,
 .island-header-row {
   display: flex;
   flex-wrap: wrap;
@@ -454,18 +454,12 @@ body {
   gap: 14px;
 }
 
-.brand-lockup {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
 .marble-logo-wrap {
   position: relative;
   display: grid;
   place-items: center;
-  width: 98px;
-  height: 98px;
+  width: 68px;
+  height: 68px;
   background: radial-gradient(circle at 35% 25%, #fffdf6 0%, #fef08a 65%, #fbcfe8 100%);
   border: 3.5px solid var(--ink);
   border-radius: 26px;
@@ -491,17 +485,10 @@ body {
 
 .brand-title {
   margin: 0;
-  font-size: clamp(1.75rem, 3.8vw, 2.65rem);
+  font-size: clamp(1.6rem, 3.4vw, 2.2rem);
   line-height: 1.04;
   color: var(--ink);
   text-shadow: 0 3px 0 #ffffff, 0 5px 12px rgba(15, 31, 58, 0.14);
-}
-
-.brand-tagline {
-  margin: 5px 0 0;
-  font-size: 1.02rem;
-  font-weight: 800;
-  color: var(--ink-soft);
 }
 
 .utility-bar {
@@ -569,8 +556,8 @@ body {
 /* Sketchbook Paper-Sticker Playable Island Cards */
 .island-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(248px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
 }
 
 .island-card {
@@ -654,12 +641,12 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 112px;
+  height: 92px;
 }
 
 .island-mascot-img {
-  max-height: 108px;
-  max-width: 140px;
+  max-height: 90px;
+  max-width: 120px;
   object-fit: contain;
   filter: drop-shadow(0 6px 6px rgba(15, 31, 58, 0.28));
 }
@@ -688,14 +675,6 @@ body {
   margin: 0;
   font-size: 0.94rem;
   font-weight: 800;
-  color: var(--ink-soft);
-}
-
-.island-card-meta {
-  display: flex;
-  gap: 8px;
-  font-size: 0.88rem;
-  font-weight: 700;
   color: var(--ink-soft);
 }
 
@@ -756,9 +735,9 @@ body {
 .island-header {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  margin-bottom: 20px;
-  padding: 18px 20px;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 12px 16px 16px;
   background: rgba(255, 254, 247, 0.88);
   border: 3.5px solid var(--ink);
   border-radius: 28px;
@@ -766,6 +745,7 @@ body {
 }
 
 .island-title-group {
+  flex: 1;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -776,34 +756,16 @@ body {
   font-size: clamp(1.5rem, 3.2vw, 2.2rem);
 }
 
-.island-sub-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px;
-  background: #f0f9ff;
-  border: 2.5px solid var(--ink);
-  border-radius: 20px;
-}
-
-.island-sub-copy {
-  margin: 0;
-  font-weight: 800;
-  color: var(--ink-soft);
-}
-
 /* Glossy Subject Filter Tabs (>=64px height) */
 .subject-filter-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
 }
 
 .btn-filter {
-  padding: 10px 18px;
-  font-size: 0.98rem;
+  padding: 10px 11px;
+  font-size: 0.94rem;
   border-radius: 999px;
 }
 
@@ -816,6 +778,13 @@ body {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(242px, 1fr));
   gap: 16px;
+}
+
+.chapter-heading {
+  grid-column: 1 / -1;
+  margin: 10px 0 0;
+  font-size: 1.3rem;
+  color: var(--ink);
 }
 
 .stage-card {
@@ -832,6 +801,11 @@ body {
   border-radius: 24px;
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.9), 0 7px 0 var(--ink);
   cursor: pointer;
+}
+
+.stage-card.is-next {
+  outline: 4px solid #f59e0b;
+  outline-offset: 2px;
 }
 
 .stage-card:active:not(:disabled) {
@@ -1067,8 +1041,8 @@ body {
 /* Top-Center Dotted Stage Progress */
 .hud-progress-track {
   justify-self: center;
-  display: flex;
-  flex-wrap: wrap;
+  min-width: 0;
+  display: flex; /* always one row: the dots get smaller instead */
   align-items: center;
   justify-content: center;
   gap: 6px;
@@ -1080,10 +1054,12 @@ body {
 }
 
 .progress-dot {
+  flex: 0 1 auto;
   display: inline-grid;
   place-items: center;
   width: 24px;
-  height: 24px;
+  min-width: 0;
+  aspect-ratio: 1;
   border-radius: 50%;
   font-size: 0.78rem;
   font-weight: 900;
@@ -1757,14 +1733,7 @@ body {
   font-size: 3.4rem;
 }
 
-.big-star {
-  color: #cbd5e1;
-}
-
-.big-star.is-earned {
-  color: #f59e0b;
-  text-shadow: 0 4px 0 var(--ink);
-}
+.big-star { width: 72px; height: 69px; }
 
 .sticker-pick-grid {
   margin-top: 22px;
@@ -2229,6 +2198,17 @@ dialog.app-dialog[open] {
   font-weight: 900;
 }
 
+/* Only shows up when loading takes longer than a blink */
+.loading-card.is-late {
+  animation: loading-card-late 200ms step-end;
+}
+
+@keyframes loading-card-late {
+  from {
+    visibility: hidden;
+  }
+}
+
 /* Motion — strictly opt-in when prefers-reduced-motion: no-preference AND Calm Motion off */
 @media (prefers-reduced-motion: no-preference) {
   :root:not(.reduced-motion) .btn,
@@ -2335,6 +2315,8 @@ dialog.app-dialog[open] {
   justify-content: center;
   gap: 14px;
 }
+/* Drawings in a line of words (artText in ui/dom.ts) */
+.inline-art { width: 1.4em; height: 1.4em; object-fit: contain; vertical-align: -0.34em; }
 .coin-pill {
   display: inline-flex;
   align-items: center;
@@ -2501,6 +2483,12 @@ dialog.app-dialog[open] {
   border: 4px solid var(--ink);
   border-radius: 24px;
 }
+.chest-choices { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+.app-dialog:has(.chest-choices) { width: min(740px, 94vw); max-width: none; }
+.chest-choices .prize-card { flex: 1 1 180px; max-width: 230px; grid-template-rows: auto auto auto 1fr; padding: 14px 12px; }
+.chest-choices .prize-name { font-size: 1.2rem; text-align: center; }
+.chest-choices .prize-blurb { text-align: center; }
+.chest-choices .btn { grid-row: -1; min-height: 64px; width: 100%; }
 .prize-card.rarity-rare { border-color: var(--blue); }
 .prize-card.rarity-epic { border-color: var(--purple); background: linear-gradient(180deg, #fff 0%, #ede9fe 100%); }
 .prize-rarity { font-weight: 900; text-transform: none; color: var(--purple); }
@@ -2516,6 +2504,7 @@ dialog.app-dialog[open] {
   margin: 12px 0;
 }
 .post-chest-won { font-weight: 900; font-size: 1.15rem; }
+.post-chest-won .inline-art { width: 2em; height: 2em; vertical-align: middle; }
 @media (prefers-reduced-motion: no-preference) {
   :root:not(.reduced-motion) .chest-btn.is-shaking { animation: chest-wiggle 1.2s ease-in-out infinite; }
   :root:not(.reduced-motion) .prize-card { animation: prize-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
@@ -2675,7 +2664,7 @@ dialog.app-dialog[open] {
   background: linear-gradient(160deg, #fef3c7 0%, #fde68a 58%, #fffdf6 100%);
 }
 
-.breach-banner {
+.job-banner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2690,7 +2679,7 @@ dialog.app-dialog[open] {
   color: var(--ink);
 }
 
-.breach-banner-copy {
+.job-banner-copy {
   flex: 1 1 220px;
 }
 
@@ -2765,6 +2754,8 @@ dialog.app-dialog[open] {
   color: var(--ink);
 }
 
+/* Pets and materials: big enough to know them again */
+.post-extra-pill .inline-art { width: 2.3em; height: 2.3em; margin: -6px 1px; vertical-align: middle; }
 .post-extra-pill.is-capture {
   background: #e9d5ff;
 }
@@ -3120,7 +3111,6 @@ dialog.app-dialog[open] {
 
   .progress-dot {
     width: 18px;
-    height: 18px;
     font-size: 0.68rem;
   }
 
@@ -3211,7 +3201,6 @@ dialog.app-dialog[open] {
 
   .progress-dot {
     width: 16px;
-    height: 16px;
     font-size: 0.65rem;
   }
 
@@ -3425,10 +3414,11 @@ body.has-nav .nav-bar { display: flex; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  padding: 4px;
+  gap: 1px;
+  padding: 1px 4px;
   font: inherit;
   font-size: 1rem;
+  line-height: 1.15;
   font-weight: 800;
   color: var(--ink);
   background: none;
@@ -3437,7 +3427,7 @@ body.has-nav .nav-bar { display: flex; }
   cursor: pointer;
   touch-action: manipulation;
 }
-.nav-tab-icon { font-size: 1.6rem; line-height: 1; }
+.nav-tab-icon { width: 44px; height: 34px; object-fit: contain; }
 .nav-tab[aria-current] { background: #fef08a; border-color: var(--ink); }
 .nav-tab:focus-visible { outline: 4px solid #f59e0b; outline-offset: -2px; }
 /* Workshop and co-op games use the whole screen; a stray tap must not end them */
@@ -3451,30 +3441,68 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
   border-radius: 22px;
 }
 .today-card {
+  flex: 1 1 260px;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px;
-  margin: 0 0 18px;
-  padding: 18px 22px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-height: 112px;
+  padding: 12px 16px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  text-align: left;
   background: linear-gradient(120deg, #fef9c3 0%, #fde68a 60%, #bbf7d0 100%);
   box-shadow: 0 6px 0 var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
 }
-.world-progress { display: grid; gap: 14px; margin-top: 22px; }
+.today-card strong { font-size: 1.15rem; font-weight: 900; }
 .today-card.is-done { background: #dcfce7; }
-.today-card-copy { flex: 1 1 320px; }
-.today-card h2, .today-card p, .today-head h1, .today-head p, .today-message p, .today-step h2, .today-step p { margin: 0; }
-.today-card h2 { font-size: 1.5rem; }
-.today-card p, .today-head p { font-weight: 700; }
-.today-ticks { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
-.today-ticks li {
-  padding: 6px 12px;
-  font-weight: 800;
-  background: rgba(255, 253, 246, 0.9);
-  border: 2.5px solid var(--ink);
-  border-radius: 999px;
+.today-card:active { transform: translateY(3px); box-shadow: 0 3px 0 var(--ink); }
+.today-card:focus-visible { outline: 4px solid #f59e0b; outline-offset: 3px; }
+.world-progress { display: grid; gap: 14px; margin-top: 22px; }
+.today-head h1, .today-head p, .today-message p, .today-step h2, .today-step p { margin: 0; }
+.today-head p { font-weight: 700; }
+.today-ticks { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.95rem; font-weight: 800; }
+
+/* ---------- Home: one big button, then the islands, all on the first screen ---------- */
+.screen-world { padding-top: max(10px, env(safe-area-inset-top)); }
+.home-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.home-top .brand-title { flex: 1; }
+.home-go { display: flex; gap: 12px; margin: 12px 0 18px; }
+.btn.home-continue { flex: 1.5 1 340px; flex-direction: column; gap: 6px; min-height: 112px; }
+.home-continue strong { font-size: 2rem; font-weight: 900; }
+.home-continue span { font-size: 1.2rem; }
+.home-notes { display: flex; gap: 12px; margin-bottom: 14px; }
+.home-notes > * { flex: 1 1 0; margin: 0; padding: 4px 12px; }
+.home-notes .btn { flex: none; }
+.home-notes .job-banner { flex-wrap: nowrap; }
+.home-notes .job-banner-copy { flex: 1; min-width: 0; }
+.btn.island-next { width: 100%; min-height: 92px; justify-content: flex-start; gap: 16px; padding: 10px 22px; text-align: left; }
+.island-next-icon { font-size: 2.6rem; line-height: 1; }
+.island-next-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 1.1rem; }
+.island-next-copy strong { font-size: 1.7rem; font-weight: 900; }
+.load-problem { z-index: 30; display: flex; flex-direction: column; gap: 14px; }
+.load-problem h2, .load-problem p { margin: 0; }
+.load-problem p { font-size: 1.05rem; font-weight: 700; }
+.btn.load-refresh { min-height: 96px; font-size: 1.4rem; }
+/* A message takes a row: smaller cards keep every Play button on the screen */
+@media (orientation: landscape) and (max-height: 760px) {
+  .home-notes + section .island-card-tag { display: none; }
+  .home-notes + section .island-card-hero { padding: 0 5px 4px; gap: 0; }
+  .home-notes + section .island-mascot-stage { height: 64px; }
+  .home-notes + section .island-mascot-img { max-height: 62px; }
+  .home-notes + section .island-card-footer { padding: 7px 7px 6px; }
 }
-.btn.today-start { min-width: 210px; min-height: 84px; font-size: 1.5rem; }
+@media (max-width: 900px) {
+  /* The name stays for screen readers; the row has no room for it */
+  .home-top .brand-title { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+  .home-top .hero-picker-group { margin-left: auto; }
+  .home-go { flex-wrap: wrap; }
+  .btn.home-continue { flex-basis: 100%; }
+  .island-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 .screen-menu .section-heading { margin-top: 8px; }
 .screen-today, .screen-weekly { display: flex; flex-direction: column; gap: 14px; }
@@ -3504,8 +3532,7 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
 .btn.today-sentence { justify-content: flex-start; text-align: left; flex-shrink: 0; }
 
 /* ---------- Santa's Christmas Challenge ---------- */
-.today-card.santa-card, .santa-head { background: linear-gradient(120deg, #fee2e2 0%, #fecaca 55%, #bbf7d0 100%); }
-.santa-card-face { font-size: 4rem; line-height: 1; }
+.santa-card, .santa-head { background: linear-gradient(120deg, #fee2e2 0%, #fecaca 55%, #bbf7d0 100%); }
 .santa-preview { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: #e0f2fe; }
 .santa-prize {
   padding: 26px 22px;
@@ -3565,3 +3592,58 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
   .weekly-row { grid-template-columns: 1fr; }
   .nav-tab { font-size: 0.85rem; }
 }
+
+/* ---------- Crayon frames ----------
+ * Paper in a wooden frame: the answer boards of the island runs, cut in nine so any size works.
+ * Only for the outermost cards of a page, never a frame inside a frame. --frame picks the colour. */
+.crayon-frame {
+  border: 18px solid transparent;
+  border-image: var(--frame, var(--frame-amber)) 46 stretch;
+  border-radius: 0;
+  background: var(--cream) padding-box;
+  background-clip: padding-box !important; /* a card's own colour or gradient stays inside the wood too */
+  box-shadow: 2px 5px 8px rgba(43, 45, 66, 0.25);
+}
+
+/* Home, Today and Play: frame and padding together are as thick as the old line and padding */
+.home-top.crayon-frame { padding: 0 4px; border-width: 10px; }
+/* Upright iPads: the frame uses the page's edge, so the buttons still fit on one row */
+@media (max-width: 900px) { .home-top.crayon-frame { margin: 0 -8px; padding: 0; border-width: 8px; } }
+.screen-world .home-go { margin: 8px 0 10px; }
+.screen-world .activity-dock { margin-top: 12px; }
+.today-card.crayon-frame { padding: 3px 7px; border-width: 12px; }
+.today-card.is-done { --frame: var(--frame-green); }
+.santa-card { --frame: var(--frame-red); }
+
+.island-card.crayon-frame { border-width: 12px; box-shadow: 2px 5px 8px rgba(43, 45, 66, 0.25); }
+.island-card .island-card-hero { padding: 4px 5px 8px; }
+.island-card .island-card-body { padding: 14px 8px 6px; }
+.island-card .island-card-footer { padding: 11px 7px 7px; }
+.island-age-6 { --frame: var(--frame-orange); }
+.island-age-7 { --frame: var(--frame-blue); }
+.island-age-8 { --frame: var(--frame-red); }
+.island-age-9 { --frame: var(--frame-purple); }
+
+.dock-card.crayon-frame { padding: 5px 7px; border-width: 14px; }
+.dock-card.crayon-frame:active { box-shadow: 1px 2px 4px rgba(43, 45, 66, 0.25); }
+.dock-workshop { --frame: var(--frame-green); }
+.dock-coop { --frame: var(--frame-red); }
+.dock-town { --frame: var(--frame-orange); }
+.story-banner.crayon-frame, .streak-card.crayon-frame, .level-board.crayon-frame { padding: 3px 9px; border-width: 12px; }
+.streak-card { --frame: var(--frame-green); }
+.level-board { --frame: var(--frame-blue); }
+
+.today-head.crayon-frame, .today-step.crayon-frame { padding: 3px 7px; border-width: 14px; }
+.today-foot.crayon-frame { padding: 1px 9px; border-width: 12px; }
+.today-step { --frame: var(--frame-blue); }
+.today-step.is-next { --frame: var(--frame-orange); }
+.today-step.is-next.crayon-frame { background-color: #fef9c3; box-shadow: 2px 5px 8px rgba(43, 45, 66, 0.25); }
+.today-step.is-done { --frame: var(--frame-green); }
+.section-heading.crayon-frame { padding: 0 8px; border-width: 10px; }
+
+/* Style Studio */
+.rewards-header.crayon-frame { padding: 5px 9px; border-width: 12px; }
+.style-mirror.crayon-frame { padding: 5px 4px 7px; border-width: 12px; --frame: var(--frame-blue); background-image: linear-gradient(180deg, #bae6fd 0%, #fef9c3 58%, #86efac 100%); }
+.wish-bar.crayon-frame { padding: 3px 5px; border-width: 12px; }
+.chest-bar.crayon-frame { padding: 5px 9px; border-width: 12px; --frame: var(--frame-orange); background-image: linear-gradient(180deg, #fff7ed 0%, #fed7aa 100%); }
+.rewards-sections.crayon-frame { padding: 7px; border-width: 12px; }

@@ -1,6 +1,8 @@
 import { playNote, playSfx } from '../audio';
 import { el } from '../ui/dom';
-import { celebrate, createScope, gameShell, levelChips, starText, svg, type GameCtx, type GameView } from './types';
+import { DAILY } from './award';
+import { dailyBalance } from './daily';
+import { celebrate, createScope, gameShell, levelChips, levelName, nextFixedLevel, openingLevel, starText, svg, tomorrowNote, type GameCtx, type GameView } from './types';
 
 /**
  * Kid side = coef mystery bags (each holding the child's gems) + kidConst gems.
@@ -59,7 +61,9 @@ function gemNode(value: number, kind: 'gem' | 'rock' | 'bag', label = String(val
 export function renderBalance(ctx: GameCtx): GameView {
   const scope = createScope();
   const shell = gameShell('⚖️', 'Magic Balance Scale', ctx.back);
-  let level = Math.min(ctx.levelsDone().length, BALANCE_PUZZLES.length - 1);
+  shell.root.classList.add('mg-split');
+  let level = openingLevel(ctx, BALANCE_PUZZLES.length);
+  let puzzle = BALANCE_PUZZLES[0];
   let placed: number[] = [];
   let hints = 0;
   let solved = false;
@@ -127,7 +131,7 @@ export function renderBalance(ctx: GameCtx): GameView {
   };
 
   function update(): void {
-    const p = BALANCE_PUZZLES[level];
+    const p = puzzle;
     const kidSum = sum(placed);
     const kidSide = p.coef * kidSum + sum(p.kidConst);
     const otherSide = sum(p.other);
@@ -163,9 +167,9 @@ export function renderBalance(ctx: GameCtx): GameView {
     const stars = hints === 0 ? 3 : 2;
     const coins = ctx.complete(level, stars, '⚖️ Balance Wizard');
     playSfx('correct', ctx.muted);
-    shell.status.textContent = `Perfectly balanced! ${starText(stars)}`;
-    celebrate(shell.root, scope, `Level ${level + 1} balanced!`, coins);
-    nextBtn.hidden = level >= BALANCE_PUZZLES.length - 1;
+    shell.status.textContent = `Perfectly balanced! ${starText(stars)}${tomorrowNote(level)}`;
+    celebrate(shell.root, scope, `${levelName(level)} balanced!`, coins);
+    nextBtn.hidden = level === BALANCE_PUZZLES.length - 1;
     update();
     drawChips();
   }
@@ -182,12 +186,14 @@ export function renderBalance(ctx: GameCtx): GameView {
   }
 
   function load(i: number): void {
+    shell.root.querySelector('.mg-celebrate')?.remove();
     level = i;
     placed = [];
     hints = 0;
     solved = false;
     nextBtn.hidden = true;
-    const p = BALANCE_PUZZLES[i];
+    puzzle = i < DAILY ? BALANCE_PUZZLES[i] : dailyBalance(ctx.daily.date, ctx.daily.grade + i - DAILY);
+    const p = puzzle;
     shell.status.textContent =
       p.coef > 1
         ? 'Every 🎒 mystery bag holds YOUR gems. Make both sides balance!'
@@ -196,9 +202,9 @@ export function renderBalance(ctx: GameCtx): GameView {
     drawChips();
   }
 
-  const drawChips = () => levelChips(shell.levels, BALANCE_PUZZLES.length, level, ctx.levelsDone(), load);
+  const drawChips = () => levelChips(shell.levels, BALANCE_PUZZLES.length, level, ctx.levelsDone(), load, undefined, ctx.daily);
 
-  const nextBtn = el('button', { className: 'btn btn-primary', text: 'Next ▶', onClick: () => load(level + 1) });
+  const nextBtn = el('button', { className: 'btn btn-primary', text: 'Next ▶', onClick: () => load(level < DAILY ? level + 1 : nextFixedLevel(ctx, BALANCE_PUZZLES.length)) });
   shell.tools.append(
     el('div', {
       className: 'mg-weight-tray',
@@ -218,7 +224,7 @@ export function renderBalance(ctx: GameCtx): GameView {
       text: '💡 Hint',
       onClick: () => {
         hints++;
-        shell.status.textContent = `💡 ${BALANCE_PUZZLES[level].hint}`;
+        shell.status.textContent = `💡 ${puzzle.hint}`;
       },
     }),
     nextBtn

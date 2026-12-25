@@ -1,11 +1,9 @@
 import { playSfx } from '../audio';
-import { getFxQuote } from '../economy/stocks';
 import { t, type I18nKey } from '../i18n';
-import { ITEM_BY_ID, localDateKey, petLevelFromXp } from '../rewards';
-import type { MiniGameId, SaveState } from '../types';
-import { el } from './dom';
-
-const MINI_GAME_IDS: readonly MiniGameId[] = ['wordwheel', 'starstruck', 'sudoku', 'jigsaw', 'tangram', 'coder', 'balance', 'rhythm'];
+import { localDateKey } from '../rewards';
+import { MINI_GAME_IDS } from '../storage';
+import type { SaveState } from '../types';
+import { el, uiArt } from './dom';
 
 export function dockCard(opts: {
   id: string;
@@ -17,7 +15,7 @@ export function dockCard(opts: {
   onClick: () => void;
 }): HTMLElement {
   return el('button', {
-    className: `dock-card dock-${opts.id}`,
+    className: `dock-card crayon-frame dock-${opts.id}`,
     attrs: { type: 'button' },
     onClick: () => {
       playSfx('click', opts.muted);
@@ -43,73 +41,25 @@ function menuScreen(icon: string, title: string, cards: HTMLElement[]): HTMLElem
   return el('main', {
     className: 'screen screen-menu',
     children: [
-      el('h1', { className: 'section-heading', text: `${icon} ${title}` }),
+      el('h1', { className: 'section-heading crayon-frame', text: `${icon} ${title}` }),
       el('section', { className: 'activity-dock', children: cards }),
     ],
   });
 }
 
-export function renderTownScreen(opts: {
-  save: SaveState;
-  onOpenFactory: () => void;
-  onOpenPets: () => void;
-  onOpenStocks: () => void;
-  onOpenContracts: () => void;
-}): HTMLElement {
-  const { save } = opts;
-  const { muted } = save;
+/** Short notes on the four houses of the town map. */
+export function townNotes(save: SaveState): Partial<Record<'factory' | 'contracts', string>> {
   const stallCount = save.stallListings.filter((l) => !l.soldTo).length;
-  const petCount = save.owned.filter((id) => ITEM_BY_ID.get(id)?.slot === 'pet').length + save.pets.fused.length;
-  const buddyLv = save.equipped.pet ? petLevelFromXp(save.pets.growth[save.equipped.pet]?.xp ?? 0).level : 0;
-  const fx = getFxQuote(save.market.fx);
   const jobs = save.contracts.active.length;
-  return menuScreen('🏘️', t('townTitle'), [
-    dockCard({
-      id: 'factory',
-      icon: '🏭',
-      title: t('dockFactoryTitle'),
-      sub: t('dockFactorySub'),
-      badges: [
-        save.factory.lastDailyGatherDate !== localDateKey() ? pill(`🧺 ${t('dockBasketReady')}`, true) : null,
-        stallCount > 0 ? pill(`🏪 ${t('dockStallCount', { count: stallCount })}`) : null,
-      ],
-      muted,
-      onClick: opts.onOpenFactory,
-    }),
-    dockCard({
-      id: 'pets',
-      icon: '🐾',
-      title: t('dockPetsTitle'),
-      sub: t('dockPetsSub'),
-      badges: [
-        pill(`🐾 ${t('dockPetCount', { count: petCount })}`),
-        buddyLv > 0 ? pill(t('dockPetLv', { lv: buddyLv }), true) : null,
-      ],
-      muted,
-      onClick: opts.onOpenPets,
-    }),
-    dockCard({
-      id: 'stocks',
-      icon: '📈',
-      title: t('dockStocksTitle'),
-      sub: t('dockStocksSub'),
-      badges: [pill(`💱 ${t('dockFxBadge', { sym: fx.symbol, rate: fx.cashOutRate })}`)],
-      muted,
-      onClick: opts.onOpenStocks,
-    }),
-    dockCard({
-      id: 'contracts',
-      icon: '📜',
-      title: t('dockContractsTitle'),
-      sub: t('dockContractsSub'),
-      badges: [
-        pill(`⭐ ${t('dockTrustScore', { score: save.contracts.creditScore })}`),
-        jobs > 0 ? pill(t('dockActiveContracts', { count: jobs }), true) : null,
-      ],
-      muted,
-      onClick: opts.onOpenContracts,
-    }),
-  ]);
+  return {
+    factory:
+      save.factory.lastDailyGatherDate !== localDateKey()
+        ? t('dockBasketReady')
+        : stallCount > 0
+          ? t('dockStallCount', { count: stallCount })
+          : undefined,
+    contracts: jobs > 0 ? t('dockActiveContracts', { count: jobs }) : undefined,
+  };
 }
 
 export function renderPlayScreen(opts: {
@@ -129,7 +79,7 @@ export function renderPlayScreen(opts: {
       sub: t('dockWorkshopSub'),
       badges: [
         pill(t('dockWorkshopStars', { stars })),
-        MINI_GAME_IDS.some((id) => save.miniGames.lastDailyCoins[id] !== today)
+        MINI_GAME_IDS.some((id) => save.miniGames.daily[id]?.date !== today || !save.miniGames.daily[id]?.done.includes(0))
           ? pill(`● ${t('dockDailyDot')}`, true)
           : null,
       ],
@@ -152,12 +102,12 @@ export function renderPlayScreen(opts: {
 }
 
 const TABS = [
-  { id: 'today', icon: '🌞', key: 'navToday' },
-  { id: 'islands', icon: '🏝️', key: 'navIslands' },
-  { id: 'library', icon: '📚', key: 'navLibrary' },
-  { id: 'play', icon: '🎮', key: 'navPlay' },
-  { id: 'parent', icon: '🔑', key: 'navParent' },
-] as const satisfies ReadonlyArray<{ id: string; icon: string; key: I18nKey }>;
+  { id: 'today', key: 'navToday' },
+  { id: 'islands', key: 'navIslands' },
+  { id: 'library', key: 'navLibrary' },
+  { id: 'play', key: 'navPlay' },
+  { id: 'parent', key: 'navParent' },
+] as const satisfies ReadonlyArray<{ id: string; key: I18nKey }>;
 
 export type NavTab = (typeof TABS)[number]['id'];
 
@@ -168,7 +118,7 @@ export function createNavBar(onSelect: (tab: NavTab) => void): { element: HTMLEl
       className: 'nav-tab',
       attrs: { type: 'button' },
       children: [
-        el('span', { className: 'nav-tab-icon', text: tab.icon, attrs: { 'aria-hidden': 'true' } }),
+        el('img', { className: 'nav-tab-icon', attrs: { src: uiArt(`nav_${tab.id}`), alt: '', draggable: 'false' } }),
         el('span', { text: t(tab.key) }),
       ],
       onClick: () => onSelect(tab.id),

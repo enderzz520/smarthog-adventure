@@ -9,7 +9,8 @@ import type {
   StageResult,
 } from '../types';
 import type { AdaptivePool, BonusKind } from './adaptive';
-import { RunnerScene } from './RunnerScene';
+import { recordMathBoostAnswer } from './mathBoost';
+import { RENDER_SCALE, RunnerScene } from './RunnerScene';
 
 export type RewardKind = 'squad' | 'giant' | 'hp' | 'power' | 'weapon';
 
@@ -37,6 +38,10 @@ export interface HudState {
   /** Island the question comes from */
   questionAge?: number;
   bonusKind?: BonusKind;
+  /** A twist on the road or a Boss move is announced or going on; `prompt` says what to do */
+  cue?: { icon: string; title: string };
+  /** The Boss has shields (islands with chapters): it does not walk closer */
+  shieldBoss?: boolean;
   sparkPower: number;
   squadCount: number;
   wandLevel: number;
@@ -80,7 +85,11 @@ export type RunCard =
 export interface GameCallbacks {
   /** Must call `onDone` once the card is closed */
   onCard(card: RunCard, onDone: () => void): void;
+  /** The backdrop and the road can be drawn: take the loading card down. Comes before the first card. */
+  onStageReady(): void;
   onHudUpdate(hud: HudState): void;
+  /** A question gate or Boss door came up */
+  onQuestionShown?(q: QuestionItem): void;
   onGateFeedback(fb: GateFeedback | null): void;
   onStageComplete(res: StageResult): void;
 }
@@ -97,6 +106,8 @@ export interface StartStageOptions {
   speedMultiplier?: SpeedMultiplier;
   heroId?: HeroId;
   loadout?: Loadout;
+  /** Fight only the Boss again, with the answers and upgrades of the run that was just lost */
+  bossOnly?: boolean;
   /** Helper / Challenge questions; null keeps plain Math Boost gates */
   adaptive?: AdaptivePool | null;
   /** Topics whose teach card is shown before their gate */
@@ -121,15 +132,29 @@ export function createGameController(
   container: HTMLElement,
   callbacks: GameCallbacks
 ): GameController {
-  const scene = new RunnerScene(callbacks);
+  const scene = new RunnerScene({
+    ...callbacks,
+    onGateFeedback(fb) {
+      // Math gates are told apart by badge; check-adaptive.mjs guards these texts.
+      if (fb?.badge === '⚡ Super Boost!') recordMathBoostAnswer(true);
+      else if (fb?.badge === '⚡ Boost!' || fb?.badge === 'Math Gate') recordMathBoostAnswer(false);
+      callbacks.onGateFeedback(fb);
+    },
+  });
+  // Phaser sizes its canvas to the parent in CSS pixels, which is blurry on a 2x iPad. A parent
+  // RENDER_SCALE times too big gives it that many more pixels; the canvas is then shrunk back.
+  // (Shrink the canvas, not the parent: Phaser measures the parent after its CSS transform.)
+  const host = document.createElement('div');
+  host.style.cssText = `width:${RENDER_SCALE * 100}%;height:${RENDER_SCALE * 100}%;--shrink:${1 / RENDER_SCALE}`;
+  container.append(host);
 
   // ponytail: Phaser.CANVAS avoids heavy WebGL shader startup and stays silky 60fps on iPads
   const game = new Phaser.Game({
     type: Phaser.CANVAS,
-    parent: container,
-    width: container.clientWidth || window.innerWidth || 960,
-    height: container.clientHeight || window.innerHeight || 640,
-    backgroundColor: '#38bdf8',
+    parent: host,
+    width: host.clientWidth || window.innerWidth || 960,
+    height: host.clientHeight || window.innerHeight || 640,
+    transparent: true, // #game-root shows the stage's backdrop until the scene draws its own
     antialias: true,
     roundPixels: false,
     audio: { noAudio: true },
@@ -156,6 +181,7 @@ export function createGameController(
     destroy() {
       scene.cleanup();
       game.destroy(true);
+      host.remove();
     },
   };
 }

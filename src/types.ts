@@ -24,9 +24,23 @@ export interface QuestionItem {
   harder?: Array<[number, string]>;
   /** Island the question comes from, when it is not the stage's own island */
   age?: number;
-  /** Options are on the other sides than in the recorded voice clip */
+  /** Options are on the other sides than in the question bank */
   swapped?: boolean;
+  /** The same skill with other numbers: only the fields that change (questions/variants.mjs) */
+  variants?: QuestionVariant[];
+  /** Which version this is: 0 = as in the bank, n = variants[n - 1]. Missing when the topic has no variants. */
+  variant?: number;
+  /** The question as it is in the bank, kept on a version of it */
+  base?: QuestionItem;
+  /** Version asked last in this run, when the topic came up a second time */
+  lastAsked?: number;
+  /** The options were mixed for a Boss, so no recorded clip matches */
+  noClip?: boolean;
 }
+
+export type QuestionVariant = Partial<
+  Pick<QuestionItem, 'prompt' | 'left' | 'right' | 'why' | 'fact' | 'explain' | 'abacus' | 'emojiLeft' | 'emojiRight'>
+>;
 
 export interface TeachCard {
   emoji: string;
@@ -115,8 +129,12 @@ export interface SaveState {
   portfolio: PortfolioState;
   contracts: ContractProgress;
   pets: PetProgress;
+  /** Per-hero town (src/town) */
+  town: TownProgress;
   /** Per-hero answer history & library reading record (see types below) */
   learning: LearningLog;
+  /** Per-hero: topicId -> [version of the question shown last, epoch seconds], so the next one has other numbers */
+  variantsShown: Record<string, [number, number]>;
   library: LibraryProgress;
   /** Per-hero steps ticked in Today's Adventure; only counts on `date` */
   adventure: AdventureLog;
@@ -129,6 +147,8 @@ export interface SaveState {
   /** Shared family settings, custom coupons, co-op & daily summary */
   customCoupons: CustomCouponDef[];
   disabledCouponIds: string[];
+  /** Coupons that start switched off and that a parent switched on */
+  enabledCouponIds: string[];
   sessionGoalMin: number;
   coop: CoopProgress;
   todaySummary: SessionLog;
@@ -152,7 +172,7 @@ export interface SantaLog {
   done: SantaStep[];
 }
 
-/** Latest state of one topic. Days are local YYYY-MM-DD, sorted, distinct, newest 5 kept. */
+/** Latest state of one topic. Days are local YYYY-MM-DD, sorted, distinct, 5 kept (see trimOkDays). */
 export interface TopicRecord {
   /** Island the question belongs to */
   age: number;
@@ -162,6 +182,8 @@ export interface TopicRecord {
   ok: boolean;
   okDays: string[];
   badDays: string[];
+  /** Right day -> versions of the question that were right. Only for topics with variants, since they have them. */
+  okVariants?: Record<string, number[]>;
 }
 
 /** [correct, wrong] */
@@ -181,7 +203,10 @@ export type LibraryShelf = 'want' | 'reading' | 'done';
 export interface LibraryBookRecord {
   shelf: LibraryShelf;
   page?: number;
-  /** First day the book was finished; stays set when it is read again */
+  /**
+   * First day the book was finished; stays set when it is read again. A borrowed book gets it only when a
+   * grown-up confirms: on the `done` shelf without it, the book is waiting for that.
+   */
   finishedOn?: string;
   /** Last change, epoch seconds; the newer record wins when two devices are merged */
   at: number;
@@ -197,7 +222,7 @@ export interface LibraryProgress {
 }
 
 export type ChestRarity = 'wood' | 'silver' | 'gold';
-export type ItemSlot = 'hat' | 'wand' | 'shield' | 'pet' | 'hair' | 'glasses' | 'makeup' | 'cape';
+export type ItemSlot = 'hat' | 'wand' | 'shield' | 'pet' | 'hair' | 'glasses' | 'makeup' | 'cape' | 'shoes';
 
 export interface Equipped {
   hat?: string;
@@ -208,6 +233,7 @@ export interface Equipped {
   glasses?: string;
   makeup?: string;
   cape?: string;
+  shoes?: string;
   skin: string;
 }
 
@@ -226,10 +252,18 @@ export interface CustomCouponDef {
 
 export type MiniGameId = 'wordwheel' | 'starstruck' | 'sudoku' | 'jigsaw' | 'tangram' | 'coder' | 'balance' | 'rhythm';
 
+/** Which of one day's puzzles are solved: 0 = the main one, 1 and 2 = the harder extras. */
+export interface DailyPuzzleLog {
+  date: string;
+  done: number[];
+}
+
 export interface MiniGameProgress {
   starsByGame: Partial<Record<MiniGameId, number>>;
   levelsDone: Partial<Record<MiniGameId, number[]>>;
+  /** From before the daily puzzles; kept from old saves but no longer used */
   lastDailyCoins: Partial<Record<MiniGameId, string>>;
+  daily: Partial<Record<MiniGameId, DailyPuzzleLog>>;
 }
 
 export interface SisterCheer {
@@ -241,12 +275,16 @@ export interface SisterCheer {
   seen?: boolean;
 }
 
+export type CoopMode = 'bridgeDash' | 'picnicExpress';
+
 export interface CoopProgress {
   sisterStars: number;
   twinDashClears: number;
   picnicClears: number;
   teamChestCount: number;
+  /** Old daily bonus date. Kept for old saves, no longer used */
   lastDailyCoopDate: string;
+  daily: Partial<Record<CoopMode, DailyPuzzleLog>>;
   lastTeamChestDate: string;
   cheers: SisterCheer[];
 }
@@ -277,13 +315,21 @@ export interface StageResult {
   clearedTopicIds: string[];
   missedDetails: MissedAnswerRecord[];
   /** Helper and Challenge questions; they never change stars or the Review Cove */
-  bonusAnswers?: Array<{ topicId: string; subject?: string; age: number; ok: boolean }>;
+  bonusAnswers?: Array<{ topicId: string; subject?: string; age: number; ok: boolean; variant?: number }>;
   bossHpLeftPct?: number;
   maxCombo?: number;
   monstersCleared?: number;
+  /** Things the pet picked up on the road (coins or factory materials) */
+  petFinds?: number;
   /** Misses the Boss counted: Helper questions cancel some, Review Cove caps them */
   wrongCount?: number;
   lossReason?: 'boss_contact' | 'hp_zero';
+  /** Islands 6 and 7: the stage is cleared, but the Boss flew home unbeaten */
+  bossFled?: boolean;
+  /** A Boss-only retry: its questions were already recorded with the lost run */
+  bossOnly?: boolean;
+  /** What would have helped against the Boss */
+  bossTips?: Array<'hold' | 'dodge' | 'read'>;
 }
 
 export type MaterialId = 'wood' | 'shell' | 'crystal' | 'silk' | 'honey' | 'spark' | 'starlight' | 'platinum';
@@ -313,36 +359,30 @@ export interface FactoryProgress {
   perfectMilestonesClaimed: number;
 }
 
-export type StockId = 'AAPL' | 'DIS' | 'NTDOY' | 'LEGO' | 'TSLA' | 'GOOG' | 'MARS' | 'PIRATE';
-
 export interface StockQuote {
   price: number;
-  prevPrice: number;
-  history: number[];
   busted?: boolean;
 }
 
-export interface MarketNewsItem {
-  id: string;
-  stockId: StockId | 'FX';
-  headline: string;
-  deltaPct: number;
-  date: string;
-}
-
-export interface ParentOffer {
+/** A saving plan a parent sets: put in `coins` for `days`, get `coins + bonus` back. */
+export interface SavingPlan {
   id: string;
   title: string;
-  detail: string;
-  emoji: string;
-  minCoins: number;
-  maxCoins: number;
-  winChancePct: number;
-  winReturnPct: number;
-  loseReturnPct: number;
-  createdAt: number;
-  expiresAt: number;
+  coins: number;
+  days: number;
+  bonus: number;
   active: boolean;
+}
+
+/** Coins a child has put into a plan. The terms are copied, so later changes to the plan do not touch them. */
+export interface SavingDeposit {
+  planId: string;
+  title: string;
+  coins: number;
+  bonus: number;
+  /** Market clock times (ms). */
+  start: number;
+  due: number;
 }
 
 export type FxCurrency = 'AUD' | 'USD' | 'CNY';
@@ -366,13 +406,14 @@ export interface CashOutRecord {
 }
 
 export interface MarketState {
-  quotes: Record<StockId, StockQuote>;
-  news: MarketNewsItem[];
-  tickCount: number;
-  lastTickDate: string;
-  dailyTicksUsed: number;
+  /** Last prices of the old tickers, kept until every hero's old shares are converted. */
+  quotes: Record<string, StockQuote>;
+  /** Latest time (ms) the market has reached. It never goes back, so changing the iPad's clock shows no future prices. */
+  clock: number;
   fx: FxSettings;
-  parentOffers: ParentOffer[];
+  plans: SavingPlan[];
+  /** Names of old win-or-lose offers that were still open, so a parent can set new plans instead. */
+  retiredOffers: string[];
   cashOuts: CashOutRecord[];
 }
 
@@ -381,6 +422,7 @@ export interface StockHolding {
   avgCost: number;
 }
 
+/** A finished win-or-lose offer from before saving plans. Kept as history only. */
 export interface OfferBet {
   offerId: string;
   title: string;
@@ -390,11 +432,56 @@ export interface OfferBet {
   won: boolean;
 }
 
+export interface Position {
+  shares: number;
+  /** Total paid for these shares, in cents of a coin. */
+  cost: number;
+}
+
+export interface LimitOrder {
+  id: number;
+  side: 'buy' | 'sell';
+  sym: string;
+  qty: number;
+  /** Cents of a coin for one share. A waiting buy order has qty × limit already taken out of the cash. */
+  limit: number;
+  at: number;
+}
+
+export interface TradeRecord {
+  at: number;
+  kind: 'buy' | 'sell' | 'dividend' | 'convert';
+  sym: string;
+  qty: number;
+  /** Cents for one share. */
+  px: number;
+  /** Cents that moved: paid, received, or left over from a conversion. */
+  amt: number;
+  /** Cost of the shares bought or sold, in cents. */
+  basis: number;
+  limit?: true;
+  /** Conversion only: how many old shares there were. */
+  old?: number;
+}
+
 export interface PortfolioState {
-  holdings: Partial<Record<StockId, StockHolding>>;
+  /** Shares with old tickers, waiting to be converted. */
+  holdings: Record<string, StockHolding>;
+  /** Coins, to the cent. */
   realizedPnl: number;
+  /** 0–99 cents of change that go with the hero's whole coins. */
+  cents: number;
+  positions: Record<string, Position>;
+  orders: LimitOrder[];
+  trades: TradeRecord[];
+  watch: string[];
+  theme: '' | 'light' | 'dark';
+  /** Market tick up to which dividends and orders are done. */
+  settledTo: number;
   offerHistory: OfferBet[];
+  /** Offers and saving plans already used once. */
   claimedOfferIds: string[];
+  deposits: SavingDeposit[];
 }
 
 export type JobKind = 'craft' | 'deliver_mat' | 'clear_stages' | 'workshop_levels' | 'real_chore';
@@ -410,7 +497,6 @@ export interface JobOffer {
   durationHours: number;
   rewardCoins: number;
   depositCoins: number;
-  penaltyCoins: number;
   source: 'island' | 'parent';
   scheduledDate: string;
   active: boolean;
@@ -428,7 +514,6 @@ export interface ActiveContract {
   progress: number;
   rewardCoins: number;
   depositCoins: number;
-  penaltyCoins: number;
   signedAt: number;
   deadlineAt: number;
   status: 'active' | 'completed' | 'breached';
@@ -441,6 +526,7 @@ export interface ContractProgress {
   history: ActiveContract[];
   creditScore: number;
   completedCount: number;
+  /** Kept from old saves; nothing counts missed jobs any more */
   breachedCount: number;
 }
 
@@ -449,6 +535,54 @@ export interface PetGrowthRecord {
   fedToday: number;
   bond: number;
   lastFedDate: string;
+  /** Raising system (src/pets). Every owned pet gets one when the save is loaded. */
+  care?: PetCare;
+}
+
+export type CareKind = 'feed' | 'wash' | 'play' | 'rest' | 'train';
+export type PetStage = 'baby' | 'young' | 'grown';
+export type PetTrait = 'foodie' | 'neat' | 'playful' | 'dreamy' | 'clever';
+export type PetSkillId = 'toss' | 'guard' | 'slow' | 'heal' | 'nose' | 'gather';
+
+export interface PetCare {
+  /** Epoch ms the four needs below were last worked out; 0 before the first visit */
+  at: number;
+  full: number;
+  clean: number;
+  energy: number;
+  mood: number;
+  /** Days on which she looked after this pet. Only ever goes up. */
+  growth: number;
+  nick: string;
+  /** Settled when the pet is grown up */
+  trait: PetTrait | '';
+  habits: Record<CareKind, number>;
+  /** Practice points per skill */
+  skills: Partial<Record<PetSkillId, number>>;
+  /** The skill used in runs; empty = the pet's own one */
+  skill: PetSkillId | '';
+  tasted: string[];
+  /** Scarf colour, once two hearts unlocked it */
+  scarf: string;
+  today: { date: string; counts: Record<CareKind, number>; xp: number; bond: number };
+}
+
+export interface PetHome {
+  items: string[];
+  /** x and y are the centre of the piece, in percent of the room */
+  placed: Array<{ id: string; x: number; y: number }>;
+  wall: string;
+  floor: string;
+  /** Runs on `findDate` in which a pet brought something home */
+  findDate: string;
+  finds: number;
+}
+
+export interface PetDiaryEntry {
+  date: string;
+  pet: string;
+  /** What happened, e.g. "met", "loves:gum_leaves", "young", "skill:toss:1" */
+  what: string;
 }
 
 export interface FusedPetDef {
@@ -467,4 +601,15 @@ export interface PetProgress {
   growth: Record<string, PetGrowthRecord>;
   fused: FusedPetDef[];
   treats: Record<string, number>;
+  home: PetHome;
+  diary: PetDiaryEntry[];
+}
+
+export interface TownProgress {
+  /** Place id -> level; missing means an empty plot */
+  built: Record<string, number>;
+  /** x is the middle and y the foot of the piece, in percent of the map */
+  placed: Array<{ id: string; x: number; y: number }>;
+  /** Factory works made at least once. The Factory itself forgets a work once it is sold. */
+  made: string[];
 }

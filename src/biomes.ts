@@ -254,3 +254,30 @@ export const BIOMES: Record<BiomeId, BiomeTheme> = {
     propSecondary: 0xef4444,
   },
 };
+
+/** One painted backdrop: public/assets/art/<file>.webp; horizon = its level line, as a share of the height from the top */
+export interface Backdrop {
+  file: string;
+  horizon: number;
+  /** A roof instead of open sky: no drifting clouds */
+  indoor?: true;
+}
+
+const ISLANDS: Backdrop = { file: 'bg-archipelago', horizon: 0.42 };
+const VOLCANO: Backdrop = { file: 'bg-volcano', horizon: 0.415 };
+
+const BACKDROPS: Record<BiomeId, Backdrop> = {
+  meadow: { file: 'bg-meadow', horizon: 0.475 },
+  crystal: { file: 'bg-crystal', horizon: 0.487, indoor: true },
+  volcano: VOLCANO,
+  circuit: { file: 'bg-circuit', horizon: 0.542 },
+  reef: { file: 'bg-reef', horizon: 0.42 },
+  ruins: { file: 'bg-ruins', horizon: 0.455 },
+  market: { file: 'bg-market', horizon: 0.452 },
+  grove: { file: 'bg-grove', horizon: 0.489 },
+  lighthouse: ISLANDS,
+};
+
+export function backdropFor(biomeId: BiomeId): Backdrop {
+  return BACKDROPS[biomeId];
+}

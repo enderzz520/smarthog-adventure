@@ -1,3 +1,6 @@
+import { petRunSkill, stageOf, type RunSkill } from './pets/care.ts';
+import { hasPetFrame, petFrame } from './pets/frames.ts';
+import { hash32, mulberry32, shuffled } from './random';
 import type { ChestRarity, CustomCouponDef, Equipped, ItemSlot, SaveState, StageResult } from './types';
 
 export type Rarity = 'common' | 'rare' | 'epic';
@@ -38,18 +41,33 @@ export interface CouponDef {
   title: string;
   detail: string;
   price: number;
+  /** Not in the shop until a parent switches it on */
+  startsOff?: boolean;
 }
 
 /** Art files live in public/assets/items/<id>.png. Add an id here once its PNG exists. */
 export const ITEM_ART = new Set<string>([
-  'hat_flower', 'hat_bunny', 'hat_wizard', 'hat_pirate', 'hat_crown', 'hat_helmet',
-  'wand_bubble', 'wand_flower', 'wand_rainbow', 'wand_lightning', 'wand_dragon',
+  'hat_flower', 'hat_bunny', 'hat_pirate', 'hat_crown',
+  'wand_bubble', 'wand_rainbow', 'wand_lightning', 'wand_dragon',
   'shield_leaf', 'shield_shell', 'shield_crystal',
   'pet_wombat', 'pet_koala', 'pet_joey', 'pet_platypus', 'pet_kookaburra',
+]);
+/** Coloured-pencil art, public/assets/pencil/gear/<id>.webp; how each piece is worn is in src/gearFit.ts */
+export const PENCIL_GEAR = new Set<string>([
+  'hat_wizard', 'glasses_heart', 'makeup_butterfly', 'cape_hero', 'wand_flower', 'shoes_rainboots',
+  'cape_fairy', 'cape_leaf_cloak', 'hair_pigtails', 'makeup_rainbow', 'hat_helmet',
+  'hair_braids', 'hair_spacebuns', 'hair_rainbow_bob', 'hair_curly_puff', 'hair_mermaid_wave', 'hair_ribbon_pony', 'hair_star_clips',
+  'cape_butterfly', 'cape_nebula_wings', 'cape_silk_cloak', 'cape_jetpack', 'hat_sunhat', 'hat_shell_tiara', 'hat_platinum_tiara',
+  'wand_coral_wand', 'wand_honey_scepter', 'wand_platinum_nova', 'shield_bamboo_buckler', 'shield_storm_buckler',
+  'glasses_round', 'glasses_star', 'glasses_cat', 'glasses_aviator', 'glasses_pixel', 'glasses_sun_shades', 'glasses_crystal_visor',
+  'makeup_blush', 'makeup_stars', 'makeup_whiskers', 'makeup_glitter', 'makeup_cloud_stamps', 'makeup_pearl_freckles',
 ]);
 export const CHEST_ART = true;
 
 export function itemArtUrl(id: string): string | null {
+  if (PENCIL_GEAR.has(id)) return `./assets/pencil/gear/${id}.webp`;
+  const pet = petFrame(id, 'young', 'idle');
+  if (pet) return pet;
   return ITEM_ART.has(id) ? `./assets/items/${id}.png` : null;
 }
 
@@ -104,6 +122,8 @@ export const ITEMS: ItemDef[] = [
   { id: 'cape_fairy', slot: 'cape', name: 'Fairy Wings', blurb: 'Gossamer wings for garden hops.', emoji: '🧚', price: 220, rarity: 'rare' },
   { id: 'cape_butterfly', slot: 'cape', name: 'Butterfly Wings', blurb: 'Big bright wings for twirling.', emoji: '🦋', price: 220, rarity: 'rare' },
   { id: 'cape_jetpack', slot: 'cape', name: 'Jet Pack', blurb: 'Whoosh! Pretend sky zoom.', emoji: '🚀', price: 340, rarity: 'epic' },
+  // Shoes — dress-up only
+  { id: 'shoes_rainboots', slot: 'shoes', name: 'Rain Boots', blurb: 'Splish, splash, splosh!', emoji: '👢', price: 120, rarity: 'common' },
   // Expanded Boutique shop items (8 playful, age-safe items)
   { id: 'hat_sunhat', slot: 'hat', name: 'Sunny Straw Hat', blurb: 'Wide brim for bright island days!', emoji: '👒', price: 140, rarity: 'common' },
   { id: 'hair_ribbon_pony', slot: 'hair', name: 'Ribbon Ponytail', blurb: 'Swishy ponytail tied with a bow.', emoji: '🎀', price: 150, rarity: 'common' },
@@ -139,13 +159,13 @@ export const ITEMS: ItemDef[] = [
 
 export const SKINS: SkinDef[] = [
   { id: 'skin_classic', name: 'Classic', blurb: 'Just the way you are.', price: 0, tint: 0xffffff, swatch: '#ffffff' },
-  { id: 'skin_gold', name: 'Gold', blurb: 'Shiny like treasure.', price: 150, tint: 0xffe08a, swatch: '#fcd34d' },
+  { id: 'skin_gold', name: 'Gold', blurb: 'Shiny like treasure.', price: 150, tint: 0xffe08a, swatch: '#ffc61a' },
   { id: 'skin_ocean', name: 'Ocean', blurb: 'Cool as the sea.', price: 150, tint: 0xa5d8ff, swatch: '#60a5fa' },
   { id: 'skin_sunset', name: 'Sunset', blurb: 'Warm evening glow.', price: 200, tint: 0xffb38a, swatch: '#fb923c' },
   { id: 'skin_mint', name: 'Mint', blurb: 'Fresh and minty green.', price: 200, tint: 0xa8f0d0, swatch: '#34d399' },
   { id: 'skin_galaxy', name: 'Galaxy', blurb: 'Full of night-sky magic.', price: 300, tint: 0xc9a8ff, swatch: '#a78bfa' },
-  { id: 'skin_berry', name: 'Berry', blurb: 'Sweet berry pink glow.', price: 220, tint: 0xffb3c7, swatch: '#fb7185' },
-  { id: 'skin_starlight', name: 'Starlight', blurb: 'Soft gold from evening stars.', price: 260, tint: 0xfff1b8, swatch: '#fde68a' },
+  { id: 'skin_berry', name: 'Berry', blurb: 'Deep purple, like ripe berries.', price: 220, tint: 0xffb3c7, swatch: '#97266d' },
+  { id: 'skin_starlight', name: 'Starlight', blurb: 'Pale glow from evening stars.', price: 260, tint: 0xfff1b8, swatch: '#fff4c2' },
 ];
 
 export const COUPONS: CouponDef[] = [
@@ -153,8 +173,11 @@ export const COUPONS: CouponDef[] = [
   { id: 'cp_craft', emoji: '🎨', title: 'Craft time', detail: '20 minutes of craft with Mum or Dad.', price: 120 },
   { id: 'cp_boardgame', emoji: '🎲', title: 'Board game time', detail: 'Pick a board game to play with Dad.', price: 120 },
   { id: 'cp_bike', emoji: '🚲', title: 'Bike ride together', detail: 'A bike or scooter ride with family.', price: 150 },
-  { id: 'cp_show', emoji: '🎬', title: '20 minute show', detail: 'Watch 20 minutes of a show you choose.', price: 150 },
-  { id: 'cp_ipad', emoji: '📱', title: 'Extra iPad games', detail: '15 more minutes of iPad games.', price: 150 },
+  { id: 'cp_show', emoji: '🎬', title: '20 minute show', detail: 'Watch 20 minutes of a show you choose.', price: 150, startsOff: true },
+  { id: 'cp_ipad', emoji: '📱', title: 'Extra iPad games', detail: '15 more minutes of iPad games.', price: 150, startsOff: true },
+  { id: 'cp_walk', emoji: '🌳', title: 'Adventure walk', detail: 'A walk together. You choose where to go.', price: 150 },
+  { id: 'cp_cookdinner', emoji: '🍳', title: 'Cook together', detail: 'Make lunch or dinner with Mum or Dad.', price: 150 },
+  { id: 'cp_pickfilm', emoji: '🎞️', title: 'Pick a film', detail: 'You choose the next film the family watches.', price: 150 },
   { id: 'cp_cookies', emoji: '🍪', title: 'Bake cookies', detail: 'Bake cookies together this weekend.', price: 200 },
   { id: 'cp_playground', emoji: '🛝', title: 'Playground trip', detail: 'A trip to your favourite playground.', price: 200 },
   { id: 'cp_icecream', emoji: '🍦', title: 'Ice cream treat', detail: 'One ice cream on a sunny day.', price: 250 },
@@ -194,8 +217,14 @@ function isReplayWin(res: StageResult, prevStars: number): boolean {
   return !res.isReview && res.won !== false && prevStars > 0;
 }
 
+/** A lost first attempt still pays for the right answers. Boss-only retries and replays pay nothing extra. */
+function isPaidLoss(res: StageResult, prevStars: number): boolean {
+  return !res.isReview && res.won === false && prevStars <= 0 && !res.bossOnly;
+}
+
 export function coinsForResult(res: StageResult, prevStars = 0): number {
   if (isFirstClear(res, prevStars)) return 20 + 10 * earnedStars(res);
+  if (isPaidLoss(res, prevStars)) return res.correctCount;
   if (isReplayWin(res, prevStars)) return 10 * Math.max(0, earnedStars(res) - prevStars);
   return 0;
 }
@@ -206,32 +235,40 @@ export function chestForResult(res: StageResult, prevStars = 0): ChestRarity | n
   return earnedStars(res) >= 3 ? 'gold' : earnedStars(res) >= 2 ? 'silver' : 'wood';
 }
 
-export type ChestPrize = { kind: 'item'; itemId: string } | { kind: 'coins'; coins: number };
+/** An opened chest: up to three things she does not own, to pick one from. Coins only when nothing is left to pick. */
+export interface ChestOffer {
+  rarity: ChestRarity;
+  choices: ItemDef[];
+  coins: number;
+}
 
-/** Roll a chest: wood = mostly coins, silver = item likely, gold = best item. */
-export function rollChest(rarity: ChestRarity, owned: string[]): ChestPrize {
-  const have = new Set(owned);
-  const pool = (r: Rarity[]) => ITEMS.filter((i) => !i.craftOnly && i.price > 0 && r.includes(i.rarity) && !have.has(i.id));
-  const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
-  const roll = Math.random();
+/** The next chest, best first, or the best one of `rarity`. Looking again shows the same three until something is picked. */
+export function chestOffer(save: SaveState, rarity?: ChestRarity): ChestOffer | null {
+  const kind = rarity ?? (['gold', 'silver', 'wood'] as const).find((r) => save.chests.includes(r));
+  if (!kind || !save.chests.includes(kind)) return null;
+  const left = save.chests.filter((r) => r === kind).length;
+  const rand = mulberry32(hash32(`${save.heroId}:${kind}:${left}:${save.owned.length}`));
+  const pool = (r: Rarity) =>
+    shuffled(ITEMS.filter((i) => !i.craftOnly && i.price > 0 && i.rarity === r && !save.owned.includes(i.id)), rand);
 
-  let candidates: ItemDef[] = [];
-  if (rarity === 'wood') candidates = roll < 0.35 ? pool(['common']) : [];
-  else if (rarity === 'silver') {
-    if (roll < 0.75) {
-      if (roll < 0.25) {
-        candidates = pool(['rare']);
-        if (!candidates.length) candidates = pool(['common']);
-      } else {
-        candidates = pool(['common', 'rare']);
-      }
-    }
-  }
-  else candidates = pool(['epic']).length ? pool(['epic']) : pool(['rare', 'common']);
+  let found: ItemDef[];
+  if (kind === 'gold') found = [...pool('epic'), ...pool('rare'), ...pool('common')];
+  else if (kind === 'silver') found = shuffled([...pool('rare'), ...pool('common')], rand);
+  else found = pool('common');
 
-  if (candidates.length) return { kind: 'item', itemId: pick(candidates).id };
-  const base = rarity === 'gold' ? 80 : rarity === 'silver' ? 40 : 15;
-  return { kind: 'coins', coins: base + Math.floor(Math.random() * base) };
+  const base = kind === 'gold' ? 80 : kind === 'silver' ? 40 : 15;
+  const choices = found.slice(0, 3);
+  return { rarity: kind, choices, coins: choices.length ? 0 : base + Math.floor(rand() * base) };
+}
+
+/** Uses up the chest: gives the picked item, or the coins when there was nothing to pick. */
+export function takeFromChest(save: SaveState, offer: ChestOffer, itemId?: string): SaveState | null {
+  const idx = save.chests.indexOf(offer.rarity);
+  if (idx < 0) return null;
+  const chests = save.chests.filter((_, i) => i !== idx);
+  if (!offer.choices.length) return { ...save, chests, coins: save.coins + offer.coins };
+  if (!itemId || !offer.choices.some((c) => c.id === itemId) || save.owned.includes(itemId)) return null;
+  return { ...save, chests, owned: [...save.owned, itemId] };
 }
 
 export interface Loadout {
@@ -239,16 +276,21 @@ export interface Loadout {
   bonusPower: number;
   bonusHp: number;
   bonusBuddies: number;
-  tint: number;
+  skin?: SkinDef;
   sparkColors?: number[];
   hatId?: string;
   wandId?: string;
   shieldId?: string;
   petId?: string;
+  /** Size of the pet beside the hero; babies are smaller */
+  petScale: number;
+  /** What the pet does on the road */
+  petSkill: RunSkill | null;
   hairId?: string;
   glassesId?: string;
   makeupId?: string;
   capeId?: string;
+  shoesId?: string;
 }
 
 /** Pet XP needed to reach Lv.1..Lv.5. Lv.5 is MAX at 320 XP. */
@@ -306,21 +348,26 @@ export function computeLoadout(save: SaveState): Loadout {
   const petBonus = eq.pet ? computePetBonus(eq.pet, save) : { buddies: 0, power: 0, hp: 0 };
   const power = (wand?.power ?? 0) + save.training.power * TRAINING.power.perLevel + petBonus.power;
   const hp = (shield?.hp ?? 0) + save.training.heart * TRAINING.heart.perLevel + petBonus.hp;
+  const care = eq.pet ? save.pets?.growth?.[eq.pet]?.care : undefined;
+  const petStage = care ? stageOf(care) : 'young';
   return {
     startWand: Math.min(2, wand?.startWand ?? 1),
     bonusPower: Math.min(CAP_POWER, power),
     bonusHp: Math.min(CAP_HP, hp),
     bonusBuddies: petBonus.buddies,
-    tint: SKIN_BY_ID.get(eq.skin)?.tint ?? 0xffffff,
+    skin: SKIN_BY_ID.get(eq.skin),
     sparkColors: wand?.sparkColors,
     hatId: eq.hat,
     wandId: eq.wand,
     shieldId: eq.shield,
-    petId: eq.pet,
+    petId: eq.pet && hasPetFrame(eq.pet, petStage, 'idle') ? `${eq.pet}@${petStage}` : eq.pet,
+    petScale: { baby: 0.7, young: 1, grown: 1.15 }[petStage],
+    petSkill: petRunSkill(save, localDateKey()),
     hairId: eq.hair,
     glassesId: eq.glasses,
     makeupId: eq.makeup,
     capeId: eq.cape,
+    shoesId: eq.shoes,
   };
 }
 
@@ -341,8 +388,9 @@ export function levelFromXp(xp: number): { level: number; into: number; need: nu
   return { level, into: rest, need: xpToNext(level) };
 }
 
-/** 1 XP per monster. First clear of a stage also gives +15 for the boss. Review/practice and non-improving replays grant 0 XP. */
+/** Lost first attempt: 1 XP per 2 right answers. Otherwise 1 XP per monster. First clear of a stage also gives +15 for the boss. Review/practice and non-improving replays grant 0 XP. */
 export function xpForResult(res: StageResult, prevStars = 0): number {
+  if (isPaidLoss(res, prevStars)) return Math.ceil(res.correctCount / 2);
   if (res.isReview || res.won === false) return 0;
   if (isReplayWin(res, prevStars) && earnedStars(res) <= prevStars) return 0;
   return (res.monstersCleared ?? 0) + (isFirstClear(res, prevStars) ? 15 : 0);
@@ -419,7 +467,7 @@ export function awardStage(
   const chest = chestForResult(res, prevStars);
   const chests = chest ? [...save.chests, chest] : [...save.chests];
   // Every level-up from real stage clears gives a chest: gold on levels 5, 10, 15…, silver otherwise.
-  if (!res.isReview && res.won !== false && xp > 0) {
+  if (!res.isReview && xp > 0) {
     for (let lv = levelBefore + 1; lv <= levelAfter; lv++) chests.push(lv % 5 === 0 ? 'gold' : 'silver');
   }
   const staged: SaveState = { ...save, coins: save.coins + coins, xp: save.xp + xp, chests };
@@ -433,35 +481,6 @@ export function awardStage(
     checkIn: checked.checkIn ?? undefined,
   };
   return { save: checked.save, award };
-}
-
-function takeChest(save: SaveState, rarity: ChestRarity): { save: SaveState; rarity: ChestRarity; prize: ChestPrize } | null {
-  const idx = save.chests.indexOf(rarity);
-  if (idx < 0) return null;
-  const chests = [...save.chests];
-  chests.splice(idx, 1);
-  const prize = rollChest(rarity, save.owned);
-  const next: SaveState =
-    prize.kind === 'item'
-      ? { ...save, chests, owned: [...save.owned, prize.itemId] }
-      : { ...save, chests, coins: save.coins + prize.coins };
-  return { save: next, rarity, prize };
-}
-
-/** Opens the best unopened chest. */
-export function openChest(save: SaveState): { save: SaveState; rarity: ChestRarity; prize: ChestPrize } | null {
-  if (!save.chests.length) return null;
-  const order: ChestRarity[] = ['gold', 'silver', 'wood'];
-  const rarity = order.find((r) => save.chests.includes(r)) ?? save.chests[0];
-  return takeChest(save, rarity);
-}
-
-/** Opens one chest of the chosen rarity, if the save has that chest. */
-export function openChestByRarity(
-  save: SaveState,
-  rarity: ChestRarity
-): { save: SaveState; rarity: ChestRarity; prize: ChestPrize } | null {
-  return takeChest(save, rarity);
 }
 
 export function buy(save: SaveState, id: string): SaveState | null {
@@ -548,6 +567,7 @@ export function applyOutfitPreset(save: SaveState, idx: number): SaveState {
     glasses: keep(src.glasses),
     makeup: keep(src.makeup),
     cape: keep(src.cape),
+    shoes: keep(src.shoes),
   };
   return { ...save, equipped };
 }
@@ -557,13 +577,19 @@ export function deleteOutfitPreset(save: SaveState, idx: number): SaveState {
   return { ...save, presets: save.presets.filter((_, i) => i !== idx) };
 }
 
+/** Given by the Platinum Pack. Never for sale; kept in the save so a coupon she holds still shows its name. */
+export function isGiftCoupon(id: string): boolean {
+  return id.startsWith('cp_platinum_');
+}
+
+/** Switched off by a parent, or off from the start and not switched on yet. */
+export function isCouponOff(save: Pick<SaveState, 'disabledCouponIds' | 'enabledCouponIds'>, id: string): boolean {
+  if (save.disabledCouponIds.includes(id)) return true;
+  return Boolean(COUPON_BY_ID.get(id)?.startsOff) && !save.enabledCouponIds.includes(id);
+}
+
 export function getActiveCoupons(save: SaveState): CouponDef[] {
-  const disabled = new Set(save.disabledCouponIds);
-  const builtIn = COUPONS.filter((c) => !disabled.has(c.id));
-  const custom = save.customCoupons
-    .filter((c) => !disabled.has(c.id))
-    .map((c) => ({ id: c.id, emoji: c.emoji, title: c.title, detail: c.detail, price: c.price }));
-  return [...builtIn, ...custom];
+  return [...COUPONS, ...save.customCoupons.filter((c) => !isGiftCoupon(c.id))].filter((c) => !isCouponOff(save, c.id));
 }
 
 export function addCustomCoupon(save: SaveState, coupon: CustomCouponDef): SaveState {
@@ -582,10 +608,11 @@ export function addCustomCoupon(save: SaveState, coupon: CustomCouponDef): SaveS
 }
 
 export function toggleCouponEnabled(save: SaveState, couponId: string): SaveState {
-  const disabled = new Set(save.disabledCouponIds);
-  if (disabled.has(couponId)) disabled.delete(couponId);
-  else disabled.add(couponId);
-  return { ...save, disabledCouponIds: [...disabled] };
+  const without = (ids: string[]) => ids.filter((id) => id !== couponId);
+  const [disabledCouponIds, enabledCouponIds] = [without(save.disabledCouponIds), without(save.enabledCouponIds)];
+  return isCouponOff(save, couponId)
+    ? { ...save, disabledCouponIds, enabledCouponIds: [...enabledCouponIds, couponId] }
+    : { ...save, disabledCouponIds: [...disabledCouponIds, couponId], enabledCouponIds };
 }
 
 /** Equip an owned item or skin; tapping the already-worn piece takes it off (except wand/skin). */

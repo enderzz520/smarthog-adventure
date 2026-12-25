@@ -1,21 +1,26 @@
-import { ITEM_BY_ID, SKIN_BY_ID, checkedInToday, levelFromXp, type StageAward } from '../rewards';
+import { cosmeticArtUrl } from '../avatarArt';
+import { careOf, stageOf } from '../pets/care';
+import { petFrame } from '../pets/frames';
+import { ITEM_BY_ID, SKIN_BY_ID, checkedInToday, itemArtUrl, levelFromXp, type StageAward } from '../rewards';
 import { MATERIALS, type IslandPlatinumStatus } from '../economy/factory';
 import { dockCard } from './menu';
-import { chestName } from './rewards';
+import { chestIcon, chestName } from './rewards';
 import { createSantaCard } from './santa';
 import { createTodayCard } from './today';
 import { playSfx } from '../audio';
 import { GUEST_IDS, GUESTS, isGuest } from '../guests';
+import { stagePlan, STAGES_PER_CHAPTER } from '../game/chapters';
 import { t } from '../i18n';
+import { SHEET_SIZE } from '../practice';
 import { isStageUnlocked } from '../storage';
 import type {
+  ChestRarity,
   Equipped,
   HeroId,
   IslandData,
   MaterialId,
   MissedAnswerRecord,
   SaveState,
-  SpeedMultiplier,
   StageData,
   StageResult,
 } from '../types';
@@ -24,17 +29,18 @@ import {
   COMING_SOON_ISLANDS,
   ISLAND_STICKER_POOL,
   PLAYABLE_ISLANDS,
-  SPEED_STEPS,
+  artText,
   bindLongPress,
   buildFilteredStages,
   createHeroAvatar,
   createIslandMascotBadge,
   createIslandThumbSvg,
   el,
-  getSpeedVisual,
   getStageSubjectSummary,
   getSubjectVisual,
+  inlineArt,
   kidName,
+  uiArt,
   type SubjectFilterId,
 } from './dom';
 
@@ -47,33 +53,7 @@ export interface IslandSummary {
 export interface UtilityHandlers {
   save: SaveState;
   onToggleMute: () => void;
-  onSelectSpeed: (speed: SpeedMultiplier) => void;
-  onSelectHero?: (heroId: HeroId) => void;
-  onToggleReducedMotion: () => void;
-  onOpenCredits: () => void;
-  onOpenSaveTransfer?: () => void;
-}
-
-function createSpeedGroup(
-  current: SpeedMultiplier,
-  onSelect: (speed: SpeedMultiplier) => void
-): HTMLElement {
-  return el('div', {
-    className: 'speed-selector-bar',
-    attrs: { role: 'group', 'aria-label': t('speedLabel') },
-    children: SPEED_STEPS.map((sp) => {
-      const v = getSpeedVisual(sp);
-      return el('button', {
-        className: `btn-speed ${v.cls}${current === sp ? ' is-selected' : ''}`,
-        text: `${v.icon} ${v.label}`,
-        attrs: {
-          type: 'button',
-          'aria-pressed': String(current === sp),
-        },
-        onClick: () => onSelect(sp),
-      });
-    }),
-  });
+  onOpenSettings: () => void;
 }
 
 export function createHeroPicker(
@@ -136,48 +116,23 @@ export function createHeroPicker(
   });
 }
 
-function createUtilityBar(handlers: UtilityHandlers, showHeroSwitch = false): HTMLElement {
-  const activeHero: HeroId = handlers.save.heroId ?? 'smarthog';
+/** Sound is one tap away; speed and calm motion are behind the gear. */
+function createUtilityBar({ save, onToggleMute, onOpenSettings }: UtilityHandlers): HTMLElement {
+  const sound = t(save.muted ? 'soundOff' : 'soundOn');
   return el('div', {
     className: 'utility-bar',
     children: [
-      showHeroSwitch && handlers.onSelectHero
-        ? createHeroPicker(activeHero, handlers.onSelectHero)
-        : null,
-      createSpeedGroup(handlers.save.speedMultiplier ?? 1, handlers.onSelectSpeed),
       el('button', {
-        className: `btn-utility${handlers.save.muted ? ' is-off' : ''}`,
-        text: handlers.save.muted ? `🔇 ${t('soundOff')}` : `🔊 ${t('soundOn')}`,
-        attrs: {
-          type: 'button',
-          'aria-pressed': String(!handlers.save.muted),
-        },
-        onClick: () => handlers.onToggleMute(),
+        className: `btn-icon${save.muted ? ' is-off' : ''}`,
+        text: save.muted ? '🔇' : '🔊',
+        attrs: { type: 'button', 'aria-label': sound, title: sound },
+        onClick: () => onToggleMute(),
       }),
       el('button', {
-        className: `btn-utility${handlers.save.reducedMotion ? ' is-active' : ''}`,
-        text: handlers.save.reducedMotion
-          ? `🌿 ${t('calmMotionOn')}`
-          : `✨ ${t('calmMotionOff')}`,
-        attrs: {
-          type: 'button',
-          'aria-pressed': String(handlers.save.reducedMotion),
-        },
-        onClick: () => handlers.onToggleReducedMotion(),
-      }),
-      handlers.onOpenSaveTransfer
-        ? el('button', {
-            className: 'btn-utility',
-            text: `💾 ${t('syncSaveBtn')}`,
-            attrs: { type: 'button' },
-            onClick: () => handlers.onOpenSaveTransfer?.(),
-          })
-        : null,
-      el('button', {
-        className: 'btn-utility',
-        text: `ℹ️ ${t('creditsBtn')}`,
-        attrs: { type: 'button' },
-        onClick: () => handlers.onOpenCredits(),
+        className: 'btn-icon',
+        text: '⚙️',
+        attrs: { type: 'button', 'aria-label': t('settingsTitle'), title: t('settingsTitle') },
+        onClick: () => onOpenSettings(),
       }),
     ],
   });
@@ -207,12 +162,18 @@ export interface StagePostExtras {
   starlightAwarded?: number;
   marketNews?: string;
   petLeveledUp?: { name: string; level: number };
+  /** Coins found by the pet's Treasure Nose skill */
+  petCoins?: number;
 }
 
 export function renderWorldScreen(opts: {
   save: SaveState;
   summaries: Record<number, IslandSummary>;
   onSelectIsland: (age: number) => void;
+  onSelectHero: (heroId: HeroId) => void;
+  /** The stage behind the big button; null when every stage has a star */
+  next: { age: number; index: number } | null;
+  onContinue: () => void;
   onOpenTeacherMenu: () => void;
   onOpenRewards: () => void;
   onOpenTown: () => void;
@@ -220,8 +181,8 @@ export function renderWorldScreen(opts: {
   /** Set on Christmas Day only */
   onOpenSanta?: () => void;
   onDismissCheers: () => void;
-  breachedNotice?: string;
-  onDismissBreach?: () => void;
+  jobNotice?: string;
+  onDismissJobNotice?: () => void;
   heroXp: Record<HeroId, number>;
   heroEquipped: Record<HeroId, Equipped>;
   utilities: UtilityHandlers;
@@ -233,7 +194,7 @@ export function renderWorldScreen(opts: {
       title: t('appTitle'),
     },
     children: [
-      createHeroAvatar(opts.save.heroId, 88, 'logo-marble-img', opts.save.equipped),
+      createHeroAvatar(opts.save.heroId, 56, 'logo-marble-img', opts.save.equipped),
       el('div', { className: 'logo-hold-ring', attrs: { 'aria-hidden': 'true' } }),
     ],
   });
@@ -244,38 +205,49 @@ export function renderWorldScreen(opts: {
   };
   const unbindLongPress = bindLongPress(logoBtn, openParentMenu);
 
-  const hero = el('header', {
-    className: 'world-header',
+  const topbar = el('header', {
+    className: 'home-top crayon-frame',
     children: [
-      el('div', {
-        className: 'world-topbar',
-        children: [
-          el('div', {
-            className: 'brand-lockup',
+      logoBtn,
+      el('h1', { className: 'brand-title', text: t('appTitle') }),
+      createHeroPicker(opts.save.heroId, opts.onSelectHero),
+      createUtilityBar(opts.utilities),
+    ],
+  });
+
+  const { next } = opts;
+  const goRow = el('section', {
+    className: 'home-go',
+    children: [
+      next
+        ? el('button', {
+            className: 'btn btn-primary home-continue',
+            attrs: { type: 'button' },
             children: [
-              logoBtn,
-              el('div', {
-                className: 'brand-copy',
-                children: [
-                  el('h1', { className: 'brand-title', text: t('appTitle') }),
-                  el('p', { className: 'brand-tagline', text: t('appTagline') }),
-                ],
+              el('strong', {
+                text: `▶ ${t(Object.keys(opts.save.stageStars).length > 0 ? 'continuePlay' : 'continueStart')}`,
               }),
+              el('span', { text: t('continueStage', { age: next.age, num: next.index + 1 }) }),
             ],
-          }),
-          createUtilityBar(opts.utilities, true),
-        ],
-      }),
-      el('div', {
-        className: 'story-banner',
-        children: [
-          el('span', { className: 'story-emoji', text: '🏝️' }),
-          el('p', { text: t('storyBanner') }),
-          opts.save.teacherUnlockAll
-            ? el('span', { className: 'teacher-pill', text: `🔓 ${t('teacherUnlocked')}` })
-            : null,
-        ],
-      }),
+            onClick: () => {
+              playSfx('click', opts.save.muted);
+              opts.onContinue();
+            },
+          })
+        : null,
+      createTodayCard(opts.save, opts.onStartToday),
+      opts.onOpenSanta ? createSantaCard(opts.save, opts.onOpenSanta) : null,
+    ],
+  });
+
+  const story = el('div', {
+    className: 'story-banner crayon-frame',
+    children: [
+      el('span', { className: 'story-emoji', text: '🏝️' }),
+      el('p', { text: t('storyBanner') }),
+      opts.save.teacherUnlockAll
+        ? el('span', { className: 'teacher-pill', text: `🔓 ${t('teacherUnlocked')}` })
+        : null,
     ],
   });
 
@@ -316,19 +288,19 @@ export function renderWorldScreen(opts: {
     wishId && wishPrice !== undefined && !opts.save.owned.includes(wishId) && opts.save.coins >= wishPrice
   );
 
-  const breachBanner = opts.breachedNotice
+  const jobBanner = opts.jobNotice
     ? el('section', {
-        className: 'breach-banner',
+        className: 'job-banner',
         attrs: { role: 'status' },
         children: [
-          el('span', { className: 'breach-banner-copy', text: `⚠️ ${opts.breachedNotice}` }),
+          el('span', { className: 'job-banner-copy', text: `📌 ${opts.jobNotice}` }),
           el('button', {
             className: 'btn btn-secondary',
-            text: t('breachNoticeDismiss'),
+            text: t('gotIt'),
             attrs: { type: 'button' },
             onClick: () => {
               playSfx('click', opts.save.muted);
-              opts.onDismissBreach?.();
+              opts.onDismissJobNotice?.();
             },
           }),
         ],
@@ -344,9 +316,9 @@ export function renderWorldScreen(opts: {
         title: t('dockShopTitle'),
         sub: t('dockShopSub'),
         badges: [
-          el('span', { className: 'coin-pill', text: `🪙 ${opts.save.coins}` }),
+          el('span', { className: 'coin-pill', children: [artText(`🪙 ${opts.save.coins}`)] }),
           opts.save.chests.length
-            ? el('span', { className: 'chest-badge', text: `🎁 ${opts.save.chests.length}` })
+            ? el('span', { className: 'chest-badge', children: [artText(`🎁 ${opts.save.chests.length}`, '🎁', () => chestIcon(opts.save.chests[0]))] })
             : null,
           wishReady ? el('span', { className: 'dock-pill is-ready', text: t('dockWishlistReady') }) : null,
         ],
@@ -374,7 +346,7 @@ export function renderWorldScreen(opts: {
     const progressText = `★ ${t('starsProgress', { earned, total: maxStars })}`;
 
     const card = el('article', {
-      className: `island-card island-age-${age}${isAge78 ? ' is-featured-78' : ''}`,
+      className: `island-card crayon-frame island-age-${age}${isAge78 ? ' is-featured-78' : ''}`,
       children: [
         el('div', {
           className: `island-card-hero island-hero-${age}`,
@@ -396,14 +368,6 @@ export function renderWorldScreen(opts: {
           children: [
             el('h2', { className: 'island-card-title', text: t('islandLabel', { age }) }),
             el('p', { className: 'island-card-tag', text: getIslandTag(age) }),
-            el('div', {
-              className: 'island-card-meta',
-              children: [
-                el('span', { text: t('topicsCount', { count: info.topicCount }) }),
-                el('span', { text: '•' }),
-                el('span', { text: t('stagesCount', { count: info.stageCount }) }),
-              ],
-            }),
             el('div', { className: 'island-card-progress', text: progressText }),
           ],
         }),
@@ -465,19 +429,12 @@ export function renderWorldScreen(opts: {
   const main = el('main', {
     className: 'screen screen-world',
     children: [
-      opts.onOpenSanta ? createSantaCard(opts.save, opts.onOpenSanta) : null,
-      createTodayCard(opts.save, opts.onStartToday),
-      hero,
-      cheerBanner,
-      breachBanner,
+      topbar,
+      goRow,
+      cheerBanner || jobBanner ? el('div', { className: 'home-notes', children: [cheerBanner, jobBanner] }) : null,
+      el('section', { attrs: { 'aria-label': t('playableNow') }, children: [playableGrid] }),
       activityDock,
-      el('section', {
-        className: 'world-section',
-        children: [
-          el('h2', { className: 'section-heading', text: t('playableNow') }),
-          playableGrid,
-        ],
-      }),
+      story,
       soonSection,
       el('section', {
         className: 'world-section world-progress',
@@ -605,7 +562,7 @@ export function renderIslandScreen(opts: {
                       ? t('platinumClaimed', { age: p.age })
                       : `💎 ${t('platinumProgress', { age: p.age, done: p.perfectCount, total: p.totalStages })}`,
                   }),
-                  el('span', { className: 'platinum-banner-hint', text: t('platinumHint') }),
+                  el('span', { className: 'platinum-banner-hint', children: [artText(t('platinumHint'))] }),
                   p.claimed ? null : el('div', { className: 'platinum-bar', children: [fill] }),
                 ],
               }),
@@ -624,6 +581,31 @@ export function renderIslandScreen(opts: {
           });
         })()
       : null;
+
+  const next =
+    activeFilter === 'mix'
+      ? opts.island.stages.find((s) => !opts.save.stageStars[`${opts.island.age}-${s.index}`])
+      : undefined;
+  const nextCard = next
+    ? el('button', {
+        className: 'btn btn-primary island-next',
+        attrs: { type: 'button' },
+        children: [
+          el('span', { className: 'island-next-icon', text: (BIOME_VISUALS[next.biome] ?? BIOME_VISUALS.meadow).icon }),
+          el('span', {
+            className: 'island-next-copy',
+            children: [
+              el('strong', { text: `▶ ${t('nextStageCard', { num: next.index + 1 })}` }),
+              el('span', { text: next.title }),
+            ],
+          }),
+        ],
+        onClick: () => {
+          playSfx('click', opts.save.muted);
+          opts.onStartStage(next, false);
+        },
+      })
+    : null;
 
   const header = el('header', {
     className: 'island-header',
@@ -647,21 +629,13 @@ export function renderIslandScreen(opts: {
               el('h1', { className: 'island-heading', text: t('islandLabel', { age: opts.island.age }) }),
             ],
           }),
-          createUtilityBar(opts.utilities, false),
-        ],
-      }),
-      el('div', {
-        className: 'island-sub-row',
-        children: [
-          el('p', {
-            className: 'island-sub-copy',
-            text: `${getIslandTag(opts.island.age)} • ${t('topicsCount', { count: opts.island.topicCount })}`,
-          }),
           specialActionBtn,
+          createUtilityBar(opts.utilities),
         ],
       }),
-      platinumBanner,
+      nextCard,
       filterBar,
+      platinumBanner,
     ],
   });
 
@@ -694,8 +668,19 @@ export function renderIslandScreen(opts: {
             ),
           });
 
+    const plan = isPracticeFilter ? null : stagePlan(opts.island.age, stage.index);
+    if (plan && stage.index % STAGES_PER_CHAPTER === 0) {
+      const num = stage.index / STAGES_PER_CHAPTER + 1;
+      stageGrid.append(
+        el('h2', {
+          className: 'chapter-heading',
+          text: `${plan.chapter.icon} ${t('chapterHeading', { num, name: t(plan.chapter.name) })}`,
+        })
+      );
+    }
+
     const cardBtn = el('button', {
-      className: `stage-card biome-${stage.biome}${unlocked ? '' : ' is-locked'}`,
+      className: `stage-card biome-${stage.biome}${unlocked ? '' : ' is-locked'}${stage === next ? ' is-next' : ''}`,
       attrs: {
         type: 'button',
         ...(unlocked ? {} : { disabled: 'true', 'aria-disabled': 'true' }),
@@ -717,7 +702,9 @@ export function renderIslandScreen(opts: {
             el('p', {
               className: 'stage-meta',
               text: unlocked
-                ? t('topicsCount', { count: stage.questions.length })
+                ? (!isPracticeFilter && !isIsland4 && stage.questions.length < SHEET_SIZE
+                    ? t('topicsCountReview', { count: stage.questions.length, review: SHEET_SIZE - stage.questions.length })
+                    : t('topicsCount', { count: stage.questions.length })) + (plan?.ending === 'boss' ? ` • 👾 ${t('chapterBossTag')}` : '')
                 : t('lockedStage'),
             }),
           ],
@@ -819,7 +806,7 @@ function nextGiftDay(days: number): number {
 function createDaysCard(save: SaveState): HTMLElement {
   const today = checkedInToday(save);
   return el('section', {
-    className: `streak-card${today ? ' is-done' : ''}`,
+    className: `streak-card crayon-frame${today ? ' is-done' : ''}`,
     children: [
       el('span', { className: 'streak-flame', text: '📅' }),
       el('div', {
@@ -845,7 +832,7 @@ function createLevelBoard(
   );
   const together = levels.filter((l) => !isGuest(l.id)).reduce((sum, l) => sum + l.level, 0);
   return el('section', {
-    className: 'level-board',
+    className: 'level-board crayon-frame',
     attrs: { 'aria-label': t('levelBoardTitle') },
     children: [
       el('h2', { className: 'level-board-title', text: `🌟 ${t('levelBoardTitle')}` }),
@@ -871,12 +858,13 @@ function createLevelBoard(
   });
 }
 
-function createRewardStrip(award: StageAward, chestCount: number, onOpenChest: () => void): HTMLElement {
+function createRewardStrip(award: StageAward, chests: ChestRarity[], onOpenChest: () => void): HTMLElement {
+  const chestCount = chests.length;
   const leveled = award.levelAfter > award.levelBefore;
   const openBtn = chestCount > 0
     ? el('button', {
         className: 'btn btn-accent btn-open-chest',
-        text: `🎁 ${chestCount === 1 ? t('postOpenChestOne') : t('postOpenChests', { count: chestCount })}`,
+        children: [artText(`🎁 ${chestCount === 1 ? t('postOpenChestOne') : t('postOpenChests', { count: chestCount })}`, '🎁', () => chestIcon(chests[0]))],
         attrs: { type: 'button' },
         onClick: () => onOpenChest(),
       })
@@ -899,12 +887,12 @@ function createRewardStrip(award: StageAward, chestCount: number, onOpenChest: (
       award.checkIn?.chest
         ? el('p', {
             className: 'checkin-banner',
-            text: t('checkInChest', { days: award.checkIn.days, chest: chestName(award.checkIn.chest) }),
+            children: [chestIcon(award.checkIn.chest), ` ${t('checkInChest', { days: award.checkIn.days, chest: chestName(award.checkIn.chest) })}`],
           })
         : null,
-      el('span', { className: 'coin-pill coin-pill-lg', text: `🪙 ${t('postCoins', { coins: award.coins })}` }),
-      el('span', { className: 'xp-pill', text: `⚔️ ${t('postXp', { xp: award.xp })}` }),
-      award.chest ? el('span', { className: 'post-chest-won', text: t('postChest', { chest: chestName(award.chest) }) }) : null,
+      el('span', { className: 'coin-pill coin-pill-lg', children: [artText(`🪙 ${t('postCoins', { coins: award.coins })}`)] }),
+      el('span', { className: 'xp-pill', children: [artText(`⚔️ ${t('postXp', { xp: award.xp })}`, '⚔️', () => inlineArt(uiArt('xp')))] }),
+      award.chest ? el('span', { className: 'post-chest-won', children: [chestIcon(award.chest), ` ${t('postChest', { chest: chestName(award.chest) })}`] }) : null,
       openBtn,
     ],
   });
@@ -920,6 +908,7 @@ export function renderPostStageScreen(opts: {
   onExplainMissed: (record: MissedAnswerRecord) => void;
   onNextStage: () => void;
   onReplay: () => void;
+  onRetryBoss: () => void;
   onBackToIsland: () => void;
   onOpenReviewCove: () => void;
   onOpenMiniGameBreak?: () => void;
@@ -1109,6 +1098,13 @@ export function renderPostStageScreen(opts: {
     ],
   });
 
+  const bossTips = (opts.result.bossTips ?? []).map((tip) =>
+    el('p', {
+      className: 'retry-tip-box',
+      text: tip === 'read' ? `🚪 ${t('bossTipRead')}` : tip === 'hold' ? `👆 ${t('bossTipHold')}` : `↔️ ${t('bossTipDodge')}`,
+    })
+  );
+
   if (!didWin) {
     const bossPct = Math.max(1, Math.min(100, Math.round(opts.result.bossHpLeftPct ?? 1)));
     const retryActions = el('div', {
@@ -1116,6 +1112,15 @@ export function renderPostStageScreen(opts: {
       children: [
         el('button', {
           className: 'btn btn-primary',
+          text: `⚔️ ${t('retryBossBtn')}`,
+          attrs: { type: 'button' },
+          onClick: () => {
+            playSfx('click', opts.save.muted);
+            opts.onRetryBoss();
+          },
+        }),
+        el('button', {
+          className: 'btn btn-secondary',
           text: `🔄 ${t('retryStageBtn')}`,
           attrs: { type: 'button' },
           onClick: () => {
@@ -1165,16 +1170,17 @@ export function renderPostStageScreen(opts: {
       children: [
         el('div', { className: 'post-hero-art', children: [createHeroAvatar(heroId, 108, 'marble-art-img', opts.save.equipped)] }),
         el('h1', { className: 'post-title', text: retryTitle }),
-        createRewardStrip(opts.award, opts.save.chests.length, opts.onOpenChest),
+        createRewardStrip(opts.award, opts.save.chests, opts.onOpenChest),
         el('div', {
           className: 'retry-boss-pill',
           text: `👾 ${t('retryBossHpLeft', { pct: bossPct })}`,
         }),
+        ...bossTips,
         stormArmorTip,
-        statsSummary,
-        el('p', { className: 'retry-tip-box', text: `💡 ${t('retryTip')}` }),
-        missedSection,
+        el('p', { className: 'post-sub', text: t('retryBossKeeps', { correct: opts.result.correctCount }) }),
         retryActions,
+        statsSummary,
+        missedSection,
       ],
     });
 
@@ -1191,10 +1197,7 @@ export function renderPostStageScreen(opts: {
     className: 'celebration-stars',
     attrs: { 'aria-label': `${opts.result.stars} of 3 stars` },
     children: [1, 2, 3].map((n) =>
-      el('span', {
-        className: `big-star${opts.result.stars >= n ? ' is-earned' : ''}`,
-        text: opts.result.stars >= n ? '★' : '☆',
-      })
+      el('img', { className: 'big-star', attrs: { src: uiArt(opts.result.stars >= n ? 'star' : 'star_empty'), alt: '' } })
     ),
   });
 
@@ -1268,6 +1271,12 @@ export function renderPostStageScreen(opts: {
         })
       : null;
 
+  // The same pictures as in the pet room and the Factory
+  const petIcon = (id: string | undefined, emoji: string): HTMLElement => {
+    const src = id && (petFrame(id, stageOf(careOf(opts.save, id)), 'idle') ?? itemArtUrl(id) ?? cosmeticArtUrl(id));
+    return src ? inlineArt(src) : el('span', { text: emoji });
+  };
+  const materialIcon = (id: MaterialId) => inlineArt(`./assets/pencil/food/mat_${id}.webp`);
   const extrasPills: Node[] = [];
   const ex = opts.stageExtras;
   if (ex) {
@@ -1275,9 +1284,9 @@ export function renderPostStageScreen(opts: {
       extrasPills.push(
         el('span', {
           className: 'post-extra-pill is-capture',
-          text: c.isNew
-            ? t('postCapturedNew', { emoji: c.emoji, name: c.name })
-            : t('postCapturedXp', { emoji: c.emoji, name: c.name }),
+          children: [
+            artText(t(c.isNew ? 'postCapturedNew' : 'postCapturedXp', { emoji: c.emoji, name: c.name }), c.emoji, () => petIcon(c.id, c.emoji)),
+          ],
         })
       );
     }
@@ -1285,22 +1294,25 @@ export function renderPostStageScreen(opts: {
       extrasPills.push(
         el('span', {
           className: 'post-extra-pill is-capture',
-          text: `🎉 ${ex.petLeveledUp.name} → ${t('postPetLevelUp', { level: ex.petLeveledUp.level })}`,
+          children: [artText(`🎉 ${ex.petLeveledUp.name} → ${t('postPetLevelUp', { level: ex.petLeveledUp.level })}`, '🎉', () => petIcon(opts.save.equipped.pet, '🎉'))],
         })
       );
+    }
+    if (ex.petCoins) {
+      extrasPills.push(el('span', { className: 'post-extra-pill is-capture', children: [artText(`🐾 ${t('postPetCoins', { coins: ex.petCoins })}`, '🐾', () => petIcon(opts.save.equipped.pet, '🐾'))] }));
     }
     if (ex.materialsGained) {
       for (const [matId, amt] of Object.entries(ex.materialsGained)) {
         if (!amt || amt <= 0) continue;
         const m = MATERIALS[matId as MaterialId];
-        if (m) extrasPills.push(el('span', { className: 'post-extra-pill', text: `+${amt} ${m.emoji} ${m.name}` }));
+        if (m) extrasPills.push(el('span', { className: 'post-extra-pill', children: [artText(`+${amt} ${m.emoji} ${m.name}`, m.emoji, () => materialIcon(m.id))] }));
       }
     }
     if (ex.starlightAwarded && ex.starlightAwarded > 0) {
       extrasPills.push(
         el('span', {
           className: 'post-extra-pill',
-          text: t('postStarlightBonus', { count: ex.starlightAwarded }),
+          children: [artText(t('postStarlightBonus', { count: ex.starlightAwarded }), '🌟', () => materialIcon('starlight'))],
         })
       );
     }
@@ -1319,7 +1331,13 @@ export function renderPostStageScreen(opts: {
         text: opts.result.isReview ? t('reviewClearedAll') : t('stageCompleteTitle'),
       }),
       opts.result.isReview ? null : starRow,
-      createRewardStrip(opts.award, opts.save.chests.length, opts.onOpenChest),
+      ...(opts.result.bossFled
+        ? [
+            el('p', { className: 'post-sub', text: `🌈 ${t('bossFledMessage')} ${opts.result.isReview || opts.result.stars >= 3 ? '' : t('bossFledStarTip')}` }),
+            ...bossTips,
+          ]
+        : []),
+      createRewardStrip(opts.award, opts.save.chests, opts.onOpenChest),
       extrasStrip,
       wishlistBtn,
       el('p', {

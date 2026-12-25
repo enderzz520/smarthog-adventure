@@ -16,37 +16,24 @@ const STEPS = [
 export function createTodayCard(save: SaveState, onStart: () => void): HTMLElement {
   const done = adventureSteps(save);
   const allDone = STEPS.every((s) => done[s.id]);
-  return el('section', {
-    className: `today-card${allDone ? ' is-done' : ''}`,
+  return el('button', {
+    className: `today-card crayon-frame${allDone ? ' is-done' : ''}`,
+    attrs: { type: 'button' },
     children: [
-      el('div', {
-        className: 'today-card-copy',
-        children: [
-          el('h2', { text: `🌞 ${t('todayTitle', { name: kidName(save.heroId) })}` }),
-          el('p', { text: t(allDone ? 'todayAllDone' : 'todaySub') }),
-          el('ul', {
-            className: 'today-ticks',
-            children: STEPS.map((s) =>
-              el('li', {
-                className: done[s.id] ? 'is-done' : '',
-                text: `${done[s.id] ? '✅' : s.icon} ${t(s.key)}`,
-              })
-            ),
-          }),
-        ],
+      el('strong', { text: `🌞 ${t(allDone ? 'todayAllDone' : 'homeToday')}` }),
+      el('span', {
+        className: 'today-ticks',
+        children: STEPS.map((s) =>
+          el('span', {
+            text: `${done[s.id] ? '✅' : s.icon} ${t(s.key)}`,
+          })
+        ),
       }),
-      allDone
-        ? null
-        : el('button', {
-            className: 'btn btn-primary today-start',
-            text: `▶ ${t(STEPS.some((s) => done[s.id]) ? 'todayKeepGoing' : 'todayStart')}`,
-            attrs: { type: 'button' },
-            onClick: () => {
-              playSfx('click', save.muted);
-              onStart();
-            },
-          }),
     ],
+    onClick: () => {
+      playSfx('click', save.muted);
+      onStart();
+    },
   });
 }
 
@@ -61,6 +48,7 @@ export function renderTodayScreen(opts: {
   onSeeAnswer: () => void;
   onTell: () => void;
   onOpenLog: () => void;
+  onOpenSkills: () => void;
 }): HTMLElement {
   const { save } = opts;
   const done = adventureSteps(save);
@@ -99,7 +87,7 @@ export function renderTodayScreen(opts: {
     className: 'screen screen-today',
     children: [
       el('header', {
-        className: 'today-head',
+        className: 'today-head crayon-frame',
         children: [
           createHeroAvatar(save.heroId, 88, 'marble-art-img', save.equipped),
           el('div', {
@@ -120,7 +108,7 @@ export function renderTodayScreen(opts: {
         className: 'today-steps',
         children: STEPS.map((s) =>
           el('li', {
-            className: `today-step${done[s.id] ? ' is-done' : s.id === next ? ' is-next' : ''}`,
+            className: `today-step crayon-frame${done[s.id] ? ' is-done' : s.id === next ? ' is-next' : ''}`,
             children: [
               el('span', { className: 'today-step-icon', text: done[s.id] ? '✅' : s.icon, attrs: { 'aria-hidden': 'true' } }),
               el('div', {
@@ -136,9 +124,10 @@ export function renderTodayScreen(opts: {
         ),
       }),
       el('footer', {
-        className: 'today-foot',
+        className: 'today-foot crayon-frame',
         children: [
           el('strong', { text: `📅 ${t('adventureDaysNamed', { name: kidName(save.heroId), days: save.streakDays })}` }),
+          button('btn-secondary', `🌳 ${t('skillsOpen')}`, opts.onOpenSkills),
           button('btn-ghost', `📋 ${t('todaySummaryBtn')}`, opts.onOpenLog),
         ],
       }),

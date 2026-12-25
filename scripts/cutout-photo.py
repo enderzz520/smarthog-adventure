@@ -4,11 +4,21 @@ Cuts a guest hero out of a photo of a child's paper drawing: hand-traced outline
 white balance, thin white paper rim, 384px tall transparent PNG. The drawing itself is not redrawn.
 
 Run with: uv run --with pillow --with numpy python3 scripts/cutout-photo.py lucy <photo.jpg>
+
+Monsters need no tracing. Draw on plain white paper with a dark outline, photograph it from above
+so the paper fills the picture, then:
+  uv run --with pillow --with numpy --with scipy python3 scripts/cutout-photo.py monster <id> <photo> [x0,y0,x1,y1]
+The four optional numbers (percent of the photo) crop to one drawing when a page has several.
+Already cut out with scissors? Lay it on something plain and grey and put `cut` in place of `monster`:
+  uv run --with pillow --with numpy --with scipy python3 scripts/cutout-photo.py cut <id> <photo> [trim]
+It keeps the paper just as it was cut and drops the table, its shadows and a hand at the edge of the photo.
+Add `trim` when wide strips of blank paper were left round the drawing.
+Both write public/assets/pencil/monster-<id>.webp and print the line for src/game/monsterArt.ts.
 """
 import sys
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageOps
 
 HEIGHT = 384
 RIM = 1.6  # photo pixels
@@ -53,7 +63,126 @@ HEROES = {
 }
 
 
+def monster(name: str, photo: str, crop: str = "0,0,100,100", cut: bool = False, trim: bool = False) -> None:
+    from scipy import ndimage as nd
+
+    im = ImageOps.exif_transpose(Image.open(photo)).convert("RGB")
+    im = im.crop([round(float(v) / 100 * im.size[i % 2]) for i, v in enumerate(crop.split(","))])
+    im.thumbnail((2000, 2000) if cut else (1400, 1400), Image.Resampling.LANCZOS)
+    px = np.asarray(im, dtype=np.float32) / 255
+    h, w = px.shape[:2]
+
+    def from_edge(mask):
+        """The parts of a mask that run out of the picture"""
+        parts, _ = nd.label(mask)
+        edge = np.concatenate([parts[0], parts[-1], parts[:, 0], parts[:, -1]])
+        return np.isin(parts, edge[edge > 0])
+
+    # Paper colour under uneven light: a smooth surface fitted to whatever looks like bare paper
+    yy, xx = np.mgrid[-1:1:h * 1j, -1:1:w * 1j].astype(np.float32)
+    basis = np.stack([np.ones_like(xx), xx, yy, xx * yy, xx * xx, yy * yy], -1)
+    thin = (slice(None, None, 6), slice(None, None, 6))
+    b, p = basis[thin].reshape(-1, 6), px[thin].reshape(-1, 3)
+    light = p.min(1)
+    if cut:
+        # White shows between the strokes and along the cut: the brightest uncoloured spots close to colour
+        grey = px.mean(2)
+        rough = np.sqrt(np.maximum(nd.uniform_filter(grey ** 2, 9) - nd.uniform_filter(grey, 9) ** 2, 0))
+        calm = nd.gaussian_filter(px, (1, 1, 0))
+        sat = calm.max(2) - calm.min(2)
+        # A hand in the picture: smooth, skin-coloured and coming in from the edge
+        r_, g_, b_ = np.moveaxis(calm, 2, 0)
+        skin = nd.binary_opening((r_ > g_) & (g_ > b_ * 0.95) & (sat > 0.13) & (sat < 0.5) & (rough < 0.05), np.ones((7, 7)))
+        hand = nd.binary_dilation(from_edge(skin), np.ones((5, 5)))
+        spots = nd.binary_dilation(sat > 0.25, np.ones((9, 9))) & (sat < 0.12) & ~hand
+        best = nd.maximum_filter(np.where(spots, grey, 0), 41)
+        keep = (spots & (grey >= best - 0.01) & (grey > 0.6)).ravel()
+        # One tint for the light, and a flat slope for its strength
+        b, p = basis.reshape(-1, 6)[keep, :3], calm.reshape(-1, 3)[keep]
+        tint = np.median(p / p.mean(1, keepdims=True), axis=0)
+        p, keep = p.mean(1), np.ones(len(b), bool)
+        for _ in range(12):  # shaded spots fall out; the whitest stay
+            fit = np.linalg.lstsq(b[keep], p[keep], rcond=None)[0]
+            keep &= p - b @ fit > -0.012
+        paper = np.clip((basis[..., :3] @ fit)[..., None] * tint, 0.05, None)
+    else:
+        keep = light > np.percentile(light, 55)
+        for _ in range(8):
+            fit = np.linalg.lstsq(b[keep], p[keep], rcond=None)[0]
+            off = np.abs(p - b @ fit).max(1)
+            keep = off < max(0.03, 2 * np.median(off[keep]))
+        paper = np.clip(basis @ fit, 0.05, None)
+
+    # Pencil = differs from the paper. Close small gaps in the outline, then fill what it encloses.
+    white = px / paper
+    disk = lambda r: np.hypot(*np.mgrid[-r:r + 1, -r:r + 1]) <= r
+    soft = nd.gaussian_filter(white, (1.2, 1.2, 0))
+    if cut:
+        # First the cut paper: flood from what is surely table and surely drawing, and let them meet at the edges
+        tone, hue = soft.mean(2), soft.max(2) - soft.min(2)
+        cool = nd.binary_opening((hue > 0.09) & (tone > 0.68) & (soft[..., 0] < soft[..., 2]), disk(1))  # pale blue or purple is never a shadow
+        drawn = ((hue > 0.2) | cool | (tone < 0.35)) & ~hand
+        around = from_edge(drawn) | hand  # the desk beyond the mat, a hand
+        table = (hue < 0.075) & (tone > 0.4) & (tone < 0.82) & (rough > 0.015) & (rough < 0.1)
+        table = nd.binary_opening(table, disk(4))
+        parts, _ = nd.label(table)
+        table &= np.bincount(parts.ravel())[parts] > 1500
+        sure = np.zeros((h, w), np.int8)
+        sure[drawn | (tone > 0.94)] = 1
+        sure[table | around] = 2
+        slope = np.sqrt(sum(nd.gaussian_gradient_magnitude(white[..., c], 1.5) ** 2 for c in range(3)))
+        sheet = nd.watershed_ift((np.clip(slope * 4, 0, 1) * 255).astype(np.uint8), sure) == 1
+        sheet = nd.binary_opening(sheet, disk(2))
+        ink = sheet
+        if trim:
+            # Only colour, black and pencil lines stay, and white they surround. The paper's own edge
+            # and folds are a little grey too, hence `inner`.
+            inner = nd.binary_erosion(sheet, disk(5))
+            line = nd.grey_closing(tone, footprint=disk(12)) - tone > 0.12
+            ink = sheet & ((hue > 0.08) | (tone < 0.6) | (inner & line))
+            parts, _ = nd.label(ink)
+            ink &= np.bincount(parts.ravel())[parts] > 80
+            ink = sheet & nd.binary_fill_holes(nd.binary_closing(np.pad(ink, 10), disk(10)))[10:-10, 10:-10]
+        gap = 3
+    else:
+        ink = np.abs(1 - soft).max(2) > 0.13
+        gap = max(3, round(max(h, w) * 0.007))
+    room = np.pad(ink, gap * 2)
+    solid = nd.binary_fill_holes(nd.binary_closing(room, disk(gap)))
+    solid = nd.binary_opening(solid, disk(2))[gap * 2:-gap * 2, gap * 2:-gap * 2]
+    labels, n = nd.label(solid)
+    if not n:
+        sys.exit("No drawing found: use plain paper and press harder on the outline")
+    sizes = np.bincount(labels.ravel())[1:]
+    shape = labels == 1 + sizes.argmax()
+    if shape[0].any() or shape[-1].any() or shape[:, 0].any() or shape[:, -1].any():
+        print("WARNING: the drawing touches the edge of the photo; crop closer or retake it with paper all round")
+
+    ys, xs = np.nonzero(shape)
+    rim = max(4, round((ys.max() - ys.min()) * (0.011 if cut else 0.014)))
+    pad = rim + 3
+    grown = nd.binary_dilation(np.pad(shape, pad), disk(rim))
+    art = np.pad(np.clip(white, 0, 1), ((pad, pad), (pad, pad), (0, 0)), constant_values=1)
+    inside = nd.gaussian_filter(np.pad(shape, pad).astype(np.float32), 1)[..., None]
+    art = art * inside + np.array([0.99, 0.985, 0.97]) * (1 - inside)
+    rgba = np.dstack([art, nd.gaussian_filter(grown.astype(np.float32), 1)])
+    out = Image.fromarray((np.clip(rgba, 0, 1) * 255).astype(np.uint8), "RGBA")
+    out = out.crop(out.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox())
+    foot = 1 - rim / out.height
+    out.thumbnail((340, 340), Image.Resampling.LANCZOS)
+    r, g, b_, a = out.split()
+    rgb = ImageEnhance.Color(Image.merge("RGB", (r, g, b_))).enhance(1.2)
+    out = Image.merge("RGBA", (*rgb.split(), a))
+    dst = Path(__file__).resolve().parent.parent / "public" / "assets" / "pencil" / f"monster-{name}.webp"
+    out.save(dst, quality=88)
+    print(f"OK {dst.name}: {out.width}x{out.height} ({dst.stat().st_size / 1024:.1f} KB). Add to MONSTERS in src/game/monsterArt.ts:")
+    print(f"  {{ id: '{name}', file: './assets/pencil/monster-{name}.webp', tier: 1, height: 78, foot: {foot:.2f} }},")
+
+
 def main() -> None:
+    if sys.argv[1] in ("monster", "cut"):
+        args = [a for a in sys.argv[2:] if a != "trim"]
+        return monster(*args, cut=sys.argv[1] == "cut", trim="trim" in sys.argv)
     name, photo = sys.argv[1], sys.argv[2]
     hero = HEROES[name]
     ss = 8  # supersampling for the outline

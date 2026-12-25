@@ -1,7 +1,9 @@
 import './sudoku.css';
 import { playNote, playSfx } from '../audio';
 import { el } from '../ui/dom';
-import { celebrate, createScope, gameShell, levelChips, starText, type GameCtx, type GameView } from './types';
+import { DAILY } from './award';
+import { dailySudoku } from './daily';
+import { celebrate, createScope, gameShell, levelChips, levelName, openingLevel, starText, tomorrowNote, type GameCtx, type GameView } from './types';
 
 /** 4×4 boxes are 2×2. 6×6 boxes are 2 rows × 3 columns. */
 export interface SudokuPuzzle {
@@ -31,9 +33,12 @@ const digits = (row: string) => [...row].map((ch) => Number(ch));
 export function renderSudoku(ctx: GameCtx): GameView {
   const scope = createScope();
   const shell = gameShell('🔢', 'Mini Sudoku', ctx.back);
+  shell.root.classList.add('mg-split');
   if (ctx.reducedMotion) shell.root.classList.add('mg-calm');
 
-  let level = Math.min(ctx.levelsDone().length, SUDOKU_PUZZLES.length - 1);
+  const puzzleAt = (i: number) =>
+    i < DAILY ? SUDOKU_PUZZLES[i] : dailySudoku(ctx.daily.date, ctx.daily.grade + i - DAILY);
+  let level = openingLevel(ctx, SUDOKU_PUZZLES.length);
   let emoji = false;
   let n = 4;
   let boxR = 2;
@@ -128,11 +133,10 @@ export function renderSudoku(ctx: GameCtx): GameView {
   function maybeWin(): void {
     if (won || !isSolved()) return;
     won = true;
-    const puzzle = SUDOKU_PUZZLES[level];
-    const coins = ctx.complete(level, 3, puzzle.size === 4 ? '4×4 Sudoku' : '6×6 Sudoku');
+    const coins = ctx.complete(level, 3, n === 4 ? '4×4 Sudoku' : '6×6 Sudoku');
     playSfx('victory', ctx.muted);
-    shell.status.textContent = `You solved it! ${starText(3)}`;
-    celebrate(shell.root, scope, `Level ${level + 1} solved!`, coins);
+    shell.status.textContent = `You solved it! ${starText(3)}${tomorrowNote(level)}`;
+    celebrate(shell.root, scope, `${levelName(level)} solved!`, coins);
     drawChips();
   }
 
@@ -329,7 +333,7 @@ export function renderSudoku(ctx: GameCtx): GameView {
     scope.clearTimers();
     shell.root.querySelector('.mg-celebrate')?.remove();
     level = i;
-    const puzzle = SUDOKU_PUZZLES[i];
+    const puzzle = puzzleAt(i);
     n = puzzle.size;
     boxR = puzzle.boxR;
     boxC = puzzle.boxC;
@@ -346,7 +350,7 @@ export function renderSudoku(ctx: GameCtx): GameView {
     paint();
   }
 
-  const drawChips = () => levelChips(shell.levels, SUDOKU_PUZZLES.length, level, ctx.levelsDone(), load);
+  const drawChips = () => levelChips(shell.levels, SUDOKU_PUZZLES.length, level, ctx.levelsDone(), load, undefined, ctx.daily);
 
   scope.on(window, 'keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;

@@ -1,7 +1,9 @@
 import './contracts.css';
-import { el } from '../ui/dom';
+import { materialArt } from '../pets/art.ts';
+import { artText, el } from '../ui/dom';
 import type { ActiveContract, JobKind, JobOffer, MaterialId, SaveState } from '../types';
 import {
+  MATERIAL_EMOJI,
   MATERIAL_IDS,
   MATERIAL_LABELS,
   RECIPE_LABELS,
@@ -11,11 +13,15 @@ import {
   completeContract,
   creditTier,
   deliverContractGoods,
+  depositFor,
   ensureScheduledJobs,
   formatRemainingCalm,
+  isJobDoneToday,
+  isReadyToClaim,
   jobKindLabel,
   localDateKey,
   removeParentJob,
+  returnedJobsNotice,
   settleExpiredContracts,
   signContract,
   targetLabel,
@@ -27,34 +33,33 @@ const COPY = {
   coins: 'Coins',
   trust: 'Trust',
   completed: 'Completed',
-  breached: 'Breached',
   activeTitle: 'Signed Contracts',
   activeEmpty: 'No signed contracts yet. Pick a job below when you are ready.',
   boardTitle: "Today's Job Board",
-  boardHint: 'Read the promise, then sign only if you can finish in time.',
+  boardHint: 'Pick a job you would like to do. If time runs out, you get your deposit back.',
   historyTitle: 'Contract History',
   historyEmpty: 'Finished contracts will show up here.',
   reviewSign: 'Review & Sign',
   alreadySigned: 'Already signed',
+  doneToday: '✅ Done today',
   slotsFull: '3 contracts already signed',
   needCoins: 'Need more coins for the deposit',
   promise: 'What you promise to do',
   timeLimit: 'Time limit',
   reward: 'Reward if completed',
-  depositNow: 'Deposit frozen now',
-  heldEscrow: 'held in escrow',
-  breachCost: 'If missed',
+  depositNow: 'Deposit now',
+  heldEscrow: 'You get it back.',
+  noDeposit: 'None. Your first job is free to sign.',
+  ifLate: 'If time runs out',
+  lateCopy: 'The job goes back on the board and you get your deposit back.',
   signPromise: 'I Promise — Sign Contract',
   notNow: 'Not Now',
   deliver: 'Deliver Goods',
   claim: 'Claim Reward',
   verify: 'Ask Mum/Dad to Verify (PIN)',
-  breakContract: 'Break Contract',
+  breakContract: 'Put It Back',
   keepGoing: 'Keep Going',
-  confirmBreak: 'Yes, Break Contract',
-  depositLost: 'Deposit lost',
-  extraPenalty: 'Extra penalty',
-  trustDrop: 'Trust drops by 18',
+  confirmBreak: 'Yes, Put It Back',
   parentJobs: 'Mom & Dad Job Publisher',
   parentUnlock: 'Unlock with Parent PIN',
   parentLock: 'Hide parent form',
@@ -68,14 +73,9 @@ const COPY = {
   deadlineHours: 'Deadline Hours',
   rewardField: 'Reward',
   depositField: 'Deposit',
-  penaltyField: 'Breach Penalty',
-  breachNotice: 'Contract Breached Notice',
-  breachTeach:
-    'A promise ran out of time. The deposit stays with the job, and an extra penalty is taken so we can practise keeping our word. You can rebuild trust with the next finished contract.',
-  coinsForfeit: 'Coins forfeited',
   signedOk: 'Contract signed. Deposit is held until you finish.',
   doneOk: 'Promise kept. Deposit returned plus reward.',
-  brokeOk: 'Contract ended. Deposit and penalty were taken.',
+  brokeOk: 'This job is back on the board. Pick it again any time you like.',
   needMats: 'Not enough items in the factory bag yet.',
   hours: 'hours',
 };
@@ -89,7 +89,6 @@ type ParentDraft = {
   durationHours: number;
   rewardCoins: number;
   depositCoins: number;
-  penaltyCoins: number;
 };
 
 const PARENT_KINDS: JobKind[] = ['real_chore', 'clear_stages', 'craft', 'deliver_mat'];
@@ -104,7 +103,6 @@ function defaultDraft(): ParentDraft {
     durationHours: 24,
     rewardCoins: 40,
     depositCoins: 15,
-    penaltyCoins: 20,
   };
 }
 
@@ -114,6 +112,12 @@ function jobById(save: SaveState, jobId: string): JobOffer | undefined {
 
 function signedJobIds(save: SaveState): Set<string> {
   return new Set(save.contracts.active.map((c) => c.jobId));
+}
+
+/** The picture of the material to deliver, or the job's emoji (also when a parent chose another one) */
+function jobIcon(job: Pick<JobOffer, 'kind' | 'targetId' | 'emoji'>, className?: string): Node | string {
+  const id = job.targetId as MaterialId;
+  return job.kind === 'deliver_mat' && MATERIAL_EMOJI[id] === job.emoji ? materialArt(id, className) : job.emoji;
 }
 
 function progressPct(c: { progress: number; targetCount: number }): number {
@@ -131,12 +135,6 @@ function canDeliver(save: SaveState, c: ActiveContract): boolean {
     return (save.factory.craftedBag[c.targetId] ?? 0) >= c.targetCount;
   }
   return false;
-}
-
-function canClaim(c: ActiveContract): boolean {
-  if (c.kind === 'real_chore') return false;
-  if (c.kind === 'deliver_mat') return false;
-  return c.progress >= c.targetCount;
 }
 
 export function renderContractsScreen(opts: {
@@ -158,13 +156,12 @@ export function renderContractsScreen(opts: {
   let parentOpen = false;
   let draft = defaultDraft();
   let toast = '';
-  let awayBreaches: ActiveContract[] = [];
 
   const original = opts.getSave();
   const scheduled = ensureScheduledJobs(original, localDateKey());
   const settled = settleExpiredContracts(scheduled);
   if (settled.save !== original) opts.commit(settled.save);
-  awayBreaches = settled.breached;
+  if (settled.returned.length > 0) toast = returnedJobsNotice(settled.returned);
   if (opts.getSave().reducedMotion) root.classList.add('ch-calm');
 
   const listen = (node: HTMLElement, type: string, handler: (e: Event) => void) => {
@@ -188,8 +185,7 @@ export function renderContractsScreen(opts: {
 
     const children: Array<Node | null> = [
       header(save, tier),
-      awayBreaches.length > 0 ? breachNotice(awayBreaches) : null,
-      toast ? el('p', { className: 'ch-toast', text: toast, attrs: { role: 'status' } }) : null,
+      toast ? el('p', { className: 'ch-toast', children: [artText(toast)], attrs: { role: 'status' } }) : null,
       activeSection(save, now),
       boardSection(save, boardJobs, signed),
       parentSection(save),
@@ -201,7 +197,7 @@ export function renderContractsScreen(opts: {
 
   function header(
     save: SaveState,
-    tier: { label: string; emoji: string; tone: 'great' | 'good' | 'warn' }
+    tier: { label: string; emoji: string; tone: 'great' | 'good' }
   ): HTMLElement {
     const score = Math.max(0, Math.min(100, save.contracts.creditScore));
     const backBtn = el('button', {
@@ -211,7 +207,7 @@ export function renderContractsScreen(opts: {
     });
     backBtn.dataset.act = 'back';
     return el('header', {
-      className: 'ch-head',
+      className: 'ch-head crayon-frame',
       children: [
         el('div', {
           className: 'ch-head-top',
@@ -235,7 +231,7 @@ export function renderContractsScreen(opts: {
               className: 'ch-stat',
               children: [
                 el('span', { className: 'ch-stat-label', text: COPY.coins }),
-                el('strong', { className: 'ch-stat-value', text: `🪙 ${save.coins}` }),
+                el('strong', { className: 'ch-stat-value', children: [artText(`🪙 ${save.coins}`)] }),
               ],
             }),
             el('div', {
@@ -266,46 +262,8 @@ export function renderContractsScreen(opts: {
                 el('strong', { className: 'ch-stat-value', text: `✅ ${save.contracts.completedCount}` }),
               ],
             }),
-            el('div', {
-              className: 'ch-stat',
-              children: [
-                el('span', { className: 'ch-stat-label', text: COPY.breached }),
-                el('strong', { className: 'ch-stat-value', text: `❌ ${save.contracts.breachedCount}` }),
-              ],
-            }),
           ],
         }),
-      ],
-    });
-  }
-
-  function breachNotice(items: ActiveContract[]): HTMLElement {
-    const loss = items.reduce((sum, c) => sum + c.depositCoins + c.penaltyCoins, 0);
-    const dismiss = el('button', {
-      className: 'ch-btn ch-btn-secondary',
-      text: 'I understand',
-      attrs: { type: 'button' },
-    });
-    dismiss.dataset.act = 'dismiss-breach';
-    return el('section', {
-      className: 'ch-card ch-notice',
-      attrs: { role: 'status' },
-      children: [
-        el('h2', { className: 'ch-h2', text: `📋 ${COPY.breachNotice}` }),
-        el('p', { className: 'ch-copy', text: COPY.breachTeach }),
-        el('ul', {
-          className: 'ch-notice-list',
-          children: items.map((c) =>
-            el('li', {
-              text: `${c.emoji} ${c.title}: ${COPY.coinsForfeit} 🪙 ${c.depositCoins + c.penaltyCoins} (deposit ${c.depositCoins} + penalty ${c.penaltyCoins}). ${COPY.trustDrop}.`,
-            })
-          ),
-        }),
-        el('p', {
-          className: 'ch-copy',
-          text: `${COPY.coinsForfeit} in total: 🪙 ${loss}. Trust is now ${opts.getSave().contracts.creditScore}/100.`,
-        }),
-        dismiss,
       ],
     });
   }
@@ -316,7 +274,7 @@ export function renderContractsScreen(opts: {
         ? [el('p', { className: 'ch-empty', text: COPY.activeEmpty })]
         : save.contracts.active.map((c) => activeCard(save, c, now));
     return el('section', {
-      className: 'ch-card',
+      className: 'ch-card crayon-frame',
       children: [
         el('h2', { className: 'ch-h2', text: `✍️ ${COPY.activeTitle} (${save.contracts.active.length}/3)` }),
         ...cards,
@@ -339,7 +297,7 @@ export function renderContractsScreen(opts: {
       if (!canDeliver(save, c)) btn.setAttribute('disabled', 'true');
       actions.push(btn);
     }
-    if (canClaim(c) || (c.kind === 'craft' && c.progress >= c.targetCount)) {
+    if (isReadyToClaim(c)) {
       const btn = el('button', {
         className: 'ch-btn ch-btn-primary',
         text: COPY.claim,
@@ -361,7 +319,7 @@ export function renderContractsScreen(opts: {
     }
 
     const breakBtn = el('button', {
-      className: 'ch-btn ch-btn-warn',
+      className: 'ch-btn ch-btn-secondary',
       text: COPY.breakContract,
       attrs: { type: 'button' },
     });
@@ -372,7 +330,7 @@ export function renderContractsScreen(opts: {
     let extra: HTMLElement | null = null;
     if (breakId === c.contractId) {
       const yes = el('button', {
-        className: 'ch-btn ch-btn-warn',
+        className: 'ch-btn ch-btn-primary',
         text: COPY.confirmBreak,
         attrs: { type: 'button' },
       });
@@ -389,7 +347,7 @@ export function renderContractsScreen(opts: {
         children: [
           el('p', {
             className: 'ch-copy',
-            text: `Breaking this promise: ${COPY.depositLost} 🪙 ${c.depositCoins} + ${COPY.extraPenalty} 🪙 ${c.penaltyCoins}. ${COPY.trustDrop}.`,
+            children: [artText(`The job goes back on the board${c.depositCoins > 0 ? ` and you get your 🪙 ${c.depositCoins} back` : ''}.`)],
           }),
           el('div', { className: 'ch-row', children: [yes, no] }),
         ],
@@ -403,7 +361,7 @@ export function renderContractsScreen(opts: {
         el('div', {
           className: 'ch-job-top',
           children: [
-            el('span', { className: 'ch-emoji', text: c.emoji }),
+            el('span', { className: 'ch-emoji', children: [jobIcon(c, 'ch-mat-art')] }),
             el('div', {
               children: [
                 el('h3', { className: 'ch-h3', text: c.title }),
@@ -414,7 +372,7 @@ export function renderContractsScreen(opts: {
                 }),
               ],
             }),
-            el('span', { className: 'ch-time', text: formatRemainingCalm(c.deadlineAt, now) }),
+            el('span', { className: 'ch-time', text: isReadyToClaim(c) ? '🎉 Done!' : formatRemainingCalm(c.deadlineAt, now) }),
           ],
         }),
         el('div', {
@@ -435,7 +393,7 @@ export function renderContractsScreen(opts: {
 
   function boardSection(save: SaveState, jobs: JobOffer[], signed: Set<string>): HTMLElement {
     return el('section', {
-      className: 'ch-card',
+      className: 'ch-card crayon-frame',
       children: [
         el('h2', { className: 'ch-h2', text: `📌 ${COPY.boardTitle}` }),
         el('p', { className: 'ch-copy', text: COPY.boardHint }),
@@ -456,10 +414,13 @@ export function renderContractsScreen(opts: {
     if (signed.has(job.id)) {
       btn.setAttribute('disabled', 'true');
       btn.textContent = COPY.alreadySigned;
+    } else if (isJobDoneToday(save, job.id)) {
+      btn.setAttribute('disabled', 'true');
+      btn.textContent = COPY.doneToday;
     } else if (save.contracts.active.length >= 3) {
       btn.setAttribute('disabled', 'true');
       note = COPY.slotsFull;
-    } else if (save.coins < job.depositCoins) {
+    } else if (save.coins < depositFor(save, job)) {
       btn.setAttribute('disabled', 'true');
       note = COPY.needCoins;
     }
@@ -470,14 +431,14 @@ export function renderContractsScreen(opts: {
         el('div', {
           className: 'ch-job-top',
           children: [
-            el('span', { className: 'ch-emoji', text: job.emoji }),
+            el('span', { className: 'ch-emoji', children: [jobIcon(job, 'ch-mat-art')] }),
             el('div', {
               children: [
                 el('h3', { className: 'ch-h3', text: job.title }),
                 el('p', { className: 'ch-copy', text: job.standard }),
                 el('p', {
                   className: 'ch-meta',
-                  text: `${job.source === 'parent' ? 'Mom & Dad · ' : ''}${jobKindLabel(job.kind)}${target ? ` · ${target}` : ''} · ${job.durationHours}h · 🪙 +${job.rewardCoins} · deposit ${job.depositCoins}`,
+                  children: [artText(`${job.source === 'parent' ? 'Mom & Dad · ' : ''}${jobKindLabel(job.kind)}${target ? ` · ${target}` : ''} · ${job.durationHours}h · 🪙 +${job.rewardCoins} · deposit ${depositFor(save, job)}`)],
                 }),
                 note ? el('p', { className: 'ch-meta', text: note }) : null,
               ],
@@ -492,21 +453,19 @@ export function renderContractsScreen(opts: {
   function signPanel(save: SaveState, jobId: string): HTMLElement {
     const job = jobById(save, jobId);
     if (!job) return el('div');
+    const deposit = depositFor(save, job);
     const overlay = el('div', { className: 'ch-overlay', attrs: { role: 'presentation' } });
     const dialog = el('div', {
       className: 'ch-scroll',
       attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ch-sign-title' },
       children: [
         el('h2', { className: 'ch-h2', text: '✍️ Contract Scroll', attrs: { id: 'ch-sign-title' } }),
-        el('p', { className: 'ch-copy', text: `${job.emoji} ${job.title}` }),
+        el('p', { className: 'ch-copy', children: [jobIcon(job), ` ${job.title}`] }),
         term(COPY.promise, job.standard),
         term(COPY.timeLimit, `${job.durationHours} ${COPY.hours}`),
         term(COPY.reward, `+🪙 ${job.rewardCoins}`),
-        term(COPY.depositNow, `-🪙 ${job.depositCoins} ${COPY.heldEscrow}`),
-        term(
-          COPY.breachCost,
-          `Deposit LOST + extra -🪙 ${job.penaltyCoins} penalty & Trust -18`
-        ),
+        term(COPY.depositNow, deposit > 0 ? `🪙 ${deposit}. ${COPY.heldEscrow}` : COPY.noDeposit),
+        term(COPY.ifLate, COPY.lateCopy),
         el('div', {
           className: 'ch-row',
           children: [
@@ -537,7 +496,7 @@ export function renderContractsScreen(opts: {
   function term(label: string, value: string): HTMLElement {
     return el('p', {
       className: 'ch-term',
-      children: [el('strong', { text: `${label}: ` }), value],
+      children: [el('strong', { text: `${label}: ` }), artText(value)],
     });
   }
 
@@ -576,7 +535,7 @@ export function renderContractsScreen(opts: {
               return el('div', {
                 className: 'ch-parent-row',
                 children: [
-                  el('span', { text: `${job.emoji} ${job.title}` }),
+                  el('span', { children: [jobIcon(job), ` ${job.title}`] }),
                   del,
                 ],
               });
@@ -625,7 +584,6 @@ export function renderContractsScreen(opts: {
       field(COPY.deadlineHours, 'number', 'durationHours', String(draft.durationHours)),
       field(COPY.rewardField, 'number', 'rewardCoins', String(draft.rewardCoins)),
       field(COPY.depositField, 'number', 'depositCoins', String(draft.depositCoins)),
-      field(COPY.penaltyField, 'number', 'penaltyCoins', String(draft.penaltyCoins)),
       el('button', {
         className: 'ch-btn ch-btn-primary',
         text: COPY.publish,
@@ -667,9 +625,9 @@ export function renderContractsScreen(opts: {
   }
 
   function historySection(save: SaveState): HTMLElement {
-    const items = [...save.contracts.history].reverse();
+    const items = save.contracts.history.filter((c) => c.status === 'completed').slice(-15).reverse();
     return el('section', {
-      className: 'ch-card',
+      className: 'ch-card crayon-frame',
       children: [
         el('h2', { className: 'ch-h2', text: `📒 ${COPY.historyTitle}` }),
         items.length === 0
@@ -678,11 +636,8 @@ export function renderContractsScreen(opts: {
               className: 'ch-history',
               children: items.map((c) =>
                 el('li', {
-                  className: c.status === 'completed' ? 'ch-hist-ok' : 'ch-hist-bad',
-                  text:
-                    c.status === 'completed'
-                      ? `✅ ${c.emoji} ${c.title}  +${c.rewardCoins}`
-                      : `❌ ${c.emoji} ${c.title}  -${c.depositCoins + c.penaltyCoins}`,
+                  className: 'ch-hist-ok',
+                  children: ['✅ ', jobIcon(c), ` ${c.title}  +${c.rewardCoins}`],
                 })
               ),
             }),
@@ -705,7 +660,6 @@ export function renderContractsScreen(opts: {
       durationHours: Math.max(1, Math.floor(Number(val('durationHours')) || 24)),
       rewardCoins: Math.max(0, Math.floor(Number(val('rewardCoins')) || 0)),
       depositCoins: Math.max(0, Math.floor(Number(val('depositCoins')) || 0)),
-      penaltyCoins: Math.max(0, Math.floor(Number(val('penaltyCoins')) || 0)),
     };
   }
 
@@ -723,10 +677,7 @@ export function renderContractsScreen(opts: {
     const act = btn.dataset.act;
     const id = btn.dataset.id ?? '';
     if (act === 'back') opts.onBack();
-    else if (act === 'dismiss-breach') {
-      awayBreaches = [];
-      paint();
-    } else if (act === 'review') {
+    else if (act === 'review') {
       signJobId = id;
       paint();
     } else if (act === 'cancel-sign') {
@@ -761,7 +712,7 @@ export function renderContractsScreen(opts: {
     } else if (act === 'confirm-break') {
       const res = abandonContract(opts.getSave(), id);
       breakId = null;
-      if (res) commitAndPaint(res.save, COPY.brokeOk);
+      if (res) commitAndPaint(res, COPY.brokeOk);
       else paint();
     } else if (act === 'parent-toggle') {
       if (parentOpen) {
@@ -812,7 +763,6 @@ export function renderContractsScreen(opts: {
       durationHours: draft.durationHours,
       rewardCoins: draft.rewardCoins,
       depositCoins: draft.depositCoins,
-      penaltyCoins: draft.penaltyCoins,
     });
     draft = defaultDraft();
     commitAndPaint(next, 'Mom & Dad job posted.');

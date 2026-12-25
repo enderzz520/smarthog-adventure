@@ -45,6 +45,18 @@
 
 **Winnie-the-Pooh 一周后就能放全文。** Milne 1956 年 1 月去世，文字从 2027 年 1 月 1 日起在澳洲进入公版。Shepard 的插图要等到 2047 年。
 
+## 读完的星级
+
+星星按书的长度给，读完才点亮，重读不加。借阅书要家长输 PIN 确认后才给星和证书。数字在 `src/library/books.ts` 的 `stars`。
+
+| 星 | 意思 | 书 |
+|---|---|---|
+| 1 | 一次读完 | Peter Rabbit、Billie B Brown |
+| 2 | 短章节书，几天读完 | The 13-Storey Treehouse、Isadora Moon、Dinosaurs Before Dark |
+| 3 | 长书，慢慢读 | Oz、Alice、Peter Pan、Matilda、Charlotte’s Web、The Magic Faraway Tree、Winnie-the-Pooh |
+
+能在游戏里读的 4 本按正文长度分；8 本借阅书是凭常识估的长度，没有查证。
+
 ## 没有查实的
 
 | 项目 | 情况 |

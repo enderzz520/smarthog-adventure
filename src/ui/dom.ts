@@ -1,5 +1,7 @@
 import '../style-shop.css';
-import { cosmeticArtUrl, HERO_ANCHORS, type CosmeticSlot } from '../avatarArt';
+import { cosmeticArtUrl, HERO_ANCHORS } from '../avatarArt';
+import { drawHero, REST } from '../heroPuppet';
+import { HERO_RIGS } from '../heroRig';
 import { GUESTS, isGuest } from '../guests';
 import { t } from '../i18n';
 import { ITEM_BY_ID, itemArtUrl, SKIN_BY_ID } from '../rewards';
@@ -217,6 +219,18 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
+/** A small drawing beside words. `alt` only when the words do not say it already. */
+export const inlineArt = (src: string, alt = ''): HTMLElement =>
+  el('img', { className: 'inline-art', attrs: { src, alt, draggable: 'false' } });
+
+/** Drawn by scripts/pencil-ui.py */
+export const uiArt = (name: 'xp' | 'star' | 'star_empty' | `nav_${string}`): string => `./assets/pencil/ui/${name}.webp`;
+
+/** Words with a drawing in place of an emoji: the one gold coin unless told otherwise */
+export function artText(text: string, emoji = '🪙', art: () => HTMLElement = () => inlineArt('./assets/items/coin.png', 'coin')): HTMLElement {
+  return el('span', { children: text.split(emoji).flatMap((part, i) => (i ? [art(), part] : [part])) });
+}
+
 export function kidName(heroId: HeroId): string {
   if (isGuest(heroId)) return GUESTS[heroId].name;
   return heroId === 'marble' ? 'Mia' : 'Zoe';
@@ -303,13 +317,16 @@ export const ART_ASSETS = {
   smarthog: './assets/art/hero-smarthog.png',
   marble: './assets/art/hero-marble.png',
   rosebud: './assets/art/hero-rosebud.png',
-  buddy: './assets/art/buddy-pebble.png',
-  monsterT1: './assets/art/monster-t1.png',
-  monsterT2: './assets/art/monster-t2.png',
-  monsterT3: './assets/art/monster-t3.png',
-  bossStormKing: './assets/art/boss-storm-king.png',
+  buddy: './assets/pencil/scene/buddy.webp',
+  monsterT1: './assets/pencil/pets/pet_mon_puff-grown.webp',
+  monsterT2: './assets/pencil/pets/pet_mon_sparkling-grown.webp',
+  monsterT3: './assets/pencil/pets/pet_boss_cloud_dragon-grown.webp',
+  bossStormKing: './assets/pencil/pets/pet_boss_storm_king-grown.webp',
   backdrop: './assets/art/bg-archipelago.webp',
 } as const;
+
+/** Puppet canvas compared with the avatar frame: room for tall hats and wands */
+const PUPPET_ROOM = 1.8;
 
 /**
  * Renders the selected hero (SmartHog heroine by default, or Marble) with automatic SVG fallback.
@@ -324,7 +341,6 @@ export function createHeroAvatar(
   wrap.className = `marble-avatar-frame ${className}-wrap${look ? ' dressed-hero' : ''}`;
   wrap.style.width = `${size}px`;
   wrap.style.height = `${size}px`;
-  if (look) wrap.dataset.skin = look.skin;
 
   const img = document.createElement('img');
   img.src = heroArt(heroId);
@@ -332,7 +348,7 @@ export function createHeroAvatar(
   img.width = size;
   img.height = size;
   img.decoding = 'async';
-  img.className = `${className}${look ? ' dressed-hero-body' : ''}`;
+  img.className = `${className}`;
   img.addEventListener('error', () => {
     if (heroId !== 'marble' && !img.src.includes('hero-marble')) {
       img.src = ART_ASSETS.marble;
@@ -344,31 +360,41 @@ export function createHeroAvatar(
   wrap.append(img);
   if (look) {
     wrap.dataset.hero = heroId;
-    const addGear = (id: string | undefined, slot: CosmeticSlot) => {
-      if (!id) return;
-      const url = itemArtUrl(id) ?? cosmeticArtUrl(id);
+    // Same puppet as in the runner, so gear sits in the same place everywhere
+    const canvas = document.createElement('canvas');
+    canvas.className = 'hero-puppet';
+    const side = size * PUPPET_ROOM;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = canvas.height = Math.round(side * dpr);
+    const rig = HERO_RIGS[heroId];
+    const height = size * Math.min(1, rig.h / rig.w);
+    const ctx = canvas.getContext('2d');
+    const skin = SKIN_BY_ID.get(look.skin);
+    const draw = () => {
+      if (!ctx) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, side, side);
+      const at = { footX: side / 2, footY: side / 2 + height / 2, height, skin };
+      if (drawHero(ctx, heroId, look, REST, at, draw)) img.style.visibility = 'hidden';
+    };
+    draw();
+    wrap.append(canvas);
+
+    if (look.pet) {
+      const url = itemArtUrl(look.pet) ?? cosmeticArtUrl(look.pet);
       const piece = url
         ? Object.assign(document.createElement('img'), { src: url, alt: '' })
         : Object.assign(document.createElement('span'), {
-            textContent: ITEM_BY_ID.get(id)?.emoji ?? '',
+            textContent: ITEM_BY_ID.get(look.pet)?.emoji ?? '',
           });
-      piece.className = `dressed-gear dressed-gear-${slot}`;
-      const a = HERO_ANCHORS[heroId][slot];
+      piece.className = 'dressed-gear dressed-gear-pet';
+      const a = HERO_ANCHORS[heroId].pet;
       piece.style.left = `${a.x}%`;
       piece.style.top = `${a.y}%`;
       piece.style.width = `${a.w}%`;
       piece.style.height = `${a.h}%`;
       wrap.append(piece);
-    };
-    addGear(look.cape, 'cape');
-    addGear(look.pet, 'pet');
-    addGear(look.hair, 'hair');
-    addGear(look.makeup, 'makeup');
-    addGear(look.glasses, 'glasses');
-    addGear(look.hat, 'hat');
-    addGear(look.wand === 'wand_star' ? undefined : look.wand, 'wand');
-    addGear(look.shield, 'shield');
-    const skin = SKIN_BY_ID.get(look.skin);
+    }
     if (skin && skin.tint !== 0xffffff) wrap.title = skin.name;
   }
   return wrap;

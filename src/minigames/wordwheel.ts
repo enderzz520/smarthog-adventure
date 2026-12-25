@@ -1,7 +1,9 @@
 import './wordwheel.css';
 import { playNote, playSfx, speakExplanation, stopSpeech } from '../audio';
 import { el } from '../ui/dom';
-import { celebrate, createScope, gameShell, levelChips, svg, type GameCtx, type GameView } from './types';
+import { DAILY } from './award';
+import { dailyWheel } from './daily';
+import { celebrate, createScope, gameShell, levelChips, levelName, openingLevel, svg, tomorrowNote, type GameCtx, type GameView } from './types';
 
 /** Row/column of the first letter; `h` reads right, `v` reads down. */
 export interface WheelWord { word: string; r: number; c: number; dir: 'h' | 'v'; clue: string }
@@ -82,10 +84,12 @@ export function renderWordWheel(ctx: GameCtx): GameView {
   const abort = new AbortController();
   const { signal } = abort;
   const shell = gameShell('🎡', 'Word Wheel', ctx.back);
-  shell.root.classList.add('ww-game');
+  shell.root.classList.add('ww-game', 'mg-split');
 
-  let level = Math.min(ctx.levelsDone().length, WORDWHEEL_PUZZLES.length - 1);
-  let puzzle = WORDWHEEL_PUZZLES[level];
+  const puzzleAt = (i: number) =>
+    i < DAILY ? WORDWHEEL_PUZZLES[i] : dailyWheel(ctx.daily.date, ctx.daily.grade + i - DAILY);
+  let level = openingLevel(ctx, WORDWHEEL_PUZZLES.length);
+  let puzzle = puzzleAt(level);
   let found = new Set<string>();
   let bonus = new Set<string>();
   let hinted = new Set<string>();
@@ -227,8 +231,8 @@ export function renderWordWheel(ctx: GameCtx): GameView {
   function win(): void {
     const coins = ctx.complete(level, 3, puzzle.theme);
     playSfx('victory', ctx.muted);
-    shell.status.textContent = `${puzzle.theme} — every word found! ⭐⭐⭐`;
-    celebrate(shell.root, scope, `Board ${level + 1} solved!`, coins);
+    shell.status.textContent = `${puzzle.theme}: every word found! ⭐⭐⭐${tomorrowNote(level)}`;
+    celebrate(shell.root, scope, `${levelName(level)} solved!`, coins);
     drawChips();
   }
 
@@ -359,7 +363,7 @@ export function renderWordWheel(ctx: GameCtx): GameView {
 
   // ---------- Levels ----------
   const drawChips = () => {
-    levelChips(shell.levels, WORDWHEEL_PUZZLES.length, level, ctx.levelsDone(), load);
+    levelChips(shell.levels, WORDWHEEL_PUZZLES.length, level, ctx.levelsDone(), load, undefined, ctx.daily);
     // Phones scroll the chips sideways; keep the current one in view.
     scope.raf(() => {
       const chip = shell.levels.querySelector<HTMLElement>('.is-current');
@@ -372,7 +376,7 @@ export function renderWordWheel(ctx: GameCtx): GameView {
     stopSpeech();
     shell.root.querySelector('.mg-celebrate')?.remove();
     level = i;
-    puzzle = WORDWHEEL_PUZZLES[i];
+    puzzle = puzzleAt(i);
     found = new Set();
     bonus = new Set();
     hinted = new Set();
