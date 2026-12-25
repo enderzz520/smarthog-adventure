@@ -1698,7 +1698,7 @@ export class RunnerScene extends Phaser.Scene {
     for (const c of this.callouts) {
       if (c.timer > 0) {
         c.timer -= dt;
-        if (!this.chapterRun || !this.activeGate || this.activeGate.resolved || c.y > this.gateBottom + 26) c.y -= 42 * dt;
+        if (!this.chapterRun || !this.activeGate || c.y > this.gateBottom + 26) c.y -= 42 * dt;
         c.txt.setPosition(c.x, c.y).setAlpha(Phaser.Math.Clamp(c.timer / 0.35, 0, 1));
         if (c.timer <= 0) c.txt.setVisible(false);
       }
@@ -3082,7 +3082,12 @@ export class RunnerScene extends Phaser.Scene {
   private showCallout(text: string, x: number, y: number, color: string): void {
     const slot = this.callouts[this.calloutCursor % this.callouts.length];
     this.calloutCursor++;
-    if (this.chapterRun && this.activeGate && !this.activeGate.resolved) y = Math.max(y, this.gateBottom + 26);
+    if (this.chapterRun) {
+      if (this.activeGate) y = Math.max(y, this.gateBottom + 26);
+      // Two at once stand under each other
+      while (this.callouts.some((c) => c !== slot && c.timer > 0.6 && Math.abs(c.y - y) < 34)) y += 36;
+      y = Math.min(y, this.viewH - 40);
+    }
     slot.x = x;
     slot.y = y;
     slot.timer = 0.9;
