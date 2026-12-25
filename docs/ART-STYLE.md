@@ -99,7 +99,7 @@ uv run --with pillow --with numpy python3 scripts/pencil-draw.py gear/hat_wizard
 
 ## 宠物（Pets）
 
-`scripts/pencil-pets.py` 借用 `pencil-draw.py` 的 `Fine` 细笔，画宠物、小屋和围巾。总表：`docs/pets-overview.webp`。
+`scripts/pencil-pets.py` 借用 `pencil-draw.py` 的 `Fine` 细笔，画宠物、围巾、小屋、家具、食物和按钮图标。总表：`docs/pets-overview.webp`、`docs/pet-room-overview.webp`。
 
 - 每只三个阶段（baby、young、grown），各有醒着和睡着两张；开心、吃东西由 `pets.css` 让醒着的图动起来。
 - 袋熊、考拉、小袋鼠、鸭嘴兽、笑翠鸟醒着用最早的原图，只有睡姿是新画的。

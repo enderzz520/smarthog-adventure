@@ -152,18 +152,16 @@ export interface PaintDef {
   name: string;
   price: number;
   part: 'wall' | 'floor';
-  color: string;
-  line: string;
 }
 
 export const PAINTS: readonly PaintDef[] = [
-  { id: 'wall_cream', name: 'Cream Wall', price: 0, part: 'wall', color: '#f3e7cf', line: '#e6d5b4' },
-  { id: 'wall_sky', name: 'Sky Wall', price: 80, part: 'wall', color: '#cfe3ec', line: '#b9d3df' },
-  { id: 'wall_fern', name: 'Fern Wall', price: 80, part: 'wall', color: '#d3e0c4', line: '#bfd0ac' },
-  { id: 'wall_dusk', name: 'Dusk Wall', price: 80, part: 'wall', color: '#dcd1e4', line: '#c9bad4' },
-  { id: 'floor_wood', name: 'Wood Floor', price: 0, part: 'floor', color: '#d1a273', line: '#b98a5c' },
-  { id: 'floor_mat', name: 'Grass Mat', price: 60, part: 'floor', color: '#b7bf83', line: '#a0a96c' },
-  { id: 'floor_tile', name: 'Blue Tiles', price: 60, part: 'floor', color: '#9fbccb', line: '#87a8b9' },
+  { id: 'wall_cream', name: 'Cream Wall', price: 0, part: 'wall' },
+  { id: 'wall_sky', name: 'Sky Wall', price: 80, part: 'wall' },
+  { id: 'wall_fern', name: 'Fern Wall', price: 80, part: 'wall' },
+  { id: 'wall_dusk', name: 'Dusk Wall', price: 80, part: 'wall' },
+  { id: 'floor_wood', name: 'Wood Floor', price: 0, part: 'floor' },
+  { id: 'floor_mat', name: 'Grass Mat', price: 60, part: 'floor' },
+  { id: 'floor_tile', name: 'Blue Tiles', price: 60, part: 'floor' },
 ];
 export const PAINT_BY_ID = new Map(PAINTS.map((p) => [p.id, p]));
 

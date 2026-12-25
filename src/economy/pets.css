@@ -363,14 +363,10 @@
   overflow: hidden;
   container-type: inline-size;
 }
-.pet-room-wall,
-.pet-room-floor { background-color: var(--paint); }
 .pet-room > .pet-room-wall,
 .pet-room > .pet-room-floor { position: absolute; left: 0; right: 0; }
 .pet-room > .pet-room-wall { top: 0; height: 54%; }
 .pet-room > .pet-room-floor { bottom: 0; height: 46%; border-top: 4px solid #8d6b46; }
-.pet-room-wall { background-image: repeating-linear-gradient(90deg, transparent 0 5.6cqw, var(--line) 5.6cqw 5.8cqw); }
-.pet-room-floor { background-image: repeating-linear-gradient(0deg, transparent 0 3.6cqw, var(--line) 3.6cqw 3.9cqw); }
 .pet-room-item { position: absolute; transform: translate(-50%, -50%); }
 .pet-room-img { display: block; width: 100%; height: auto; pointer-events: none; }
 .pet-room::after {
@@ -425,7 +421,7 @@
 .pet-bite { position: absolute; left: 34%; top: 40%; width: 32%; }
 
 /* Games */
-.pet-icon { width: 100%; height: 100%; display: block; pointer-events: none; }
+.pet-icon { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
 .pet-patch,
 .pet-ball,
 .pet-bush { position: absolute; transform: translate(-50%, -50%); padding: 0; border: 0; background: none; touch-action: none; cursor: pointer; }
@@ -467,11 +463,9 @@
 .pet-food { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px; font-size: 0.78rem; line-height: 1.15; min-height: 80px; touch-action: none; }
 .pet-food.is-held { background: #fde047; }
 .pet-food.is-dear { opacity: 0.55; }
-.pet-food-art { width: 36px; height: 36px; pointer-events: none; }
-.pet-food-art.is-text { font-size: 1.7rem; line-height: 36px; text-align: center; }
+.pet-food-art { width: 36px; height: 36px; object-fit: contain; pointer-events: none; }
 .pet-food-mark { position: absolute; right: 6px; top: 6px; width: 20px; }
 .pet-ghost { position: fixed; z-index: 9999; width: 72px; height: 72px; transform: translate(-50%, -60%); pointer-events: none; }
-.pet-ghost.is-text { font-size: 3rem; text-align: center; }
 .pet-bite .pet-food-art { width: 100%; height: auto; }
 
 /* Panel */

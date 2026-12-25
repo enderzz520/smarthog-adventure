@@ -1267,6 +1267,654 @@ def bookshelf():
     return scissors(s, 480, 20)
 
 
+class Small:
+    """A thing in its own little units (about 100 wide), so shapes read like a sketch on squared paper"""
+
+    def __init__(self, w, h, seed, k=9):
+        self.s, self.k = Fine(w * k + 90, h * k + 90, seed=seed), k
+
+    def at(self, pts):
+        return [(x * self.k + 45, y * self.k + 45) for x, y in pts]
+
+    def shape(self, pts, colour, way=55, deep=None, bulge=5, line=5, **kw):
+        """Corners stay corners"""
+        self.s.paint(dense(self.at(pts), 16), colour, way, dark=deep or darker(colour, 0.5), bulge=int(bulge * self.k), stroke=(36, 5), line=line, **kw)
+
+    def soft(self, pts, colour, way=55, deep=None, bulge=5, line=5, **kw):
+        """Everything round"""
+        self.s.paint(curve(self.at(pts)), colour, way, dark=deep or darker(colour, 0.5), bulge=int(bulge * self.k), stroke=(36, 5), line=line, **kw)
+
+    def disc(self, x, y, rx, ry=None, colour=(0, 0, 0), way=55, **kw):
+        n = 24
+        self.soft([(x + rx * math.cos(math.tau * i / n), y + (ry or rx) * math.sin(math.tau * i / n)) for i in range(n)], colour, way, **kw)
+
+    def line(self, pts, colour=INK, width=5, round=True):
+        pts = self.at(pts)
+        self.s.trace(curve(pts, False) if round and len(pts) > 2 else pts, width, colour)
+
+    def shine(self, pts, width=9):
+        self.line(pts, (255, 253, 244), width)
+
+    def leaf(self, x, y, long, wide, lean, colour=(140, 186, 112)):
+        """From its stem at x, y; lean 0 is straight up"""
+        a = math.radians(lean - 90)
+        at = lambda u, v: (x + math.cos(a) * long * u - math.sin(a) * wide * v, y + math.sin(a) * long * u + math.cos(a) * wide * v)
+        self.soft([at(0, 0), at(0.3, 0.42), at(0.65, 0.42), at(1, 0), at(0.65, -0.42), at(0.3, -0.42)], colour, lean - 54, deep=(52, 104, 66), bulge=3)
+        self.line([at(0.02, 0), at(0.9, 0)], (56, 104, 66), 4)
+        for u in (0.35, 0.55, 0.72):
+            for v in (-0.26, 0.26):
+                self.line([at(u - 0.08, 0), at(u + 0.06, v)], (72, 122, 78), 3)
+
+    def cut(self, size=220, border=20):
+        return scissors(self.s, size, border)
+
+
+WOOD, WOOD_DEEP = (206, 154, 104), (112, 70, 46)
+STRAW, GOLD, GOLD_DEEP = (234, 204, 148), (248, 206, 92), (190, 122, 40)
+LEAF, LEAF_DEEP = (140, 186, 112), (52, 104, 66)
+SKY, SKY_DEEP = (150, 200, 226), (62, 116, 160)
+ROSE, ROSE_DEEP = (224, 122, 112), (146, 58, 62)
+
+
+def heart_at(t, x, y, r, colour=ROSE, deep=ROSE_DEEP, **kw):
+    t.shape([(x + r * 0.0625 * 16 * math.sin(a) ** 3, y - r * 0.0625 * (13 * math.cos(a) - 5 * math.cos(2 * a) - 2 * math.cos(3 * a) - math.cos(4 * a))) for a in np.linspace(0, math.tau, 40, endpoint=False)], colour, 60, deep, **kw)
+
+
+def star_at(t, x, y, r, colour=GOLD, deep=GOLD_DEEP, inner=0.5, **kw):
+    t.shape(star(x, y, r, inner=inner), colour, 55, deep, **kw)
+
+
+# ---- furniture ----
+
+def floor_cushion():
+    t = Small(102, 64, 401)
+    t.soft([(6, 34), (10, 13), (28, 12), (51, 8), (76, 12), (92, 13), (96, 34), (91, 53), (74, 55), (51, 58), (28, 55), (10, 53)], (150, 188, 208), 20, (70, 104, 140), bulge=12, relief=1.2, folds=[(t.at([(51, 30), (22, 20)]), 26, -0.14), (t.at([(51, 30), (82, 22)]), 26, -0.14), (t.at([(51, 34), (30, 48)]), 24, -0.12), (t.at([(51, 34), (74, 48)]), 24, -0.12)])
+    for x, y in ((20, 26), (36, 19), (66, 19), (82, 26), (24, 43), (42, 48), (62, 48), (80, 42)):
+        star_at(t, x, y, 3.4, (250, 226, 150), bulge=1, line=3)
+    t.disc(51, 32, 4.2, 3.6, (244, 214, 160), bulge=2)
+    for x, y, a in ((8, 14, 200), (94, 14, -20), (9, 53, 160), (93, 53, 20)):
+        for d in (-26, 0, 26):
+            b = math.radians(a + d)
+            t.line([(x, y), (x + 7 * math.cos(b), y + 7 * math.sin(b))], (232, 186, 120), 9)
+    return t.cut(320)
+
+
+def warm_lamp():
+    t = Small(80, 142, 402)
+    t.disc(40, 132, 24, 7, WOOD, 4, deep=WOOD_DEEP)
+    t.shape([(37.5, 52), (42.5, 52), (42.5, 130), (37.5, 130)], (188, 136, 90), 88, WOOD_DEEP, bulge=2)
+    t.disc(40, 58, 9, 7, (255, 244, 196), bulge=4)
+    t.shape([(23, 8), (57, 8), (74, 56), (6, 56)], (250, 214, 128), 86, (214, 146, 66), bulge=12, lit=0.12, wash=[(blob(405, 380, 190, 150), (255, 246, 196), 60, 0.8)])
+    for x0, x1 in ((31, 22), (40, 40), (49, 58)):
+        t.line([(x0, 9), (x1, 55)], (222, 160, 80), 4)
+    t.shape([(22, 5), (58, 5), (59, 11), (21, 11)], (236, 178, 100), 2, WOOD_DEEP, bulge=2)
+    t.shape([(6, 52), (74, 52), (76, 59), (4, 59)], (236, 178, 100), 2, WOOD_DEEP, bulge=2)
+    t.line([(56, 60), (57, 74)], (150, 104, 70), 4)
+    t.disc(57, 77, 2.8, 3.4, GOLD, bulge=1)
+    return t.cut(440)
+
+
+def climbing_log():
+    t = Small(142, 118, 403)
+    bark, deep = (176, 126, 84), (92, 58, 42)
+    t.shape([(56, 62), (52, 40), (56, 24), (64, 24), (62, 40), (68, 58)], bark, 85, deep, bulge=3)
+    t.leaf(60, 28, 26, 15, -62), t.leaf(60, 26, 24, 14, 40), t.leaf(56, 42, 18, 11, -80)
+    t.soft([(6, 106), (9, 94), (34, 74), (66, 54), (100, 40), (120, 37), (132, 50), (131, 64), (104, 72), (78, 86), (58, 102), (42, 112), (20, 114)], bark, lambda x, y: -32 + (x - 600) / 50, deep, bulge=10, relief=1.25)
+    for pts in ([(20, 98), (44, 80), (78, 60), (112, 46)], [(26, 106), (52, 88), (84, 68), (114, 57)], [(40, 107), (60, 92), (90, 74)], [(72, 72), (98, 60)]):
+        t.line(pts, deep, 4)
+    t.disc(126, 51, 10, 14, (240, 208, 156), 60, deep=WOOD_DEEP, bulge=4)
+    for r in (0.7, 0.42, 0.16):
+        t.line([(126 + 10 * r * math.cos(a), 51 + 14 * r * math.sin(a)) for a in np.linspace(0, math.tau, 14)], (166, 114, 72), 4)
+    for x, y in ((76, 66), (94, 57)):
+        t.disc(x, y, 5, 4, (128, 86, 58), bulge=2)
+    for x, y, r in ((26, 82, 6), (37, 75, 7), (49, 68, 6)):
+        t.disc(x, y, r, r * 0.6, (158, 194, 120), 20, deep=LEAF_DEEP, bulge=3, line=3)
+    return t.cut(440)
+
+
+def den_tent():
+    t = Small(160, 130, 404)
+    for x in (70, 90):
+        t.shape([(80 - (x - 80) * 0.9, 24), (80 - (x - 80) * 0.9 + 3, 24), (x + 2.5, 0), (x - 1, 0)], WOOD, 80, WOOD_DEEP, bulge=1, line=4)
+    t.shape([(80, 10), (114, 122), (46, 122)], (112, 86, 84), 86, (58, 44, 58), bulge=16)
+    t.disc(80, 119, 25, 6, (240, 206, 150), 5, bulge=4)
+    heart_at(t, 80, 112, 6, bulge=2, line=4)
+    for sx in (-1, 1):
+        t.shape([(80, 9), (80 + sx * 74, 124), (80 + sx * 28, 124), (80 + sx * 24, 92), (80 + sx * 8, 50)], (246, 226, 184), 90 - sx * 28, (180, 132, 92), bulge=12, folds=[(t.at([(80, 12), (80 + sx * 44, 122)]), 30, -0.16)])
+        t.soft([(80 + sx * 21, 84), (80 + sx * 30, 88), (80 + sx * 34, 94), (80 + sx * 25, 97)], ROSE, 10, ROSE_DEEP, bulge=2)
+        for u, v in ((0.35, 0.5), (0.55, 0.6), (0.55, 0.2), (0.75, 0.75), (0.75, 0.35), (0.9, 0.55), (0.9, 0.12)):
+            y = 9 + 115 * u
+            x0, x1 = 80 + sx * 12 * u + sx * 14 * u * u, 80 + sx * 74 * u
+            star_at(t, x0 + (x1 - x0) * (0.18 + v * 0.7), y, 3.6, random.choice(((240, 168, 128), (150, 190, 206), (232, 196, 104))), bulge=1, line=2)
+    t.line([(76, 15), (84, 15)], ROSE, 26), t.line([(76, 18), (84, 17)], ROSE_DEEP, 5)
+    return t.cut(480)
+
+
+def telescope():
+    t = Small(102, 138, 405)
+    for x0, x1 in ((50, 52), (47, 20), (54, 83)):
+        t.shape([(x0 - 2.5, 60), (x0 + 2.5, 60), (x1 + 2.6, 134), (x1 - 2.6, 134)], WOOD, 86, WOOD_DEEP, bulge=2)
+    t.shape([(34, 100), (68, 100), (69, 104), (33, 104)], (186, 134, 90), 2, WOOD_DEEP, bulge=1)
+    t.shape([(4, 65), (13, 58), (22, 71), (13, 77)], GOLD, 60, GOLD_DEEP, bulge=3)
+    t.shape([(12, 58), (48, 35), (58, 51), (22, 73)], (142, 184, 212), -32, (56, 92, 136), bulge=6, relief=1.3)
+    t.shape([(46, 33), (80, 12), (92, 33), (58, 54)], (166, 204, 226), -32, (62, 100, 146), bulge=7, relief=1.3)
+    t.shape([(45, 34), (50, 31), (61, 51), (56, 54)], GOLD, 60, GOLD_DEEP, bulge=2)
+    t.shape([(78, 12), (86, 7), (99, 31), (91, 36)], GOLD, 60, GOLD_DEEP, bulge=3)
+    t.shine([(54, 33), (78, 19)], 10)
+    star_at(t, 71, 36, 5.5, (255, 238, 170), bulge=1, line=3)
+    t.disc(51, 60, 7, 7, GOLD, deep=GOLD_DEEP, bulge=3)
+    return t.cut(440)
+
+
+def fish_tank():
+    t = Small(140, 100, 406)
+    t.shape([(9, 14), (131, 14), (131, 86), (9, 86)], (184, 222, 236), 8, (92, 154, 190), bulge=14, lit=0.05)
+    t.soft([(10, 72), (34, 66), (62, 73), (96, 67), (130, 72), (129, 86), (70, 87), (11, 86)], (240, 214, 160), 10, (184, 138, 88), bulge=5, line=3)
+    for x, tall, c in ((24, 40, LEAF), (32, 28, (164, 202, 122)), (118, 34, LEAF), (110, 24, (164, 202, 122))):
+        t.soft([(x - 2.5, 76), (x - 5, 76 - tall * 0.4), (x + 1, 76 - tall * 0.7), (x - 1, 76 - tall), (x + 4.5, 76 - tall * 0.65), (x + 1, 76 - tall * 0.35), (x + 3.5, 76)], c, 84, LEAF_DEEP, bulge=2, line=4)
+    t.soft([(56, 78), (57, 66), (66, 60), (76, 66), (77, 78)], (196, 186, 196), 50, (110, 98, 124), bulge=4)
+    t.soft([(62, 78), (63, 71), (67, 68), (71, 71), (72, 78)], (96, 84, 104), 50, bulge=2, line=3)
+    for x, y, k, c, d in ((84, 40, 1, (246, 164, 92), (180, 88, 46)), (50, 30, -0.72, (246, 208, 104), GOLD_DEEP), (62, 52, 0.55, (232, 146, 160), ROSE_DEEP)):
+        a = abs(k)
+        t.soft([(x + 10 * k, y), (x + 21 * k, y - 9 * a), (x + 18 * k, y), (x + 21 * k, y + 9 * a)], c, 0, d, bulge=2, line=4)
+        t.soft([(x - 14 * k, y), (x - 6 * k, y - 8 * a), (x + 6 * k, y - 7 * a), (x + 13 * k, y), (x + 6 * k, y + 7 * a), (x - 6 * k, y + 8 * a)], c, 20, d, bulge=4, line=4)
+        t.disc(x - 7 * k, y - 1.5 * a, 1.7 * a, colour=(44, 36, 38), bulge=1, line=2)
+        t.line([(x - 1 * k, y - 5 * a), (x + 1.5 * k, y), (x - 1 * k, y + 5 * a)], d, 4)
+    for x, y, r in ((98, 26, 2.4), (102, 34, 1.7), (40, 42, 2)):
+        t.disc(x, y, r, colour=(238, 248, 252), bulge=1, line=3)
+    t.shine([(17, 24), (17, 50)], 10)
+    t.shape([(4, 84), (136, 84), (136, 96), (4, 96)], WOOD, 2, WOOD_DEEP, bulge=4)
+    t.shape([(6, 6), (134, 6), (134, 16), (6, 16)], WOOD, 2, WOOD_DEEP, bulge=3)
+    return t.cut(440)
+
+
+def island_map():
+    t = Small(128, 96, 407)
+    paper = (246, 230, 188)
+    for i, pts in enumerate(([(8, 10), (45, 4), (45, 82), (8, 90)], [(45, 4), (83, 12), (83, 91), (45, 82)], [(83, 12), (120, 5), (120, 84), (83, 91)])):
+        t.shape(pts, paper, 80, (190, 150, 100), bulge=7, lit=(0.05, -0.08, 0.03)[i])
+    t.soft([(20, 42), (28, 28), (46, 28), (60, 38), (58, 54), (44, 62), (28, 58)], (168, 202, 132), 40, LEAF_DEEP, bulge=4, line=4)
+    t.soft([(82, 34), (92, 26), (106, 30), (108, 42), (96, 52), (86, 47)], (196, 216, 142), 40, LEAF_DEEP, bulge=3, line=4)
+    t.soft([(28, 76), (36, 72), (44, 75), (36, 80)], (196, 216, 142), 40, LEAF_DEEP, bulge=2, line=3)
+    t.shape([(32, 50), (40, 34), (48, 50)], (190, 164, 140), 70, (110, 82, 74), bulge=3, line=4)
+    t.leaf(98, 44, 9, 6, -30), t.leaf(98, 44, 9, 6, 30)
+    for x, y in ((66, 22), (74, 74), (16, 24), (108, 66)):
+        t.line([(x - 5, y), (x - 2, y - 2), (x, y), (x + 2, y - 2), (x + 5, y)], (118, 164, 190), 5)
+    path = [(48, 58), (56, 66), (68, 68), (80, 62), (88, 54)]
+    for i in range(len(path) - 1):
+        (x0, y0), (x1, y1) = path[i], path[i + 1]
+        for u in (0.08, 0.58):
+            t.line([(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u), (x0 + (x1 - x0) * (u + 0.3), y0 + (y1 - y0) * (u + 0.3))], (150, 92, 62), 7)
+    t.line([(95, 58), (103, 66)], (206, 82, 72), 13), t.line([(103, 58), (95, 66)], (206, 82, 72), 13)
+    for x, y in ((9, 11), (119, 6)):
+        t.disc(x + (3 if x < 50 else -3), y + 3, 3, colour=ROSE, deep=ROSE_DEEP, bulge=1, line=4)
+    return t.cut(420)
+
+
+def fairy_lights():
+    t = Small(200, 54, 408)
+    sag = lambda x: 8 + 26 * (1 - ((x % 100 - 50) / 50) ** 2)
+    t.line([(x, sag(x) if x not in (0, 100, 200) else 8) for x in range(2, 199, 7)], (96, 128, 92), 9)
+    colours = (GOLD, ROSE, (156, 200, 130), (140, 190, 222), (196, 160, 214))
+    for i, x in enumerate((14, 34, 54, 74, 92, 114, 134, 154, 174, 190)):
+        y, c = sag(x), colours[i % 5]
+        t.shape([(x - 2.6, y - 1), (x + 2.6, y - 1), (x + 3, y + 5), (x - 3, y + 5)], (124, 150, 116), 10, bulge=1, line=3)
+        t.soft([(x - 3.4, y + 5), (x + 3.4, y + 5), (x + 5.6, y + 11), (x, y + 18.5), (x - 5.6, y + 11)], c, 60, darker(c, 0.6), bulge=4, line=4, lit=0.1)
+        t.shine([(x - 2.4, y + 8), (x - 2.8, y + 11)], 9)
+    return t.cut(640, 14)
+
+
+def sea_window():
+    t = Small(120, 116, 409)
+    t.shape([(13, 13), (107, 13), (107, 97), (13, 97)], (196, 226, 240), 6, (128, 180, 212), bulge=10, line=0)
+    t.disc(84, 34, 9, colour=(252, 224, 130), bulge=4, line=3)
+    for x, y, r in ((30, 32, 6), (38, 29, 8), (46, 33, 5)):
+        t.disc(x, y, r, r * 0.7, (252, 252, 250), 10, deep=(180, 200, 220), bulge=3, line=0)
+    t.shape([(13, 60), (107, 60), (107, 104), (13, 104)], (112, 176, 204), 4, (52, 112, 156), bulge=9, line=3)
+    t.soft([(72, 61), (82, 54), (95, 53), (107, 58), (107, 62)], LEAF, 20, LEAF_DEEP, bulge=3, line=3)
+    for y in (70, 80, 90):
+        for x in (18, 42, 68, 90):
+            x += (y // 10 % 2) * 7
+            t.line([(x, y), (x + 4, y - 2.4), (x + 8, y), (x + 12, y - 2.4)], (226, 242, 248), 6)
+    t.shape([(30, 74), (50, 74), (46, 81), (34, 81)], (196, 106, 84), 5, bulge=2, line=4)
+    t.shape([(39, 72), (39, 52), (52, 71)], (252, 246, 232), 80, (190, 176, 170), bulge=3, line=4)
+    for pts, way in (([(57, 12), (63, 12), (63, 104), (57, 104)], 88), ([(13, 52), (107, 52), (107, 57), (13, 57)], 2)):
+        t.shape(pts, WOOD, way, WOOD_DEEP, bulge=2)
+    for pts, way in (([(6, 6), (15, 6), (15, 104), (6, 104)], 88), ([(105, 6), (114, 6), (114, 104), (105, 104)], 88), ([(4, 4), (116, 4), (116, 14), (4, 14)], 2), ([(1, 102), (119, 102), (119, 113), (1, 113)], 2)):
+        t.shape(pts, (222, 172, 120), way, WOOD_DEEP, bulge=3)
+    return t.cut(420)
+
+
+def pet_house():
+    t = Small(140, 130, 410)
+    t.shape([(18, 58), (70, 14), (122, 58), (122, 126), (18, 126)], (240, 208, 156), 2, (170, 116, 76), bulge=10)
+    for y in (72, 86, 100, 114):
+        t.line([(18, y), (122, y + random.uniform(-1, 1))], (182, 130, 86), 5, False)
+    t.shape([*[(45, y) for y in (126, 100)], *[(70 - 25 * math.cos(a), 94 - 22 * math.sin(a)) for a in np.linspace(0, math.pi, 12)], (95, 126)], WOOD, 80, WOOD_DEEP, bulge=3)
+    t.shape([*[(50, y) for y in (126, 100)], *[(70 - 20 * math.cos(a), 95 - 18 * math.sin(a)) for a in np.linspace(0, math.pi, 12)], (90, 126)], (112, 84, 82), 60, (54, 42, 54), bulge=10)
+    t.disc(70, 125, 22, 5, (236, 170, 156), 4, deep=ROSE_DEEP, bulge=3)
+    for sx in (-1, 1):
+        t.shape([(70, 4), (70 + sx * 68, 62), (70 + sx * 60, 74), (70, 25)], (220, 116, 96), 90 - sx * 50, (138, 54, 56), bulge=6)
+        for u in np.linspace(0.12, 0.88, 7):
+            t.line([(70 + sx * 66 * u, 5 + 57 * u), (70 + sx * 62 * u - sx * 1, 25 + 49 * u - 2)], (148, 60, 58), 5)
+    heart_at(t, 70, 51, 8, bulge=3)
+    for x in (30, 110):
+        t.leaf(x - 3, 126, 15, 9, -28), t.leaf(x + 3, 126, 15, 9, 28)
+        t.disc(x, 113, 4, colour=(250, 190, 196), bulge=2, line=3), t.disc(x, 113, 1.5, colour=GOLD, bulge=1, line=0)
+    return t.cut(460)
+
+
+def friend_photo():
+    t = Small(80, 92, 411)
+    t.shape([(4, 4), (76, 4), (76, 88), (4, 88)], (238, 192, 104), 40, GOLD_DEEP, bulge=5)
+    t.shape([(13, 13), (67, 13), (67, 79), (13, 79)], (252, 244, 226), 60, (220, 196, 164), bulge=5)
+    heart_at(t, 40, 45, 21, bulge=7)
+    t.shine([(27, 38), (30, 33), (34, 32)], 11)
+    for x, y in ((8.5, 8.5), (71.5, 8.5), (8.5, 83.5), (71.5, 83.5)):
+        t.disc(x, y, 3, colour=(255, 232, 160), deep=GOLD_DEEP, bulge=1, line=3)
+    for x, y in ((21, 21), (59, 21), (22, 71), (58, 71)):
+        star_at(t, x, y, 3.6, bulge=1, line=2)
+    return t.cut(320)
+
+
+def grass_mat():
+    s = Fine(1400, 480, seed=421)
+    s.paint([(-30, -30), (1430, -30), (1430, 510), (-30, 510)], (188, 202, 132), 4, dark=(128, 150, 84), bulge=8, relief=0.3, stroke=(60, 5), line=0)
+    for row in range(9):
+        y = row * 56
+        for i in range(24):
+            x = i * 62 + (row % 2) * 31 - 31
+            if x > 1380:
+                continue
+            s.paint(curve([(x, y + 28), (x + 31, y + 6), (x + 62, y + 28), (x + 31, y + 50)], steps=6), mix((188, 202, 132), (232, 228, 166), random.uniform(0, 0.6)), 2 if (i + row) % 2 else 84, dark=(142, 160, 94), bulge=10, stroke=(26, 4), line=0, relief=0.8)
+    s.trace([(-20, 5), (1420, 5)], 12, (134, 148, 92), press=180)
+    return s.image().convert("RGB").resize((1000, 343), Image.Resampling.LANCZOS)
+
+
+def floor_tile():
+    s = Fine(1400, 480, seed=422)
+    s.paint([(-30, -30), (1430, -30), (1430, 510), (-30, 510)], (232, 238, 236), 10, dark=(170, 190, 198), bulge=8, relief=0.3, stroke=(50, 5), line=0)
+    for row in range(4):
+        for i in range(9):
+            x, y = i * 170 - (row % 2) * 85, row * 122 + 6
+            c = mix((160, 198, 216), (206, 228, 234), random.uniform(0, 0.7))
+            s.paint(dense([(x + 7, y + 6), (x + 163, y + 6), (x + 163, y + 116), (x + 7, y + 116)], 20), c, 40, dark=(108, 152, 178), bulge=14, stroke=(36, 5), line=3, relief=0.7)
+            if (i + row) % 3 == 0 and 0 <= x < 1250:
+                s.paint(blob(x + 85, y + 61, 20, 15, wob=0), (250, 240, 214), 40, bulge=6, stroke=(16, 4), line=3)
+                for a in range(0, 360, 60):
+                    s.paint(blob(x + 85 + 36 * math.cos(math.radians(a)), y + 61 + 27 * math.sin(math.radians(a)), 15, 11, wob=0), (238, 246, 246), 40, dark=(150, 180, 200), bulge=6, stroke=(16, 4), line=3)
+    s.trace([(-20, 5), (1420, 5)], 12, (92, 128, 150), press=180)
+    return s.image().convert("RGB").resize((1000, 343), Image.Resampling.LANCZOS)
+
+
+# ---- food ----
+
+BOWL, BOWL_DEEP = (150, 194, 214), (66, 108, 146)
+
+
+def bowl(t, inside):
+    t.disc(50, 52, 37, 9, (118, 148, 166), 4, bulge=4)
+    inside()
+    t.soft([(12, 51), (30, 58), (50, 60), (70, 58), (88, 51), (83, 72), (68, 87), (50, 90), (32, 87), (17, 72)], BOWL, 6, BOWL_DEEP, bulge=9, relief=1.2)
+    t.line([(17, 63), (34, 71), (50, 73), (66, 71), (83, 63)], (252, 248, 236), 11)
+    t.shine([(24, 74), (32, 82)], 9)
+
+
+def oat_bowl():
+    t = Small(100, 92, 431)
+
+    def inside():
+        t.soft([(15, 54), (24, 42), (38, 35), (52, 32), (66, 36), (78, 43), (85, 54), (50, 62)], (246, 226, 180), 20, (190, 146, 94), bulge=7)
+        for x, y, a in ((30, 47, 20), (42, 41, -30), (55, 39, 24), (67, 45, -20), (49, 50, 10), (36, 54, -14), (62, 53, 30), (75, 51, 10)):
+            t.soft([(x - 4 * math.cos(math.radians(a)), y - 4 * math.sin(math.radians(a))), (x + 1, y - 2), (x + 4 * math.cos(math.radians(a)), y + 4 * math.sin(math.radians(a))), (x - 1, y + 2)], (255, 244, 212), a, (196, 156, 104), bulge=1, line=3)
+        for x, y in ((46, 36), (58, 46), (28, 52)):
+            t.disc(x, y, 3.6, colour=(220, 92, 100), bulge=2, line=3)
+    bowl(t, inside)
+    return t.cut()
+
+
+def gum_leaves():
+    t = Small(100, 96, 432)
+    t.line([(52, 92), (49, 62), (51, 34), (55, 8)], (150, 104, 76), 15)
+    for x, y, long, wide, lean, c in ((50, 78, 46, 17, -64, (134, 178, 128)), (50, 64, 46, 17, 62, (156, 196, 132)), (50, 50, 42, 16, -52, (156, 196, 132)), (52, 38, 40, 15, 50, (134, 178, 128)), (54, 20, 22, 12, -14, (178, 210, 142))):
+        t.leaf(x, y, long, wide, lean, c)
+    for x, y in ((56, 52), (61, 55), (57, 58)):
+        t.disc(x, y, 3.2, colour=(214, 190, 130), bulge=2, line=3)
+    return t.cut()
+
+
+def crunchy_roots():
+    t = Small(100, 98, 433)
+    for x, y, lean in ((38, 32, -14), (38, 32, 6), (40, 32, 26), (66, 32, -8), (66, 32, 12), (68, 32, 34)):
+        t.leaf(x, y, 27, 9, lean)
+    for pts, c, w in (([(28, 33), (40, 27), (52, 33), (50, 56), (42, 78), (35, 95), (30, 76), (26, 54)], (246, 154, 84), 80), ([(56, 34), (67, 28), (78, 35), (79, 56), (74, 76), (66, 94), (60, 76), (55, 56)], (238, 136, 74), 95)):
+        t.soft(pts, c, 4, (176, 78, 40), bulge=8, relief=1.2)
+        x = pts[1][0]
+        for y, a, b in ((42, -10, -1), (50, 2, 9), (59, -9, -1), (68, 0, 6), (76, -5, 0)):
+            t.line([(x + a, y), (x + b, y + 1.5)], (184, 88, 46), 5)
+        t.shine([(x - 7, 36), (x - 8, 46)], 9)
+    return t.cut()
+
+
+def seed_mix():
+    t = Small(100, 92, 434)
+
+    def inside():
+        t.soft([(15, 54), (26, 42), (50, 35), (74, 42), (85, 54), (50, 62)], (214, 176, 120), 20, (136, 92, 56), bulge=6)
+        rng = random.Random(5)
+        for i in range(34):
+            x = rng.uniform(20, 80)
+            y = 57 - (1 - ((x - 50) / 35) ** 2) * rng.uniform(0, 19)
+            c = ((102, 78, 66), (250, 236, 196), (226, 160, 84), (168, 190, 116), (196, 112, 80))[i % 5]
+            a = rng.uniform(0, math.pi)
+            u, v = math.cos(a), math.sin(a)
+            t.soft([(x - 4.4 * u, y - 4.4 * v), (x - 2 * v, y + 2 * u), (x + 3.6 * u, y + 3.6 * v), (x + 2 * v, y - 2 * u)], c, math.degrees(a), bulge=1, line=3)
+    bowl(t, inside)
+    return t.cut()
+
+
+def river_shrimp():
+    t = Small(100, 98, 435)
+    c, deep = (246, 158, 134), (182, 78, 70)
+    for pts in ([(30, 32), (18, 24), (12, 8)], [(34, 30), (26, 18), (28, 4)]):
+        t.line(pts, deep, 5)
+    for x, y in ((40, 52), (47, 56), (54, 60), (58, 67)):
+        t.line([(x, y - 4), (x - 5, y + 5), (x - 11, y + 7)], deep, 7)
+    for lean in (-26, 4, 30):
+        a = math.radians(150 + lean)
+        t.soft([(48, 82), (48 + 12 * math.cos(a) - 4 * math.sin(a), 82 + 12 * math.sin(a) + 4 * math.cos(a)), (48 + 21 * math.cos(a), 82 + 21 * math.sin(a)), (48 + 12 * math.cos(a) + 4 * math.sin(a), 82 + 12 * math.sin(a) - 4 * math.cos(a))], c, 150 + lean, deep, bulge=2)
+    t.soft([(22, 42), (28, 30), (44, 22), (64, 24), (80, 36), (87, 54), (80, 72), (66, 84), (50, 86), (46, 80), (58, 74), (64, 62), (58, 51), (44, 49), (30, 50)], c, lambda x, y: math.degrees(math.atan2(y - 560, x - 560)) + 90, deep, bulge=9, relief=1.25)
+    for a, b in (((46, 23), (44, 48)), ((62, 24), (56, 50)), ((77, 34), (62, 56)), ((86, 52), (64, 63)), ((79, 72), (62, 69)), ((66, 83), (56, 75))):
+        t.line([a, ((a[0] + b[0]) / 2 + 2, (a[1] + b[1]) / 2 + 1), b], deep, 5)
+    t.disc(33, 38, 2.6, colour=(44, 34, 38), bulge=1, line=2)
+    t.shine([(50, 28), (64, 30), (74, 38)], 8)
+    return t.cut()
+
+
+def spark_pepper():
+    t = Small(84, 98, 436)
+    t.soft([(24, 34), (32, 25), (46, 23), (58, 30), (62, 46), (57, 64), (62, 80), (74, 88), (62, 95), (46, 90), (32, 76), (23, 54)], (232, 100, 78), 76, (146, 42, 46), bulge=11, relief=1.2)
+    t.line([(42, 22), (43, 12), (52, 5)], (104, 150, 84), 24)
+    t.soft([(25, 32), (31, 21), (44, 17), (56, 22), (59, 33), (51, 29), (44, 35), (36, 29)], LEAF, 20, LEAF_DEEP, bulge=3)
+    t.shine([(33, 40), (32, 54), (38, 68)], 13)
+    t.shape([(68, 34), (62, 47), (68, 46), (65, 58), (76, 42), (69, 43), (74, 34)], GOLD, 60, GOLD_DEEP, bulge=2, line=4)
+    return t.cut()
+
+
+def berry_biscuit():
+    t = Small(92, 92, 437)
+    t.shape([(46 + (39 + 1.8 * math.cos(a * 14)) * math.cos(a), 46 + (39 + 1.8 * math.cos(a * 14)) * math.sin(a)) for a in np.linspace(0, math.tau, 90, endpoint=False)], (238, 194, 132), 35, (170, 108, 60), bulge=9)
+    for x, y in ((24, 36), (56, 22), (66, 58), (40, 72), (46, 44), (72, 40), (28, 60), (50, 60)):
+        t.line([(x - 1.5, y), (x + 1.5, y + 1)], (176, 118, 70), 6)
+    for x, y, r, c in ((34, 32, 7, (222, 84, 96)), (60, 34, 6.5, (128, 98, 176)), (48, 56, 7, (222, 84, 96)), (26, 50, 5, (128, 98, 176)), (68, 54, 5.5, (222, 84, 96)), (44, 18, 4.5, (128, 98, 176)), (54, 73, 5, (128, 98, 176))):
+        t.disc(x, y, r, colour=c, bulge=3, line=4)
+        t.disc(x - r * 0.35, y - r * 0.4, r * 0.22, colour=(255, 246, 244), bulge=1, line=0)
+    return t.cut()
+
+
+def honey_crunch():
+    t = Small(92, 96, 438)
+    t.soft([(16, 36), (76, 36), (81, 52), (80, 76), (70, 90), (46, 92), (22, 90), (12, 76), (11, 52)], (250, 196, 88), 84, (190, 112, 34), bulge=12, relief=1.1)
+    t.soft([(12, 34), (46, 38), (80, 34), (82, 46), (75, 56), (69, 47), (60, 50), (55, 63), (48, 50), (36, 48), (30, 56), (23, 47), (13, 46)], (255, 222, 130), 80, (218, 150, 50), bulge=4, line=4)
+    t.shape([(14, 22), (78, 22), (80, 35), (12, 35)], (252, 240, 214), 4, (196, 160, 116), bulge=4)
+    t.soft([(10, 23), (22, 10), (46, 6), (70, 10), (82, 23), (46, 27)], (236, 134, 122), 20, ROSE_DEEP, bulge=5)
+    for x, y in ((28, 16), (46, 13), (64, 16), (37, 20), (55, 20)):
+        t.disc(x, y, 1.9, colour=(255, 246, 232), bulge=1, line=0)
+    t.shape([(46 + 11 * math.cos(math.radians(a)), 73 + 11 * math.sin(math.radians(a))) for a in range(30, 390, 60)], (255, 238, 176), 40, GOLD_DEEP, bulge=3)
+    t.shine([(20, 56), (20, 72)], 11)
+    return t.cut()
+
+
+def star_feast():
+    t = Small(100, 96, 439)
+    t.disc(50, 80, 45, 12, (238, 240, 244), 4, deep=(150, 160, 188), bulge=5)
+    t.disc(50, 78, 33, 7, (214, 226, 238), 4, deep=(150, 160, 188), bulge=3, line=3)
+    t.soft(star(50, 44, 40, inner=0.58), (252, 214, 104), 55, (204, 128, 44), bulge=10, relief=1.1)
+    for x, y, c in ((50, 24, (232, 120, 130)), (32, 38, (140, 190, 222)), (68, 38, (156, 200, 130)), (40, 60, (196, 160, 214)), (61, 60, (232, 120, 130))):
+        t.disc(x, y, 3.4, colour=c, bulge=2, line=3)
+    for sx in (-1, 1):
+        t.line([(50 + sx * 9 - 3, 45), (50 + sx * 9, 48), (50 + sx * 9 + 3, 45)], INK, 6)
+    t.line([(46, 51), (50, 54), (54, 51)], INK, 5)
+    t.shine([(40, 30), (44, 22)], 9)
+    return t.cut()
+
+
+# Factory materials: the same things as the signs in the Factory
+
+def mat_wood():
+    t = Small(100, 78, 441)
+    t.soft([(10, 50), (18, 34), (62, 12), (78, 14), (90, 30), (84, 44), (40, 68), (22, 70)], (190, 138, 92), -26, (100, 62, 42), bulge=10, relief=1.25)
+    for pts in ([(34, 36), (66, 20)], [(38, 48), (78, 28)], [(42, 58), (80, 40)]):
+        t.line(pts, (112, 72, 48), 5)
+    t.disc(24, 52, 14, 18, (246, 214, 160), 50, deep=WOOD_DEEP, bulge=5)
+    for r in (0.72, 0.45, 0.18):
+        t.line([(24 + 14 * r * math.cos(a), 52 + 18 * r * math.sin(a)) for a in np.linspace(0, math.tau, 14)], (176, 122, 76), 5)
+    t.leaf(66, 16, 20, 12, 20)
+    return t.cut()
+
+
+def mat_silk():
+    t = Small(80, 96, 442)
+    c, deep = (240, 170, 196), (166, 84, 126)
+    t.disc(40, 80, 28, 9, WOOD, 4, deep=WOOD_DEEP, bulge=4)
+    t.soft([(18, 24), (40, 20), (62, 24), (58, 48), (62, 74), (40, 80), (18, 74), (22, 48)], c, 6, deep, bulge=10, relief=1.2)
+    for y in range(28, 76, 6):
+        t.line([(20, y), (40, y + 4), (60, y - 1)], mix(deep, c, 0.35), 4)
+    t.disc(40, 17, 28, 9, (222, 172, 120), 4, deep=WOOD_DEEP, bulge=4)
+    t.disc(40, 16, 7, 2.6, (112, 76, 56), bulge=1, line=3)
+    t.line([(60, 66), (70, 70), (68, 82), (76, 90)], deep, 7)
+    return t.cut()
+
+
+def mat_shell():
+    t = Small(96, 88, 443)
+    fan = [(48 + 42 * math.cos(math.radians(a)) * (1 + 0.05 * math.cos(math.radians((a - 180) * 12))), 62 + 52 * math.sin(math.radians(a)) * (1 + 0.05 * math.cos(math.radians((a - 180) * 12)))) for a in range(180, 361, 5)]
+    t.soft([(34, 74), (62, 74), (66, 84), (48, 86), (30, 84)], (244, 190, 160), 4, (176, 100, 86), bulge=3)
+    t.shape([*fan, (64, 78), (32, 78)], (252, 206, 178), away_from(480, 750), (196, 110, 100), bulge=11, folds=[(t.at([(48, 78), (48 + 40 * math.cos(math.radians(a)), 62 + 48 * math.sin(math.radians(a)))]), 14, -0.28) for a in (195, 225, 255, 285, 315, 345)])
+    for a in (195, 225, 255, 285, 315, 345):
+        t.line([(48 + (a - 270) * 0.06, 76), (48 + 40 * math.cos(math.radians(a)), 62 + 48 * math.sin(math.radians(a)))], (190, 108, 100), 5)
+    return t.cut()
+
+
+def mat_honey():
+    t = Small(96, 92, 444)
+    t.soft([(18, 32), (74, 32), (86, 52), (80, 76), (62, 88), (30, 88), (12, 76), (6, 52)], (240, 168, 78), 10, (170, 92, 34), bulge=13, relief=1.2)
+    t.shape([(16, 20), (76, 20), (78, 32), (14, 32)], (248, 190, 106), 4, (170, 92, 34), bulge=4)
+    t.soft([(18, 20), (46, 14), (74, 20), (76, 34), (69, 48), (63, 36), (52, 36), (46, 54), (39, 37), (28, 35), (22, 42), (16, 32)], (255, 224, 116), 80, (216, 146, 44), bulge=4, line=4)
+    t.line([(56, 22), (76, 2)], WOOD, 22), t.line([(57, 23), (77, 3)], WOOD_DEEP, 4)
+    t.shine([(16, 52), (18, 66)], 12)
+    return t.cut()
+
+
+def mat_spark():
+    t = Small(76, 96, 445)
+    t.shape([(46, 4), (12, 54), (34, 54), (24, 92), (66, 38), (43, 38), (60, 4)], GOLD, 65, GOLD_DEEP, bulge=8, relief=1.2)
+    t.shine([(44, 12), (26, 42)], 10)
+    return t.cut()
+
+
+def gem_cut(t, facets, line):
+    """facets: (points, colour)"""
+    for pts, c in facets:
+        t.shape(pts, c, 60, line, bulge=5, relief=0.8, line=4)
+
+
+def mat_crystal():
+    t = Small(100, 86, 446)
+    a, b, c, d = (206, 238, 250), (150, 210, 238), (110, 178, 220), (176, 224, 244)
+    gem_cut(t, [([(24, 8), (38, 8), (30, 30), (6, 30)], d), ([(38, 8), (62, 8), (70, 30), (30, 30)], a), ([(62, 8), (76, 8), (94, 30), (70, 30)], b), ([(6, 30), (30, 30), (50, 82)], b), ([(30, 30), (70, 30), (50, 82)], d), ([(70, 30), (94, 30), (50, 82)], c)], (62, 122, 172))
+    t.shine([(20, 16), (15, 25)], 9)
+    star_at(t, 82, 12, 7, (255, 255, 250), (190, 200, 220), inner=0.3, bulge=1, line=3)
+    return t.cut()
+
+
+def mat_starlight():
+    t = Small(100, 96, 447)
+    t.disc(50, 50, 42, colour=(186, 176, 230), deep=(112, 98, 178), bulge=12, line=0, solid=0.5)
+    star_at(t, 50, 48, 36, (255, 228, 124), bulge=8, inner=0.52)
+    t.shine([(42, 32), (46, 22)], 10)
+    for x, y, r in ((16, 24, 6), (86, 30, 5), (80, 82, 6), (20, 80, 4.5)):
+        star_at(t, x, y, r, (255, 246, 200), bulge=1, line=3, inner=0.35)
+    return t.cut()
+
+
+def mat_platinum():
+    t = Small(92, 92, 448)
+    a, b, c, d = (244, 246, 252), (208, 214, 232), (172, 182, 210), (226, 230, 244)
+    m = [(46, 22), (70, 46), (46, 70), (22, 46)]
+    o = [(46, 4), (88, 46), (46, 88), (4, 46)]
+    gem_cut(t, [([o[i], o[(i + 1) % 4], m[(i + 1) % 4], m[i]], (b, c, b, d)[i]) for i in range(4)] + [(m, a)], (104, 112, 156))
+    t.shine([(34, 45), (45, 34)], 10)
+    return t.cut()
+
+
+# ---- buttons, needs and games ----
+
+def wash():
+    t = Small(100, 92, 451)
+    for x in (28, 72):
+        t.disc(x, 86, 5, 5, GOLD, deep=GOLD_DEEP, bulge=2)
+    for x, y, r in ((26, 40, 10), (74, 40, 10), (40, 30, 13), (60, 29, 14), (50, 41, 14)):
+        t.disc(x, y, r, colour=(246, 252, 254), deep=(150, 192, 216), bulge=4, line=4)
+    t.soft([(8, 45), (50, 49), (92, 45), (91, 56), (84, 74), (70, 84), (30, 84), (16, 74), (9, 56)], SKY, 6, SKY_DEEP, bulge=9, relief=1.2)
+    t.line([(10, 52), (50, 57), (90, 52)], (250, 250, 246), 11)
+    for x, y, r in ((14, 20, 4), (86, 17, 5), (74, 8, 3)):
+        t.disc(x, y, r, colour=(226, 242, 250), deep=SKY_DEEP, bulge=2, line=4)
+    return t.cut()
+
+
+def play():
+    t = Small(88, 88, 452)
+    t.disc(44, 44, 38, colour=(240, 134, 104), deep=(164, 62, 56), bulge=13, relief=1.2)
+    for y0, y1 in ((26, 44), (62, 44)):
+        t.line([(11, y0), (26, (y0 + y1) / 2 + (y1 - y0) * 0.22), (44, y1 + (y0 - y1) * 0.18), (62, (y0 + y1) / 2 + (y1 - y0) * 0.22), (77, y0)], (255, 240, 206), 34)
+    star_at(t, 44, 44, 12, bulge=3)
+    t.shine([(20, 18), (28, 13)], 13)
+    return t.cut()
+
+
+def sleep():
+    t = Small(96, 96, 453)
+    t.shape([*[(44 + 38 * math.cos(math.radians(a)), 52 + 38 * math.sin(math.radians(a))) for a in range(-70, -331, -10)][::1], *[(60 + 31 * math.cos(math.radians(a)), 40 + 31 * math.sin(math.radians(a))) for a in range(52, 232, 10)]], (252, 218, 112), 55, GOLD_DEEP, bulge=10)
+    t.line([(16, 54), (20, 57), (25, 54)], INK, 6), t.line([(20, 66), (24, 68), (28, 66)], INK, 5)
+    for x, y, r in ((66, 14, 8), (84, 34, 5.5), (62, 42, 5)):
+        star_at(t, x, y, r, (255, 240, 176), bulge=1, line=4)
+    return t.cut()
+
+
+def train():
+    t = Small(100, 96, 454)
+    star_at(t, 50, 50, 46, bulge=11, inner=0.52, relief=1.1)
+    t.shine([(40, 32), (46, 18)], 13)
+    return t.cut()
+
+
+def full():
+    t = Small(100, 94, 455)
+    for x in (34, 50, 66):
+        t.line([(x, 38), (x - 5, 29), (x + 3, 20), (x - 1, 10)], (176, 160, 160), 13)
+    t.disc(50, 50, 37, 7, (255, 226, 176), 4, bulge=3)
+    t.soft([(11, 48), (50, 56), (89, 48), (84, 70), (68, 86), (50, 88), (32, 86), (16, 70)], (232, 146, 124), 8, (156, 74, 70), bulge=10, relief=1.2)
+    heart_at(t, 50, 70, 8, (255, 240, 226), (200, 150, 140), bulge=2, line=4)
+    return t.cut()
+
+
+def clean():
+    t = Small(80, 98, 456)
+    t.soft([(40, 4), (54, 30), (69, 52), (72, 68), (62, 87), (40, 95), (18, 87), (8, 68), (11, 52), (26, 30)], (142, 200, 232), 76, (50, 112, 166), bulge=13, relief=1.2)
+    t.shine([(20, 62), (23, 74), (32, 82)], 17)
+    return t.cut()
+
+
+def energy():
+    return mat_spark()
+
+
+def mood():
+    t = Small(88, 88, 457)
+    t.disc(44, 44, 39, colour=(254, 214, 120), deep=(212, 138, 54), bulge=13)
+    for x in (31, 57):
+        t.disc(x, 37, 4, 5, (52, 40, 40), bulge=1, line=3)
+        t.disc(x - 1.2, 35, 1.3, colour=(255, 255, 250), bulge=1, line=0)
+    for x in (20, 68):
+        tint(t.s, *t.at([(x, 50)])[0], 60, 40, (244, 132, 120), 0.6)
+    t.line([(27, 52), (35, 61), (44, 64), (53, 61), (61, 52)], INK, 10)
+    return t.cut()
+
+
+def heart():
+    t = Small(92, 84, 458)
+    heart_at(t, 46, 38, 42, (236, 118, 118), (156, 48, 62), bulge=11, relief=1.2)
+    t.shine([(17, 32), (20, 20), (29, 15)], 16)
+    return t.cut()
+
+
+def heart_off():
+    t = Small(92, 84, 459)
+    heart_at(t, 46, 38, 42, (246, 238, 224), (208, 192, 172), bulge=8, relief=0.7)
+    return t.cut()
+
+
+def sponge():
+    t = Small(100, 78, 460)
+    t.soft([(8, 30), (16, 18), (50, 13), (84, 18), (93, 30), (93, 56), (84, 68), (50, 72), (16, 68), (7, 56)], (252, 214, 104), 20, (200, 136, 46), bulge=11, relief=1.2)
+    for x, y, r in ((26, 32, 5), (48, 26, 3.5), (68, 34, 6), (36, 50, 6), (56, 54, 4), (80, 52, 4), (19, 54, 3), (52, 40, 3)):
+        t.disc(x, y, r, r * 0.8, (212, 152, 58), bulge=2, line=3)
+    for x, y, r in ((82, 14, 9), (92, 22, 7), (72, 10, 6)):
+        t.disc(x, y, r, colour=(246, 252, 254), deep=(150, 192, 216), bulge=3, line=4)
+    return t.cut()
+
+
+def shower():
+    t = Small(88, 92, 461)
+    t.shape([(40, 3), (48, 3), (49, 28), (39, 28)], (206, 214, 224), 86, (110, 124, 148), bulge=2)
+    t.soft([(10, 46), (15, 32), (28, 23), (44, 20), (60, 23), (73, 32), (78, 46), (44, 52)], (186, 208, 222), 30, (88, 116, 146), bulge=8, relief=1.2)
+    t.shine([(21, 36), (30, 29)], 11)
+    for x, y in ((16, 56), (30, 58), (44, 60), (58, 58), (72, 56), (22, 74), (37, 77), (51, 77), (66, 74)):
+        lean = (x - 44) * 0.09
+        t.soft([(x, y), (x + 2.6 + lean, y + 7), (x + lean * 1.3, y + 11), (x - 2.6 + lean, y + 7)], (136, 198, 232), 80, (50, 112, 166), bulge=2, line=3)
+    return t.cut()
+
+
+def mud():
+    t = Small(100, 84, 462)
+    t.soft([(8, 48), (10, 32), (24, 24), (36, 26), (46, 15), (60, 15), (68, 24), (82, 22), (92, 34), (88, 48), (92, 60), (80, 69), (68, 66), (58, 76), (44, 76), (36, 67), (22, 70), (12, 62)], (158, 112, 76), 30, (88, 54, 40), bulge=9)
+    for x, y, r in ((38, 40, 5), (64, 48, 6), (52, 62, 3.5), (72, 32, 3.5)):
+        t.disc(x, y, r, r * 0.8, (190, 144, 102), bulge=2, line=0)
+    t.shine([(24, 36), (32, 31)], 8)
+    return t.cut()
+
+
+def foam():
+    t = Small(96, 92, 463)
+    for x, y, r, c in ((30, 54, 22, (244, 251, 254)), (64, 50, 22, (238, 247, 253)), (48, 70, 17, (246, 252, 254)), (46, 30, 16, (250, 253, 255)), (76, 74, 9, (240, 248, 252)), (16, 30, 7, (240, 248, 252))):
+        t.disc(x, y, r, colour=c, deep=(142, 190, 218), bulge=7, line=4)
+        t.line([(x - r * 0.6, y - r * 0.1), (x - r * 0.45, y - r * 0.5), (x - r * 0.1, y - r * 0.65)], (255, 255, 255), 9)
+    for x, y, c in ((36, 48, (250, 208, 226)), (70, 44, (206, 226, 250)), (50, 74, (252, 236, 190))):
+        tint(t.s, *t.at([(x, y)])[0], 60, 44, c, 0.7)
+    return t.cut()
+
+
+def bush():
+    t = Small(126, 92, 464)
+    for x, y, r, c in ((26, 62, 22, (126, 176, 106)), (100, 62, 23, (126, 176, 106)), (44, 38, 24, (140, 188, 114)), (82, 36, 26, (146, 192, 116)), (62, 60, 30, (156, 200, 122))):
+        n = 13
+        t.soft([(x + r * (1 + 0.09 * (i % 2)) * math.cos(math.tau * i / n / 2), min(88, y + r * (1 + 0.09 * (i % 2)) * math.sin(math.tau * i / n / 2))) for i in range(n * 2)], c, away_from(x * 9 + 45, y * 9 + 45), (56, 108, 68), bulge=9, line=4)
+    rng = random.Random(9)
+    for _ in range(26):
+        t.leaf(rng.uniform(16, 108), rng.uniform(34, 82), 10, 6, rng.uniform(-70, 70), mix(LEAF, (206, 226, 146), rng.random()))
+    for x, y in ((34, 46), (84, 42), (60, 66), (102, 68), (22, 70)):
+        for a in range(0, 360, 72):
+            t.disc(x + 3 * math.cos(math.radians(a)), y + 3 * math.sin(math.radians(a)), 2.4, colour=(255, 238, 240), deep=(222, 160, 176), bulge=1, line=2)
+        t.disc(x, y, 1.6, colour=GOLD, bulge=1, line=0)
+    return t.cut(420)
+
+
+FURNITURE = (floor_cushion, warm_lamp, climbing_log, den_tent, telescope, fish_tank, island_map, fairy_lights, sea_window, pet_house, friend_photo)
+FOODS = (oat_bowl, gum_leaves, crunchy_roots, seed_mix, river_shrimp, spark_pepper, berry_biscuit, honey_crunch, star_feast, mat_wood, mat_silk, mat_shell, mat_honey, mat_spark, mat_crystal, mat_starlight, mat_platinum)
+PROPS = (wash, play, sleep, train, full, clean, energy, mood, heart, heart_off, sponge, shower, mud, foam, bush)
+
+
 # ---- things that go with a pet ----
 
 def nest():
@@ -1332,14 +1980,20 @@ def badge():
     return fit(trim(s.image()), 256)
 
 
-ROOM = {f.__name__: f for f in (round_rug, basket_bed, leafy_plant, bookshelf)}
-PAINTS = {"wall_cream": partial(wash_wall, (250, 238, 212), (226, 200, 160)), "floor_wood": floor_wood}
+ROOM = {f.__name__: f for f in (round_rug, basket_bed, leafy_plant, bookshelf, *FURNITURE)}
+PAINTS = {
+    "wall_cream": partial(wash_wall, (250, 238, 212), (226, 200, 160)), "wall_sky": partial(wash_wall, (214, 232, 242), (168, 200, 218)),
+    "wall_fern": partial(wash_wall, (222, 234, 208), (176, 200, 154)), "wall_dusk": partial(wash_wall, (230, 220, 238), (192, 174, 208)),
+    "floor_wood": floor_wood, "floor_mat": grass_mat, "floor_tile": floor_tile,
+}
 
 JOBS = {
     **{f"pets/{pet}-{stage}{'-sleep' if asleep else ''}": partial(pet_picture, pet, stage, asleep) for pet in PETS for stage in STAGES for asleep in (False, True)},
     **{f"pets/{pet}-sleep": partial(pet_picture, pet, "grown", True) for pet in SLEEPERS},
     **{f"pets/{f.__name__}": f for f in (nest, medal)},
     **{f"pets/scarf-{c}": partial(scarf, c) for c in ("b5533c", "4f7f98", "6f8f55", "d9a53f")},
+    **{f"food/{f.__name__}": f for f in FOODS},
+    **{f"props/{f.__name__}": f for f in PROPS},
     **{f"room/{n}": f for n, f in {**ROOM, **PAINTS}.items()},
 }
 
