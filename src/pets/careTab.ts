@@ -43,9 +43,9 @@ const REFUSED: Record<CareRefusal, string> = {
 };
 
 const TASTE = {
-  loved: '{name} loves {food}! That is a favourite.',
-  liked: '{name} enjoyed {food}.',
-  meh: '{name} nibbles {food} politely. Not its thing.',
+  loved: '{name} loves the {food}! That is a favourite.',
+  liked: '{name} enjoyed the {food}.',
+  meh: '{name} nibbles the {food} politely. Not its thing.',
 };
 
 const NEEDS = [
@@ -181,6 +181,7 @@ export function createCareTab(ctx: PetCtx) {
       });
       tray.append(btn);
     }
+    tray.append(choice('Done', () => go('idle'), 'pets-btn-back'));
     return tray;
   };
 
@@ -199,7 +200,7 @@ export function createCareTab(ctx: PetCtx) {
     const played = (game: PlayGame) => (score: number) => {
       const favourite = speciesOf(ctx.petId(), ctx.getSave().pets).game === game;
       const text = favourite ? 'That is the game {name} likes best.' : '{name} had fun.';
-      if (!settle(playWithPet(ctx.getSave(), ctx.petId(), game, score, ...now()), fill(`${text} ${score} of 3 spot on!`))) return;
+      if (!settle(playWithPet(ctx.getSave(), ctx.petId(), game, score, ...now()), fill(score > 0 ? `${text} ${score} of 3 spot on!` : text))) return;
       mood = 'happy';
       mode = 'idle';
       ctx.render();
@@ -242,7 +243,7 @@ export function createCareTab(ctx: PetCtx) {
 
   const dock = (stage: Stage): HTMLElement => {
     const stop = choice('Stop', () => go('idle'), 'pets-btn-back');
-    if (mode === 'feed') return el('div', { className: 'pet-dock', children: [foodTray(stage), choice('Done', () => go('idle'), 'pets-btn-back')] });
+    if (mode === 'feed') return el('div', { className: 'pet-dock', children: [foodTray(stage)] });
     if (mode === 'choose') {
       return el('div', {
         className: 'pet-dock',
@@ -352,6 +353,8 @@ export function createCareTab(ctx: PetCtx) {
   };
 
   return {
+    /** Feeding needs the space for the food tray */
+    busy: () => mode === 'feed',
     greet,
     reset: () => {
       mode = 'idle';
@@ -383,7 +386,7 @@ export function createCareTab(ctx: PetCtx) {
       room.append(holder);
       const text = el('p', { className: 'pet-line', text: line, attrs: { role: 'status', 'aria-live': 'polite' } });
       const node = el('section', {
-        className: 'pet-care',
+        className: `pet-care${mode === 'feed' ? ' is-feeding' : ''}`,
         children: [el('div', { className: 'pet-main', children: [text, room, dock(stage)] }), panel()],
       });
       // Games write to the line once the screen is in place

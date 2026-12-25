@@ -378,7 +378,7 @@ export function renderPetsScreen(opts: {
           })
         : TABS.find((tab) => tab.id === activeTab)!.view();
     const strip =
-      needsPet && pets.length > 1
+      needsPet && pets.length > 1 && !(activeTab === 'care' ? care : training).busy()
         ? el('nav', {
             className: 'pet-strip',
             attrs: { 'aria-label': 'Choose a pet' },
@@ -398,8 +398,11 @@ export function renderPetsScreen(opts: {
           })
         : null;
     const scrolled = root.querySelector('.pet-strip')?.scrollLeft ?? 0;
+    const shelfAt = root.querySelector('.pet-shelf')?.scrollTop ?? 0;
     root.replaceChildren(el('div', { className: 'pets-shell', children: [header, toastNode, body, strip] }));
     if (strip) strip.scrollLeft = scrolled;
+    const shelf = root.querySelector('.pet-shelf');
+    if (shelf) shelf.scrollTop = shelfAt;
   };
 
   const firstPets = getAllOwnedPets(opts.getSave());

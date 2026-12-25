@@ -133,6 +133,7 @@ export function createTrainingTab(ctx: PetCtx) {
   };
 
   return {
+    busy: () => lesson !== null,
     reset: () => {
       run += 1;
       lesson = null;
@@ -171,10 +172,9 @@ export function createTrainingTab(ctx: PetCtx) {
               const points = care.skills[def.id] ?? 0;
               const max = maxSkillLevel(care);
               const target = SKILL_POINTS[Math.min(level, 2)];
-              const from = level ? SKILL_POINTS[level - 1] : 0;
               const waits = level === max && level < 3;
               const fill = el('span', { className: 'pet-need-fill is-energy' });
-              fill.style.width = `${level === 3 ? 100 : Math.min(100, ((points - from) / (target - from)) * 100)}%`;
+              fill.style.width = `${level === 3 ? 100 : Math.min(100, (points / target) * 100)}%`;
               const amount = def.amounts[Math.max(0, level - 1)];
               const train = el('button', {
                 className: 'pets-btn pets-btn-primary',

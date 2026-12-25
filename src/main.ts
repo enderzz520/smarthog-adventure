@@ -570,9 +570,9 @@ async function ensureController(): Promise<GameController> {
             ? {
                 name:
                   save.pets.growth[prevPetId]?.care?.nick ||
-                  ITEM_BY_ID.get(prevPetId)?.name ??
-                  save.pets.fused.find((f) => f.id === prevPetId)?.name ??
-                  'Buddy',
+                  (ITEM_BY_ID.get(prevPetId)?.name ??
+                    save.pets.fused.find((f) => f.id === prevPetId)?.name ??
+                    'Buddy'),
                 level: newPetLv,
               }
             : undefined;
