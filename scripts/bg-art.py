@@ -2,11 +2,12 @@
 
   python3 scripts/bg-art.py prompt grove land|props           print the prompt for one picture
   python3 scripts/bg-art.py finish grove <png>                crop, resize, save bg-grove.webp (<= 300 KB)
+  python3 scripts/bg-art.py keep grove <webp>                 use the picture byte for byte, with its AI marks (<= 1.5 MB)
   python3 scripts/bg-art.py props grove <png>                 cut a 3-item sheet into prop-1..3.webp
   python3 scripts/bg-art.py sheet <out.png> <img> <img> ...   pictures side by side for checking
 
 Needs pillow, numpy, scipy (props only). The reference is a PNG copy of bg-archipelago.webp.
-After `finish`, measure the horizon and enter it in BACKDROPS (src/biomes.ts). One wide picture serves both ways up.
+After `finish` or `keep`, measure the horizon and enter it in BACKDROPS (src/biomes.ts). One wide picture serves both ways up.
 """
 import io
 import sys
@@ -17,6 +18,7 @@ from PIL import Image
 OUT = Path(__file__).resolve().parent.parent / "public/assets/art"
 WORK = "/tmp/bgart"
 MAX_BYTES = 300_000
+KEEP_MAX_BYTES = 1_500_000
 SIZE = (1600, 900)
 
 TOOL = f"Use your image generation tool exactly once, with {WORK}/ref/archipelago.png as the only reference image, wide 16:9. Do not write code, do not make several versions, do not retry. Prompt:"
@@ -86,6 +88,20 @@ def finish(biome, src):
     save_webp(img.crop((x, y, x + w, y + h)), OUT / f"bg-{biome}.webp")
 
 
+def keep(biome, src):
+    # Muse pictures: the embedded origin data must stay, so nothing is resized or saved again
+    data = Path(src).read_bytes()
+    img = Image.open(io.BytesIO(data))
+    w, h = img.size
+    assert biome in SCENES, f"unknown place {biome}"
+    assert img.format == "WEBP", f"{img.format}, the game needs the original webp"
+    assert w >= SIZE[0] and h >= SIZE[1] and abs(w / h - 16 / 9) < 0.02, f"{w}x{h}, need 16:9 and at least 1600x900"
+    assert len(data) <= KEEP_MAX_BYTES, f"{len(data) // 1000} KB is over the limit"
+    path = OUT / f"bg-{biome}.webp"
+    path.write_bytes(data)
+    print(f"{path}  {w}x{h}  {len(data) // 1000} KB  origin data: {'yes' if b'C2PA' in data else 'NO'}")
+
+
 def cut_props(biome, src):
     import numpy as np
     from scipy import ndimage as nd
@@ -128,6 +144,8 @@ if __name__ == "__main__":
         print(prompt(*a))
     elif cmd == "finish":
         finish(*a)
+    elif cmd == "keep":
+        keep(*a)
     elif cmd == "props":
         cut_props(*a)
     elif cmd == "sheet":
