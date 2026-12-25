@@ -698,85 +698,78 @@ export function renderRewardsScreen(opts: {
     if (fill) fill.style.width = `${wishPct}%`;
 
     const look = previewLook(save);
-    const studio = el('section', {
-      className: 'style-studio',
+    const mirror = el('section', {
+      className: 'style-mirror crayon-frame',
       children: [
+        tryOn ? el('p', { className: 'style-tryon-pill', text: t('tryOnActive') }) : el('h2', { text: t('styleMirrorTitle') }),
         el('div', {
-          className: 'style-mirror crayon-frame',
+          className: 'style-podium',
+          children: [createHeroAvatar(save.heroId, 180, 'marble-art-img', look)],
+        }),
+        el('div', {
+          className: 'style-mirror-actions',
           children: [
-            el('h2', { text: t('styleMirrorTitle') }),
-            el('div', {
-              className: 'style-podium',
-              children: [createHeroAvatar(save.heroId, 180, 'marble-art-img', look)],
-            }),
-            tryOn ? el('p', { className: 'style-tryon-pill', text: t('tryOnActive') }) : null,
-            el('div', {
-              className: 'style-mirror-actions',
-              children: [
-                tryOn
-                  ? el('button', {
-                      className: 'btn btn-secondary',
-                      text: t('clearTryOn'),
-                      attrs: { type: 'button' },
-                      onClick: () => {
-                        tryOn = null;
-                        render();
-                      },
-                    })
-                  : null,
-                el('button', {
-                  className: 'btn btn-accent',
-                  text: `✨ ${t('randomizeLook')}`,
+            tryOn
+              ? el('button', {
+                  className: 'btn btn-secondary',
+                  text: t('clearTryOn'),
                   attrs: { type: 'button' },
                   onClick: () => {
-                    playSfx('click', muted());
                     tryOn = null;
-                    commit(randomizeOwnedLook(opts.getSave()), t('randomizedLook'));
+                    render();
                   },
-                }),
-              ],
-            }),
-            el('div', {
-              className: 'preset-row',
-              children: [0, 1, 2].map((idx) => {
-                const preset = save.presets[idx];
-                const name = preset?.name ?? t('presetDefault', { n: idx + 1 });
-                return el('div', {
-                  className: 'preset-slot',
-                  children: [
-                    el('span', { className: 'preset-name', text: preset ? name : t('presetEmpty') }),
-                    el('button', {
-                      className: 'btn btn-secondary',
-                      text: t('presetSave'),
-                      attrs: { type: 'button' },
-                      onClick: () => commit(saveOutfitPreset(opts.getSave(), idx, name), t('presetSaved', { name })),
-                    }),
-                    el('button', {
-                      className: 'btn btn-primary',
-                      text: t('presetWear'),
-                      attrs: preset ? { type: 'button' } : { type: 'button', disabled: 'true' },
-                      onClick: () => {
-                        if (!preset) return;
-                        tryOn = null;
-                        commit(applyOutfitPreset(opts.getSave(), idx), t('presetWorn', { name }));
-                      },
-                    }),
-                    el('button', {
-                      className: 'btn btn-secondary',
-                      text: t('presetDelete'),
-                      attrs: preset ? { type: 'button' } : { type: 'button', disabled: 'true' },
-                      onClick: () => {
-                        if (!preset) return;
-                        commit(deleteOutfitPreset(opts.getSave(), idx), t('presetDeleted'));
-                      },
-                    }),
-                  ],
-                });
-              }),
+                })
+              : null,
+            el('button', {
+              className: 'btn btn-accent',
+              text: `✨ ${t('randomizeLook')}`,
+              attrs: { type: 'button' },
+              onClick: () => {
+                playSfx('click', muted());
+                tryOn = null;
+                commit(randomizeOwnedLook(opts.getSave()), t('randomizedLook'));
+              },
             }),
           ],
         }),
-        wishBar,
+        el('div', {
+          className: 'preset-row',
+          children: [0, 1, 2].map((idx) => {
+            const preset = save.presets[idx];
+            const name = preset?.name ?? t('presetDefault', { n: idx + 1 });
+            return el('div', {
+              className: 'preset-slot',
+              children: [
+                el('span', { className: 'preset-name', text: preset ? name : t('presetEmpty') }),
+                el('button', {
+                  className: 'btn btn-secondary',
+                  text: t('presetSave'),
+                  attrs: { type: 'button' },
+                  onClick: () => commit(saveOutfitPreset(opts.getSave(), idx, name), t('presetSaved', { name })),
+                }),
+                el('button', {
+                  className: 'btn btn-primary',
+                  text: t('presetWear'),
+                  attrs: preset ? { type: 'button' } : { type: 'button', disabled: 'true' },
+                  onClick: () => {
+                    if (!preset) return;
+                    tryOn = null;
+                    commit(applyOutfitPreset(opts.getSave(), idx), t('presetWorn', { name }));
+                  },
+                }),
+                el('button', {
+                  className: 'btn btn-secondary',
+                  text: t('presetDelete'),
+                  attrs: preset ? { type: 'button' } : { type: 'button', disabled: 'true' },
+                  onClick: () => {
+                    if (!preset) return;
+                    commit(deleteOutfitPreset(opts.getSave(), idx), t('presetDeleted'));
+                  },
+                }),
+              ],
+            });
+          }),
+        }),
       ],
     });
 
@@ -809,21 +802,31 @@ export function renderRewardsScreen(opts: {
           el('span', { className: 'coin-pill', text: `🪙 ${save.coins}` }),
         ],
       }),
-      studio,
-      chestRow,
+      wishBar,
+      mirror,
       el('div', {
-        className: 'subject-filter-bar rewards-tabs',
-        attrs: { role: 'tablist' },
+        className: 'shop-side',
         children: [
-          tabBtn('stuff', `🎒 ${t('tabStuff')}`),
-          tabBtn('shop', `🛒 ${t('tabShop')}`),
-          tabBtn('training', `💪 ${t('tabTraining')}`),
-          tabBtn('real', `🎟️ ${t('tabReal')}`),
+          chestRow,
+          el('div', {
+            className: 'subject-filter-bar rewards-tabs',
+            attrs: { role: 'tablist' },
+            children: [
+              tabBtn('stuff', `🎒 ${t('tabStuff')}`),
+              tabBtn('shop', `🛒 ${t('tabShop')}`),
+              tabBtn('training', `💪 ${t('tabTraining')}`),
+              tabBtn('real', `🎟️ ${t('tabReal')}`),
+            ],
+          }),
+          el('p', { className: `rewards-toast${toast ? '' : ' is-hidden'}`, attrs: { role: 'status' }, text: toast }),
+          body,
         ],
-      }),
-      el('p', { className: `rewards-toast${toast ? '' : ' is-hidden'}`, attrs: { role: 'status' }, text: toast }),
-      body
+      })
     );
+    // One row to swipe: a kind picked at its far end stays in view
+    const pill = root.querySelector<HTMLElement>('.cat-pills .is-selected');
+    const row = pill?.parentElement;
+    if (pill && row) row.scrollLeft = pill.offsetLeft - row.offsetLeft - (row.clientWidth - pill.offsetWidth) / 2;
   }
 
   render();

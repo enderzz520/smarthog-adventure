@@ -1188,6 +1188,7 @@ function showRewards() {
   });
   activeCleanup = cleanup;
   uiEl.append(element);
+  window.scrollTo(0, 0);
 }
 
 async function showFactory() {
@@ -1369,6 +1370,7 @@ async function showMiniGames(initialGame?: MiniGameId, returnTo: 'world' | 'isla
   });
   activeCleanup = cleanup;
   uiEl.append(element);
+  window.scrollTo(0, 0);
 }
 
 async function showCoop() {
