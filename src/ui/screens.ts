@@ -922,6 +922,7 @@ export function renderPostStageScreen(opts: {
   onExplainMissed: (record: MissedAnswerRecord) => void;
   onNextStage: () => void;
   onReplay: () => void;
+  onRetryBoss: () => void;
   onBackToIsland: () => void;
   onOpenReviewCove: () => void;
   onOpenMiniGameBreak?: () => void;
@@ -1111,6 +1112,13 @@ export function renderPostStageScreen(opts: {
     ],
   });
 
+  const bossTips = (opts.result.bossTips ?? []).map((tip) =>
+    el('p', {
+      className: 'retry-tip-box',
+      text: tip === 'hold' ? `👆 ${t('bossTipHold')}` : `↔️ ${t('bossTipDodge')}`,
+    })
+  );
+
   if (!didWin) {
     const bossPct = Math.max(1, Math.min(100, Math.round(opts.result.bossHpLeftPct ?? 1)));
     const retryActions = el('div', {
@@ -1118,6 +1126,15 @@ export function renderPostStageScreen(opts: {
       children: [
         el('button', {
           className: 'btn btn-primary',
+          text: `⚔️ ${t('retryBossBtn')}`,
+          attrs: { type: 'button' },
+          onClick: () => {
+            playSfx('click', opts.save.muted);
+            opts.onRetryBoss();
+          },
+        }),
+        el('button', {
+          className: 'btn btn-secondary',
           text: `🔄 ${t('retryStageBtn')}`,
           attrs: { type: 'button' },
           onClick: () => {
@@ -1172,11 +1189,12 @@ export function renderPostStageScreen(opts: {
           className: 'retry-boss-pill',
           text: `👾 ${t('retryBossHpLeft', { pct: bossPct })}`,
         }),
+        ...bossTips,
         stormArmorTip,
-        statsSummary,
-        el('p', { className: 'retry-tip-box', text: `💡 ${t('retryTip')}` }),
-        missedSection,
+        el('p', { className: 'post-sub', text: t('retryBossKeeps', { correct: opts.result.correctCount }) }),
         retryActions,
+        statsSummary,
+        missedSection,
       ],
     });
 
@@ -1324,6 +1342,12 @@ export function renderPostStageScreen(opts: {
         text: opts.result.isReview ? t('reviewClearedAll') : t('stageCompleteTitle'),
       }),
       opts.result.isReview ? null : starRow,
+      ...(opts.result.bossFled
+        ? [
+            el('p', { className: 'post-sub', text: `🌈 ${t('bossFledMessage')} ${opts.result.isReview || opts.result.stars >= 3 ? '' : t('bossFledStarTip')}` }),
+            ...bossTips,
+          ]
+        : []),
       createRewardStrip(opts.award, opts.save.chests.length, opts.onOpenChest),
       extrasStrip,
       wishlistBtn,

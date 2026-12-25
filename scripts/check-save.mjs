@@ -35,9 +35,16 @@ assert.match(save.deviceId, /^[0-9a-f]{8}$/);
 assert.deepEqual([save.adventure, save.santa, save.lastMergedOn], [{ date: '', done: [] }, { date: '', done: [] }, '']);
 
 // 1b. Adventure days are a total: a gap keeps the old number, a second run on one day adds nothing
-const { applyCheckIn } = await import('../src/rewards.ts');
+const { applyCheckIn, coinsForResult, xpForResult } = await import('../src/rewards.ts');
 const back = applyCheckIn(save, '2027-01-20');
 assert.deepEqual([back.save.streakDays, back.checkIn.days, back.save.lastCheckIn], [5, 5, '2027-01-20']);
+
+// 1c. A lost first attempt pays 1 coin per right answer and a little XP; replays, reviews and Boss-only retries do not
+const loss = { age: 8, stageIndex: 0, isReview: false, won: false, stars: 0, correctCount: 9, monstersCleared: 60 };
+const pay = (res, prev = 0) => [coinsForResult(res, prev), xpForResult(res, prev)];
+assert.deepEqual(pay(loss), [9, 5]);
+for (const none of [pay(loss, 1), pay({ ...loss, isReview: true }), pay({ ...loss, bossOnly: true })]) assert.deepEqual(none, [0, 0]);
+assert.deepEqual(pay({ ...loss, won: true, stars: 3, bossOnly: true }), [50, 75]);
 assert.equal(applyCheckIn(back.save, '2027-01-20').checkIn, null);
 
 // 2. One run by Mia (two right, one wrong, one never reached) touches only Mia

@@ -898,7 +898,8 @@ async function startRun(
   isSubjectPractice = false,
   practiceList: StageData[] | null = null,
   isAdventure = false,
-  santa: typeof currentSanta = null
+  santa: typeof currentSanta = null,
+  bossOnly = false
 ) {
   stopSpeech();
   primeSpeech(save.muted);
@@ -966,6 +967,7 @@ async function startRun(
     stage,
     isReview,
     gentleBoss: isAdventure || santa !== null,
+    bossOnly,
     muted: save.muted,
     reducedMotion: save.reducedMotion,
     slowPace: save.speedMultiplier === 1,
@@ -1086,6 +1088,10 @@ function showPostStage(res: StageResult, award: StageAward, stageExtras?: StageP
           currentPracticeList
         );
       }
+    },
+    onRetryBoss: () => {
+      if (!currentStage) return;
+      void startRun(res.age, currentStage, currentIsReview, currentIsSubjectPractice, currentPracticeList, false, null, true);
     },
     onBackToIsland: () => {
       if (currentIsland) showIsland(currentIsland);
