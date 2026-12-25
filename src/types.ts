@@ -452,6 +452,52 @@ export interface PetGrowthRecord {
   fedToday: number;
   bond: number;
   lastFedDate: string;
+  /** Raising system (src/pets). Every owned pet gets one when the save is loaded. */
+  care?: PetCare;
+}
+
+export type CareKind = 'feed' | 'wash' | 'play' | 'rest' | 'train';
+export type PetStage = 'baby' | 'young' | 'grown';
+export type PetTrait = 'foodie' | 'neat' | 'playful' | 'dreamy' | 'clever';
+export type PetSkillId = 'toss' | 'cheer' | 'guard' | 'nose';
+
+export interface PetCare {
+  /** Epoch ms the four needs below were last worked out; 0 before the first visit */
+  at: number;
+  full: number;
+  clean: number;
+  energy: number;
+  mood: number;
+  /** Days on which she looked after this pet. Only ever goes up. */
+  growth: number;
+  nick: string;
+  /** Settled when the pet is grown up */
+  trait: PetTrait | '';
+  habits: Record<CareKind, number>;
+  /** Practice points per skill */
+  skills: Partial<Record<PetSkillId, number>>;
+  /** The skill used in runs */
+  skill: PetSkillId | '';
+  tasted: string[];
+  today: { date: string; counts: Record<CareKind, number>; xp: number; bond: number };
+}
+
+export interface PetHome {
+  items: string[];
+  /** x and y are the centre of the piece, in percent of the room */
+  placed: Array<{ id: string; x: number; y: number }>;
+  wall: string;
+  floor: string;
+  /** Coins found by the Treasure Nose skill: runs that paid on `findDate` */
+  findDate: string;
+  finds: number;
+}
+
+export interface PetDiaryEntry {
+  date: string;
+  pet: string;
+  /** What happened, e.g. "met", "loves:gum_leaves", "young", "skill:toss:1" */
+  what: string;
 }
 
 export interface FusedPetDef {
@@ -470,4 +516,6 @@ export interface PetProgress {
   growth: Record<string, PetGrowthRecord>;
   fused: FusedPetDef[];
   treats: Record<string, number>;
+  home: PetHome;
+  diary: PetDiaryEntry[];
 }

@@ -2333,6 +2333,22 @@ export class RunnerScene extends Phaser.Scene {
         isBuddy: true,
       });
     }
+    const toss = this.loadout?.petToss ?? 0;
+    if (toss > 0) {
+      const x = Phaser.Math.Clamp(this.marbleX + 0.16, -0.88, 0.88);
+      this.sparks.push({
+        x,
+        z: 0.88,
+        vx: this.phase === 'boss' ? (aimX - x) * 1.1 : 0,
+        color: 0xfde047,
+        damage: Math.round(toss * powerMult),
+        tier: 2,
+        sizeMult: 1.1,
+        pierceLeft: 0,
+        splash: false,
+        isBuddy: true,
+      });
+    }
 
     if (this.sparks.length > 62) {
       this.sparks.splice(0, this.sparks.length - 62);
@@ -3036,6 +3052,7 @@ export class RunnerScene extends Phaser.Scene {
       this.placeAnchoredGear(this.gearShield, 'shield', hx, footY, dispW, dispH, heroWobble);
       const petHop = this.reducedMotion ? 0 : -Math.abs(Math.sin(this.elapsed * 11 + 1)) * 6 * mPos.scale;
       this.placeAnchoredGear(this.gearPet, 'pet', hx, footY, dispW, dispH, 0, petHop);
+      this.gearPet?.setScale(this.gearPet.scale * (this.loadout?.petScale ?? 1));
 
       if (this.marbleMood === 'pointLeft' || this.marbleMood === 'pointRight') {
         const dir = this.marbleMood === 'pointLeft' ? -1 : 1;

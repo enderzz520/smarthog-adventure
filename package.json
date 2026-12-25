@@ -12,6 +12,7 @@
     "check:save": "node --experimental-strip-types --no-warnings scripts/check-save.mjs && node --experimental-strip-types --no-warnings scripts/check-save-guard.mjs",
     "check:adaptive": "node --experimental-strip-types --no-warnings scripts/check-adaptive.mjs",
     "check:today": "node --experimental-strip-types --no-warnings scripts/check-today.mjs",
+    "check:pets": "node --experimental-strip-types --no-warnings scripts/check-pets.mjs",
     "check": "node scripts/check-coverage.mjs"
   },
   "keywords": [],

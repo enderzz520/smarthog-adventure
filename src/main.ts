@@ -561,12 +561,15 @@ async function ensureController(): Promise<GameController> {
         save = matRes.save;
         const starRes = grantPerfectStarMilestone(save);
         save = starRes.save;
+        const coinsBeforePet = save.coins;
         save = grantStagePetXp(save, true);
+        const petCoins = save.coins - coinsBeforePet;
         const newPetLv = prevPetId ? petLevelFromXp(save.pets.growth[prevPetId]?.xp ?? 0).level : 0;
         const petLeveledUp =
           prevPetId && newPetLv > prevPetLv
             ? {
                 name:
+                  save.pets.growth[prevPetId]?.care?.nick ||
                   ITEM_BY_ID.get(prevPetId)?.name ??
                   save.pets.fused.find((f) => f.id === prevPetId)?.name ??
                   'Buddy',
@@ -585,6 +588,7 @@ async function ensureController(): Promise<GameController> {
           starlightAwarded: starRes.awardedStarlight,
           marketNews: mktRes.news[0]?.headline,
           petLeveledUp,
+          petCoins,
         };
         const log = ensureTodaySummary(save);
         const clearedFacts = (currentStage?.questions ?? [])
@@ -1189,6 +1193,27 @@ async function showPets() {
       saveState(save);
     },
     heroName: heroName(save.heroId),
+    pickQuestions: async () => (await pickAdventureQuestions(save, loadIslandData)).slice(0, 3),
+    // Lesson answers go into the same record as Today's Adventure
+    recordLesson: (questions, right) => {
+      const idsWhere = (ok: boolean) => questions.filter((_, i) => right[i] === ok).map((q) => q.topicId);
+      const clearedTopicIds = idsWhere(true);
+      save = recordStageResult(
+        {
+          age: currentIslandAge(save),
+          stageIndex: -1,
+          isReview: true,
+          won: false,
+          correctCount: clearedTopicIds.length,
+          totalCount: right.length,
+          stars: 0,
+          clearedTopicIds,
+          missedTopicIds: idsWhere(false),
+          missedDetails: [],
+        },
+        questions
+      );
+    },
     onBack: () => showTown(),
   });
   activeCleanup = cleanup;
