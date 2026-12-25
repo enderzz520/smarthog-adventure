@@ -1,52 +1,36 @@
 import './pets.css';
-import { playSfx } from '../audio';
-import { localDateKey, petLevelFromXp } from '../rewards';
-import type { MaterialId, SaveState } from '../types';
+import { playSfx, stopSpeech } from '../audio';
+import { petFigure } from '../pets/art.ts';
+import { createBookTab } from '../pets/bookTab.ts';
+import { speciesOf } from '../pets/care.ts';
+import { createCareTab } from '../pets/careTab.ts';
+import type { PetCtx } from '../pets/context.ts';
+import { SKILLS } from '../pets/data.ts';
+import { createRoomTab } from '../pets/roomTab.ts';
+import { createTrainingTab } from '../pets/trainingTab.ts';
+import type { QuestionItem, SaveState } from '../types';
 import { el } from '../ui/dom';
 import {
-  DAILY_FEED_CAP,
   equipPet,
-  feedPetWithCoins,
-  feedPetWithMaterial,
   FUSION_COIN_COST,
   fusePets,
   getAllOwnedPets,
-  getPetBonus,
-  getTotalFeedsToday,
-  MATERIAL_FEED_ORDER,
-  MATERIAL_FEED_VALUES,
   MAX_FUSED_PETS,
   NAMED_FUSIONS,
-  PET_TREATS,
   petArtUrl,
   previewFusion,
   type FusionPayWith,
   type OwnedPetView,
-  type PetKind,
-  type TreatId,
 } from './pets';
 
-type PetsTab = 'home' | 'fusion';
-type PetFilter = 'all' | 'classic' | 'tamed' | 'fused';
+type PetsTab = 'care' | 'train' | 'room' | 'book' | 'fusion';
 
 const COPY = {
   title: 'Pet Sanctuary',
   back: 'Back',
-  tabHome: '🐾 My Pets & Feed',
-  tabFusion: '✨ Fusion Lab',
-  filterAll: 'All',
-  filterClassic: 'Classic',
-  filterTamed: '👾 Monsters & Bosses',
-  filterFused: '✨ Fused',
-  feedsToday: 'Feeds today',
-  coins: 'Coins',
   emptyTitle: 'Your pet home is waiting!',
   emptyBody:
     'Beat Stage 1 to tame your first Fog Puff, visit Style Studio to meet a shop buddy, or craft the Carved Wood Owl in the Factory.',
-  equip: 'Equip',
-  equipped: 'Equipped',
-  feedTray: 'Feed Tray',
-  snackHint: 'Snacks and factory treats help XP and Bond. Daily feeds stay calm.',
   parentA: 'Parent A',
   parentB: 'Parent B',
   pickParents: 'Pick two different owned pets.',
@@ -62,25 +46,9 @@ const COPY = {
   equipNew: 'Equip New Friend!',
   needCoins: 'Need more coins.',
   needMats: 'Need 1 Crystal and 1 Honey.',
-  feedCap: 'All 10 feeds for today are done. Come back tomorrow!',
-  fedOk: 'Yum! Your pet grew closer.',
   fusedOk: 'Spirit Bond complete. Both parents stayed home.',
   inheritXp: 'Inherited XP',
 };
-
-function kindLabel(kind: PetKind): string {
-  if (kind === 'monster') return 'Monster';
-  if (kind === 'boss') return 'Boss';
-  if (kind === 'fused') return 'Fused';
-  return 'Classic';
-}
-
-function matchesFilter(pet: OwnedPetView, filter: PetFilter): boolean {
-  if (filter === 'all') return true;
-  if (filter === 'classic') return pet.kind === 'classic';
-  if (filter === 'fused') return pet.kind === 'fused';
-  return pet.kind === 'monster' || pet.kind === 'boss';
-}
 
 function artNode(pet: Pick<OwnedPetView, 'id' | 'name' | 'emoji' | 'fused'>, large = false): HTMLElement {
   const url = petArtUrl(pet.id, pet.fused);
@@ -97,21 +65,18 @@ function artNode(pet: Pick<OwnedPetView, 'id' | 'name' | 'emoji' | 'fused'>, lar
   });
 }
 
-function meter(pct: number, bond = false): HTMLElement {
-  const fill = el('div', { className: `pets-meter-fill${bond ? ' is-bond' : ''}` });
-  fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
-  return el('div', { className: 'pets-meter', children: [fill] });
-}
-
 export function renderPetsScreen(opts: {
   getSave: () => SaveState;
   commit: (next: SaveState) => void;
   heroName: string;
+  /** Three questions for a training lesson, picked for this hero */
+  pickQuestions: () => Promise<QuestionItem[]>;
+  recordLesson: (questions: QuestionItem[], right: boolean[]) => void;
   onBack: () => void;
 }): { element: HTMLElement; cleanup: () => void } {
   const ac = new AbortController();
-  let activeTab: PetsTab = 'home';
-  let filter: PetFilter = 'all';
+  let activeTab: PetsTab = 'care';
+  const timers = new Set<number>();
   let selectedPetId = '';
   let parentA = '';
   let parentB = '';
@@ -132,194 +97,6 @@ export function renderPetsScreen(opts: {
   };
 
   const clickSfx = () => playSfx('click', opts.getSave().muted);
-
-  const renderHome = (save: SaveState): HTMLElement => {
-    const today = localDateKey();
-    const pets = getAllOwnedPets(save);
-    const feeds = getTotalFeedsToday(save, today);
-    if (!selectedPetId || !pets.some((p) => p.id === selectedPetId)) {
-      selectedPetId = save.equipped.pet && pets.some((p) => p.id === save.equipped.pet) ? save.equipped.pet : pets[0]?.id ?? '';
-    }
-    const selected = pets.find((p) => p.id === selectedPetId);
-    const shown = pets.filter((p) => matchesFilter(p, filter));
-
-    const filters: Array<{ id: PetFilter; label: string }> = [
-      { id: 'all', label: COPY.filterAll },
-      { id: 'classic', label: COPY.filterClassic },
-      { id: 'tamed', label: COPY.filterTamed },
-      { id: 'fused', label: COPY.filterFused },
-    ];
-
-    const filterRow = el('div', {
-      className: 'pets-filter-row',
-      children: filters.map((f) => {
-        const btn = el('button', {
-          className: `pets-filter-btn${filter === f.id ? ' is-selected' : ''}`,
-          text: f.label,
-          attrs: { type: 'button' },
-        });
-        on(btn, 'click', () => {
-          clickSfx();
-          filter = f.id;
-          render();
-        });
-        return btn;
-      }),
-    });
-
-    let spotlight: HTMLElement;
-    if (!selected) {
-      spotlight = el('section', {
-        className: 'pets-empty',
-        children: [
-          el('h2', { text: COPY.emptyTitle }),
-          el('p', { className: 'pets-muted', text: COPY.emptyBody }),
-        ],
-      });
-    } else {
-      const growth = save.pets.growth[selected.id] ?? { xp: 0, fedToday: 0, bond: 30, lastFedDate: '' };
-      const lv = petLevelFromXp(growth.xp);
-      const bonus = getPetBonus(selected.id, save);
-      const xpPct = lv.isMax ? 100 : lv.need > 0 ? (lv.into / lv.need) * 100 : 0;
-      const equipped = save.equipped.pet === selected.id;
-      const equipBtn = el('button', {
-        className: `pets-btn ${equipped ? 'pets-btn-accent' : 'pets-btn-primary'}`,
-        text: equipped ? COPY.equipped : COPY.equip,
-        attrs: { type: 'button' },
-      });
-      on(equipBtn, 'click', () => {
-        clickSfx();
-        opts.commit(equipPet(opts.getSave(), selected.id));
-        render();
-      });
-      spotlight = el('section', {
-        className: 'pets-spot',
-        children: [
-          el('div', {
-            className: 'pets-spot-main',
-            children: [
-              artNode(selected, true),
-              el('div', {
-                children: [
-                  el('h2', { text: `${selected.emoji} ${selected.name}` }),
-                  el('p', { className: 'pets-muted pets-small', text: kindLabel(selected.kind) }),
-                  el('span', { className: 'pets-level-badge', text: lv.isMax ? 'Lv.5 MAX' : `Lv.${lv.level}` }),
-                ],
-              }),
-            ],
-          }),
-          el('p', {
-            className: 'pets-small',
-            text: lv.isMax ? `XP ${growth.xp} · MAX` : `XP ${lv.into} / ${lv.need}`,
-          }),
-          meter(xpPct),
-          el('p', { className: 'pets-small', text: `Bond ${growth.bond} / 100` }),
-          meter(growth.bond, true),
-          el('p', {
-            className: 'pets-small',
-            text: `+${bonus.buddies} Buddies · +${bonus.power}% Power · +${bonus.hp} ❤️`,
-          }),
-          equipBtn,
-        ],
-      });
-    }
-
-    const grid = el('div', {
-      className: 'pets-grid',
-      children: shown.map((pet) => {
-        const card = el('button', {
-          className: `pets-pet-card${pet.id === selectedPetId ? ' is-selected' : ''}`,
-          attrs: { type: 'button' },
-          children: [
-            artNode(pet),
-            el('span', { text: pet.name }),
-            el('span', { className: 'pets-muted pets-small', text: kindLabel(pet.kind) }),
-          ],
-        });
-        on(card, 'click', () => {
-          clickSfx();
-          selectedPetId = pet.id;
-          render();
-        });
-        return card;
-      }),
-    });
-
-    const feedDisabled = !selected || feeds >= DAILY_FEED_CAP;
-    const snackBtns = (Object.keys(PET_TREATS) as TreatId[]).map((id) => {
-      const treat = PET_TREATS[id];
-      const btn = el('button', {
-        className: 'pets-feed-btn',
-        attrs: { type: 'button' },
-        children: [
-          el('span', { text: `${treat.emoji} ${treat.name}` }),
-          el('span', { className: 'pets-small', text: `🪙 ${treat.cost} · +${treat.xp} XP · +${treat.bond} Bond` }),
-        ],
-      });
-      if (feedDisabled || save.coins < treat.cost) btn.setAttribute('disabled', 'true');
-      on(btn, 'click', () => {
-        if (!selectedPetId) return;
-        const next = feedPetWithCoins(opts.getSave(), selectedPetId, id, localDateKey());
-        if (!next) {
-          setNotice(getTotalFeedsToday(opts.getSave(), localDateKey()) >= DAILY_FEED_CAP ? COPY.feedCap : COPY.needCoins, 'warn');
-          render();
-          return;
-        }
-        playSfx('spark', opts.getSave().muted);
-        opts.commit(next);
-        setNotice(COPY.fedOk, 'good');
-        render();
-      });
-      return btn;
-    });
-
-    const matBtns = MATERIAL_FEED_ORDER.map((id: MaterialId) => {
-      const feed = MATERIAL_FEED_VALUES[id];
-      const have = save.factory.materials[id] ?? 0;
-      const btn = el('button', {
-        className: 'pets-feed-btn',
-        attrs: { type: 'button' },
-        children: [
-          el('span', { text: `${feed.emoji} ${feed.name}` }),
-          el('span', { className: 'pets-small', text: `Owned ${have} · +${feed.xp} XP · +${feed.bond} Bond` }),
-        ],
-      });
-      if (feedDisabled || have < 1) btn.setAttribute('disabled', 'true');
-      on(btn, 'click', () => {
-        if (!selectedPetId) return;
-        const next = feedPetWithMaterial(opts.getSave(), selectedPetId, id, localDateKey());
-        if (!next) {
-          setNotice(getTotalFeedsToday(opts.getSave(), localDateKey()) >= DAILY_FEED_CAP ? COPY.feedCap : 'Need that factory treat.', 'warn');
-          render();
-          return;
-        }
-        playSfx('spark', opts.getSave().muted);
-        opts.commit(next);
-        setNotice(COPY.fedOk, 'good');
-        render();
-      });
-      return btn;
-    });
-
-    return el('div', {
-      className: 'pets-home',
-      children: [
-        filterRow,
-        spotlight,
-        shown.length ? grid : pets.length ? el('p', { className: 'pets-muted', text: 'No pets in this group yet.' }) : null,
-        el('section', {
-          className: 'pets-card',
-          children: [
-            el('h2', { text: COPY.feedTray }),
-            el('p', { className: 'pets-muted pets-small', text: `${COPY.feedsToday}: ${feeds} / ${DAILY_FEED_CAP}` }),
-            el('p', { className: 'pets-muted pets-small', text: COPY.snackHint }),
-            el('div', { className: 'pets-feed-grid', children: snackBtns }),
-            el('div', { className: 'pets-feed-grid', children: matBtns }),
-          ],
-        }),
-      ],
-    });
-  };
 
   const renderFusion = (save: SaveState): HTMLElement => {
     const pets = getAllOwnedPets(save);
@@ -414,6 +191,10 @@ export function renderPetsScreen(opts: {
                       className: 'pets-muted pets-small',
                       text: findNamedLabel(preview.id),
                     }),
+                    el('p', {
+                      className: 'pets-small',
+                      text: `On runs: ${speciesOf(preview.id, { fused: [preview] }).skills.map((id) => SKILLS.find((s) => s.id === id)!.name).join(' or ')}. Starts as a baby.`,
+                    }),
                     el('p', { className: 'pets-small', text: `${COPY.inheritXp}: ${inherit}` }),
                     el('p', { className: 'pets-small', text: COPY.spiritBond }),
                   ],
@@ -448,8 +229,8 @@ export function renderPetsScreen(opts: {
                 const next = equipPet(cur, hatched.id);
                 opts.commit(next.equipped.pet === hatched.id ? next : { ...next, equipped: { ...next.equipped, pet: hatched.id } });
                 selectedPetId = hatched.id;
-                activeTab = 'home';
-                render();
+                activeTab = 'care';
+                ctx.select(hatched.id);
               });
               return btn;
             })(),
@@ -499,64 +280,91 @@ export function renderPetsScreen(opts: {
     });
   };
 
+  const ctx: PetCtx = {
+    getSave: opts.getSave,
+    commit: opts.commit,
+    petId: () => selectedPetId,
+    petName: () => getAllOwnedPets(opts.getSave()).find((p) => p.id === selectedPetId)?.name ?? '',
+    select: (id) => {
+      selectedPetId = id;
+      care.greet();
+      render();
+    },
+    render: () => render(),
+    later: (ms, run) => {
+      const timer = window.setTimeout(() => {
+        timers.delete(timer);
+        run();
+      }, ms);
+      timers.add(timer);
+    },
+    say: (text) => {
+      const line = root.querySelector('.pet-line');
+      if (line && line.textContent !== text) line.textContent = text;
+    },
+    sfx: (kind) => playSfx(kind, opts.getSave().muted),
+    calm: () => opts.getSave().reducedMotion,
+    pickQuestions: opts.pickQuestions,
+    recordLesson: opts.recordLesson,
+  };
+  const care = createCareTab(ctx);
+  const training = createTrainingTab(ctx);
+  const room = createRoomTab(ctx);
+  const book = createBookTab(ctx);
+  const stopTimers = () => {
+    for (const timer of timers) window.clearTimeout(timer);
+    timers.clear();
+  };
+
+  const TABS: Array<{ id: PetsTab; label: string; view: () => HTMLElement }> = [
+    { id: 'care', label: 'Care', view: care.view },
+    { id: 'train', label: 'Training', view: training.view },
+    { id: 'room', label: 'Room', view: room.view },
+    { id: 'book', label: 'Pet Book', view: book.view },
+    { id: 'fusion', label: 'Fusion Lab', view: () => renderFusion(opts.getSave()) },
+  ];
+
   const render = () => {
+    stopTimers();
+    stopSpeech();
     const save = opts.getSave();
     root.classList.toggle('is-calm', Boolean(save.reducedMotion));
-    const today = localDateKey();
-    const feeds = getTotalFeedsToday(save, today);
-
-    const backBtn = el('button', {
-      className: 'pets-btn pets-btn-back',
-      text: COPY.back,
-      attrs: { type: 'button' },
-    });
-    on(backBtn, 'click', () => {
-      clickSfx();
-      opts.onBack();
-    });
+    const pets = getAllOwnedPets(save);
+    const button = (className: string, text: string, onClick: () => void, attrs: Record<string, string> = {}) =>
+      el('button', { className, text, attrs: { type: 'button', ...attrs }, onClick });
 
     const header = el('header', {
       className: 'pets-topbar',
       children: [
-        backBtn,
-        el('div', {
-          className: 'pets-title-wrap',
-          children: [
-            el('h1', { text: COPY.title }),
-            el('p', { className: 'pets-muted pets-small', text: opts.heroName }),
-          ],
+        button('pets-btn pets-btn-back', COPY.back, () => {
+          clickSfx();
+          opts.onBack();
         }),
+        el('h1', { className: 'pets-hidden', text: `${COPY.title}, ${opts.heroName}` }),
         el('div', {
-          className: 'pets-stats-row',
-          children: [
-            el('span', { className: 'pets-pill', text: `🪙 ${COPY.coins}: ${save.coins}` }),
-            el('span', { className: 'pets-pill', text: `${COPY.feedsToday}: ${feeds} / ${DAILY_FEED_CAP}` }),
-          ],
+          className: 'pets-tabs',
+          attrs: { role: 'tablist', 'aria-label': COPY.title },
+          children: TABS.map((tab) =>
+            button(
+              `pets-tab-btn${activeTab === tab.id ? ' is-selected' : ''}`,
+              tab.label,
+              () => {
+                clickSfx();
+                activeTab = tab.id;
+                toastText = '';
+                for (const part of [care, training, room, book]) part.reset();
+                render();
+              },
+              { role: 'tab', 'aria-selected': String(activeTab === tab.id) }
+            )
+          ),
+        }),
+        el('span', {
+          className: 'pets-pill',
+          attrs: { 'aria-label': `${save.coins} coins` },
+          children: [el('img', { attrs: { src: './assets/items/coin.png', alt: '' } }), String(save.coins)],
         }),
       ],
-    });
-
-    const tabs: Array<{ id: PetsTab; label: string }> = [
-      { id: 'home', label: COPY.tabHome },
-      { id: 'fusion', label: COPY.tabFusion },
-    ];
-    const tabBar = el('div', {
-      className: 'pets-tabs',
-      attrs: { role: 'tablist', 'aria-label': 'Pet Sanctuary sections' },
-      children: tabs.map((tDef) => {
-        const selected = activeTab === tDef.id;
-        const btn = el('button', {
-          className: `pets-tab-btn${selected ? ' is-selected' : ''}`,
-          text: tDef.label,
-          attrs: { type: 'button', role: 'tab', 'aria-selected': String(selected) },
-        });
-        on(btn, 'click', () => {
-          clickSfx();
-          activeTab = tDef.id;
-          render();
-        });
-        return btn;
-      }),
     });
 
     const toastNode = toastText
@@ -567,20 +375,52 @@ export function renderPetsScreen(opts: {
         })
       : null;
 
-    const body = activeTab === 'home' ? renderHome(save) : renderFusion(save);
-    root.replaceChildren(
-      el('div', {
-        className: 'pets-shell',
-        children: [header, tabBar, toastNode, body],
-      })
-    );
+    const needsPet = activeTab === 'care' || activeTab === 'train';
+    const body =
+      needsPet && !pets.length
+        ? el('section', {
+            className: 'pets-empty',
+            children: [el('h2', { text: COPY.emptyTitle }), el('p', { className: 'pets-muted', text: COPY.emptyBody })],
+          })
+        : TABS.find((tab) => tab.id === activeTab)!.view();
+    const strip =
+      needsPet && pets.length > 1 && !(activeTab === 'care' ? care : training).busy()
+        ? el('nav', {
+            className: 'pet-strip',
+            attrs: { 'aria-label': 'Choose a pet' },
+            children: pets.map((pet) =>
+              el('button', {
+                className: `pet-chip${pet.id === selectedPetId ? ' is-selected' : ''}`,
+                attrs: { type: 'button', 'aria-pressed': String(pet.id === selectedPetId) },
+                children: [petFigure(save, pet.id), el('span', { text: pet.name })],
+                onClick: () => {
+                  if (pet.id === selectedPetId) return;
+                  clickSfx();
+                  for (const part of [care, training]) part.reset();
+                  ctx.select(pet.id);
+                },
+              })
+            ),
+          })
+        : null;
+    const scrolled = root.querySelector('.pet-strip')?.scrollLeft ?? 0;
+    const shelfAt = root.querySelector('.pet-shelf')?.scrollTop ?? 0;
+    root.replaceChildren(el('div', { className: 'pets-shell', children: [header, toastNode, body, strip] }));
+    if (strip) strip.scrollLeft = scrolled;
+    const shelf = root.querySelector('.pet-shelf');
+    if (shelf) shelf.scrollTop = shelfAt;
   };
 
+  const firstPets = getAllOwnedPets(opts.getSave());
+  selectedPetId = (firstPets.find((p) => p.id === opts.getSave().equipped.pet) ?? firstPets[0])?.id ?? '';
+  if (selectedPetId) care.greet();
   render();
 
   return {
     element: root,
     cleanup: () => {
+      stopTimers();
+      stopSpeech();
       ac.abort();
     },
   };

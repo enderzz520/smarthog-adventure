@@ -1,5 +1,7 @@
 import type { Scene } from 'phaser';
 import { GUEST_IDS, GUESTS, type GuestId } from './guests';
+import { PET_FRAMES } from './pets/frames.ts';
+import { ITEM_BY_ID } from './rewards';
 import type { FusedPetDef, HeroId, ItemSlot } from './types';
 
 export type CosmeticSlot = Extract<ItemSlot, 'hat' | 'hair' | 'glasses' | 'makeup' | 'cape' | 'wand' | 'shield' | 'pet'>;
@@ -498,7 +500,8 @@ function escapeXml(text: string): string {
 function mythicBadgeSvg(colorA: string, colorB: string, emoji: string): string {
   const a = safeCssColor(colorA, '#7dd3fc');
   const b = safeCssColor(colorB, '#fde047');
-  const mark = escapeXml(emoji || '✨');
+  // Half an emoji (cut off by a length limit) would make encodeURIComponent throw
+  const mark = escapeXml(emoji.replace(/[\uD800-\uDBFF]$/, '') || '✨');
   return svg(`
     <circle cx="64" cy="64" r="52" fill="${a}" stroke="${INK}" stroke-width="5"/>
     <path d="M64 12 A52 52 0 0 1 64 116 Z" fill="${b}"/>
@@ -509,18 +512,37 @@ function mythicBadgeSvg(colorA: string, colorB: string, emoji: string): string {
   `);
 }
 
+const HYBRID_COLORS = ['#7dd3fc', '#fde047', '#f9a8d4', '#86efac', '#c4b5fd', '#fdba74'] as const;
+
+export function hybridColors(id: string): [string, string] {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 33 + id.charCodeAt(i)) >>> 0;
+  return [HYBRID_COLORS[h % HYBRID_COLORS.length], HYBRID_COLORS[(h + 3) % HYBRID_COLORS.length]];
+}
+
+/** Places that only know the id (runs, dressed heroes) can still show a pet the child fused herself. */
+function hybridArtUrl(id: string): string | null {
+  if (!id.startsWith('pet_fuse_') || !id.includes('__')) return null;
+  const parents = (id.match(/pet_(?!fuse_)(?:(?!__|_pet_).)+/g) ?? []).map((p) => ITEM_BY_ID.get(p)?.emoji ?? '');
+  return badgeUrl(...hybridColors(id), parents.join('').slice(0, 12));
+}
+
+const badgeUrl = (colorA: string, colorB: string, emoji: string) =>
+  `data:image/svg+xml;charset=utf-8,${encodeURIComponent(mythicBadgeSvg(colorA, colorB, emoji))}`;
+
 export const COSMETIC_IDS = Object.keys(COSMETIC_SVG);
 
 export function cosmeticArtUrl(id: string): string | null {
-  const local = LOCAL_COSMETIC_ART[id];
+  const local = LOCAL_COSMETIC_ART[id] ?? PET_FRAMES[id]?.idle;
   if (local) return local;
   const raw = COSMETIC_SVG[id];
-  return raw ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(raw)}` : null;
+  return raw ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(raw)}` : hybridArtUrl(id);
 }
 
 /** Named fusion art when present; otherwise a local colored-pencil mythic badge. */
 export function fusedPetArtUrl(fused: Pick<FusedPetDef, 'id' | 'colorA' | 'colorB' | 'emoji'>): string {
-  return cosmeticArtUrl(fused.id) ?? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(mythicBadgeSvg(fused.colorA, fused.colorB, fused.emoji))}`;
+  const named = Object.hasOwn(COSMETIC_SVG, fused.id) ? cosmeticArtUrl(fused.id) : null;
+  return named ?? badgeUrl(fused.colorA, fused.colorB, fused.emoji);
 }
 
 const pending = new Map<string, Promise<boolean>>();

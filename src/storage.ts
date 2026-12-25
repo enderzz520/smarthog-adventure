@@ -46,6 +46,7 @@ import type {
 } from './types';
 import { GUEST_IDS, isGuest } from './guests';
 import { isMastered } from './learning';
+import { defaultHome, withCare } from './pets/care.ts';
 import { localDateKey } from './rewards';
 
 const LIVE_KEY = 'marble_island_run_save_v1';
@@ -313,7 +314,7 @@ function normalizeContracts(raw: unknown): ContractProgress {
 }
 
 function defaultPets(): PetProgress {
-  return { growth: {}, fused: [], treats: {} };
+  return { growth: {}, fused: [], treats: {}, home: defaultHome(), diary: [] };
 }
 
 function normalizePets(raw: unknown): PetProgress {
@@ -323,7 +324,7 @@ function normalizePets(raw: unknown): PetProgress {
   if (src.growth && typeof src.growth === 'object') {
     let count = 0;
     for (const [id, rec] of Object.entries(src.growth)) {
-      if (count >= 30) break;
+      if (count >= 200) break;
       if (!id || !rec || typeof rec !== 'object') continue;
       const g = rec as Partial<PetGrowthRecord>;
       base.growth[id] = {
@@ -869,7 +870,7 @@ function normalizeProfile(raw: Partial<HeroProfile> | undefined): HeroProfile {
     factory: normalizeFactory(raw.factory),
     portfolio: normalizePortfolio(raw.portfolio),
     contracts: normalizeContracts(raw.contracts),
-    pets: normalizePets(raw.pets),
+    pets: withCare(normalizePets(raw.pets), raw.pets, ownedSet),
     learning: normalizeLearning(raw.learning),
     library: normalizeLibrary(raw.library),
     adventure: normalizeDayLog(raw.adventure, ADVENTURE_STEPS),
@@ -903,7 +904,7 @@ function defaultSettings(): Settings {
  * Raise this by one in every release that adds a save field. An older page then only reads the save and
  * asks for a refresh; without that it would write the save back without the fields it does not know.
  */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 /** Yesterday's good save, taken at the first read of each day: "YYYY-MM-DD" + the save text */
 const DAY_KEY = `${STORAGE_KEY}_day`;
@@ -1478,7 +1479,8 @@ function compactProfileForExport(p: HeroProfile): Partial<HeroProfile> {
   if (
     Object.keys(pt.growth).length > 0 ||
     pt.fused.length > 0 ||
-    Object.keys(pt.treats).length > 0
+    Object.keys(pt.treats).length > 0 ||
+    pt.home.items.length > defaultHome().items.length
   ) {
     out.pets = pt;
   }

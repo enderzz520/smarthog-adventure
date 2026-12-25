@@ -1,3 +1,5 @@
+import { petRunSkill, stageOf, type RunSkill } from './pets/care.ts';
+import { hasPetFrame } from './pets/frames.ts';
 import type { ChestRarity, CustomCouponDef, Equipped, ItemSlot, SaveState, StageResult } from './types';
 
 export type Rarity = 'common' | 'rare' | 'epic';
@@ -245,6 +247,10 @@ export interface Loadout {
   wandId?: string;
   shieldId?: string;
   petId?: string;
+  /** Size of the pet beside the hero; babies are smaller */
+  petScale: number;
+  /** What the pet does on the road */
+  petSkill: RunSkill | null;
   hairId?: string;
   glassesId?: string;
   makeupId?: string;
@@ -306,6 +312,8 @@ export function computeLoadout(save: SaveState): Loadout {
   const petBonus = eq.pet ? computePetBonus(eq.pet, save) : { buddies: 0, power: 0, hp: 0 };
   const power = (wand?.power ?? 0) + save.training.power * TRAINING.power.perLevel + petBonus.power;
   const hp = (shield?.hp ?? 0) + save.training.heart * TRAINING.heart.perLevel + petBonus.hp;
+  const care = eq.pet ? save.pets?.growth?.[eq.pet]?.care : undefined;
+  const petStage = care ? stageOf(care) : 'young';
   return {
     startWand: Math.min(2, wand?.startWand ?? 1),
     bonusPower: Math.min(CAP_POWER, power),
@@ -316,7 +324,9 @@ export function computeLoadout(save: SaveState): Loadout {
     hatId: eq.hat,
     wandId: eq.wand,
     shieldId: eq.shield,
-    petId: eq.pet,
+    petId: eq.pet && hasPetFrame(eq.pet, petStage, 'idle') ? `${eq.pet}@${petStage}` : eq.pet,
+    petScale: { baby: 0.7, young: 1, grown: 1.15 }[petStage],
+    petSkill: petRunSkill(save, localDateKey()),
     hairId: eq.hair,
     glassesId: eq.glasses,
     makeupId: eq.makeup,

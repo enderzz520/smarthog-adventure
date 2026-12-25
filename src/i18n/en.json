@@ -529,6 +529,7 @@
   "postCapturedXp": "{emoji} {name} +10 XP",
   "postStarlightBonus": "3★ Milestone: +{count} 🌟 Starlight",
   "postPetLevelUp": "Pet Lv.{level}!",
+  "postPetCoins": "Treasure Nose found {coins} coins!",
   "gotIt": "Got it",
   "reviewTryIt": "Now you try",
   "reviewResting": "Again tomorrow",

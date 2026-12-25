@@ -14,6 +14,7 @@ import { ITEM_ART, ITEM_BY_ID, type Loadout } from '../rewards';
 import type {
   HeroId,
   MissedAnswerRecord,
+  PetSkillId,
   QuestionItem,
   SpeedMultiplier,
   StageData,
@@ -318,6 +319,9 @@ export class RunnerScene extends Phaser.Scene {
   private shieldFlash = 0;
   private damageFlash = 0;
   private monstersCleared = 0;
+  /** Bumps blocked or things picked up by the pet in this run */
+  private petHelped = 0;
+  private petBreezeAt = 0;
 
   private upgradeSeq = 0;
   private lastUpgrade?: UpgradeNotice;
@@ -894,6 +898,8 @@ export class RunnerScene extends Phaser.Scene {
     this.shieldFlash = 0;
     this.damageFlash = 0;
     this.monstersCleared = 0;
+    this.petHelped = 0;
+    this.petBreezeAt = 0;
     this.lastUpgrade = undefined;
     this.upgradeFx = null;
     this.upgradePopTimer = 0;
@@ -1636,7 +1642,13 @@ export class RunnerScene extends Phaser.Scene {
       }
       if (m.hitFlash > 0) m.hitFlash = Math.max(0, m.hitFlash - dt * 6);
       const speed = m.tier === 3 ? 0.12 : m.tier === 2 ? 0.15 : 0.18;
-      m.z += dt * speed;
+      const breeze = inBossPhase ? 0 : this.petSkillAmount('slow');
+      m.z += dt * speed * (1 - breeze / 100);
+      if (breeze > 0 && m.z > 0.4 && this.elapsed > this.petBreezeAt) {
+        this.petBreezeAt = this.elapsed + 1.6;
+        const pos = this.project(m.lane, m.z);
+        this.spawnSplashRing(pos.x, pos.y - 16 * pos.scale, 0x7dd3fc, 90 * pos.scale);
+      }
 
       if (m.z >= 0.83 && m.z <= 0.93 && Math.abs(m.lane - this.marbleX) < 0.24) {
         this.handleMonsterBump(m, inBossPhase);
@@ -1719,13 +1731,39 @@ export class RunnerScene extends Phaser.Scene {
     }
   }
 
-  private handleMonsterBump(m: RoadMonster, _inBossPhase: boolean): void {
+  /** Strength of the pet's skill if it is this one, else 0. Skills work on the road, never on the Boss. */
+  private petSkillAmount(id: PetSkillId): number {
+    const skill = this.loadout?.petSkill;
+    return skill?.id === id ? skill.amount : 0;
+  }
+
+  private petHeals(): void {
+    const hearts = Math.min(this.petSkillAmount('heal'), this.maxHp - this.hp);
+    if (hearts <= 0) return;
+    this.hp += hearts;
+    this.petCallout(`🐾 +${hearts} ❤️`);
+  }
+
+  private petCallout(text: string): void {
+    const pos = this.getMarbleScreenPos();
+    this.showCallout(text, pos.x + 40 * pos.scale, pos.y - 34, '#a7f3d0');
+  }
+
+  private handleMonsterBump(m: RoadMonster, inBossPhase: boolean): void {
     m.alive = false;
     const mPos = this.getMarbleScreenPos();
 
     if (this.age === 4) {
       this.spawnBurst(mPos.x, mPos.y - 20, 10, SPARK_COLORS);
       playSfx('spark', this.muted);
+      return;
+    }
+
+    if (!inBossPhase && this.petHelped < this.petSkillAmount('guard')) {
+      this.petHelped++;
+      playSfx('shield', this.muted);
+      this.spawnSplashRing(mPos.x, mPos.y - 20, 0x7dd3fc, 110);
+      this.petCallout('🐾 Blocked!');
       return;
     }
 
@@ -1970,6 +2008,7 @@ export class RunnerScene extends Phaser.Scene {
         gate.fadeTimer = 1.05;
         this.gateResults[gate.index] = 'correct';
         this.correctCount++;
+        this.petHeals();
         this.clearedTopicIds.push(q.topicId);
         this.bumpCombo();
         const rewardText = this.applyReward(gate.rewardKind, 'add', gate.rewardAmount);
@@ -2017,6 +2056,7 @@ export class RunnerScene extends Phaser.Scene {
       gate.fadeTimer = 1.0;
       this.gateResults[gate.index] = 'correct';
       this.correctCount++;
+      this.petHeals();
       this.clearedTopicIds.push(q.topicId);
       this.bumpCombo();
       const rewardText = this.applyReward(gate.rewardKind, 'add', gate.rewardAmount);
@@ -2333,6 +2373,22 @@ export class RunnerScene extends Phaser.Scene {
         isBuddy: true,
       });
     }
+    const toss = this.phase === 'boss' ? 0 : this.petSkillAmount('toss');
+    if (toss > 0) {
+      const x = Phaser.Math.Clamp(this.marbleX + 0.16, -0.88, 0.88);
+      this.sparks.push({
+        x,
+        z: 0.88,
+        vx: 0,
+        color: 0xfde047,
+        damage: Math.round(toss * powerMult),
+        tier: 2,
+        sizeMult: 1.1,
+        pierceLeft: 0,
+        splash: false,
+        isBuddy: true,
+      });
+    }
 
     if (this.sparks.length > 62) {
       this.sparks.splice(0, this.sparks.length - 62);
@@ -2467,6 +2523,11 @@ export class RunnerScene extends Phaser.Scene {
     if (!m.alive) return;
     m.alive = false;
     this.monstersCleared++;
+    const finds = this.petSkillAmount('nose') || this.petSkillAmount('gather');
+    if (this.phase !== 'boss' && this.monstersCleared % 3 === 0 && this.petHelped < finds) {
+      this.petHelped++;
+      this.petCallout(this.petSkillAmount('nose') ? '🐾 +1 🪙' : '🐾 Found something!');
+    }
     this.bumpCombo();
     const pos = this.project(m.lane, m.z);
     this.spawnBurst(pos.x, pos.y - 16 * pos.scale, m.tier === 3 ? 18 : m.tier === 2 ? 12 : 9, SPARK_COLORS);
@@ -2628,6 +2689,7 @@ export class RunnerScene extends Phaser.Scene {
       bossHpLeftPct,
       maxCombo: this.maxCombo,
       monstersCleared: this.monstersCleared,
+      petFinds: this.petSkillAmount('nose') || this.petSkillAmount('gather') ? this.petHelped : 0,
       ...(this.bonusAnswers.length ? { bonusAnswers: [...this.bonusAnswers] } : {}),
       wrongCount: this.bossWrongs(),
       ...(this.lossReason ? { lossReason: this.lossReason } : {}),
@@ -3036,6 +3098,7 @@ export class RunnerScene extends Phaser.Scene {
       this.placeAnchoredGear(this.gearShield, 'shield', hx, footY, dispW, dispH, heroWobble);
       const petHop = this.reducedMotion ? 0 : -Math.abs(Math.sin(this.elapsed * 11 + 1)) * 6 * mPos.scale;
       this.placeAnchoredGear(this.gearPet, 'pet', hx, footY, dispW, dispH, 0, petHop);
+      this.gearPet?.setScale(this.gearPet.scale * (this.loadout?.petScale ?? 1));
 
       if (this.marbleMood === 'pointLeft' || this.marbleMood === 'pointRight') {
         const dir = this.marbleMood === 'pointLeft' ? -1 : 1;

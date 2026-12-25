@@ -1,4 +1,4 @@
-import { cosmeticArtUrl, fusedPetArtUrl } from '../avatarArt';
+import { cosmeticArtUrl, fusedPetArtUrl, hybridColors } from '../avatarArt';
 import {
   computePetBonus,
   ITEM_BY_ID,
@@ -7,11 +7,11 @@ import {
   PET_LEVEL_THRESHOLDS,
   petLevelFromXp,
 } from '../rewards';
+import { afterRun, careOf } from '../pets/care.ts';
 import type { FusedPetDef, MaterialId, PetGrowthRecord, SaveState, StageResult } from '../types';
 
 export { computePetBonus, localDateKey, PET_LEVEL_THRESHOLDS, petLevelFromXp };
 
-export const DAILY_FEED_CAP = 10;
 export const FUSION_COIN_COST = 120;
 export const FUSION_MAT_COST: Partial<Record<MaterialId, number>> = { crystal: 1, honey: 1 };
 export const MAX_FUSED_PETS = 12;
@@ -19,21 +19,13 @@ export const MAX_FUSED_PETS = 12;
 export const getPetBonus = computePetBonus;
 
 export type PetKind = 'classic' | 'monster' | 'boss' | 'fused';
-export type TreatId = 'berry_biscuit' | 'honey_crunch' | 'star_feast';
 export type FusionPayWith = 'coins' | 'materials';
-
-export interface PetTreatDef {
-  id: TreatId;
-  name: string;
-  emoji: string;
-  cost: number;
-  xp: number;
-  bond: number;
-}
 
 export interface OwnedPetView {
   id: string;
+  /** Her own name for the pet, or the species name */
   name: string;
+  species: string;
   emoji: string;
   kind: PetKind;
   fused?: FusedPetDef;
@@ -56,34 +48,6 @@ export interface NamedFusionRecipe {
   colorB: string;
   blurb: string;
 }
-
-export const PET_TREATS: Record<TreatId, PetTreatDef> = {
-  berry_biscuit: { id: 'berry_biscuit', name: 'Berry Biscuit', emoji: '🍓', cost: 15, xp: 18, bond: 10 },
-  honey_crunch: { id: 'honey_crunch', name: 'Honey Crunch', emoji: '🍯', cost: 30, xp: 40, bond: 16 },
-  star_feast: { id: 'star_feast', name: 'Starlight Feast', emoji: '🌟', cost: 60, xp: 85, bond: 25 },
-};
-
-export const MATERIAL_FEED_VALUES: Record<MaterialId, { name: string; emoji: string; xp: number; bond: number }> = {
-  wood: { name: 'Driftwood Chew', emoji: '🪵', xp: 10, bond: 6 },
-  silk: { name: 'Silk Ribbon Toy', emoji: '🧵', xp: 12, bond: 8 },
-  shell: { name: 'Pearl Shell Snack', emoji: '🐚', xp: 15, bond: 10 },
-  honey: { name: 'Golden Honey Drop', emoji: '🍯', xp: 25, bond: 15 },
-  spark: { name: 'Storm Spark Berry', emoji: '⚡', xp: 35, bond: 15 },
-  crystal: { name: 'Star Crystal Nibble', emoji: '💎', xp: 40, bond: 20 },
-  starlight: { name: 'Starlight Nectar', emoji: '🌟', xp: 55, bond: 25 },
-  platinum: { name: 'Platinum Ambrosia', emoji: '💠', xp: 75, bond: 30 },
-};
-
-export const MATERIAL_FEED_ORDER: readonly MaterialId[] = [
-  'wood',
-  'silk',
-  'shell',
-  'honey',
-  'spark',
-  'crystal',
-  'starlight',
-  'platinum',
-];
 
 export const NAMED_FUSIONS: readonly NamedFusionRecipe[] = [
   {
@@ -170,27 +134,13 @@ const CLASSIC_PET_IDS = new Set([
   'pet_wood_owl',
 ]);
 
-const HYBRID_COLORS = ['#7dd3fc', '#fde047', '#f9a8d4', '#86efac', '#c4b5fd', '#fdba74'] as const;
-
-function clonePets(save: SaveState): SaveState['pets'] {
-  const growth: Record<string, PetGrowthRecord> = {};
-  for (const [id, rec] of Object.entries(save.pets?.growth ?? {})) {
-    growth[id] = { ...rec };
-  }
-  return {
-    growth,
-    fused: (save.pets?.fused ?? []).map((f) => ({ ...f, parents: [f.parents[0], f.parents[1]] as [string, string] })),
-    treats: { ...(save.pets?.treats ?? {}) },
-  };
-}
-
 function cloneSave(save: SaveState): SaveState {
   return {
     ...save,
     owned: [...save.owned],
     equipped: { ...save.equipped },
     factory: { ...save.factory, materials: { ...save.factory.materials } },
-    pets: clonePets(save),
+    pets: structuredClone(save.pets),
   };
 }
 
@@ -233,12 +183,6 @@ export function wildcardFusionId(a: string, b: string): string {
   return `pet_fuse_${x}__${y}`;
 }
 
-function hashHue(id: string): number {
-  let h = 0;
-  for (let i = 0; i < id.length; i++) h = (h * 33 + id.charCodeAt(i)) >>> 0;
-  return h;
-}
-
 function lookupPetMeta(save: SaveState, id: string): { name: string; emoji: string; fused?: FusedPetDef } {
   const fused = save.pets?.fused?.find((f) => f.id === id);
   if (fused) return { name: fused.name, emoji: fused.emoji, fused };
@@ -262,7 +206,7 @@ export function getAllOwnedPets(save: SaveState): OwnedPetView[] {
     if (kind === 'fused' && !save.pets.fused.some((f) => f.id === id) && !save.owned.includes(id)) return;
     seen.add(id);
     const meta = lookupPetMeta(save, id);
-    out.push({ id, name: meta.name, emoji: meta.emoji, kind, fused: meta.fused });
+    out.push({ id, name: careOf(save, id).nick || meta.name, species: meta.name, emoji: meta.emoji, kind, fused: meta.fused });
   };
   for (const id of save.owned) {
     if (id.startsWith('pet_')) push(id);
@@ -290,7 +234,7 @@ export function grantStagePetXp(save: SaveState, won: boolean): SaveState {
   const next = cloneSave(save);
   const rec = ensureGrowth(next, petId);
   addXpBond(rec, 15, 5);
-  return next;
+  return afterRun(next, petId, localDateKey(), Date.now());
 }
 
 function captureIdsForStage(age: number, stageIndex: number): Array<{ id: string; kind: 'monster' | 'boss' }> {
@@ -337,57 +281,6 @@ export function captureStageMonsterOrBoss(
   return { save: next, captured };
 }
 
-export function getTotalFeedsToday(save: SaveState, today: string): number {
-  let total = 0;
-  for (const rec of Object.values(save.pets?.growth ?? {})) {
-    if (rec.lastFedDate === today) total += rec.fedToday;
-  }
-  return total;
-}
-
-function canFeed(save: SaveState, petId: string, today: string): boolean {
-  if (!ownsPet(save, petId)) return false;
-  return getTotalFeedsToday(save, today) < DAILY_FEED_CAP;
-}
-
-function applyFeed(save: SaveState, petId: string, today: string, xp: number, bond: number): SaveState {
-  const next = cloneSave(save);
-  if (!next.owned.includes(petId)) next.owned.push(petId);
-  const rec = ensureGrowth(next, petId);
-  if (rec.lastFedDate !== today) {
-    rec.fedToday = 0;
-    rec.lastFedDate = today;
-  }
-  rec.fedToday += 1;
-  addXpBond(rec, xp, bond);
-  return next;
-}
-
-export function feedPetWithCoins(save: SaveState, petId: string, treatId: string, today: string): SaveState | null {
-  const treat = PET_TREATS[treatId as TreatId];
-  if (!treat || !canFeed(save, petId, today) || save.coins < treat.cost) return null;
-  const next = applyFeed(save, petId, today, treat.xp, treat.bond);
-  next.coins = Math.max(0, next.coins - treat.cost);
-  return next;
-}
-
-export function feedPetWithMaterial(
-  save: SaveState,
-  petId: string,
-  materialId: MaterialId,
-  today: string
-): SaveState | null {
-  const feed = MATERIAL_FEED_VALUES[materialId];
-  if (!feed || !canFeed(save, petId, today)) return null;
-  const have = save.factory.materials[materialId] ?? 0;
-  if (have < 1) return null;
-  const next = applyFeed(save, petId, today, feed.xp, feed.bond);
-  const left = have - 1;
-  if (left > 0) next.factory.materials[materialId] = left;
-  else delete next.factory.materials[materialId];
-  return next;
-}
-
 function previewFusionDef(save: SaveState, a: string, b: string): FusedPetDef {
   const named = findNamedFusion(a, b);
   const [p0, p1] = [a, b].sort() as [string, string];
@@ -407,7 +300,7 @@ function previewFusionDef(save: SaveState, a: string, b: string): FusedPetDef {
   const metaA = lookupPetMeta(save, a);
   const metaB = lookupPetMeta(save, b);
   const id = wildcardFusionId(a, b);
-  const h = hashHue(id);
+  const [colorA, colorB] = hybridColors(id);
   return {
     id,
     name: `${metaA.name} ${metaB.name}`,
@@ -415,8 +308,8 @@ function previewFusionDef(save: SaveState, a: string, b: string): FusedPetDef {
     parents: [p0, p1],
     tier: 'mythic',
     createdAt: 0,
-    colorA: HYBRID_COLORS[h % HYBRID_COLORS.length],
-    colorB: HYBRID_COLORS[(h + 3) % HYBRID_COLORS.length],
+    colorA,
+    colorB,
     blurb: 'A spirit-bond hybrid. Both parent pets stay safe at home.',
   };
 }

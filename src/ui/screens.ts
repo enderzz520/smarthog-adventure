@@ -207,6 +207,8 @@ export interface StagePostExtras {
   starlightAwarded?: number;
   marketNews?: string;
   petLeveledUp?: { name: string; level: number };
+  /** Coins found by the pet's Treasure Nose skill */
+  petCoins?: number;
 }
 
 export function renderWorldScreen(opts: {
@@ -1288,6 +1290,9 @@ export function renderPostStageScreen(opts: {
           text: `🎉 ${ex.petLeveledUp.name} → ${t('postPetLevelUp', { level: ex.petLeveledUp.level })}`,
         })
       );
+    }
+    if (ex.petCoins) {
+      extrasPills.push(el('span', { className: 'post-extra-pill is-capture', text: `🐾 ${t('postPetCoins', { coins: ex.petCoins })}` }));
     }
     if (ex.materialsGained) {
       for (const [matId, amt] of Object.entries(ex.materialsGained)) {

@@ -72,6 +72,7 @@ import {
 } from './economy/factory';
 import { ensureDailyMarketOpen, tickMarketOnStageClear } from './economy/stocks';
 import { advanceContractProgress, ensureScheduledJobs, settleExpiredContracts } from './economy/contracts';
+import { bringHome } from './pets/care';
 import { captureStageMonsterOrBoss, grantStagePetXp } from './economy/pets';
 import type { CoopCompletePayload } from './coop';
 import type { MiniGameAward } from './minigames';
@@ -547,7 +548,8 @@ async function ensureController(): Promise<GameController> {
         recorded,
         prevStars
       );
-      save = awarded.save;
+      const brought = bringHome(awarded.save, res.petFinds ?? 0, localDateKey());
+      save = brought.save;
       let stageExtras: StagePostExtras | undefined;
       if (res.won !== false) {
         const today = localDateKey();
@@ -567,9 +569,10 @@ async function ensureController(): Promise<GameController> {
           prevPetId && newPetLv > prevPetLv
             ? {
                 name:
-                  ITEM_BY_ID.get(prevPetId)?.name ??
-                  save.pets.fused.find((f) => f.id === prevPetId)?.name ??
-                  'Buddy',
+                  save.pets.growth[prevPetId]?.care?.nick ||
+                  (ITEM_BY_ID.get(prevPetId)?.name ??
+                    save.pets.fused.find((f) => f.id === prevPetId)?.name ??
+                    'Buddy'),
                 level: newPetLv,
               }
             : undefined;
@@ -580,11 +583,14 @@ async function ensureController(): Promise<GameController> {
         save = advanceContractProgress(save, { kind: 'clear_stages', delta: 1 });
         save = settleNpcSales(save);
         stageExtras = {
-          materialsGained: matRes.gained,
+          materialsGained: brought.material
+            ? { ...matRes.gained, [brought.material]: (matRes.gained[brought.material] ?? 0) + 1 }
+            : matRes.gained,
           capturedPets: capRes.captured,
           starlightAwarded: starRes.awardedStarlight,
           marketNews: mktRes.news[0]?.headline,
           petLeveledUp,
+          petCoins: brought.coins,
         };
         const log = ensureTodaySummary(save);
         const clearedFacts = (currentStage?.questions ?? [])
@@ -1189,6 +1195,27 @@ async function showPets() {
       saveState(save);
     },
     heroName: heroName(save.heroId),
+    pickQuestions: async () => (await pickAdventureQuestions(save, loadIslandData)).slice(0, 3),
+    // Lesson answers go into the same record as Today's Adventure
+    recordLesson: (questions, right) => {
+      const idsWhere = (ok: boolean) => questions.filter((_, i) => right[i] === ok).map((q) => q.topicId);
+      const clearedTopicIds = idsWhere(true);
+      save = recordStageResult(
+        {
+          age: currentIslandAge(save),
+          stageIndex: -1,
+          isReview: true,
+          won: false,
+          correctCount: clearedTopicIds.length,
+          totalCount: right.length,
+          stars: 0,
+          clearedTopicIds,
+          missedTopicIds: idsWhere(false),
+          missedDetails: [],
+        },
+        questions
+      );
+    },
     onBack: () => showTown(),
   });
   activeCleanup = cleanup;
