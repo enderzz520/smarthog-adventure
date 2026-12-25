@@ -1,7 +1,7 @@
 import './minigames.css';
 import { playSfx } from '../audio';
 import type { MiniGameId, SaveState } from '../types';
-import { createHeroAvatar, el } from '../ui/dom';
+import { artText, createHeroAvatar, el } from '../ui/dom';
 import { BALANCE_PUZZLES, renderBalance } from './balance';
 import { renderCoder } from './coder';
 import { CODER_LEVELS } from './coderLevels';
@@ -116,7 +116,7 @@ export function renderMiniGameHub(opts: MiniGameHubOptions): { element: HTMLElem
               el('strong', { className: 'mg-card-title', text: g.title }),
               el('span', { className: 'mg-card-blurb', text: g.blurb }),
               el('span', { className: 'mg-card-progress', text: `⭐ ${save.miniGames.starsByGame[g.id] ?? 0} · ${done}/${g.levels} levels` }),
-              el('span', { className: 'mg-card-coin', text: cardNote(g.id) }),
+              el('span', { className: 'mg-card-coin', children: [artText(cardNote(g.id))] }),
             ],
           });
         }),

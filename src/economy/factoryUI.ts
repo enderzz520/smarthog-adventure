@@ -5,7 +5,7 @@ import { materialArt } from '../pets/art.ts';
 import { equip, ITEM_BY_ID, itemArtUrl, localDateKey } from '../rewards';
 import { MATERIAL_IDS } from '../storage';
 import type { HeroId, MaterialId, SaveState, StallListing } from '../types';
-import { el, kidName } from '../ui/dom';
+import { artText, el, kidName } from '../ui/dom';
 import {
   buyStallListingAsParent,
   buyStallListingAsSister,
@@ -96,7 +96,7 @@ export function renderFactoryScreen(opts: {
   const root = el('main', { className: 'screen fac-screen' });
 
   const setNotice = (text: string | Array<Node | string>, tone: 'info' | 'good' | 'warn' = 'good') => {
-    toast = [text].flat();
+    toast = typeof text === 'string' ? [artText(text)] : text;
     toastTone = tone;
   };
 
@@ -424,7 +424,7 @@ export function renderFactoryScreen(opts: {
                     el('div', {
                       className: 'fac-mini-stats',
                       children: [
-                        el('span', { className: 'fac-pill-sm', text: `Fair 🪙 ${recipe.fairPrice}` }),
+                        el('span', { className: 'fac-pill-sm', children: [artText(`Fair 🪙 ${recipe.fairPrice}`)] }),
                         inBag > 0 ? el('span', { className: 'fac-pill-sm is-bag', text: `In Bag: ${inBag}` }) : null,
                         ownsWearable ? el('span', { className: 'fac-pill-sm is-owned', text: '✓ Wardrobe' }) : null,
                       ],
@@ -504,7 +504,7 @@ export function renderFactoryScreen(opts: {
 
       const postBtn = el('button', {
         className: 'fac-btn fac-btn-primary',
-        text: `🏪 Put on Stall for 🪙 ${draftAskPrice}`,
+        children: [artText(`🏪 Put on Stall for 🪙 ${draftAskPrice}`)],
         attrs: { type: 'button' },
       });
       on(postBtn, 'click', () => {
@@ -555,7 +555,7 @@ export function renderFactoryScreen(opts: {
                       el('strong', { text: selectedRecipe.name }),
                       el('p', {
                         className: 'fac-muted fac-small',
-                        text: `Island Fair Price: 🪙 ${selectedRecipe.fairPrice}`,
+                        children: [artText(`Island Fair Price: 🪙 ${selectedRecipe.fairPrice}`)],
                       }),
                     ],
                   }),
@@ -565,7 +565,7 @@ export function renderFactoryScreen(opts: {
                 className: 'fac-stepper-row',
                 children: [
                   minusBtn,
-                  el('span', { className: 'fac-ask-readout', text: `🪙 ${draftAskPrice}` }),
+                  el('span', { className: 'fac-ask-readout', children: [artText(`🪙 ${draftAskPrice}`)] }),
                   plusBtn,
                 ],
               }),
@@ -643,7 +643,7 @@ export function renderFactoryScreen(opts: {
               const canAfford = save.coins >= listing.askPrice;
               const buyBtn = el('button', {
                 className: 'fac-btn fac-btn-primary',
-                text: `🛍️ Buy as ${opts.heroName} (🪙 ${listing.askPrice})`,
+                children: [artText(`🛍️ Buy as ${opts.heroName} (🪙 ${listing.askPrice})`)],
                 attrs: { type: 'button', ...(canAfford ? {} : { disabled: 'true' }) },
               });
               on(buyBtn, 'click', () => {
@@ -713,7 +713,7 @@ export function renderFactoryScreen(opts: {
                           text: sellerText,
                         }),
                         el('h3', { className: 'fac-card-title', text: recipe?.name ?? listing.recipeId }),
-                        el('div', { className: 'fac-stall-price', text: `🪙 ${listing.askPrice}` }),
+                        el('div', { className: 'fac-stall-price', children: [artText(`🪙 ${listing.askPrice}`)] }),
                       ],
                     }),
                   ],
@@ -748,7 +748,7 @@ export function renderFactoryScreen(opts: {
             el('h2', { text: '📜 Recent Sales History' }),
             el('span', {
               className: 'fac-pill',
-              text: `${opts.heroName}: ${save.factory.totalSold} sold · 🪙 ${save.factory.totalSalesCoins}`,
+              children: [artText(`${opts.heroName}: ${save.factory.totalSold} sold · 🪙 ${save.factory.totalSalesCoins}`)],
             }),
           ],
         }),
@@ -771,7 +771,7 @@ export function renderFactoryScreen(opts: {
                         }),
                       ],
                     }),
-                    el('span', { className: 'fac-history-coins', text: `+🪙 ${l.soldPrice ?? l.askPrice}` }),
+                    el('span', { className: 'fac-history-coins', children: [artText(`+🪙 ${l.soldPrice ?? l.askPrice}`)] }),
                   ],
                 });
               }),
@@ -817,7 +817,7 @@ export function renderFactoryScreen(opts: {
         el('div', {
           className: 'fac-stats-row',
           children: [
-            el('span', { className: 'fac-pill is-coins', text: `🪙 ${save.coins}` }),
+            el('span', { className: 'fac-pill is-coins', children: [artText(`🪙 ${save.coins}`)] }),
             el('span', { className: 'fac-pill', text: `🛠️ ${save.factory.totalCrafted}` }),
           ],
         }),

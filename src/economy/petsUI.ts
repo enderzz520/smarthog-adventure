@@ -9,7 +9,7 @@ import { SKILLS } from '../pets/data.ts';
 import { createRoomTab } from '../pets/roomTab.ts';
 import { createTrainingTab } from '../pets/trainingTab.ts';
 import type { QuestionItem, SaveState } from '../types';
-import { el } from '../ui/dom';
+import { artText, el } from '../ui/dom';
 import {
   equipPet,
   FUSION_COIN_COST,
@@ -134,7 +134,7 @@ export function renderPetsScreen(opts: {
 
     const payCoins = el('button', {
       className: `pets-btn${payWith === 'coins' ? ' is-selected' : ''}`,
-      text: COPY.payCoins,
+      children: [artText(COPY.payCoins)],
       attrs: { type: 'button' },
     });
     const payMats = el('button', {

@@ -116,7 +116,7 @@ import {
   type DialogHandle,
 } from './ui/dialogs';
 import { GUESTS, isGuest } from './guests';
-import { ART_ASSETS, SPEED_STEPS, createHeroAvatar, el, kidName, sisterOf, type SubjectFilterId } from './ui/dom';
+import { ART_ASSETS, SPEED_STEPS, artText, createHeroAvatar, el, kidName, sisterOf, type SubjectFilterId } from './ui/dom';
 import { nextStage, whenFree, withTimeout } from './ui/flow';
 import { createHudOverlay, type HudView } from './ui/hud';
 import { createLoadProblem } from './ui/loadProblem';
@@ -900,7 +900,7 @@ function showIsland(island: IslandData) {
       const dlg = openNativeDialog({
         titleId: 'platinum-claim-title',
         titleText: `💎 ${t('platinumDialogTitle', { age: island.age })}`,
-        body: [el('p', { className: 'dialog-copy', text: t('platinumDialogBody', { age: island.age }) })],
+        body: [el('p', { className: 'dialog-copy', children: [artText(t('platinumDialogBody', { age: island.age }))] })],
         actions: [
           el('button', {
             className: 'btn btn-primary',

@@ -1,6 +1,6 @@
 import './contracts.css';
 import { materialArt } from '../pets/art.ts';
-import { el } from '../ui/dom';
+import { artText, el } from '../ui/dom';
 import type { ActiveContract, JobKind, JobOffer, MaterialId, SaveState } from '../types';
 import {
   MATERIAL_EMOJI,
@@ -185,7 +185,7 @@ export function renderContractsScreen(opts: {
 
     const children: Array<Node | null> = [
       header(save, tier),
-      toast ? el('p', { className: 'ch-toast', text: toast, attrs: { role: 'status' } }) : null,
+      toast ? el('p', { className: 'ch-toast', children: [artText(toast)], attrs: { role: 'status' } }) : null,
       activeSection(save, now),
       boardSection(save, boardJobs, signed),
       parentSection(save),
@@ -231,7 +231,7 @@ export function renderContractsScreen(opts: {
               className: 'ch-stat',
               children: [
                 el('span', { className: 'ch-stat-label', text: COPY.coins }),
-                el('strong', { className: 'ch-stat-value', text: `🪙 ${save.coins}` }),
+                el('strong', { className: 'ch-stat-value', children: [artText(`🪙 ${save.coins}`)] }),
               ],
             }),
             el('div', {
@@ -347,7 +347,7 @@ export function renderContractsScreen(opts: {
         children: [
           el('p', {
             className: 'ch-copy',
-            text: `The job goes back on the board${c.depositCoins > 0 ? ` and you get your 🪙 ${c.depositCoins} back` : ''}.`,
+            children: [artText(`The job goes back on the board${c.depositCoins > 0 ? ` and you get your 🪙 ${c.depositCoins} back` : ''}.`)],
           }),
           el('div', { className: 'ch-row', children: [yes, no] }),
         ],
@@ -438,7 +438,7 @@ export function renderContractsScreen(opts: {
                 el('p', { className: 'ch-copy', text: job.standard }),
                 el('p', {
                   className: 'ch-meta',
-                  text: `${job.source === 'parent' ? 'Mom & Dad · ' : ''}${jobKindLabel(job.kind)}${target ? ` · ${target}` : ''} · ${job.durationHours}h · 🪙 +${job.rewardCoins} · deposit ${depositFor(save, job)}`,
+                  children: [artText(`${job.source === 'parent' ? 'Mom & Dad · ' : ''}${jobKindLabel(job.kind)}${target ? ` · ${target}` : ''} · ${job.durationHours}h · 🪙 +${job.rewardCoins} · deposit ${depositFor(save, job)}`)],
                 }),
                 note ? el('p', { className: 'ch-meta', text: note }) : null,
               ],
@@ -496,7 +496,7 @@ export function renderContractsScreen(opts: {
   function term(label: string, value: string): HTMLElement {
     return el('p', {
       className: 'ch-term',
-      children: [el('strong', { text: `${label}: ` }), value],
+      children: [el('strong', { text: `${label}: ` }), artText(value)],
     });
   }
 

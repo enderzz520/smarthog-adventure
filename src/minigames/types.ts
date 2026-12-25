@@ -1,4 +1,4 @@
-import { el } from '../ui/dom';
+import { artText, el } from '../ui/dom';
 import { DAILY, DAILY_COUNT } from './award';
 
 /** Today's puzzles: the main one and two harder extras. */
@@ -137,7 +137,7 @@ export function celebrate(host: HTMLElement, scope: Scope, text: string, coins: 
     children: [
       el('span', { className: 'mg-celebrate-sparkles', text: '✨🎉✨' }),
       el('strong', { text }),
-      el('span', { text: coins > 0 ? `+${coins} 🪙!` : 'Mastery star saved! 🌟' }),
+      el('span', { children: [artText(coins > 0 ? `+${coins} 🪙!` : 'Mastery star saved! 🌟')] }),
     ],
   });
   host.append(banner);
