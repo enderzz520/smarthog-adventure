@@ -4,7 +4,7 @@ import { t } from '../i18n';
 import { localDateKey } from '../rewards';
 import type { LibraryProgress } from '../types';
 import { openNativeDialog, type DialogHandle } from '../ui/dialogs';
-import { el } from '../ui/dom';
+import { drawnEl as el, setDrawn } from '../ui/dom';
 import type { BookText, LibraryBook } from './books';
 import { addReadingSeconds, savePage, secondsToday } from './progress';
 import { splitSentences, wordAt, type Sentence } from './sentences';
@@ -62,7 +62,7 @@ export function renderReader(opts: {
   listenBtn.disabled = opts.muted;
 
   function setText(node: HTMLElement, value: string) {
-    if (node.textContent !== value) node.textContent = value;
+    if (node.textContent !== value) setDrawn(node, value);
   }
 
   /** Words are spans, so marking one never moves the text */
@@ -145,7 +145,7 @@ export function renderReader(opts: {
           })
         : t('libraryPagePlace', { page: index + 1, total: pages.length });
     prevBtn.disabled = index === 0;
-    nextBtn.textContent = index === pages.length - 1 ? `🎉 ${t('libraryFinishBook')}` : `${t('libraryNextPage')} ▶`;
+    setDrawn(nextBtn, index === pages.length - 1 ? `🎉 ${t('libraryFinishBook')}` : `${t('libraryNextPage')} ▶`);
     paintListen();
     paintMinutes();
   }

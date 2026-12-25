@@ -1,7 +1,7 @@
 import './jigsaw.css';
 import { playNote, playSfx } from '../audio';
 import { mulberry32 } from '../random';
-import { ART_ASSETS, el } from '../ui/dom';
+import { ART_ASSETS, drawnEl as el, setDrawn } from '../ui/dom';
 import { DAILY } from './award';
 import { dailyJigsaw } from './daily';
 import { celebrate, createScope, gameShell, levelChips, openingLevel, starText, tomorrowNote, type GameCtx, type GameView } from './types';
@@ -287,9 +287,9 @@ export function renderJigsaw(ctx: GameCtx): GameView {
   function updateCounters(): void {
     const total = slots.length;
     const inPlace = countInPlace();
-    progressPill.textContent = `🧩 ${inPlace} / ${total} in place`;
+    setDrawn(progressPill, `🧩 ${inPlace} / ${total} in place`);
     progressPill.className = `mg-pill${inPlace === total && total > 0 ? ' is-earned' : ''}`;
-    movesPill.textContent = `🔄 ${moves} ${moves === 1 ? 'swap' : 'swaps'}`;
+    setDrawn(movesPill, `🔄 ${moves} ${moves === 1 ? 'swap' : 'swaps'}`);
   }
 
   function syncClasses(newlyHomeSlots: number[] = []): void {
@@ -350,7 +350,7 @@ export function renderJigsaw(ctx: GameCtx): GameView {
     if (won) {
       playSfx('victory', ctx.muted);
       const coins = ctx.complete(levelIdx, 3, puzzle.title);
-      shell.status.textContent = `🎉 ${puzzle.title} complete! ${starText(3)}${tomorrowNote(levelIdx)}`;
+      setDrawn(shell.status, `🎉 ${puzzle.title} complete! ${starText(3)}${tomorrowNote(levelIdx)}`);
       drawChips();
       scope.timeout(() => {
         celebrate(shell.root, scope, `${puzzle.title} complete!`, coins);
@@ -370,7 +370,7 @@ export function renderJigsaw(ctx: GameCtx): GameView {
           : '✨ Nice snap! That piece fits right at home!';
     } else {
       playSfx('click', ctx.muted);
-      shell.status.textContent = `${puzzle.title} — tap two tiles or drag to swap!`;
+      setDrawn(shell.status, `${puzzle.title} — tap two tiles or drag to swap!`);
     }
   }
 
@@ -385,7 +385,7 @@ export function renderJigsaw(ctx: GameCtx): GameView {
       selectedSlot = -1;
       playSfx('click', ctx.muted);
       syncClasses();
-      shell.status.textContent = `${puzzle.title} — tap two tiles or drag to swap!`;
+      setDrawn(shell.status, `${puzzle.title} — tap two tiles or drag to swap!`);
     } else {
       const a = selectedSlot;
       selectedSlot = -1;
@@ -406,7 +406,7 @@ export function renderJigsaw(ctx: GameCtx): GameView {
     setPeek(false);
     playSfx('gentle', ctx.muted);
     syncClasses();
-    shell.status.textContent = '💡 Move the glowing piece to the dashed spot!';
+    setDrawn(shell.status, '💡 Move the glowing piece to the dashed spot!');
     scope.timeout(() => {
       if (hintSeq === seq) {
         hintFrom = -1;
@@ -430,7 +430,7 @@ export function renderJigsaw(ctx: GameCtx): GameView {
     solved = false;
     setPeek(false);
     renderTiles();
-    shell.status.textContent = `${puzzle.title} — tap two tiles or drag one to swap!`;
+    setDrawn(shell.status, `${puzzle.title} — tap two tiles or drag one to swap!`);
   }
 
   function buildBoard(puzzle: JigsawPuzzle, master: HTMLCanvasElement): void {
@@ -473,7 +473,7 @@ export function renderJigsaw(ctx: GameCtx): GameView {
     drawChips();
 
     puzzle = idx < DAILY ? JIGSAW_PUZZLES[idx] : dailyJigsaw(ctx.daily.date, ctx.daily.grade + idx - DAILY);
-    shell.status.textContent = `Loading ${puzzle.title}…`;
+    setDrawn(shell.status, `Loading ${puzzle.title}…`);
     board.style.setProperty('--jigsaw-cols', String(puzzle.cols));
     board.style.setProperty('--jigsaw-rows', String(puzzle.rows));
     stage.style.setProperty('--jigsaw-aspect', puzzle.cols === puzzle.rows ? '1 / 1' : '4 / 3');

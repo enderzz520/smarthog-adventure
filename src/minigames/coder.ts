@@ -1,5 +1,5 @@
 import { playNote, playSfx } from '../audio';
-import { el } from '../ui/dom';
+import { drawnEl as el, setDrawn } from '../ui/dom';
 import { DAILY } from './award';
 import { CODER_LEVELS, cost, repeatsFor, runProgram, type Block, type Dir, type Outcome } from './coderLevels';
 import { dailyCoder } from './daily';
@@ -57,7 +57,7 @@ export function renderCoder(ctx: GameCtx): GameView {
   }
 
   function drawProgram(active = -1, flag = -1): void {
-    budget.textContent = `🧱 ${cost(program)} / ${lv.maxBlocks}`;
+    setDrawn(budget, `🧱 ${cost(program)} / ${lv.maxBlocks}`);
     programRow.replaceChildren(
       ...(program.length
         ? program.map((blk, i) =>
@@ -73,9 +73,9 @@ export function renderCoder(ctx: GameCtx): GameView {
   function edit(next: Block[]): void {
     if (running) return;
     if (cost(next) > lv.maxBlocks) {
-      shell.status.textContent = lv.loops
+      setDrawn(shell.status, lv.loops
         ? 'Out of blocks! A 🔁 loop can save space.'
-        : 'Out of blocks! Try a shorter path.';
+        : 'Out of blocks! Try a shorter path.');
       playSfx('gentle', ctx.muted);
       return;
     }
@@ -97,13 +97,13 @@ export function renderCoder(ctx: GameCtx): GameView {
   function play(): void {
     if (running) return stop();
     if (!program.length) {
-      shell.status.textContent = 'Add some arrow blocks first! ⬆️⬇️⬅️➡️';
+      setDrawn(shell.status, 'Add some arrow blocks first! ⬆️⬇️⬅️➡️');
       return;
     }
     const run = runProgram(lv, program);
     running = true;
-    playBtn.textContent = '⏹ Stop';
-    shell.status.textContent = 'Go, SmartHog, go! 🦔';
+    setDrawn(playBtn, '⏹ Stop');
+    setDrawn(shell.status, 'Go, SmartHog, go! 🦔');
     const collected = new Set<string>();
     const speed = 460;
     run.steps.forEach((s, i) => {
@@ -122,7 +122,7 @@ export function renderCoder(ctx: GameCtx): GameView {
         const stars = cost(program) <= cost(lv.solution) ? 3 : 2;
         const coins = ctx.complete(level, stars, '🧭 Path Coder');
         playSfx('victory', ctx.muted);
-        shell.status.textContent = `Treasure! 🎁 ${starText(stars)}${tomorrowNote(level)}`;
+        setDrawn(shell.status, `Treasure! 🎁 ${starText(stars)}${tomorrowNote(level)}`);
         celebrate(shell.root, scope, `${levelName(level)} solved!`, coins);
         drawChips();
         return;
@@ -130,7 +130,7 @@ export function renderCoder(ctx: GameCtx): GameView {
       playSfx('tickle', ctx.muted);
       drawGrid(last, collected, !ctx.reducedMotion);
       drawProgram(-1, run.failBlock);
-      shell.status.textContent = `${GIGGLE[run.outcome]} Try tweaking step ${run.failBlock + 1}!`;
+      setDrawn(shell.status, `${GIGGLE[run.outcome]} Try tweaking step ${run.failBlock + 1}!`);
     }, run.steps.length * speed + 120);
   }
 
@@ -139,11 +139,11 @@ export function renderCoder(ctx: GameCtx): GameView {
     const i = program.findIndex((blk, k) => !sol[k] || blockText(blk) !== blockText(sol[k]));
     if (i >= 0) {
       drawProgram(-1, i);
-      shell.status.textContent = `💡 Try tweaking step ${i + 1}. ${sol[i] ? `One path uses ${blockText(sol[i])} there.` : ''}`;
+      setDrawn(shell.status, `💡 Try tweaking step ${i + 1}. ${sol[i] ? `One path uses ${blockText(sol[i])} there.` : ''}`);
     } else if (program.length < sol.length) {
-      shell.status.textContent = `💡 Next, try ${blockText(sol[program.length])}`;
+      setDrawn(shell.status, `💡 Next, try ${blockText(sol[program.length])}`);
     } else {
-      shell.status.textContent = '💡 Looks great — press ▶️ Play!';
+      setDrawn(shell.status, '💡 Looks great — press ▶️ Play!');
     }
   }
 
@@ -155,11 +155,11 @@ export function renderCoder(ctx: GameCtx): GameView {
     stop();
     ifRow.hidden = !lv.ifs;
     loopBtns.forEach((btn, k) => (btn.hidden = !repeatsFor(lv).includes(REPEATS[k])));
-    shell.status.textContent = lv.ifs
+    setDrawn(shell.status, lv.ifs
       ? 'Collect every ⭐ then reach the 🎁. Tap ❓ and an arrow: if the way is blocked, SmartHog goes there instead!'
       : lv.loops
       ? 'Collect every ⭐ then reach the 🎁. New! 🔁 repeats your last block.'
-      : 'Collect every ⭐ then reach the 🎁. Avoid 💧 puddles and 🦀 crabs!';
+      : 'Collect every ⭐ then reach the 🎁. Avoid 💧 puddles and 🦀 crabs!');
     drawChips();
   }
 
@@ -174,7 +174,7 @@ export function renderCoder(ctx: GameCtx): GameView {
       return;
     }
     if (change.alt === last.dir) {
-      shell.status.textContent = `That block already goes ${DIR_NAME[last.dir]}. Pick another way for ❓.`;
+      setDrawn(shell.status, `That block already goes ${DIR_NAME[last.dir]}. Pick another way for ❓.`);
       return;
     }
     edit([...program.slice(0, -1), { ...last, ...change }]);

@@ -863,7 +863,7 @@ export function openStickerBookDialog(stickers: string[]): DialogHandle {
     const grid = el('div', { className: 'sticker-scrapbook-grid' });
     stickers.forEach((sticker) => {
       grid.append(
-        el('div', {
+        drawnEl('div', {
           className: 'scrapbook-sticker',
           text: sticker,
         })

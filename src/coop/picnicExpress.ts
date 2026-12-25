@@ -1,5 +1,5 @@
 import { playNote, playSfx, stopSpeech } from '../audio';
-import { el } from '../ui/dom';
+import { drawnEl as el, el as plainEl } from '../ui/dom';
 import { dailyPicnic, picnicMode } from './daily';
 import type { CoopGameOptions, CoopView, Sister } from './types';
 
@@ -164,7 +164,7 @@ export function renderPicnicExpress(o: CoopGameOptions): CoopView {
           const b = el('button', {
             className: `coop-item crayon-frame${c.done ? ' is-done' : ''}${sel[who] === i ? ' is-picked' : ''}`,
             attrs: { 'data-slot': `${who}-${i}`, 'aria-label': `${FOOD[c.label]?.[1] ?? c.label}, key ${c.key.toUpperCase()}` },
-            children: [el('span', { className: 'coop-item-label', ...(mode === 'yummy' && !c.done ? { children: [foodPicture(c.label)] } : { text: c.done ? '✓' : c.label }) }), el('kbd', { className: 'coop-keys', text: c.key.toUpperCase() })],
+            children: [plainEl('span', { className: 'coop-item-label', ...(mode === 'yummy' && !c.done ? { children: [foodPicture(c.label)] } : { text: c.done ? '✓' : c.label }) }), el('kbd', { className: 'coop-keys', text: c.key.toUpperCase() })],
             onClick: () => tap(who, i),
           });
           b.disabled = c.done;
@@ -178,7 +178,7 @@ export function renderPicnicExpress(o: CoopGameOptions): CoopView {
     const slots =
       mode === 'yummy'
         ? order.map((f) => el('span', { className: `coop-slot${needed.has(f) ? '' : ' is-filled'}`, ...(needed.has(f) ? { children: [foodPicture(f)] } : { text: '✓' }) }))
-        : order.map((line, i) => el('span', { className: `coop-slot coop-slot-wide${mia[i].done ? ' is-filled' : ''}`, ...(mia[i].done ? { children: [line, foodPicture(TREATS[i % TREATS.length])] } : { text: '❔' }) }));
+        : order.map((line, i) => (mia[i].done ? plainEl : el)('span', { className: `coop-slot coop-slot-wide${mia[i].done ? ' is-filled' : ''}`, ...(mia[i].done ? { children: [line, foodPicture(TREATS[i % TREATS.length])] } : { text: '❔' }) }));
     element.replaceChildren(
       header(el('span', { className: 'coop-pill', text: `Basket ${Math.min(round + 1, rounds.length)} / ${rounds.length}` })),
       el('div', {

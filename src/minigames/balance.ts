@@ -1,5 +1,5 @@
 import { playNote, playSfx } from '../audio';
-import { el } from '../ui/dom';
+import { drawnEl as el, setDrawn } from '../ui/dom';
 import { DAILY } from './award';
 import { dailyBalance } from './daily';
 import { celebrate, createScope, gameShell, levelChips, levelName, nextFixedLevel, openingLevel, starText, svg, tomorrowNote, type GameCtx, type GameView } from './types';
@@ -151,7 +151,7 @@ export function renderBalance(ctx: GameCtx): GameView {
       animating = true;
       scope.raf(tick);
     }
-    equation.textContent = solved ? `✨ ${p.text.replace(/\?/g, String(kidSum))} ✓` : p.text;
+    setDrawn(equation, solved ? `✨ ${p.text.replace(/\?/g, String(kidSum))} ✓` : p.text);
     live.replaceChildren(
       el('span', { text: `Your gems: ${placed.length ? `${placed.join(' + ')} = ${kidSum}` : 'none yet'}` }),
       el('span', {
@@ -167,7 +167,7 @@ export function renderBalance(ctx: GameCtx): GameView {
     const stars = hints === 0 ? 3 : 2;
     const coins = ctx.complete(level, stars, '⚖️ Balance Wizard');
     playSfx('correct', ctx.muted);
-    shell.status.textContent = `Perfectly balanced! ${starText(stars)}${tomorrowNote(level)}`;
+    setDrawn(shell.status, `Perfectly balanced! ${starText(stars)}${tomorrowNote(level)}`);
     celebrate(shell.root, scope, `${levelName(level)} balanced!`, coins);
     nextBtn.hidden = level === BALANCE_PUZZLES.length - 1;
     update();
@@ -224,7 +224,7 @@ export function renderBalance(ctx: GameCtx): GameView {
       text: '💡 Hint',
       onClick: () => {
         hints++;
-        shell.status.textContent = `💡 ${puzzle.hint}`;
+        setDrawn(shell.status, `💡 ${puzzle.hint}`);
       },
     }),
     nextBtn

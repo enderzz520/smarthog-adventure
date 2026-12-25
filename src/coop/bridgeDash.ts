@@ -4,7 +4,8 @@ import { paintBackdrop } from '../game/backdropLayers';
 import { layBoards } from '../game/pencilWorld';
 import { drawHero as drawPuppet, poseAt, REST } from '../heroPuppet';
 import { SKIN_BY_ID } from '../rewards';
-import { ART_ASSETS, el, heroArt } from '../ui/dom';
+import { ART_ASSETS, drawnEl as el, el as plainEl, heroArt, setDrawn } from '../ui/dom';
+import { drawIconsOn } from '../ui/icons';
 import type { BiomeId, QuestionItem } from '../types';
 import { dailyBridge, GATE_COUNT } from './daily';
 import type { CoopGameOptions, CoopView, Sister } from './types';
@@ -140,6 +141,9 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
 
   const canvas = el('canvas', { className: 'coop-canvas', attrs: { 'aria-label': 'Twin-Hero Bridge' } });
   const ctx = canvas.getContext('2d')!;
+  drawIconsOn(ctx);
+  /** Answers keep their own emoji: they are part of the question */
+  const plainText = (text: string, x: number, y: number) => CanvasRenderingContext2D.prototype.fillText.call(ctx, text, x, y);
 
   /** The scene fills its box in any shape: upright shows more bridge, wide shows more island */
   function fitCanvas(): void {
@@ -238,10 +242,10 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
     progressEl.textContent = `Gate ${gateIdx + 1} / ${GATE_COUNT}`;
     promptEl.textContent = q.prompt;
     answersEl.replaceChildren(
-      el('span', { className: 'coop-ans', text: `⬅ ${q.emojiLeft} ${q.left}` }),
-      el('span', { className: 'coop-ans', text: `${q.emojiRight} ${q.right} ➡` })
+      plainEl('span', { className: 'coop-ans', text: `⬅ ${q.emojiLeft} ${q.left}` }),
+      plainEl('span', { className: 'coop-ans', text: `${q.emojiRight} ${q.right} ➡` })
     );
-    tipEl.textContent = 'Each sister picks a side of her own track. Talk it over! 💬';
+    setDrawn(tipEl, 'Each sister picks a side of her own track. Talk it over! 💬');
     nextBtn.hidden = true;
     gateZ = 1;
     phase = 'gate';
@@ -303,12 +307,12 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
       if (gateIdx < GATE_COUNT) return showQuestion();
       phase = 'bossIntro';
       progressEl.textContent = 'Boss Finale';
-      promptEl.textContent = '⛈️ Twin-Shield Boss!';
+      setDrawn(promptEl, '⛈️ Twin-Shield Boss!');
       answersEl.replaceChildren(
         el('span', { className: 'coop-ans coop-mia', text: `● ${o.mia.name} blocks Blue Circles` }),
         el('span', { className: 'coop-ans coop-zoe', text: `◆ ${o.zoe.name} blocks Pink Diamonds` })
       );
-      tipEl.textContent = 'When ⭐ pads light up, BOTH stand on your star for a 🌈 SISTER MEGA-BEAM!';
+      setDrawn(tipEl, 'When ⭐ pads light up, BOTH stand on your star for a 🌈 SISTER MEGA-BEAM!');
       nextBtn.textContent = 'Let’s go! ▶';
       playSfx('bossWarn', o.muted);
     } else if (phase === 'bossIntro') {
@@ -496,10 +500,10 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = `${32 * p.s}px system-ui, sans-serif`;
-      ctx.fillText(side === 0 ? q.emojiLeft : q.emojiRight, p.x, y + h * 0.29);
+      plainText(side === 0 ? q.emojiLeft : q.emojiRight, p.x, y + h * 0.29);
       const { lines, size } = labels[side];
       ctx.font = `700 ${size * p.s}px system-ui, sans-serif`;
-      lines.forEach((line, n) => ctx.fillText(line, p.x, y + h * 0.66 + (n - (lines.length - 1) / 2) * size * 1.05 * p.s));
+      lines.forEach((line, n) => plainText(line, p.x, y + h * 0.66 + (n - (lines.length - 1) / 2) * size * 1.05 * p.s));
     }
     if (phase === 'gate' && gateZ < 0.5 && lane.mia !== lane.zoe) {
       const pulse = o.reducedMotion ? 1 : 1 + Math.sin(clock * 6) * 0.06;
