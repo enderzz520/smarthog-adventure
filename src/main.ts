@@ -853,11 +853,15 @@ async function navigateToIsland(age: number) {
 /** The big button on the home screen. */
 async function continueAdventure() {
   const next = nextStage(save, DEFAULT_SUMMARIES);
-  if (!next) return;
+  if (next) await playStage(next, () => void continueAdventure());
+}
+
+/** From a button straight into a stage. */
+async function playStage(next: { age: number; index: number }, retry: () => void) {
   primeSpeech(save.muted); // still inside the tap; iPad blocks speech that starts later
   clearCurrentScreen();
   uiEl.append(createLoadingCard(t('loadingStage')));
-  const island = await loadOr(() => loadIslandData(next.age), () => void continueAdventure());
+  const island = await loadOr(() => loadIslandData(next.age), retry);
   if (!island) return;
   currentIsland = island;
   currentFilter = 'mix';
@@ -1267,6 +1271,7 @@ async function showPets() {
         questions
       );
     },
+    onMeetPet: () => void playStage({ age: currentIslandAge(save), index: 0 }, () => void showPets()),
     onBack: () => void showTown(),
   });
   activeCleanup = cleanup;
