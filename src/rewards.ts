@@ -56,6 +56,9 @@ export const ITEM_ART = new Set<string>([
 export const PENCIL_GEAR = new Set<string>([
   'hat_wizard', 'glasses_heart', 'makeup_butterfly', 'cape_hero', 'wand_flower', 'shoes_rainboots',
   'cape_fairy', 'cape_leaf_cloak', 'hair_pigtails', 'makeup_rainbow', 'hat_helmet',
+  'hair_braids', 'hair_spacebuns', 'hair_rainbow_bob', 'hair_curly_puff', 'hair_mermaid_wave', 'hair_ribbon_pony', 'hair_star_clips',
+  'cape_butterfly', 'cape_nebula_wings', 'cape_silk_cloak', 'cape_jetpack', 'hat_sunhat', 'hat_shell_tiara', 'hat_platinum_tiara',
+  'wand_coral_wand', 'wand_honey_scepter', 'wand_platinum_nova', 'shield_bamboo_buckler', 'shield_storm_buckler',
   'glasses_round', 'glasses_star', 'glasses_cat', 'glasses_aviator', 'glasses_pixel', 'glasses_sun_shades', 'glasses_crystal_visor',
   'makeup_blush', 'makeup_stars', 'makeup_whiskers', 'makeup_glitter', 'makeup_cloud_stamps', 'makeup_pearl_freckles',
 ]);

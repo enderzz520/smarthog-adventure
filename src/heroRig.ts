@@ -37,11 +37,13 @@ export interface HeroRig {
     hair: { x: number; y: number; w: number };
     /** Pupils, left then right on the picture */
     eyes: [Pt, Pt];
+    /** Glasses are this much smaller where they would reach the mouth */
+    specs?: number;
     cheeks: [Pt, Pt];
     /** Collar knot, shoulder width, and how far a cape may hang down before it hides the feet. `bow`: where a cape's front piece ties, if not at the collar. */
     back: { x: number; y: number; w: number; len: number; bow?: Pt };
-    /** Middle of a shield held in the other hand, clear of the face and the clothes, and its width */
-    shield: { x: number; y: number; w: number };
+    /** Middle and width of a shield, clear of the face and the clothes. `hand` is drawn again over its edge, so it looks held. */
+    shield: { x: number; y: number; w: number; hand?: Pt[] };
     /** Palm that holds the wand, wand lean (degrees), fingers drawn again over the stick */
     hand: { x: number; y: number; rot: number; fingers: Pt[] };
   };
@@ -74,7 +76,7 @@ export const HERO_RIGS: Record<HeroId, HeroRig> = {
       eyes: [[90, 48], [129, 50]],
       cheeks: [[81, 70], [141, 72]],
       back: { x: 107, y: 116, w: 84, len: 128 },
-      shield: { x: 184, y: 206, w: 68 },
+      shield: { x: 184, y: 210, w: 68, hand: [[149, 184], [171, 184], [171, 212], [149, 212]] },
       hand: { x: 71, y: 202, rot: -24, fingers: [[66, 190], [78, 190], [78, 208], [66, 208]] },
     },
   },
@@ -102,9 +104,10 @@ export const HERO_RIGS: Record<HeroId, HeroRig> = {
       hat: { x: 141, y: 82, w: 118, rot: 0 },
       hair: { x: 140, y: 95, w: 134 },
       eyes: [[118, 126], [178, 122]],
+      specs: 0.86,
       cheeks: [[101, 154], [191, 150]],
       back: { x: 140, y: 140, w: 122, len: 135, bow: [152, 184] },
-      shield: { x: 247, y: 220, w: 64 },
+      shield: { x: 250, y: 193, w: 66, hand: [[218, 148], [248, 148], [248, 172], [218, 172]] },
       hand: { x: 236, y: 161, rot: 12, fingers: [[224, 150], [246, 150], [246, 171], [224, 171]] },
     },
   },

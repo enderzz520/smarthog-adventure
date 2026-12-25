@@ -1,6 +1,5 @@
-import { cosmeticArtUrl, HERO_ANCHORS } from './avatarArt';
 import { GEAR_FITS, type PuppetSlot } from './gearFit';
-import { HERO_RIGS, type HeroRig, type Pt } from './heroRig';
+import { HERO_RIGS, type Pt } from './heroRig';
 import { itemArtUrl } from './rewards';
 import type { HeroId } from './types';
 
@@ -93,6 +92,8 @@ interface Parts {
   head?: HTMLCanvasElement;
   legs: HTMLCanvasElement[];
   fingers: HTMLCanvasElement;
+  /** Hand that holds the shield */
+  grip?: HTMLCanvasElement;
   /** No neck, so new hair or a helmet would hang over the body: the hero's own sprout and wand go back on top of it */
   overHair?: HTMLCanvasElement;
 }
@@ -132,8 +133,8 @@ function cutParts(heroId: HeroId, img: HTMLImageElement, look: PuppetLook, skin?
   const swaps = (['hat', 'hair', 'wand', 'shield', 'cape'] as const).filter((s) => {
     if (!rig.swap[s]) return false;
     if (s === 'hat' && hatFit?.keep) return false;
-    // Older hair pictures are too small to cover a head, so the drawn hair stays under them. A helmet hides hair.
-    if (s === 'hair') return hatFit?.face || (look.hair && GEAR_FITS[look.hair]);
+    // A helmet hides hair; clips leave it alone
+    if (s === 'hair') return hatFit?.face || (look.hair && !GEAR_FITS[look.hair]?.keep);
     return look[s] && look[s] !== 'wand_star';
   });
   const key = [heroId, skin?.swatch, look.shoes ? 1 : 0, ...swaps].join('|');
@@ -174,6 +175,7 @@ function cutParts(heroId: HeroId, img: HTMLImageElement, look: PuppetLook, skin?
   const parts: Parts = {
     head: rig.head && cut(rig.head.poly),
     fingers: cut(rig.mounts.hand.fingers),
+    grip: rig.mounts.shield.hand && cut(rig.mounts.shield.hand),
     overHair: rig.head
       ? undefined
       : layer((ctx) => {
@@ -233,16 +235,6 @@ function pin(ctx: CanvasRenderingContext2D, img: HTMLImageElement, pivot: Pt, x:
   ctx.restore();
 }
 
-/** Gear that has not been redrawn yet: centred in its HERO_ANCHORS box, as before */
-function pinOld(ctx: CanvasRenderingContext2D, img: HTMLImageElement, heroId: HeroId, rig: HeroRig, slot: Exclude<PuppetSlot, 'shoes'>): void {
-  const a = HERO_ANCHORS[heroId][slot];
-  const box = Math.max(rig.w, rig.h);
-  const scale = Math.min((box * a.w) / 100 / img.naturalWidth, (box * a.h) / 100 / img.naturalHeight);
-  const x = (rig.w - box) / 2 + (a.x / 100) * box;
-  const y = (rig.h - box) / 2 + (a.y / 100) * box;
-  pin(ctx, img, [0.5, 0.5], x, y, img.naturalWidth * scale, slot === 'wand' ? -12 : 0);
-}
-
 /**
  * Draws a dressed hero with the soles at (footX, footY), `height` pixels tall.
  * Gear is drawn inside the transform of the body part it sits on, so it cannot drift off it.
@@ -266,11 +258,9 @@ export function drawHero(
     const id = look[slot];
     if (!id || id === 'wand_star') return;
     const fit = GEAR_FITS[id];
-    const url = itemArtUrl(id) ?? cosmeticArtUrl(id);
+    const url = itemArtUrl(id);
     const art = url && getImage(url, onReady);
-    if (!art) return;
-    if (fit) place(art, fit);
-    else if (slot !== 'shoes') pinOld(ctx, art, heroId, rig, slot);
+    if (art && fit) place(art, fit);
   };
 
   const [eyeL, eyeR] = m.eyes;
@@ -332,12 +322,13 @@ export function drawHero(
     pin(ctx, art, fit.pivot, l[0], l[1], eyeGap * fit.size, eyeTilt - 8);
     pin(ctx, art, fit.pivot, r[0], r[1], eyeGap * fit.size, eyeTilt + 8, true);
   });
-  wear('hair', (art, fit) => {
+  // Under a helmet the hair is tucked away
+  if (!(look.hat && GEAR_FITS[look.hat]?.face)) wear('hair', (art, fit) => {
     pin(ctx, art, fit.pivot, m.hair.x, m.hair.y, m.hair.w * fit.size);
     if (parts.overHair) ctx.drawImage(parts.overHair, 0, 0);
   });
   wear('glasses', (art, fit) =>
-    pin(ctx, art, fit.pivot, (eyeL[0] + eyeR[0]) / 2, (eyeL[1] + eyeR[1]) / 2, eyeGap * fit.size, eyeTilt)
+    pin(ctx, art, fit.pivot, (eyeL[0] + eyeR[0]) / 2, (eyeL[1] + eyeR[1]) / 2, eyeGap * fit.size * (m.specs ?? 1), eyeTilt)
   );
   if (!hatBehind) hat();
   ctx.restore();
@@ -348,7 +339,10 @@ export function drawHero(
     pin(ctx, art, fit.pivot, m.hand.x, m.hand.y, (h * art.naturalWidth) / art.naturalHeight, m.hand.rot);
     ctx.drawImage(parts.fingers, 0, 0);
   });
-  wear('shield', (art, fit) => pin(ctx, art, fit.pivot, m.shield.x, m.shield.y, m.shield.w * fit.size));
+  wear('shield', (art, fit) => {
+    pin(ctx, art, fit.pivot, m.shield.x, m.shield.y, m.shield.w * fit.size);
+    if (parts.grip) ctx.drawImage(parts.grip, 0, 0);
+  });
   ctx.restore();
   return true;
 }
