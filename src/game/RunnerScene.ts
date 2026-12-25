@@ -445,7 +445,8 @@ export class RunnerScene extends Phaser.Scene {
 
   private syncGear(): void {
     this.gearPet?.destroy();
-    this.gearPet = this.makeGear(this.loadout?.petId, 4.9, 0.5);
+    // In front of the hero (5), or the wide cape hides it
+    this.gearPet = this.makeGear(this.loadout?.petId, 5.05, 0.5);
   }
 
   /** The pet trots beside the hero in its HERO_ANCHORS box */
