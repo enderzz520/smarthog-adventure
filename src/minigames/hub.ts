@@ -101,6 +101,7 @@ export function renderMiniGameHub(opts: MiniGameHubOptions): { element: HTMLElem
               }),
             ],
           }),
+          el('button', { className: 'btn btn-primary mg-exit', text: opts.backLabel ?? '🏝️ Back to Islands', onClick: opts.onBack }),
         ],
       }),
       el('div', {
@@ -120,8 +121,7 @@ export function renderMiniGameHub(opts: MiniGameHubOptions): { element: HTMLElem
             ],
           });
         }),
-      }),
-      el('button', { className: 'btn btn-primary mg-exit', text: opts.backLabel ?? '🏝️ Back to Islands', onClick: opts.onBack })
+      })
     );
   }
 

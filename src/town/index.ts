@@ -231,7 +231,7 @@ export function renderTown(opts: {
             save.coins < next.price
           )
         : null,
-      next && save.coins < next.price ? el('p', { className: 'pets-small pets-muted', text: `You have ${save.coins} coins. The plot will wait for you.` }) : null,
+      next && save.coins < next.price ? el('p', { className: 'pets-small pets-muted', text: `You have ${save.coins} ${save.coins === 1 ? 'coin' : 'coins'}. The plot will wait for you.` }) : null,
     ];
   };
 
@@ -367,7 +367,7 @@ export function renderTown(opts: {
         }),
         el('span', {
           className: 'pets-pill',
-          attrs: { 'aria-label': `${save.coins} coins` },
+          attrs: { 'aria-label': `${save.coins} ${save.coins === 1 ? 'coin' : 'coins'}` },
           children: [el('img', { attrs: { src: './assets/items/coin.png', alt: '' } }), String(save.coins)],
         }),
       ],

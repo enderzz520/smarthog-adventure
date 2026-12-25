@@ -44,10 +44,26 @@
   border-width: 12px;
   --frame: var(--frame-orange);
 }
-.library-shelf-row { display: flex; gap: 16px; padding: 12px 4px 14px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.library-shelf-books { --shown: 5; --gap: 16px; display: grid; grid-template-columns: 64px minmax(0, 1fr) 64px; align-items: center; gap: 10px; }
+.library-arrow { width: 64px; height: 96px; padding: 0; font-size: 1.6rem; }
+.library-arrow.is-off { visibility: hidden; }
+.library-screen .library-arrow:disabled { opacity: 0.35; }
+/* As wide as a whole number of books; the padding keeps the focus ring inside */
+.library-shelf-row {
+  display: grid; grid-auto-flow: column; gap: var(--gap);
+  grid-auto-columns: calc((100% - (var(--shown) - 1) * var(--gap)) / var(--shown));
+  padding: 12px 0 14px;
+  overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain;
+}
+.library-shelf-row::-webkit-scrollbar { display: none; }
+@media (max-width: 1000px) { .library-shelf-books { --shown: 3; } }
+@media (max-width: 600px) {
+  .library-shelf-books { --shown: 2; --gap: 10px; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 4px; }
+  .library-arrow { width: 44px; min-width: 0; }
+}
 .library-shelf-empty { padding: 20px 4px; font-weight: 700; color: var(--ink-soft); }
-.library-book {
-  flex: 0 0 148px;
+.library-book { display: flex; flex-direction: column; gap: 8px; min-width: 0; scroll-snap-align: start; }
+.library-book-open {
   display: flex; flex-direction: column; gap: 8px;
   padding: 0;
   font: inherit;
@@ -57,12 +73,13 @@
   cursor: pointer;
   touch-action: manipulation;
 }
-.library-book:focus-visible, .library-reader-pick:focus-visible, .library-page-text:focus-visible {
-  outline: 4px solid #f59e0b; outline-offset: 3px;
+.library-book-read { width: 100%; }
+.library-book-open:focus-visible, .library-reader-pick:focus-visible, .library-page-text:focus-visible {
+  outline: 4px solid #f59e0b; outline-offset: -4px;
 }
 .library-cover {
   display: flex; flex-direction: column; justify-content: space-between; align-items: center;
-  height: 200px;
+  width: 100%; aspect-ratio: 3 / 4;
   padding: 12px 10px 10px 18px;
   text-align: center;
   border: var(--outline);
@@ -71,8 +88,11 @@
 }
 .library-cover-title { font-size: 1rem; font-weight: 900; line-height: 1.15; }
 .library-cover-emoji { font-size: 3rem; line-height: 1; }
-.library-cover-author { font-size: 0.85rem; font-weight: 800; }
-.library-book-kind { font-size: 0.95rem; font-weight: 800; text-align: center; }
+.library-cover-author { font-size: 1rem; line-height: 1.15; font-weight: 800; }
+/* Words on a picture get their own paper, so they read well on any drawing */
+.library-cover.has-art { padding: 10px 8px 8px; border-left-width: 6px; }
+.has-art .library-cover-title, .has-art .library-cover-author { padding: 4px 8px; background: rgba(255, 253, 246, 0.92); border-radius: 10px; }
+.library-screen .library-book-kind { font-size: 1rem; line-height: 1.2; font-weight: 800; text-align: center; }
 
 .library-stamps { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
 .library-stamp-days { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -99,29 +119,42 @@
 .library-chapter-btn { flex-shrink: 0; justify-content: flex-start; text-align: left; }
 .library-chapter-btn[aria-current] { background: #fef08a; }
 
-.library-reader { height: calc(100vh - var(--nav-h, 0px)); height: calc(100dvh - var(--nav-h, 0px)); max-width: 900px; gap: 12px; }
+/* Reading: plain paper instead of the island picture */
+body:has(.library-reader) { background: #f3ead6; }
+.library-reader { height: calc(100vh - var(--nav-h, 0px)); height: calc(100dvh - var(--nav-h, 0px)); max-width: 900px; gap: 12px; justify-content: center; }
 .library-reader-book { flex: 1; text-align: center; font-size: 1.2rem; font-weight: 800; }
 .library-page {
-  flex: 1; min-height: 0;
+  flex: 0 1 700px; min-height: 0; /* upright, a full-height page would be mostly empty */
   display: flex; flex-direction: column; gap: 12px;
-  padding: 11px 19px;
+  padding: 14px 30px;
   border-width: 14px;
 }
 .library-reader-chapter { font-size: 1.2rem; color: var(--ink-soft); }
-.library-page-text { flex: 1; overflow-y: auto; font-size: 1.5rem; line-height: 1.6; }
+.library-page-text { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; font-size: 1.5rem; line-height: 1.6; }
+/* A short page sits in the middle; a long one still scrolls from its first line */
+.library-page-text > :first-child { margin-top: auto; }
+.library-page-text > :last-child { margin-bottom: auto; }
+.library-chapter-art { align-self: center; flex: none; max-width: 100%; height: 220px; object-fit: contain; }
+/* Sideways the picture stands beside the words, so they stay on one page */
+@media (orientation: landscape) and (min-width: 900px) {
+  .library-page-text:has(.library-chapter-art) { display: grid; grid-template-columns: 38% 1fr; column-gap: 24px; align-content: center; }
+  .library-page-text .library-chapter-art { grid-row: 1 / span 40; width: 100%; height: auto; max-height: 100%; margin: 0; }
+  .library-chapter-art ~ p { grid-column: 2; margin-bottom: 0; }
+}
+/* A word keeps its dash: "were—" never leaves the dash alone on the next line */
+.library-sentence > span { white-space: nowrap; }
 .library-page-text p { white-space: pre-line; }
-.library-page-text p + p { margin-top: 0.7em; }
+.library-page-text > * + p { margin-top: 0.7em; }
 .library-reader-controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .library-reader-status {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px;
   padding: 8px 14px;
   font-weight: 800;
-  background: rgba(255, 253, 246, 0.9);
-  border-radius: 12px;
 }
 @media (max-width: 600px) {
-  .library-page { padding: 5px 7px; border-width: 12px; }
+  .library-page { flex-basis: 100%; padding: 5px 7px; border-width: 12px; }
   .library-page-text { font-size: 1.25rem; }
+  .library-chapter-art { height: 150px; }
   .library-reader-controls .btn { padding: 8px; }
 }
 

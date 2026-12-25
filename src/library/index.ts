@@ -40,6 +40,8 @@ export function renderLibrary(opts: {
   let leaveView = () => {};
   /** Changes with every view, so a book that loads late cannot replace a newer view */
   let view = 0;
+  const rowPaints = new WeakMap<Element, () => void>();
+  const rowSizes = new ResizeObserver((entries) => entries.forEach((e) => rowPaints.get(e.target)?.()));
 
   const lib = () => opts.getSave().library;
   const click = () => playSfx('click', opts.getSave().muted);
@@ -57,6 +59,7 @@ export function renderLibrary(opts: {
   function show(element: HTMLElement, cleanup = () => {}) {
     leaveView();
     leaveView = cleanup;
+    root.querySelectorAll('.library-shelf-row').forEach((row) => rowSizes.unobserve(row));
     view++;
     root.replaceChildren(element);
     window.scrollTo(0, 0);
@@ -96,11 +99,14 @@ export function renderLibrary(opts: {
       className: 'library-cover',
       children: [
         el('span', { className: 'library-cover-title', text: book.title }),
-        el('span', { className: 'library-cover-emoji', text: book.emoji, attrs: { 'aria-hidden': 'true' } }),
+        book.cover ? null : el('span', { className: 'library-cover-emoji', text: book.emoji, attrs: { 'aria-hidden': 'true' } }),
         el('span', { className: 'library-cover-author', text: book.author }),
       ],
     });
-    cover.style.background = `linear-gradient(160deg, ${book.colors[0]}, ${book.colors[1]})`;
+    // The colours stay underneath, so a picture that fails to load never leaves a hole
+    const colors = `linear-gradient(160deg, ${book.colors[0]}, ${book.colors[1]})`;
+    cover.style.background = book.cover ? `url("./assets/library/cover-${book.id}.webp") center / cover, ${colors}` : colors;
+    cover.classList.toggle('has-art', Boolean(book.cover));
     return cover;
   }
 
@@ -111,6 +117,49 @@ export function renderLibrary(opts: {
       className: `library-stars${earned ? ' is-earned' : ''}`,
       text: (earned ? '★' : '☆').repeat(book.stars),
       attrs: { role: 'img', 'aria-label': t(earned ? 'libraryStarsEarned' : 'libraryStarsToEarn', { count: book.stars }) },
+    });
+  }
+
+  /** One row to swipe, or to turn with the big arrows. Only whole books show. */
+  function createRow(books: LibraryBook[]): HTMLElement {
+    const row = el('div', { className: 'library-shelf-row', children: books.map(createBook) });
+    const turn = (way: 1 | -1) =>
+      row.scrollBy({ left: way * row.clientWidth, behavior: opts.getSave().reducedMotion ? 'auto' : 'smooth' });
+    const arrow = (way: 1 | -1) => {
+      const btn = button('btn btn-primary library-arrow', way < 0 ? '◀' : '▶', () => turn(way));
+      btn.setAttribute('aria-label', t(way < 0 ? 'libraryBooksBefore' : 'libraryMoreBooks'));
+      return btn;
+    };
+    const [back, next] = [arrow(-1), arrow(1)];
+    const paint = () => {
+      const end = row.scrollWidth - row.clientWidth;
+      back.classList.toggle('is-off', end < 4);
+      next.classList.toggle('is-off', end < 4);
+      back.disabled = row.scrollLeft < 4;
+      next.disabled = row.scrollLeft > end - 4;
+    };
+    row.addEventListener('scroll', paint, { passive: true });
+    // Also runs once when the shelf is put on the page
+    rowSizes.observe(row);
+    rowPaints.set(row, paint);
+    return el('div', { className: 'library-shelf-books', children: [back, row, next] });
+  }
+
+  function createBook(book: LibraryBook): HTMLElement {
+    const open = button('library-book-open', '', () => openBook(book));
+    open.append(createCover(book), createStars(book));
+    return el('div', {
+      className: 'library-book',
+      children: [
+        open,
+        book.load
+          ? button('btn btn-primary library-book-read', `📖 ${t('libraryRead')}`, () => {
+              // A note for grown-ups is read first
+              if (book.grownUpNote) openBook(book);
+              else void openReader(book);
+            })
+          : el('p', { className: 'library-book-kind', text: isWaiting(book) ? `⏳ ${t('libraryWaiting')}` : `🏛️ ${t('libraryBorrow')}` }),
+      ],
     });
   }
 
@@ -248,25 +297,7 @@ export function renderLibrary(opts: {
                   ? el('p', { className: 'library-star-total', text: `⭐ ${t('libraryStarTotal', { count: stars })}` })
                   : null,
                 books.length
-                  ? el('div', {
-                      className: 'library-shelf-row',
-                      children: books.map((book) => {
-                        const btn = button('library-book', '', () => openBook(book));
-                        btn.append(
-                          createCover(book),
-                          createStars(book),
-                          el('span', {
-                            className: 'library-book-kind',
-                            text: isWaiting(book)
-                              ? `⏳ ${t('libraryWaiting')}`
-                              : book.load
-                                ? `📖 ${t('libraryReadHere')}`
-                                : `🏛️ ${t('libraryBorrow')}`,
-                          })
-                        );
-                        return btn;
-                      }),
-                    })
+                  ? createRow(books)
                   : el('p', { className: 'library-shelf-empty', text: t('libraryShelfEmpty') }),
               ],
             });
@@ -312,7 +343,7 @@ export function renderLibrary(opts: {
         book.load
           ? button(
               'btn btn-primary btn-block',
-              `📖 ${t(record?.page ? 'libraryKeepReading' : 'libraryStartReading')}`,
+              `📖 ${t('libraryRead')}`,
               () => void openReader(book)
             )
           : el('div', {
@@ -403,6 +434,7 @@ export function renderLibrary(opts: {
       view++;
       dialog?.close();
       leaveView();
+      rowSizes.disconnect();
     },
   };
 }

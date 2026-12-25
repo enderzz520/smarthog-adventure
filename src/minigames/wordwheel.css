@@ -2,7 +2,7 @@
 .ww-board, .ww-play { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; min-width: 0; }
 
 /* Board: each cell is a full-size tap target; the paper tile is drawn just inside it */
-.ww-grid { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 64px)); justify-content: center; width: 100%; }
+.ww-grid { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, var(--cell, 64px))); justify-content: center; width: 100%; }
 .ww-cell {
   position: relative; z-index: 0; aspect-ratio: 1; min-width: 0; padding: 0; border: 0; background: none;
   color: var(--mg-ink); font-size: 1.7rem; font-weight: 900; line-height: 1; cursor: pointer;
@@ -15,11 +15,16 @@
 .ww-cell.is-solved::before { background: #bbf7d0; }
 .ww-cell.is-active::before { box-shadow: 0 0 0 3px #f59e0b; }
 
-.ww-pills { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+/* Clues: the arrow says across or down, like on the board */
+.ww-pills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%; }
 .ww-pill {
-  min-width: 64px; min-height: 64px; padding: 4px 14px; border: 3px solid var(--mg-ink); border-radius: 999px;
-  background: var(--mg-cream); color: var(--mg-ink); font-size: 1rem; font-weight: 800; cursor: pointer;
+  display: flex; align-items: center; gap: 10px;
+  min-height: 64px; padding: 6px 14px; border: 3px solid var(--mg-ink); border-radius: 18px;
+  background: var(--mg-cream); color: var(--mg-ink); font-size: 1.05rem; line-height: 1.2; font-weight: 800; text-align: left; cursor: pointer;
 }
+.ww-pill-mark { font-size: 1.6rem; line-height: 1; }
+.ww-pill small { font-size: 1rem; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
+.ww-bonus { grid-column: 1 / -1; justify-self: center; }
 .ww-pill.is-solved { background: #bbf7d0; }
 .ww-pill.is-active { box-shadow: 0 0 0 3px #f59e0b; }
 .ww-cell:focus-visible, .ww-pill:focus-visible, .ww-node:focus-visible { outline: 4px solid #f59e0b; outline-offset: 2px; }
@@ -55,6 +60,19 @@
 /* iPad landscape: board and wheel side by side so both stay on screen */
 @media (min-width: 900px) and (orientation: landscape) {
   .ww-game { --side: 400px; }
+  /* The board takes the room the clues leave */
+  .ww-grid { --cell: min(110px, (100dvh - 376px) / var(--rows, 5)); }
+  .ww-game .ww-board { height: calc(var(--board-h) - 16px); justify-content: space-evenly; }
+  .ww-pills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Upright iPad: clues, wheel and buttons stay on one page */
+@media (min-width: 541px) and (orientation: portrait) {
+  .ww-game, .ww-game .mg-body, .ww-board, .ww-play { gap: 7px; }
+  .ww-pill { padding: 4px 10px; font-size: 1rem; }
+  .ww-game .mg-levels { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; }
+  .ww-game .mg-chip { flex: none; }
+  .ww-grid { --cell: clamp(46px, (100dvh - 900px) / var(--rows, 5), 64px); }
 }
 
 @media (max-width: 540px) {
@@ -65,9 +83,9 @@
   /* 7 columns x 48px = 336px, which fits a 360px screen inside the 10px page padding */
   .ww-grid { grid-template-columns: repeat(var(--cols, 5), minmax(0, 48px)); }
   .ww-cell { font-size: 1.4rem; }
-  .ww-pills { gap: 6px; }
-  .ww-pill { min-width: 48px; min-height: 48px; padding: 2px 10px; font-size: 0.95rem; }
-  .ww-spell .btn, .ww-game .mg-tools .btn { min-height: 52px; padding: 6px 10px; font-size: 0.95rem; }
+  .ww-pills { grid-template-columns: 1fr; gap: 6px; }
+  .ww-pill { min-height: 48px; padding: 2px 10px; font-size: 1rem; }
+  .ww-spell .btn, .ww-game .mg-tools .btn { min-height: 52px; padding: 6px 10px; font-size: 1rem; }
   .ww-preview { font-size: 1.15rem; }
   .ww-wheel { width: 244px; height: 244px; }
   .mg-root .ww-node { width: 56px; height: 56px; margin: -28px 0 0 -28px; font-size: 1.6rem; }
