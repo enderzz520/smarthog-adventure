@@ -1315,8 +1315,8 @@ body {
 
 .boss-enrage-pill {
   padding: 2px 10px;
-  background: #b91c1c;
-  color: #ffffff;
+  background: #fecaca;
+  color: #7f1d1d;
   border: 2px solid var(--ink);
   border-radius: 999px;
   font-size: 1rem;
