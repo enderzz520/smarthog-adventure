@@ -413,9 +413,11 @@
 }
 .pet-holder:focus-visible { outline: 4px solid #facc15; border-radius: 20px; }
 .pet-room.is-game .pet-holder { width: 22%; pointer-events: none; }
+/* With Safari's toolbars showing, the four buttons still fit above the menu bar */
+@media (min-width: 861px) and (max-height: 760px) { .pet-care .pet-room { aspect-ratio: 2.12 / 1; } }
 /* Two rows of food have to fit above the menu bar on a landscape iPad */
 @media (min-width: 861px) {
-  .pet-care.is-feeding .pet-room { aspect-ratio: 2.3 / 1; }
+  .pet-care.is-feeding .pet-room { aspect-ratio: 2.42 / 1; }
   .pet-care.is-feeding .pet-holder { width: 27%; }
 }
 .pet-holder.is-away { opacity: 0; }
