@@ -330,7 +330,7 @@ export function createCareTab(ctx: PetCtx) {
     const next = FRIEND_STEPS[hearts];
     const skill = SKILLS.find((s) => s.id === activeSkill(care, speciesOf(id, save.pets).skills))!;
     return el('aside', {
-      className: 'pet-panel',
+      className: 'pet-panel crayon-frame',
       children: [
         nameRow(care.nick, care.scarf, heartsOf(rec?.bond ?? 0)),
         el('p', {
@@ -418,7 +418,7 @@ export function createCareTab(ctx: PetCtx) {
       const text = el('p', { className: 'pet-line', text: line, attrs: { role: 'status', 'aria-live': 'polite' } });
       const node = el('section', {
         className: `pet-care${mode === 'feed' ? ' is-feeding' : ''}`,
-        children: [el('div', { className: 'pet-main', children: [text, room, dock(stage)] }), panel()],
+        children: [el('div', { className: 'pet-main', children: [text, el('div', { className: 'pet-room-frame crayon-frame', children: [room] }), dock(stage)] }), panel()],
       });
       // Games write to the line once the screen is in place
       ctx.later(0, () => begin(stage));

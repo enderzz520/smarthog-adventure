@@ -223,7 +223,7 @@ export function renderReader(opts: {
           text.chapters.length > 1 ? button('btn btn-secondary', `📑 ${t('libraryContents')}`, openContents) : null,
         ],
       }),
-      el('article', { className: 'library-page', children: [text.chapters.length > 1 ? chapterTitle : null, body] }),
+      el('article', { className: 'library-page crayon-frame', children: [text.chapters.length > 1 ? chapterTitle : null, body] }),
       el('footer', {
         className: 'library-reader-controls',
         children: [prevBtn, listenBtn, nextBtn],

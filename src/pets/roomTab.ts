@@ -136,7 +136,7 @@ export function createRoomTab(ctx: PetCtx) {
       return el('section', {
         className: 'pet-decor',
         children: [
-          room,
+          el('div', { className: 'pet-room-frame crayon-frame', children: [room] }),
           bar(),
           el('div', {
             className: 'pet-shelf',

@@ -333,9 +333,9 @@ export function createMarketView(opts: {
       attrs: { 'data-scroll': 'portfolio', 'aria-label': 'My portfolio' },
       children: [
         moved
-          ? div('stk-card stk-notice', el('strong', { text: 'Your old shares have moved.' }), ' The exchange now has its own island companies. You got new shares worth exactly the same, and the rest in coins. See “All trades” below.')
+          ? div('stk-card crayon-frame stk-notice', el('strong', { text: 'Your old shares have moved.' }), ' The exchange now has its own island companies. You got new shares worth exactly the same, and the rest in coins. See “All trades” below.')
           : null,
-        div('stk-card',
+        div('stk-card crayon-frame',
           span('stk-dim', 'Everything together'),
           div('stk-price-line', el('strong', { className: 'stk-big', text: money(total) }), span('stk-dim', 'coins')),
           div('stk-stats',
@@ -349,9 +349,9 @@ export function createMarketView(opts: {
           )
         ),
         points.length > 0
-          ? div('stk-card', div('stk-card-head', el('h3', { text: 'Your shares over time' }), rangeSegments(worthRange, (r) => (worthRange = r))), points.length > 1 ? worthChart(points, worthRange, ac.signal) : el('p', { className: 'stk-empty', text: 'The line starts here. It needs a little time to draw.' }))
+          ? div('stk-card crayon-frame', div('stk-card-head', el('h3', { text: 'Your shares over time' }), rangeSegments(worthRange, (r) => (worthRange = r))), points.length > 1 ? worthChart(points, worthRange, ac.signal) : el('p', { className: 'stk-empty', text: 'The line starts here. It needs a little time to draw.' }))
           : null,
-        div('stk-card',
+        div('stk-card crayon-frame',
           el('h3', { text: 'What you own' }),
           s.holdings.length === 0
             ? el('p', { className: 'stk-empty', text: 'No shares yet. Pick a company in Markets, read what it does, then decide.' })
@@ -374,7 +374,7 @@ export function createMarketView(opts: {
               )
         ),
         s.holdings.length > 0
-          ? div('stk-card',
+          ? div('stk-card crayon-frame',
               div('stk-card-head', el('h3', { children: [term('spread', 'How spread out are you?')] }), span('stk-dim', `${s.holdings.length === 1 ? '1 company' : `${s.holdings.length} companies`}, ${s.industries.length === 1 ? '1 industry' : `${s.industries.length} industries`}`)),
               el('div', {
                 className: 'stk-mix',
@@ -389,7 +389,7 @@ export function createMarketView(opts: {
             )
           : null,
         save.portfolio.orders.length > 0
-          ? div('stk-card',
+          ? div('stk-card crayon-frame',
               div('stk-card-head', el('h3', { text: 'Waiting orders' }), term('limit', 'What is this?')),
               el('ul', {
                 className: 'stk-trades',
@@ -406,7 +406,7 @@ export function createMarketView(opts: {
               })
             )
           : null,
-        div('stk-card',
+        div('stk-card crayon-frame',
           el('h3', { text: 'All trades' }),
           trades.length === 0 ? el('p', { className: 'stk-empty', text: 'Your trades will be listed here.' }) : el('ul', { className: 'stk-trades', children: trades.slice(0, shownTrades).map(tradeRow) }),
           trades.length > shownTrades ? button(`Show older (${trades.length - shownTrades})`, 'stk-btn', () => { click(); shownTrades += 50; repaint(); }) : null
@@ -421,7 +421,7 @@ export function createMarketView(opts: {
       className: 'stk-page',
       attrs: { 'data-scroll': 'news', 'aria-label': 'News' },
       children: [
-        div('stk-card',
+        div('stk-card crayon-frame',
           el('h3', { text: 'News from the last 14 days' }),
           el('p', { className: 'stk-dim', text: 'A heads-up comes first. The next day brings the answer, and the price moves. Heads-ups are right about 4 times out of 5. Surprises move prices the most.' }),
           div('stk-news-terms', term('clue'), term('surprise')),
@@ -637,7 +637,7 @@ export function createMarketView(opts: {
     for (const n of element.querySelectorAll<HTMLElement>('[data-scroll]')) scrolls.set(n.dataset.scroll as string, [n.scrollLeft, n.scrollTop]);
     ac.abort();
     ac = new AbortController();
-    element.className = `stk-view is-${tab}${detail ? ' is-detail' : ''}`;
+    element.className = `stk-view is-${tab}${tab === 'market' ? ' crayon-frame' : ''}${detail ? ' is-detail' : ''}`;
     if (tab === 'market') element.replaceChildren(listPane(save, now), detailPane(save, now));
     else element.replaceChildren(tab === 'portfolio' ? portfolioPane(save, now) : newsPane(now));
     for (const n of element.querySelectorAll<HTMLElement>('[data-scroll]')) {

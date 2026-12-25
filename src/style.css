@@ -3602,6 +3602,7 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
   border-image: var(--frame, var(--frame-amber)) 46 stretch;
   border-radius: 0;
   background: var(--cream) padding-box;
+  background-clip: padding-box !important; /* a card's own colour or gradient stays inside the wood too */
   box-shadow: 2px 5px 8px rgba(43, 45, 66, 0.25);
 }
 
@@ -3640,3 +3641,10 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
 .today-step.is-next.crayon-frame { background-color: #fef9c3; box-shadow: 2px 5px 8px rgba(43, 45, 66, 0.25); }
 .today-step.is-done { --frame: var(--frame-green); }
 .section-heading.crayon-frame { padding: 0 8px; border-width: 10px; }
+
+/* Style Studio */
+.rewards-header.crayon-frame { padding: 5px 9px; border-width: 12px; }
+.style-mirror.crayon-frame { padding: 5px 4px 7px; border-width: 12px; --frame: var(--frame-blue); background-image: linear-gradient(180deg, #bae6fd 0%, #fef9c3 58%, #86efac 100%); }
+.wish-bar.crayon-frame { padding: 3px 5px; border-width: 12px; }
+.chest-bar.crayon-frame { padding: 5px 9px; border-width: 12px; --frame: var(--frame-orange); background-image: linear-gradient(180deg, #fff7ed 0%, #fed7aa 100%); }
+.rewards-sections.crayon-frame { padding: 7px; border-width: 12px; }

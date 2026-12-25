@@ -178,7 +178,7 @@ export function renderPetsScreen(opts: {
 
     const previewCard = preview
       ? el('section', {
-          className: 'pets-card',
+          className: 'pets-card crayon-frame',
           children: [
             el('div', {
               className: 'pets-preview-main',
@@ -206,14 +206,14 @@ export function renderPetsScreen(opts: {
           ],
         })
       : el('section', {
-          className: 'pets-empty',
+          className: 'pets-empty crayon-frame',
           children: [el('p', { className: 'pets-muted', text: COPY.pickParents })],
         });
 
     const hatched = hatchedId ? save.pets.fused.find((f) => f.id === hatchedId) : undefined;
     const banner = hatched
       ? el('section', {
-          className: 'pets-banner',
+          className: 'pets-banner crayon-frame',
           children: [
             el('h2', { text: COPY.hatchTitle }),
             el('p', { text: `${hatched.emoji} ${hatched.name}` }),
@@ -262,18 +262,18 @@ export function renderPetsScreen(opts: {
       className: 'pets-fusion',
       children: [
         el('section', {
-          className: 'pets-card',
+          className: 'pets-card crayon-frame',
           children: [el('h2', { text: COPY.parentA }), pickGrid('a')],
         }),
         el('section', {
-          className: 'pets-card',
+          className: 'pets-card crayon-frame',
           children: [el('h2', { text: COPY.parentB }), pickGrid('b')],
         }),
         previewCard,
         el('div', { className: 'pets-pay-row', children: [payCoins, payMats, fuseBtn] }),
         banner,
         el('section', {
-          className: 'pets-card',
+          className: 'pets-card crayon-frame',
           children: [el('h2', { text: COPY.recipes }), recipes],
         }),
       ],
@@ -334,7 +334,7 @@ export function renderPetsScreen(opts: {
       el('button', { className, text, attrs: { type: 'button', ...attrs }, onClick });
 
     const header = el('header', {
-      className: 'pets-topbar',
+      className: 'pets-topbar crayon-frame',
       children: [
         button('pets-btn pets-btn-back', COPY.back, () => {
           clickSfx();
@@ -379,7 +379,7 @@ export function renderPetsScreen(opts: {
     const body =
       needsPet && !pets.length
         ? el('section', {
-            className: 'pets-empty',
+            className: 'pets-empty crayon-frame',
             children: [el('h2', { text: COPY.emptyTitle }), el('p', { className: 'pets-muted', text: COPY.emptyBody })],
           })
         : TABS.find((tab) => tab.id === activeTab)!.view();

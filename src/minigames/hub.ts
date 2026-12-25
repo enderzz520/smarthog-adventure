@@ -88,7 +88,7 @@ export function renderMiniGameHub(opts: MiniGameHubOptions): { element: HTMLElem
     const ready = GAMES.filter((g) => !solvedToday(g.id).includes(0)).length;
     root.replaceChildren(
       el('header', {
-        className: 'mg-hub-head',
+        className: 'mg-hub-head crayon-frame',
         children: [
           createHeroAvatar(save.heroId, 96, 'mg-hero', save.equipped),
           el('div', {
@@ -108,7 +108,7 @@ export function renderMiniGameHub(opts: MiniGameHubOptions): { element: HTMLElem
         children: GAMES.map((g) => {
           const done = save.miniGames.levelsDone[g.id]?.length ?? 0;
           return el('button', {
-            className: `mg-card mg-card-${g.id}`,
+            className: `mg-card crayon-frame mg-card-${g.id}`,
             attrs: { 'aria-label': `${g.title}: ${done} of ${g.levels} levels` },
             onClick: () => openGame(g.id),
             children: [

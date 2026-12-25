@@ -8,7 +8,7 @@
   width: 100%;
   max-width: 100%;
   min-height: 100dvh;
-  padding: 16px;
+  padding: 13px 16px 16px;
   color: var(--pets-ink);
   overflow-x: hidden;
   background: linear-gradient(180deg, #cfe3ec 0%, #f3ead6 60%, #fffdf6 100%);
@@ -51,15 +51,10 @@
 
 .pets-topbar,
 .pets-card,
-.pets-spot,
 .pets-empty,
 .pets-banner {
   width: 100%;
   max-width: 100%;
-  background: var(--pets-cream);
-  border: 3.5px solid var(--pets-ink);
-  border-radius: 22px;
-  box-shadow: 4px 5px 0 var(--pets-ink);
 }
 
 .pets-topbar {
@@ -67,7 +62,8 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  padding: 8px 12px;
+  padding: 3px 7px 7px;
+  border-width: 8px;
 }
 
 .pets-title-wrap {
@@ -165,11 +161,11 @@
 .pets-btn-primary { background: #86efac; }
 .pets-btn-accent { background: #fde047; }
 
-.pets-spot,
 .pets-card,
 .pets-empty,
 .pets-banner {
-  padding: 14px;
+  padding: 4px 6px 7px;
+  border-width: 11px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -276,7 +272,8 @@
 .pets-toast.is-info { background: #e0f2fe; }
 
 .pets-banner {
-  background: #fef9c3;
+  background-color: #fef9c3;
+  --frame: var(--frame-green);
 }
 
 .pets-empty {
@@ -313,7 +310,8 @@
 }
 
 @media (max-width: 600px) {
-  .pets-screen { padding: 10px; }
+  .pets-screen { padding: 4px 10px 10px; }
+  .pet-room-frame { border-width: 8px; }
   .pets-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pets-grid,
   .pets-feed-grid,
@@ -321,7 +319,6 @@
   .pets-pick-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .pets-topbar { padding: 10px 12px; }
 }
 
 @media (max-width: 390px) {
@@ -357,14 +354,13 @@
 .pet-line { min-height: 1.4em; font-weight: 700; line-height: 1.4; }
 
 /* Room */
+/* Wider than its column by the wood, so the room and the pet in it keep their size */
+.pet-room-frame { min-width: 0; margin: 0 -7px; border-width: 10px; --frame: var(--frame-blue); }
 .pet-room {
   position: relative;
   width: 100%;
   aspect-ratio: 2 / 1;
   overflow: hidden;
-  border: 3.5px solid var(--pets-ink);
-  border-radius: 22px;
-  box-shadow: 4px 5px 0 var(--pets-ink);
   container-type: inline-size;
 }
 .pet-room-wall,
@@ -476,7 +472,7 @@
 .pet-bite .pet-food-art { width: 100%; height: auto; }
 
 /* Panel */
-.pet-panel { display: flex; flex-direction: column; gap: 9px; padding: 14px; background: var(--pets-cream); border: 3.5px solid var(--pets-ink); border-radius: 22px; box-shadow: 4px 5px 0 var(--pets-ink); }
+.pet-panel { display: flex; flex-direction: column; gap: 9px; padding: 4px 6px 7px; border-width: 11px; }
 .pet-name-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
 .pet-name-row h2 { flex: 1 1 auto; max-width: 100%; font-size: 1.35rem; line-height: 1.15; overflow-wrap: anywhere; }
 .pet-link { font: inherit; font-weight: 700; color: #1f5f7a; background: none; border: 0; text-decoration: underline; min-width: 64px; min-height: 64px; margin: -12px 0; cursor: pointer; }
@@ -538,6 +534,8 @@
 
 /* Pet Book */
 .pet-book { display: flex; flex-direction: column; gap: 10px; }
+/* A pet you have found gets a frame; one still to find stays a flat grey sheet */
+.pets-pet-card.crayon-frame { padding: 3px 6px; border: 12px solid transparent; border-image: var(--frame-green) 46 stretch; border-radius: 0; box-shadow: 2px 5px 8px rgba(43, 45, 66, 0.25); }
 .pets-pet-card .pet-figure { width: 92px; }
 .pets-pet-card.is-unknown { cursor: default; background: #f3eee0; box-shadow: none; }
 .is-unknown .pet-body { filter: brightness(0); opacity: 0.22; }

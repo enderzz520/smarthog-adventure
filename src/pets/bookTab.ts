@@ -35,7 +35,7 @@ export function createBookTab(ctx: PetCtx) {
     const spotFound = save.pets.home.items.includes(species.spot);
     const fact = (label: string, value: string) => el('li', { children: [el('span', { text: label }), el('strong', { text: value })] });
     return el('section', {
-      className: 'pets-card pet-page',
+      className: 'pets-card crayon-frame pet-page',
       children: [
         el('div', {
           className: 'pet-page-top',
@@ -110,7 +110,7 @@ export function createBookTab(ctx: PetCtx) {
             children: [
               ...owned.map((pet) =>
                 el('button', {
-                  className: 'pets-pet-card',
+                  className: 'pets-pet-card crayon-frame',
                   attrs: { type: 'button' },
                   children: [petFigure(save, pet.id), el('strong', { text: pet.name }), el('span', { className: 'pets-small pets-muted', text: STAGE_NAMES[stageOf(careOf(save, pet.id))] })],
                   onClick: () => { ctx.sfx('click'); openId = pet.id; ctx.render(); },

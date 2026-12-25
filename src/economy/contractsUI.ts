@@ -199,7 +199,7 @@ export function renderContractsScreen(opts: {
     });
     backBtn.dataset.act = 'back';
     return el('header', {
-      className: 'ch-head',
+      className: 'ch-head crayon-frame',
       children: [
         el('div', {
           className: 'ch-head-top',
@@ -266,7 +266,7 @@ export function renderContractsScreen(opts: {
         ? [el('p', { className: 'ch-empty', text: COPY.activeEmpty })]
         : save.contracts.active.map((c) => activeCard(save, c, now));
     return el('section', {
-      className: 'ch-card',
+      className: 'ch-card crayon-frame',
       children: [
         el('h2', { className: 'ch-h2', text: `✍️ ${COPY.activeTitle} (${save.contracts.active.length}/3)` }),
         ...cards,
@@ -385,7 +385,7 @@ export function renderContractsScreen(opts: {
 
   function boardSection(save: SaveState, jobs: JobOffer[], signed: Set<string>): HTMLElement {
     return el('section', {
-      className: 'ch-card',
+      className: 'ch-card crayon-frame',
       children: [
         el('h2', { className: 'ch-h2', text: `📌 ${COPY.boardTitle}` }),
         el('p', { className: 'ch-copy', text: COPY.boardHint }),
@@ -619,7 +619,7 @@ export function renderContractsScreen(opts: {
   function historySection(save: SaveState): HTMLElement {
     const items = save.contracts.history.filter((c) => c.status === 'completed').slice(-15).reverse();
     return el('section', {
-      className: 'ch-card',
+      className: 'ch-card crayon-frame',
       children: [
         el('h2', { className: 'ch-h2', text: `📒 ${COPY.historyTitle}` }),
         items.length === 0

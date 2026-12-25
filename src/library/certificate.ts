@@ -38,7 +38,7 @@ export function renderCertificate(opts: {
     children: [
       createPrintBar({ backLabel: t('libraryBackToShelves'), onBack: opts.onBack, onPrint: opts.onPrint }),
       el('article', {
-        className: 'paper certificate',
+        className: 'paper certificate crayon-frame',
         children: [
           el('p', { className: 'certificate-from', text: t('certificateFrom') }),
           el('h1', { text: t('certificateTitle') }),

@@ -24,9 +24,9 @@
   gap: 12px;
   padding: 44px 40px;
   text-align: center;
-  outline: 3px solid #4fa65b;
-  outline-offset: -16px;
 }
+/* Wood on the screen; printed, the certificate keeps its thin green line */
+.certificate.crayon-frame { padding: 33px 29px; border: 14px solid transparent; border-image: var(--frame-green) 46 stretch; border-radius: 0; }
 .certificate-from { font-size: 1.1rem; font-weight: 700; }
 .certificate h1 { font-size: 2.7rem; line-height: 1.1; }
 .certificate-art { display: flex; align-items: center; justify-content: center; gap: 28px; margin: 8px 0; }
@@ -57,6 +57,7 @@
 
 @media (max-width: 600px) {
   .paper { padding: 24px 20px; }
+  .certificate.crayon-frame { padding: 13px 9px; }
   .certificate h1 { font-size: 2rem; }
   .certificate-art { gap: 10px; }
   .certificate-medal svg { width: 120px; }
@@ -72,12 +73,14 @@
   .sheet-answers { break-before: page; }
   .sheet { font-size: 11pt; }
   .sheet-questions li { padding-top: 5mm; }
-  .certificate {
+  .certificate.crayon-frame {
     min-height: 255mm;
     justify-content: center;
     gap: 5mm;
     padding: 14mm;
-    border: 1.2mm solid #2b2d42;
+    border: 1.2mm solid #2b2d42; /* also drops the wood */
+    box-shadow: none;
+    outline: 3px solid #4fa65b;
     outline-offset: -5mm;
     break-inside: avoid;
     print-color-adjust: exact;

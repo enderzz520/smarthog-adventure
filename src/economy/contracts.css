@@ -8,7 +8,7 @@
   max-width: 100%;
   min-height: 100%;
   overflow-x: hidden;
-  padding: 16px clamp(12px, 3vw, 28px) 32px;
+  padding: 8px clamp(12px, 3vw, 28px) 32px;
   font-family: var(--font-kid, system-ui, sans-serif);
   color: var(--ch-ink);
   background: linear-gradient(180deg, #7dd3fc 0%, #bae6fd 52%, #fef3c7 100%);
@@ -84,8 +84,9 @@
   margin-top: 12px;
 }
 
-.ch-stat,
-.ch-card,
+.ch-head { padding: 3px 8px 3px; border-width: 12px; }
+
+.ch-card:not(.crayon-frame),
 .ch-job,
 .ch-scroll {
   background: var(--ch-cream);
@@ -95,7 +96,8 @@
 }
 
 .ch-stat {
-  padding: 10px 12px;
+  padding: 4px 12px;
+  border-left: 3px solid #d8cfba;
   min-width: 0;
 }
 
@@ -111,8 +113,13 @@
 }
 
 .ch-card {
-  margin-top: 14px;
+  margin-top: 11px;
   padding: 14px;
+}
+
+.ch-card.crayon-frame {
+  padding: 5px 5px 8px;
+  border-width: 12px;
 }
 
 .ch-job {
