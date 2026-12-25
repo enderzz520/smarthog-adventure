@@ -1,69 +1,15 @@
 import { playNote, playSfx } from '../audio';
 import { el } from '../ui/dom';
-import { celebrate, createScope, gameShell, levelChips, starText, type GameCtx, type GameView } from './types';
+import { DAILY } from './award';
+import { CODER_LEVELS, cost, repeatsFor, runProgram, type Block, type Dir, type Outcome } from './coderLevels';
+import { dailyCoder } from './daily';
+import { celebrate, createScope, gameShell, levelChips, levelName, openingLevel, starText, tomorrowNote, type GameCtx, type GameView } from './types';
 
-export type Dir = 'U' | 'D' | 'L' | 'R';
-export interface Block { dir: Dir; times: number }
-/** Grid legend: H hero, C chest, * star, P puddle, K sleeping crab, # rock, . sand */
-export interface CoderLevel { grid: string[]; maxBlocks: number; loops: boolean; solution: Block[] }
-
-const b = (dir: Dir, times = 1): Block => ({ dir, times });
-
-export const CODER_LEVELS: CoderLevel[] = [
-  { loops: false, maxBlocks: 6, grid: ['.....', '.....', 'H.*.C', '.....', '.....'],
-    solution: [b('R'), b('R'), b('R'), b('R')] },
-  { loops: false, maxBlocks: 8, grid: ['H.*..', '.....', '....C', '.....', '.....'],
-    solution: [b('R'), b('R'), b('R'), b('R'), b('D'), b('D')] },
-  { loops: false, maxBlocks: 8, grid: ['.....', 'H.P.C', '..*..', '.....', '.....'],
-    solution: [b('D'), b('R'), b('R'), b('R'), b('U'), b('R')] },
-  { loops: false, maxBlocks: 10, grid: ['H.#..', '..#..', '...*.', '.K...', '....C'],
-    solution: [b('D'), b('R'), b('D'), b('R'), b('R'), b('D'), b('D'), b('R')] },
-  { loops: true, maxBlocks: 4, grid: ['......', '......', 'H..*.C', '......', '......', '......'],
-    solution: [b('R', 3), b('R', 2)] },
-  { loops: true, maxBlocks: 5, grid: ['H..*..', '......', '......', '...C..', '......', '......'],
-    solution: [b('R', 3), b('D', 3)] },
-  { loops: true, maxBlocks: 9, grid: ['H.....', '###.##', '...*..', '.K....', '.....*', '....PC'],
-    solution: [b('R', 3), b('D', 2), b('R', 2), b('D', 3)] },
-  { loops: true, maxBlocks: 9, grid: ['H.P...', '..P...', '..P...', '...*..', '.KK...', '.....C'],
-    solution: [b('D', 3), b('R', 3), b('R', 2), b('D', 2)] },
-  { loops: true, maxBlocks: 12, grid: ['*....H', '.####.', '.K....', '.####.', '......', '...*.C'],
-    solution: [b('L', 3), b('L', 2), b('D', 3), b('D', 2), b('R', 3), b('R', 2)] },
-  { loops: true, maxBlocks: 11, grid: ['H.P...', '..P.*.', '......', '..KK.*', '......', '#....C'],
-    solution: [b('D', 2), b('R', 3), b('U'), b('R', 2), b('D', 3), b('D')] },
-];
-
-export const cost = (blocks: Block[]) => blocks.reduce((s, x) => s + (x.times > 1 ? 2 : 1), 0);
-const DELTA: Record<Dir, [number, number]> = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] };
 const ICON: Record<Dir, string> = { U: '⬆️', D: '⬇️', L: '⬅️', R: '➡️' };
+const DIR_NAME: Record<Dir, string> = { U: 'up', D: 'down', L: 'left', R: 'right' };
+const DIRS: Dir[] = ['U', 'D', 'L', 'R'];
 const CELL: Record<string, string> = { C: '🎁', '*': '⭐', P: '💧', K: '🦀', '#': '🪨', '.': '', H: '' };
-
-export type Outcome = 'win' | 'bump' | 'puddle' | 'crab' | 'nostars' | 'short';
-export interface Step { x: number; y: number; block: number }
-
-export function runProgram(level: CoderLevel, blocks: Block[]): { steps: Step[]; outcome: Outcome; failBlock: number } {
-  const g = level.grid;
-  let y = g.findIndex((row) => row.includes('H'));
-  let x = g[y].indexOf('H');
-  const stars = new Set<string>();
-  g.forEach((row, ry) => [...row].forEach((c, rx) => c === '*' && stars.add(`${rx},${ry}`)));
-  const steps: Step[] = [];
-  for (let i = 0; i < blocks.length; i++) {
-    for (let t = 0; t < blocks[i].times; t++) {
-      const nx = x + DELTA[blocks[i].dir][0];
-      const ny = y + DELTA[blocks[i].dir][1];
-      const c = g[ny]?.[nx];
-      if (c === undefined || c === '#') return { steps, outcome: 'bump', failBlock: i };
-      x = nx;
-      y = ny;
-      steps.push({ x, y, block: i });
-      if (c === 'P') return { steps, outcome: 'puddle', failBlock: i };
-      if (c === 'K') return { steps, outcome: 'crab', failBlock: i };
-      stars.delete(`${x},${y}`);
-      if (c === 'C' && stars.size === 0) return { steps, outcome: 'win', failBlock: -1 };
-    }
-  }
-  return { steps, outcome: g[y][x] === 'C' ? 'nostars' : 'short', failBlock: blocks.length - 1 };
-}
+const blockText = ({ dir, times, alt }: Block) => `${ICON[dir]}${times > 1 ? `×${times}` : ''}${alt ? ` ❓${ICON[alt]}` : ''}`;
 
 const GIGGLE: Record<Exclude<Outcome, 'win'>, string> = {
   bump: 'Boing! 🪨 SmartHog bumped into something.',
@@ -76,7 +22,9 @@ const GIGGLE: Record<Exclude<Outcome, 'win'>, string> = {
 export function renderCoder(ctx: GameCtx): GameView {
   const scope = createScope();
   const shell = gameShell('🧭', 'Critter Path Coder', ctx.back);
-  let level = Math.min(ctx.levelsDone().length, CODER_LEVELS.length - 1);
+  shell.root.classList.add('mg-coder');
+  let level = openingLevel(ctx, CODER_LEVELS.length);
+  let lv = CODER_LEVELS[0];
   let program: Block[] = [];
   let history: Block[][] = [];
   let running = false;
@@ -88,7 +36,7 @@ export function renderCoder(ctx: GameCtx): GameView {
   shell.body.append(grid, el('div', { className: 'mg-program-wrap', children: [budget, programRow] }), palette);
 
   function drawGrid(hero?: { x: number; y: number }, collected = new Set<string>(), giggle = false): void {
-    const g = CODER_LEVELS[level].grid;
+    const g = lv.grid;
     grid.style.setProperty('--n', String(g.length));
     if (!hero) {
       const hy = g.findIndex((row) => row.includes('H'));
@@ -109,14 +57,13 @@ export function renderCoder(ctx: GameCtx): GameView {
   }
 
   function drawProgram(active = -1, flag = -1): void {
-    const lv = CODER_LEVELS[level];
     budget.textContent = `🧱 ${cost(program)} / ${lv.maxBlocks}`;
     programRow.replaceChildren(
       ...(program.length
         ? program.map((blk, i) =>
             el('span', {
               className: `mg-block${i === active ? ' is-running' : ''}${i === flag ? ' is-flagged' : ''}`,
-              text: `${ICON[blk.dir]}${blk.times > 1 ? `×${blk.times}` : ''}`,
+              text: blockText(blk),
             })
           )
         : [el('span', { className: 'mg-program-empty', text: 'Tap arrows to build a path ✨' })])
@@ -125,8 +72,8 @@ export function renderCoder(ctx: GameCtx): GameView {
 
   function edit(next: Block[]): void {
     if (running) return;
-    if (cost(next) > CODER_LEVELS[level].maxBlocks) {
-      shell.status.textContent = CODER_LEVELS[level].loops
+    if (cost(next) > lv.maxBlocks) {
+      shell.status.textContent = lv.loops
         ? 'Out of blocks! A 🔁 loop can save space.'
         : 'Out of blocks! Try a shorter path.';
       playSfx('gentle', ctx.muted);
@@ -153,7 +100,6 @@ export function renderCoder(ctx: GameCtx): GameView {
       shell.status.textContent = 'Add some arrow blocks first! ⬆️⬇️⬅️➡️';
       return;
     }
-    const lv = CODER_LEVELS[level];
     const run = runProgram(lv, program);
     running = true;
     playBtn.textContent = '⏹ Stop';
@@ -176,8 +122,8 @@ export function renderCoder(ctx: GameCtx): GameView {
         const stars = cost(program) <= cost(lv.solution) ? 3 : 2;
         const coins = ctx.complete(level, stars, '🧭 Path Coder');
         playSfx('victory', ctx.muted);
-        shell.status.textContent = `Treasure! 🎁 ${starText(stars)}`;
-        celebrate(shell.root, scope, `Level ${level + 1} solved!`, coins);
+        shell.status.textContent = `Treasure! 🎁 ${starText(stars)}${tomorrowNote(level)}`;
+        celebrate(shell.root, scope, `${levelName(level)} solved!`, coins);
         drawChips();
         return;
       }
@@ -189,54 +135,78 @@ export function renderCoder(ctx: GameCtx): GameView {
   }
 
   function hint(): void {
-    const sol = CODER_LEVELS[level].solution;
-    const i = program.findIndex((blk, k) => !sol[k] || blk.dir !== sol[k].dir || blk.times !== sol[k].times);
+    const sol = lv.solution;
+    const i = program.findIndex((blk, k) => !sol[k] || blockText(blk) !== blockText(sol[k]));
     if (i >= 0) {
       drawProgram(-1, i);
-      shell.status.textContent = `💡 Try tweaking step ${i + 1}. One path uses ${ICON[sol[i]?.dir ?? 'R']}${(sol[i]?.times ?? 1) > 1 ? `×${sol[i].times}` : ''} there.`;
+      shell.status.textContent = `💡 Try tweaking step ${i + 1}. ${sol[i] ? `One path uses ${blockText(sol[i])} there.` : ''}`;
     } else if (program.length < sol.length) {
-      const nx = sol[program.length];
-      shell.status.textContent = `💡 Next, try ${ICON[nx.dir]}${nx.times > 1 ? `×${nx.times}` : ''}`;
+      shell.status.textContent = `💡 Next, try ${blockText(sol[program.length])}`;
     } else {
       shell.status.textContent = '💡 Looks great — press ▶️ Play!';
     }
   }
 
   function load(i: number): void {
-    stop();
     level = i;
+    lv = i < DAILY ? CODER_LEVELS[i] : dailyCoder(ctx.daily.date, ctx.daily.grade + i - DAILY);
     program = [];
     history = [];
-    const lv = CODER_LEVELS[i];
-    loopBtns.forEach((btn) => (btn.hidden = !lv.loops));
-    shell.status.textContent = lv.loops
+    stop();
+    ifRow.hidden = !lv.ifs;
+    loopBtns.forEach((btn, k) => (btn.hidden = !repeatsFor(lv).includes(REPEATS[k])));
+    shell.status.textContent = lv.ifs
+      ? 'Collect every ⭐ then reach the 🎁. Tap ❓ and an arrow: if the way is blocked, SmartHog goes there instead!'
+      : lv.loops
       ? 'Collect every ⭐ then reach the 🎁. New! 🔁 repeats your last block.'
       : 'Collect every ⭐ then reach the 🎁. Avoid 💧 puddles and 🦀 crabs!';
-    drawGrid();
-    drawProgram();
     drawChips();
   }
 
-  const drawChips = () => levelChips(shell.levels, CODER_LEVELS.length, level, ctx.levelsDone(), load);
+  const drawChips = () => {
+    levelChips(shell.levels, CODER_LEVELS.length, level, ctx.levelsDone(), load, undefined, ctx.daily);
+    const chip = shell.levels.querySelector<HTMLElement>('.is-current');
+    if (chip) shell.levels.scrollLeft = chip.offsetLeft - shell.levels.offsetLeft - shell.levels.clientWidth / 2;
+  };
 
-  const addLoop = (times: number) => {
+  const changeLast = (change: Partial<Block>, what: string) => {
     const last = program[program.length - 1];
     if (!last) {
-      shell.status.textContent = 'Add an arrow first, then 🔁 repeats it!';
+      shell.status.textContent = `Add an arrow first, then ${what}!`;
       return;
     }
-    edit([...program.slice(0, -1), { dir: last.dir, times }]);
+    if (change.alt === last.dir) {
+      shell.status.textContent = `That block already goes ${DIR_NAME[last.dir]}. Pick another way for ❓.`;
+      return;
+    }
+    edit([...program.slice(0, -1), { ...last, ...change }]);
   };
-  const loopBtns = [2, 3].map((n) =>
-    el('button', { className: 'btn btn-accent mg-code-btn', text: `🔁 ×${n}`, onClick: () => addLoop(n) })
+  const REPEATS = [2, 3, 5];
+  const loopBtns = REPEATS.map((n) =>
+    el('button', { className: 'btn btn-accent mg-code-btn', text: `🔁 ×${n}`, onClick: () => changeLast({ times: n }, '🔁 repeats it') })
   );
+  const ifRow = el('div', {
+    className: 'mg-palette mg-if-row',
+    children: [
+      el('span', { className: 'mg-if-label', text: '❓ If blocked, go' }),
+      ...DIRS.map((d) =>
+        el('button', {
+          className: 'btn btn-ghost mg-code-btn',
+          text: ICON[d],
+          attrs: { 'aria-label': `If blocked, go ${DIR_NAME[d]}` },
+          onClick: () => changeLast({ alt: d }, '❓ tells it what to do when blocked'),
+        })
+      ),
+    ],
+  });
+  palette.after(ifRow);
   palette.append(
-    ...(['U', 'D', 'L', 'R'] as Dir[]).map((d) =>
+    ...DIRS.map((d) =>
       el('button', {
         className: 'btn mg-code-btn',
         text: ICON[d],
-        attrs: { 'aria-label': `Move ${{ U: 'up', D: 'down', L: 'left', R: 'right' }[d]}` },
-        onClick: () => edit([...program, b(d)]),
+        attrs: { 'aria-label': `Move ${DIR_NAME[d]}` },
+        onClick: () => edit([...program, { dir: d, times: 1 }]),
       })
     ),
     ...loopBtns

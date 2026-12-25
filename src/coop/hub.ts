@@ -2,7 +2,9 @@ import './coop.css';
 import { playNote, playSfx, stopSpeech } from '../audio';
 import { createHeroAvatar, el } from '../ui/dom';
 import type { CoopProgress, HeroId } from '../types';
+import { DAILY_COUNT, solveDaily, WIN_COINS, WIN_XP } from '../minigames/award';
 import { renderBridgeDash } from './bridgeDash';
+import { picnicMode, type PicnicMode } from './daily';
 import { renderPicnicExpress } from './picnicExpress';
 import type {
   CoopCompletePayload,
@@ -14,8 +16,12 @@ import type {
   CoopView,
 } from './types';
 
-const DAILY_COINS = 25;
-const DAILY_XP = 20;
+const BRIDGE = 'Run side by side, answer gates together, and beam the Storm Boss!';
+const PICNICS: Record<PicnicMode, { icon: string; title: string; desc: string }> = {
+  yummy: { icon: '🥪', title: 'Yummy Picnic', desc: 'Each animal’s order needs food from BOTH trays. Talk and send your items!' },
+  math: { icon: '🍎', title: 'Math Pair Picnic', desc: 'Mia has the sums, Zoe has the answers. Match them together!' },
+  facts: { icon: '🧠', title: 'Fact Match Picnic', desc: 'Mia reads island clues, Zoe finds the matching answers!' },
+};
 const STICKERS = ['🌟', '💖', '🦄', '🌈', '🏆'];
 const MESSAGES = [
   'You did awesome!',
@@ -49,7 +55,7 @@ function heroCard(hero: CoopHeroSnapshot, side: 'mia' | 'zoe'): HTMLElement {
 export function renderCoopHub(opts: CoopHubOptions): CoopView {
   let coop: CoopProgress = opts.coop;
   let activeGame: CoopView | null = null;
-  let lastMode: CoopMode = 'bridgeDash';
+  let last: [CoopMode, number] = ['bridgeDash', 0];
   const timers = new Set<number>();
   const later = (fn: () => void, ms: number) => {
     const id = window.setTimeout(() => {
@@ -70,10 +76,49 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
     stopSpeech();
   }
 
+  const solvedToday = (mode: CoopMode): number[] => {
+    const log = coop.daily[mode];
+    return log?.date === todayKey() ? log.done : [];
+  };
+
+  /** Today's three games of one kind: the main one first, then two harder extras. */
+  function showDaily(mode: CoopMode): void {
+    stopGame();
+    playSfx('click', opts.muted);
+    const done = solvedToday(mode);
+    const card = (slot: number) => {
+      const { icon, title, desc } = mode === 'bridgeDash' ? { icon: '🌉', title: 'Bridge Dash', desc: slot ? 'The same bridge and Boss, with harder questions.' : BRIDGE } : PICNICS[picnicMode(todayKey(), slot)];
+      return el('button', {
+        className: 'coop-mode-card',
+        onClick: () => startGame(mode, slot),
+        children: [
+          el('span', { className: 'coop-mode-icon', text: icon }),
+          el('strong', { text: `${slot ? `🌟 Extra ${slot}` : '☀️ Today'}: ${title}` }),
+          el('span', { className: 'coop-muted', text: desc }),
+          el('span', {
+            className: 'coop-pill',
+            text: done.includes(slot) ? '✓ Done today' : slot ? 'Harder, for sister stars' : `New today: +${WIN_COINS} coins each`,
+          }),
+        ],
+      });
+    };
+    root.replaceChildren(
+      el('header', {
+        className: 'coop-topbar',
+        children: [
+          el('button', { className: 'coop-btn coop-back', text: '← Team Hub', onClick: showHub }),
+          el('h1', { text: mode === 'bridgeDash' ? '🌉 Twin-Hero Bridge Dash' : '🧺 Island Picnic Express' }),
+        ],
+      }),
+      el('p', { className: 'coop-center coop-muted', text: 'Sit on each side of the iPad. Left side is ● Mia’s, right side is ◆ Zoe’s.' }),
+      el('div', { className: 'coop-modes', children: Array.from({ length: DAILY_COUNT }, (_, slot) => card(slot)) })
+    );
+  }
+
   function showHub(): void {
     stopGame();
     const today = todayKey();
-    const dailyReady = coop.lastDailyCoopDate !== today;
+    const dailyReady = (['bridgeDash', 'picnicExpress'] as const).filter((mode) => !solvedToday(mode).includes(0)).length;
     const goalCount = coop.sisterStars % 5;
 
     const stars = el('div', {
@@ -118,7 +163,7 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
     const modeCard = (mode: CoopMode, icon: string, title: string, desc: string) =>
       el('button', {
         className: `coop-mode-card coop-mode-${mode}`,
-        onClick: () => startGame(mode),
+        onClick: () => showDaily(mode),
         children: [
           el('span', { className: 'coop-mode-icon', text: icon }),
           el('strong', { text: title }),
@@ -135,8 +180,8 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
           el('span', {
             className: `coop-pill${dailyReady ? ' is-ready' : ''}`,
             text: dailyReady
-              ? `🎁 Daily bonus ready: +${DAILY_COINS} coins & +${DAILY_XP} XP each`
-              : '✓ Daily bonus earned today — stars still count!',
+              ? `☀️ ${dailyReady} new game${dailyReady > 1 ? 's' : ''} today`
+              : '✓ Today’s games are done. New ones come tomorrow!',
           }),
         ],
       }),
@@ -145,7 +190,7 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
       el('div', {
         className: 'coop-modes',
         children: [
-          modeCard('bridgeDash', '🌉', 'Twin-Hero Bridge Dash', 'Run side by side, answer gates together, and beam the Storm Boss!'),
+          modeCard('bridgeDash', '🌉', 'Twin-Hero Bridge Dash', BRIDGE),
           modeCard('picnicExpress', '🧺', 'Island Picnic Express', 'Share your trays and fill picnic baskets as a team.'),
         ],
       }),
@@ -227,9 +272,10 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
     later(() => t.remove(), 2200);
   }
 
-  function startGame(mode: CoopMode): void {
+  function startGame(mode: CoopMode, slot: number): void {
     stopGame();
-    lastMode = mode;
+    last = [mode, slot];
+    const date = todayKey();
     playSfx('click', opts.muted);
     const gameOpts: CoopGameOptions = {
       mia: opts.mia,
@@ -237,20 +283,18 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
       muted: opts.muted,
       reducedMotion: opts.reducedMotion,
       questionsPool: opts.questionsPool,
-      onFinish: finish,
+      date,
+      slot,
+      onFinish: (result) => finish(result, date, slot),
       onExit: showHub,
     };
     activeGame = mode === 'bridgeDash' ? renderBridgeDash(gameOpts) : renderPicnicExpress(gameOpts);
     root.replaceChildren(activeGame.element);
   }
 
-  function finish(result: CoopGameResult): void {
-    const daily = coop.lastDailyCoopDate !== todayKey();
-    const payload: CoopCompletePayload = {
-      ...result,
-      coinsEach: daily ? DAILY_COINS : 0,
-      xpEach: daily ? DAILY_XP : 0,
-    };
+  function finish(result: CoopGameResult, date: string, slot: number): void {
+    const { coins } = solveDaily(coop.daily[result.mode], date, slot);
+    const payload: CoopCompletePayload = { ...result, date, slot, coinsEach: coins, xpEach: coins ? WIN_XP : 0 };
     coop = opts.onComplete(payload);
     stopGame();
     showSummary(payload);
@@ -297,15 +341,16 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
           el('p', {
             className: 'coop-muted',
             text: p.coinsEach > 0
-              ? `🎁 Daily team bonus: +${p.coinsEach} coins & +${p.xpEach} XP for each of you!`
-              : 'Daily coins already earned today — your sister stars still count toward the Team Chest!',
+              ? `🎁 +${p.coinsEach} coins & +${p.xpEach} XP for each of you! New games come tomorrow.`
+              : 'Your sister stars count toward the Team Chest. New games come tomorrow.',
           }),
           fiveMsg,
           el('div', { className: 'coop-row', children: [fiveBtn('mia', opts.mia.name), fiveBtn('zoe', opts.zoe.name)] }),
           el('div', {
             className: 'coop-row',
             children: [
-              el('button', { className: 'coop-btn', text: '🔁 Play again', onClick: () => startGame(lastMode) }),
+              el('button', { className: 'coop-btn', text: '🔁 Play again', onClick: () => startGame(...last) }),
+              el('button', { className: 'coop-btn', text: '🌟 Today’s games', onClick: () => showDaily(last[0]) }),
               el('button', { className: 'coop-btn', text: '🏠 Team Hub', onClick: showHub }),
               el('button', { className: 'coop-btn coop-back', text: '← Back to Islands', onClick: () => opts.onBack() }),
             ],

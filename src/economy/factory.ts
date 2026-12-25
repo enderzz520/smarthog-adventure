@@ -816,10 +816,10 @@ export function claimIslandPlatinumPack(
   if (!status.readyToClaim) return null;
 
   const materials: Partial<Record<MaterialId, number>> = { platinum: 3, starlight: 4 };
-  const couponId = `cp_platinum_age_${age}`;
-  const couponTitle = `Island ${age} Platinum Gift & +30m Playtime`;
+  const couponId = `cp_platinum_day_${age}`;
+  const couponTitle = `Island ${age} Platinum Family Day`;
   const couponDetail =
-    'All stages 3-starred! Show Mum or Dad (PIN) for a mystery gift + 30 min bonus playtime!';
+    'All stages 3-starred! Choose with Mum or Dad (PIN): a day out, cooking together or a film you pick.';
 
   const hasCustomDef = save.customCoupons.some((c) => c.id === couponId);
   const customCoupons = hasCustomDef

@@ -1,7 +1,7 @@
 import { swapSides } from './game/adaptive';
 import { isMastered } from './learning';
 import { currentIslandAge, questionsFromCurrentStage, toQuestions, type AdventureSave, type LoadIsland } from './today';
-import type { QuestionItem } from './types';
+import type { IslandData, QuestionItem, StageData } from './types';
 
 export const SHEET_SIZE = 10;
 
@@ -38,4 +38,28 @@ export async function pickPracticeSheet(save: AdventureSave, loadIsland: LoadIsl
     missedCount: missed.length,
     age: currentIslandAge(save),
   };
+}
+
+/**
+ * Fills a stage of fewer than ten questions with review questions from earlier stages of the same island:
+ * missed ones first, then the ones she has not seen for longest. Sides are swapped, as in the practice sheet.
+ */
+export function fillShortStage(save: AdventureSave, island: IslandData, stage: StageData): StageData {
+  const missing = SHEET_SIZE - stage.questions.length;
+  if (island.age === 4 || missing <= 0) return stage;
+  const { topics } = save.learning;
+  const own = new Set(stage.questions.map((q) => q.topicId));
+  const missedIds = new Set(save.missedByIsland[String(island.age)] ?? []);
+  const rank = ({ topicId }: QuestionItem) => {
+    const rec = topics[topicId];
+    if (missedIds.has(topicId) || (rec && rec.badDays.length > 0 && !isMastered(rec))) return 0;
+    return rec ? 1 : 2;
+  };
+  const review = island.stages
+    .filter((s) => s.index < stage.index)
+    .reverse() // for topics without a record, the latest stages come first
+    .flatMap((s) => s.questions)
+    .filter((q) => !own.has(q.topicId))
+    .sort((a, b) => rank(a) - rank(b) || (topics[a.topicId]?.at ?? 0) - (topics[b.topicId]?.at ?? 0));
+  return { ...stage, questions: [...stage.questions, ...review.slice(0, missing).map(swapSides)] };
 }

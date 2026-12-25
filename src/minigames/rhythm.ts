@@ -1,6 +1,8 @@
 import { playNote, playSfx } from '../audio';
 import { el } from '../ui/dom';
-import { celebrate, createScope, gameShell, levelChips, starText, type GameCtx, type GameView } from './types';
+import { DAILY } from './award';
+import { dailyTune } from './daily';
+import { celebrate, createScope, gameShell, levelChips, nextFixedLevel, openingLevel, starText, tomorrowNote, type GameCtx, type GameView } from './types';
 
 /** Pentatonic reef band — each pad has its own icon, shape and colour (colour-blind safe). */
 export const INSTRUMENTS: ReadonlyArray<{ name: string; icon: string; shape: string; color: string; freq: number; wave: OscillatorType }> = [
@@ -21,7 +23,7 @@ export function renderRhythm(ctx: GameCtx): GameView {
   const scope = createScope();
   const shell = gameShell('🎵', 'Reef Rhythm & Pattern Echo', ctx.back);
   let mode: 'echo' | 'jam' = 'echo';
-  let level = Math.min(ctx.levelsDone().length, ECHO_LENGTHS.length - 1);
+  let level = openingLevel(ctx, ECHO_LENGTHS.length);
   let pattern: number[] = [];
   let input = 0;
   let retries = 0;
@@ -97,8 +99,8 @@ export function renderRhythm(ctx: GameCtx): GameView {
 
   function newPattern(): void {
     // Gentle randomness, but never the same pad three times in a row.
-    pattern = [];
-    while (pattern.length < ECHO_LENGTHS[level]) {
+    pattern = level < DAILY ? [] : dailyTune(ctx.daily.date, ctx.daily.grade + level - DAILY);
+    while (level < DAILY && pattern.length < ECHO_LENGTHS[level]) {
       const n = Math.floor(Math.random() * INSTRUMENTS.length);
       const l = pattern.length;
       if (l >= 2 && pattern[l - 1] === n && pattern[l - 2] === n) continue;
@@ -138,17 +140,17 @@ export function renderRhythm(ctx: GameCtx): GameView {
       const stars = retries === 0 ? 3 : 2;
       const coins = ctx.complete(level, stars, '🎵 Reef Echo Star');
       playSfx('correct', ctx.muted);
-      shell.status.textContent = `Perfect echo! ${starText(stars)}`;
+      shell.status.textContent = `Perfect echo! ${starText(stars)}${tomorrowNote(level)}`;
       celebrate(shell.root, scope, `${pattern.length}-note echo!`, coins);
       pattern = [];
       drawChips();
-      nextBtn.hidden = level >= ECHO_LENGTHS.length - 1;
+      nextBtn.hidden = level === ECHO_LENGTHS.length - 1;
     }
   }
 
   const drawChips = () => {
     if (mode === 'jam') return shell.levels.replaceChildren();
-    levelChips(shell.levels, ECHO_LENGTHS.length, level, ctx.levelsDone(), loadLevel, (i) => `${ECHO_LENGTHS[i]} notes`);
+    levelChips(shell.levels, ECHO_LENGTHS.length, level, ctx.levelsDone(), loadLevel, (i) => `${ECHO_LENGTHS[i]} notes`, ctx.daily);
   };
 
   /** Cancel any playback and timers (also used when switching level or mode). */
@@ -163,6 +165,7 @@ export function renderRhythm(ctx: GameCtx): GameView {
     halt();
     level = i;
     nextBtn.hidden = true;
+    newBtn.hidden = i >= DAILY;
     drawChips();
     newPattern();
   }
@@ -211,10 +214,11 @@ export function renderRhythm(ctx: GameCtx): GameView {
     playBtn.textContent = busy ? '⏹ Stop' : '▶️ Play';
   }
 
-  const nextBtn = el('button', { className: 'btn btn-primary', text: 'Next ▶', onClick: () => loadLevel(level + 1) });
+  const nextBtn = el('button', { className: 'btn btn-primary', text: 'Next ▶', onClick: () => loadLevel(level < DAILY ? level + 1 : nextFixedLevel(ctx, ECHO_LENGTHS.length)) });
+  const newBtn = el('button', { className: 'btn btn-ghost', text: '🎲 New Pattern', onClick: () => !busy && newPattern() });
   echoTools.append(
     el('button', { className: 'btn btn-accent', text: '🔊 Replay Pattern', onClick: () => !busy && pattern.length && listen() }),
-    el('button', { className: 'btn btn-ghost', text: '🎲 New Pattern', onClick: () => !busy && newPattern() }),
+    newBtn,
     nextBtn
   );
   jamTools.append(

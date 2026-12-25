@@ -7,6 +7,7 @@ import { createTodayCard } from './today';
 import { playSfx } from '../audio';
 import { GUEST_IDS, GUESTS, isGuest } from '../guests';
 import { t } from '../i18n';
+import { SHEET_SIZE } from '../practice';
 import { isStageUnlocked } from '../storage';
 import type {
   Equipped,
@@ -222,8 +223,8 @@ export function renderWorldScreen(opts: {
   /** Set on Christmas Day only */
   onOpenSanta?: () => void;
   onDismissCheers: () => void;
-  breachedNotice?: string;
-  onDismissBreach?: () => void;
+  jobNotice?: string;
+  onDismissJobNotice?: () => void;
   heroXp: Record<HeroId, number>;
   heroEquipped: Record<HeroId, Equipped>;
   utilities: UtilityHandlers;
@@ -318,19 +319,19 @@ export function renderWorldScreen(opts: {
     wishId && wishPrice !== undefined && !opts.save.owned.includes(wishId) && opts.save.coins >= wishPrice
   );
 
-  const breachBanner = opts.breachedNotice
+  const jobBanner = opts.jobNotice
     ? el('section', {
-        className: 'breach-banner',
+        className: 'job-banner',
         attrs: { role: 'status' },
         children: [
-          el('span', { className: 'breach-banner-copy', text: `⚠️ ${opts.breachedNotice}` }),
+          el('span', { className: 'job-banner-copy', text: `📌 ${opts.jobNotice}` }),
           el('button', {
             className: 'btn btn-secondary',
-            text: t('breachNoticeDismiss'),
+            text: t('gotIt'),
             attrs: { type: 'button' },
             onClick: () => {
               playSfx('click', opts.save.muted);
-              opts.onDismissBreach?.();
+              opts.onDismissJobNotice?.();
             },
           }),
         ],
@@ -471,7 +472,7 @@ export function renderWorldScreen(opts: {
       createTodayCard(opts.save, opts.onStartToday),
       hero,
       cheerBanner,
-      breachBanner,
+      jobBanner,
       activityDock,
       el('section', {
         className: 'world-section',
@@ -719,7 +720,9 @@ export function renderIslandScreen(opts: {
             el('p', {
               className: 'stage-meta',
               text: unlocked
-                ? t('topicsCount', { count: stage.questions.length })
+                ? !isPracticeFilter && !isIsland4 && stage.questions.length < SHEET_SIZE
+                  ? t('topicsCountReview', { count: stage.questions.length, review: SHEET_SIZE - stage.questions.length })
+                  : t('topicsCount', { count: stage.questions.length })
                 : t('lockedStage'),
             }),
           ],
