@@ -86,6 +86,8 @@ export interface GameCallbacks {
   /** Must call `onDone` once the card is closed */
   onCard(card: RunCard, onDone: () => void): void;
   onHudUpdate(hud: HudState): void;
+  /** A question gate or Boss door came up */
+  onQuestionShown?(q: QuestionItem): void;
   onGateFeedback(fb: GateFeedback | null): void;
   onStageComplete(res: StageResult): void;
 }

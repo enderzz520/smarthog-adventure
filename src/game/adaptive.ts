@@ -1,4 +1,4 @@
-import type { IslandData, QuestionItem, StageData } from '../types';
+import type { IslandData, QuestionItem, SaveState, StageData } from '../types';
 
 /** `easier` = a Helper question while 2 misses are open; `harder` = a Challenge after 3 right in a row. */
 export type BonusKind = 'easier' | 'harder';
@@ -19,17 +19,63 @@ export function swapSides(q: QuestionItem): QuestionItem {
   };
 }
 
+/** On a random side, so a remembered left or right does not help. */
+export const randomSides = (q: QuestionItem): QuestionItem => (Math.random() < 0.5 ? swapSides(q) : q);
+
+/** Version `n` of a question; topics without variants stay as they are. The teach card belongs to the original. */
+export function withVariant(q: QuestionItem, n: number): QuestionItem {
+  const base = q.base ?? q;
+  if (!base.variants) return q;
+  return { ...base, ...(n > 0 ? { ...base.variants[n - 1], teach: undefined } : {}), variant: n, base };
+}
+
+/** The same topic once more in one run: other numbers, same sides. */
+export function nextVariant(q: QuestionItem): QuestionItem {
+  const count = (q.base ?? q).variants?.length;
+  if (!count) return q;
+  q.lastAsked = ((q.lastAsked ?? q.variant ?? 0) + 1) % (count + 1);
+  const next = withVariant(q, q.lastAsked);
+  return q.swapped ? swapSides(next) : next;
+}
+
+type ShownSave = Pick<SaveState, 'learning' | 'missedByIsland'> & Partial<Pick<SaveState, 'variantsShown'>>;
+
+/** Version this hero saw last; -1 = never met. Answers from before variants existed were all the original. */
+export function lastShown(save: ShownSave, topicId: string): number {
+  const met = save.learning.topics[topicId] || Object.values(save.missedByIsland).some((ids) => ids.includes(topicId));
+  return save.variantsShown?.[topicId]?.[0] ?? (met ? 0 : -1);
+}
+
+/** The version after the one this hero saw last. */
+export function freshNumbers(save: ShownSave, q: QuestionItem): QuestionItem {
+  const count = (q.base ?? q).variants?.length;
+  return count ? withVariant(q, (lastShown(save, q.topicId) + 1) % (count + 1)) : q;
+}
+
+export function noteShown<T extends Pick<SaveState, 'variantsShown'>>(save: T, questions: QuestionItem[]): T {
+  const at = Math.floor(Date.now() / 1000);
+  const shown = questions.flatMap((q) => (q.variant === undefined ? [] : [[q.topicId, [q.variant, at]] as const]));
+  return shown.length > 0 ? { ...save, variantsShown: { ...save.variantsShown, ...Object.fromEntries(shown) } } : save;
+}
+
+/** Name of the recorded clip with exactly these numbers and sides (scripts/generate-tts.py uses the same names). */
+export function voiceClip(q: QuestionItem): string | undefined {
+  if (q.noClip) return undefined;
+  return `${q.topicId}${q.variant ? `.v${q.variant}` : ''}${q.swapped ? '.s' : ''}`;
+}
+
 export async function buildAdaptivePool(
   stage: StageData,
   loadIsland: (age: number) => Promise<IslandData>,
-  allowChallenge: (q: QuestionItem) => boolean
+  allowChallenge: (q: QuestionItem) => boolean,
+  fresh: (q: QuestionItem) => QuestionItem = (q) => q
 ): Promise<AdaptivePool> {
   const linksOf = (q: QuestionItem) => [...(q.easier ?? []), ...(q.harder ?? [])];
   const ages = [...new Set(stage.questions.flatMap(linksOf).map(([age]) => age))];
   const byId = new Map<string, QuestionItem>();
   for (const island of await Promise.all(ages.map(loadIsland))) {
     for (const s of island.stages) {
-      for (const q of s.questions) byId.set(q.topicId, { ...q, age: island.age });
+      for (const q of s.questions) byId.set(q.topicId, fresh({ ...q, age: island.age }));
     }
   }
   // Never give away a question that belongs to this stage
@@ -90,9 +136,9 @@ export class AdaptiveTracker {
     if (kind === 'harder') this.challengeFrom = null;
     const isFresh = (q: QuestionItem) => !this.used.has(q.topicId);
     const linked = sources.flatMap((q) => this.pool![kind].get(q.topicId) ?? []).find(isFresh);
-    // No easier topic exists: ask a question that was just explained again, sides swapped
+    // No easier topic exists: ask a question that was just explained again, with other numbers and sides swapped
     const question =
-      linked ?? (kind === 'easier' ? swapSides(sources.find(isFresh) ?? sources[0]) : null);
+      linked ?? (kind === 'easier' ? swapSides(nextVariant(sources.find(isFresh) ?? sources[0])) : null);
     if (!question) return null;
     this.used.add(question.topicId);
     return { kind, question };

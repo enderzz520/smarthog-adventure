@@ -4,6 +4,10 @@ Generates offline human-like neural MP3 voice clips for every question in
 questions/{4,6,7,8,9}.json plus bonus packs (questions/bonus-*.json) using
 Edge Neural TTS -> public/audio/tts/{age}/{topicId}.mp3.
 
+Islands 6-9 also get a clip for every version with other numbers ({topicId}.v1.mp3, .v2) and for both
+orders of the options ({topicId}.s.mp3 = sides swapped), named like voiceClip() in src/game/adaptive.ts.
+Run scripts/build-islands.mjs first: the versions are read from src/data/islands.
+
 Tracks spoken-text SHA1 hashes in public/audio/tts/.hashes.json so future runs
 automatically regenerate any clip whose prompt/options changed.
 
@@ -58,6 +62,15 @@ def build_spoken_text(q: dict) -> str:
     if prompt and prompt[-1] not in ".?!":
         prompt += "."
     return f"{prompt} ... {left}, or {right}?"
+
+
+def spoken_versions(q: dict, variants: list[dict]) -> list[dict]:
+    """Every version of one question, each with the options in both orders."""
+    out = []
+    for n, change in enumerate([{}, *variants]):
+        v = {**q, **change, "topicId": q["topicId"] + (f".v{n}" if n else "")}
+        out += [v, {**v, "left": v["right"], "right": v["left"], "topicId": v["topicId"] + ".s"}]
+    return out
 
 
 def text_sha1(text: str) -> str:
@@ -164,6 +177,11 @@ async def main() -> None:
     # Santa's Christmas quiz is played with the Island 7 voice
     by_age[7].extend(json.loads((ROOT / "src" / "data" / "santa.json").read_text(encoding="utf-8")))
 
+    for age in (6, 7, 8, 9):
+        island = json.loads((ROOT / "src" / "data" / "islands" / f"{age}.json").read_text(encoding="utf-8"))
+        variants = {q["topicId"]: q.get("variants", []) for s in island["stages"] for q in s["questions"]}
+        by_age[age] = [v for q in by_age[age] for v in spoken_versions(q, variants.get(q["topicId"], []))]
+
     tasks_data = []
     for age in ISLANDS:
         for q in by_age[age]:
@@ -217,7 +235,7 @@ async def main() -> None:
     print(
         f"Regenerated: {stats['generated']} | Skipped: {stats['skipped']} | Failed: {stats['failed']}"
     )
-    print(f"Islands 6-9 MP3s: {playable_files}/1093 ({playable_bytes / (1024 * 1024):.2f} MB)")
+    print(f"Islands 6-9 MP3s: {playable_files}/{sum(len(by_age[a]) for a in (6, 7, 8, 9))} ({playable_bytes / (1024 * 1024):.2f} MB)")
     print(f"All MP3s: {total_files}/{stats['total']} ({total_bytes / (1024 * 1024):.2f} MB) | Hashes saved: {len(hashes)}")
     if missing or stats["failed"] > 0:
         print(f"Missing/empty ({len(missing)}): {missing[:10]}", file=sys.stderr)

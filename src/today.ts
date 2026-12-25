@@ -1,4 +1,5 @@
-import { isMastered, isStuck, type TopicRef } from './learning';
+import { freshNumbers, lastShown, withVariant } from './game/adaptive';
+import { isRecallDue, isStuck, rightOnTwoDays, type TopicRef } from './learning';
 import { BOOKS, type LibraryBook } from './library/books';
 import { secondsToday, shelfOf } from './library/progress';
 import { localDateKey } from './rewards';
@@ -9,7 +10,8 @@ export const READ_STEP_SECONDS = 60;
 const AGES = [6, 7, 8, 9];
 
 export type LoadIsland = (age: number) => Promise<IslandData>;
-export type AdventureSave = Pick<SaveState, 'learning' | 'missedByIsland' | 'stageStars'>;
+export type AdventureSave = Pick<SaveState, 'learning' | 'missedByIsland' | 'stageStars'> &
+  Partial<Pick<SaveState, 'variantsShown'>>;
 
 export function adventureSteps(
   save: Pick<SaveState, 'adventure' | 'library'>,
@@ -55,7 +57,7 @@ function weakTopics(save: AdventureSave, today: string): TopicRef[] {
     for (const id of ids) refs.set(id, { id, age: topics[id]?.age ?? Number(age) });
   }
   for (const [id, rec] of Object.entries(topics)) {
-    if (rec.badDays.length > 0 && !isMastered(rec)) refs.set(id, { id, age: rec.age });
+    if (rec.badDays.length > 0 && !rightOnTwoDays(rec)) refs.set(id, { id, age: rec.age });
   }
   const need = ({ id }: TopicRef) => {
     const rec = topics[id];
@@ -98,7 +100,8 @@ export async function pickAdventureQuestions(
   const weakIds = new Set(weakRefs.map((r) => r.id));
   const knownRefs = Object.entries(topics)
     .filter(([id, r]) => r.ok && !weakIds.has(id) && !r.okDays.includes(today) && AGES.includes(r.age))
-    .sort(([, a], [, b]) => a.at - b.at)
+    // Topics that wait for their right answer a week later come first
+    .sort(([, a], [, b]) => Number(isRecallDue(b, today)) - Number(isRecallDue(a, today)) || a.at - b.at)
     .map(([id, r]) => ({ id, age: r.age }));
   // A few spare in case a topic has left the game
   const weak = await toQuestions(weakRefs.slice(0, 10), loadIsland);
@@ -119,7 +122,7 @@ export async function pickAdventureQuestions(
   while (weak3.length < 3) weak3.push(take(fresh, weak, known, own));
   while (known2.length < 2) known2.push(take(fresh, known, weak, own));
   // Start with one she knows, so the first gate feels good
-  return [known2[0], weak3[0], weak3[1], known2[1], weak3[2]];
+  return [known2[0], weak3[0], weak3[1], known2[1], weak3[2]].map((q) => freshNumbers(save, q));
 }
 
 /** For the last step: one missed question to look at, and up to 3 sentences worth sharing. */
@@ -139,7 +142,8 @@ export async function pickLookBack(
     ...questions.flatMap((q) => q.fact?.trim() || []),
     ...questions.filter((q) => !q.fact?.trim()).map((q) => (q.topicName ? `${q.topicName}: ${q.why}` : q.why)),
   ];
-  return { missed, learned: [...new Set(learned)].slice(0, 3) };
+  // With the numbers she saw
+  return { missed: missed && withVariant(missed, Math.max(0, lastShown(save, missed.topicId))), learned: [...new Set(learned)].slice(0, 3) };
 }
 
 /** The book she is in the middle of, or the next one she can read alone. */

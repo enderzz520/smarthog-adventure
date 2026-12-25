@@ -24,9 +24,23 @@ export interface QuestionItem {
   harder?: Array<[number, string]>;
   /** Island the question comes from, when it is not the stage's own island */
   age?: number;
-  /** Options are on the other sides than in the recorded voice clip */
+  /** Options are on the other sides than in the question bank */
   swapped?: boolean;
+  /** The same skill with other numbers: only the fields that change (questions/variants.mjs) */
+  variants?: QuestionVariant[];
+  /** Which version this is: 0 = as in the bank, n = variants[n - 1]. Missing when the topic has no variants. */
+  variant?: number;
+  /** The question as it is in the bank, kept on a version of it */
+  base?: QuestionItem;
+  /** Version asked last in this run, when the topic came up a second time */
+  lastAsked?: number;
+  /** The options were mixed for a Boss, so no recorded clip matches */
+  noClip?: boolean;
 }
+
+export type QuestionVariant = Partial<
+  Pick<QuestionItem, 'prompt' | 'left' | 'right' | 'why' | 'fact' | 'explain' | 'abacus' | 'emojiLeft' | 'emojiRight'>
+>;
 
 export interface TeachCard {
   emoji: string;
@@ -119,6 +133,8 @@ export interface SaveState {
   town: TownProgress;
   /** Per-hero answer history & library reading record (see types below) */
   learning: LearningLog;
+  /** Per-hero: topicId -> [version of the question shown last, epoch seconds], so the next one has other numbers */
+  variantsShown: Record<string, [number, number]>;
   library: LibraryProgress;
   /** Per-hero steps ticked in Today's Adventure; only counts on `date` */
   adventure: AdventureLog;
@@ -156,7 +172,7 @@ export interface SantaLog {
   done: SantaStep[];
 }
 
-/** Latest state of one topic. Days are local YYYY-MM-DD, sorted, distinct, newest 5 kept. */
+/** Latest state of one topic. Days are local YYYY-MM-DD, sorted, distinct, 5 kept (see trimOkDays). */
 export interface TopicRecord {
   /** Island the question belongs to */
   age: number;
@@ -166,6 +182,8 @@ export interface TopicRecord {
   ok: boolean;
   okDays: string[];
   badDays: string[];
+  /** Right day -> versions of the question that were right. Only for topics with variants, since they have them. */
+  okVariants?: Record<string, number[]>;
 }
 
 /** [correct, wrong] */
@@ -297,7 +315,7 @@ export interface StageResult {
   clearedTopicIds: string[];
   missedDetails: MissedAnswerRecord[];
   /** Helper and Challenge questions; they never change stars or the Review Cove */
-  bonusAnswers?: Array<{ topicId: string; subject?: string; age: number; ok: boolean }>;
+  bonusAnswers?: Array<{ topicId: string; subject?: string; age: number; ok: boolean; variant?: number }>;
   bossHpLeftPct?: number;
   maxCombo?: number;
   monstersCleared?: number;

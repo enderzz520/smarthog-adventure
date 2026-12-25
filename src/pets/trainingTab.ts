@@ -1,4 +1,5 @@
 import { primeSpeech, speakQuestion } from '../audio';
+import { voiceClip } from '../game/adaptive';
 import { localDateKey } from '../rewards';
 import type { PetSkillId, QuestionItem } from '../types';
 import { createSorobanSvg, el } from '../ui/dom';
@@ -66,7 +67,7 @@ export function createTrainingTab(ctx: PetCtx) {
     const q = l.questions[l.right.length - (l.picked ? 1 : 0)];
     const step = l.right.length + (l.picked ? 0 : 1);
     const age = q.age ?? 7;
-    const read = () => speakQuestion({ age, topicId: q.swapped ? undefined : q.topicId, prompt: q.prompt, left: q.left, right: q.right, muted: ctx.getSave().muted });
+    const read = () => speakQuestion({ age, topicId: voiceClip(q), prompt: q.prompt, left: q.left, right: q.right, muted: ctx.getSave().muted });
     if (!l.picked) ctx.later(150, read);
     const option = (side: 'left' | 'right') => {
       const state = !l.picked ? '' : side === q.correct ? ' is-right' : side === l.picked ? ' is-picked' : ' is-dim';

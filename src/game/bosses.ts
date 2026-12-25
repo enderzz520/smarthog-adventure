@@ -1,6 +1,7 @@
 import type { I18nKey } from '../i18n';
 import type { Loadout } from '../rewards';
 import type { QuestionItem } from '../types';
+import { nextVariant } from './adaptive';
 import type { SectionId } from './sections';
 
 /* ---------- Classic Boss (Islands 6, 8, 9, Review Cove, Today's Adventure, Santa) ---------- */
@@ -181,10 +182,17 @@ function subjectGroup(subject: string | undefined): string {
 /** "No, ask an adult" would fit many questions, so it is never used as a fake */
 const FITS_ANYTHING = /^(yes|no|not)\b/i;
 
+/** The same words, or the same number with another unit ("4 more" and "4 sounds"): too close for a fake */
+function sameAnswer(a: string, b: string): boolean {
+  const number = (s: string) => s.match(/\d[\d,.:/]*/)?.[0].replaceAll(',', '');
+  return a.toLowerCase() === b.toLowerCase() || (number(a) !== undefined && number(a) === number(b));
+}
+
 /**
  * A question of this stage with one real and one fake door. A fake from another subject cannot be right
  * by accident; when no other subject is at hand, the question's own wrong answer is used.
- * `swapped` tells the voice that no recorded clip matches these doors.
+ * She has just met it in the run, so a topic with variants comes back with other numbers.
+ * `noClip` tells the voice that no recorded clip matches these doors.
  */
 export function doorQuestion(
   questions: QuestionItem[],
@@ -198,20 +206,19 @@ export function doorQuestion(
   const pool = fresh.length > 0 ? fresh : questions;
   // Missed questions first: seeing them again helps most
   const again = pool.filter((q) => missed.includes(q.topicId));
-  const q = pick(again.length > 0 ? again : pool);
+  const q = nextVariant(pick(again.length > 0 ? again : pool));
   asked.add(q.topicId);
 
   const right = q.correct === 'left' ? { text: q.left, emoji: q.emojiLeft } : { text: q.right, emoji: q.emojiRight };
   let wrong = q.correct === 'left' ? { text: q.right, emoji: q.emojiRight } : { text: q.left, emoji: q.emojiLeft };
   const others = questions.filter(
-    (o) => subjectGroup(o.subject) !== subjectGroup(q.subject) && !FITS_ANYTHING.test(o.correct === 'left' ? o.left : o.right)
+    (o) => subjectGroup(o.subject) !== subjectGroup(q.subject) && !FITS_ANYTHING.test(o[o.correct]) && !sameAnswer(o[o.correct], right.text)
   );
   if (fake === 'other' && others.length > 0) {
     const o = pick(others);
-    const theirs = o.correct === 'left' ? { text: o.left, emoji: o.emojiLeft } : { text: o.right, emoji: o.emojiRight };
-    if (theirs.text.toLowerCase() !== right.text.toLowerCase()) wrong = theirs;
+    wrong = o.correct === 'left' ? { text: o.left, emoji: o.emojiLeft } : { text: o.right, emoji: o.emojiRight };
   }
   const correct = random() < 0.5 ? 'left' : 'right';
   const [l, r] = correct === 'left' ? [right, wrong] : [wrong, right];
-  return { ...q, left: l.text, emojiLeft: l.emoji, right: r.text, emojiRight: r.emoji, correct, swapped: true };
+  return { ...q, left: l.text, emojiLeft: l.emoji, right: r.text, emojiRight: r.emoji, correct, noClip: true };
 }
