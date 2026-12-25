@@ -4,7 +4,7 @@ import { secondsToday } from '../library/progress';
 import { SANTA_READ_SECONDS, SANTA_STEPS, santaDone } from '../santa';
 import { SANTA_PREVIEW } from '../storage';
 import type { HeroId, SantaStep, SaveState } from '../types';
-import { createHeroAvatar, el, kidName, sisterOf } from './dom';
+import { createHeroAvatar, drawnEl as el, kidName, sisterOf } from './dom';
 import { createHeroPicker } from './screens';
 
 const STEP_TEXT = {

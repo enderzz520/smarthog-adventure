@@ -7,6 +7,7 @@ import {
   speakQuestion,
   stopSpeech,
 } from '../audio';
+import { drawIconsOn } from '../ui/icons';
 import { t } from '../i18n';
 import { cosmeticArtUrl, ensurePhaserCosmeticTexture, HERO_ANCHORS } from '../avatarArt';
 import { GUEST_IDS } from '../guests';
@@ -680,7 +681,7 @@ export class RunnerScene extends Phaser.Scene {
     for (let i = 0; i < 3; i++) {
       this.warnIcons.push(
         this.add
-          .text(0, 0, '⚠️', {
+          .text(0, 0, '', {
             fontFamily: 'Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif',
             fontSize: '40px',
             padding: { top: 4, bottom: 4, left: 4, right: 4 },
@@ -709,6 +710,10 @@ export class RunnerScene extends Phaser.Scene {
         .setDepth(6.6)
         .setVisible(false);
       this.callouts.push({ txt, x: 0, y: 0, timer: 0, maxTimer: 0.85 });
+    }
+    // The answers on the doors keep their own emoji. Phaser hands canvases on, so each is put back.
+    for (const txt of [this.gateRewardTxt, this.bossBubbleTxt, ...this.warnIcons, ...this.callouts.map((c) => c.txt)]) {
+      txt.once('destroy', drawIconsOn(txt.context));
     }
 
     this.layoutBackground();
@@ -1496,9 +1501,12 @@ export class RunnerScene extends Phaser.Scene {
       postVoiceRemaining: 0,
     };
 
+    // Rewards are ours to draw; the next question writes its own emoji again
+    const undo = [this.leftEmojiTxt, this.rightEmojiTxt].map((txt) => drawIconsOn(txt.setText('').context));
     this.leftEmojiTxt.setText(mathGate.left.emoji);
     this.leftLabelTxt.setFontSize('34px').setText(mathGate.left.label);
     this.rightEmojiTxt.setText(mathGate.right.emoji);
+    for (const back of undo) back();
     this.rightLabelTxt.setFontSize('34px').setText(mathGate.right.label);
 
     this.spawnMonsterWave(0.26);
@@ -3326,6 +3334,7 @@ export class RunnerScene extends Phaser.Scene {
         if (i < this.warnIcons.length) {
           const mid = this.project(tg.laneCenter, 0.72);
           this.warnIcons[i]
+            .setText('⚠️')
             .setPosition(mid.x, mid.y)
             .setScale(0.85 + pulse * 0.22)
             .setVisible(true);

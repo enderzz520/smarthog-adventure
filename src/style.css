@@ -2326,6 +2326,10 @@ dialog.app-dialog[open] {
 }
 /* Drawings in a line of words (artText in ui/dom.ts) */
 .inline-art { width: 1.4em; height: 1.4em; object-fit: contain; vertical-align: -0.34em; }
+/* Drawings in place of emoji (ui/icons.ts); the emoji itself stays inside, out of sight */
+.drawn, .icon { font-style: normal; }
+.is-tied { white-space: nowrap; }
+.icon { display: inline-block; width: 1.5em; height: 1.5em; margin: -0.2em -0.08em; line-height: 1.5; vertical-align: -0.38em; overflow: hidden; text-indent: 2em; white-space: nowrap; }
 .coin-pill {
   display: inline-flex;
   align-items: center;

@@ -2,7 +2,7 @@ import { playSfx } from '../audio';
 import { t, type I18nKey } from '../i18n';
 import { saveState } from '../storage';
 import type { SaveState } from '../types';
-import { el } from './dom';
+import { drawnEl as el } from './dom';
 import { siteState } from './flow';
 
 /** When "Try again" was last tapped: a second failure soon after means only a refresh helps. */

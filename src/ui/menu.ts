@@ -3,7 +3,7 @@ import { t, type I18nKey } from '../i18n';
 import { localDateKey } from '../rewards';
 import { MINI_GAME_IDS } from '../storage';
 import type { SaveState } from '../types';
-import { el, uiArt } from './dom';
+import { drawnEl as el, uiArt } from './dom';
 
 export function dockCard(opts: {
   id: string;
