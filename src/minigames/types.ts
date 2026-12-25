@@ -172,4 +172,9 @@ export function levelChips(
       })
     )
   );
+  // One row to swipe on a wide screen: bring the open level into view once the row is on the page
+  queueMicrotask(() => {
+    const chip = host.querySelector<HTMLElement>('.is-current');
+    if (chip) host.scrollLeft = chip.offsetLeft - host.offsetLeft - (host.clientWidth - chip.offsetWidth) / 2;
+  });
 }

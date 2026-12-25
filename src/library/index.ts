@@ -5,6 +5,8 @@ import { localDateKey } from '../rewards';
 import type { Equipped, HeroId, LibraryProgress, LibraryShelf, SaveState } from '../types';
 import { openNativeDialog, type DialogHandle } from '../ui/dialogs';
 import { createHeroAvatar, el, kidName } from '../ui/dom';
+import { withTimeout } from '../ui/flow';
+import { createLoadProblem } from '../ui/loadProblem';
 import { BOOKS, BORROW_LINKS, type LibraryBook } from './books';
 import { renderCertificate } from './certificate';
 import { libraryBadges, moveBook, readingStars, secondsToday, shelfOf, stampDay, stampableDays, waitingBooks } from './progress';
@@ -365,7 +367,7 @@ export function renderLibrary(opts: {
     show(el('main', { className: 'library-screen', children: [el('p', { text: t('libraryOpening') })] }));
     const token = view;
     try {
-      const { default: text } = await book.load();
+      const { default: text } = await withTimeout(book.load());
       if (token !== view) return;
       const reader = renderReader({
         book,
@@ -382,7 +384,15 @@ export function renderLibrary(opts: {
       show(reader.element, reader.cleanup);
     } catch (err) {
       console.error(err);
-      if (token === view) showShelves(t('libraryLoadError'));
+      if (token !== view) return;
+      show(
+        createLoadProblem({
+          getSave: opts.getSave,
+          onRetry: () => void openReader(book),
+          onBack: () => showShelves(),
+          backLabel: t('navLibrary'),
+        })
+      );
     }
   }
 

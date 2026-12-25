@@ -103,6 +103,7 @@ function isWin(p: StarstruckPuzzle, board: Mark[][]): boolean {
 export function renderStarstruck(ctx: GameCtx): GameView {
   const scope = createScope();
   const shell = gameShell('🌟', 'Star Garden', ctx.back);
+  shell.root.classList.add('mg-split');
   if (ctx.reducedMotion) shell.root.classList.add('ss-calm');
   const puzzleAt = (i: number) =>
     i < DAILY ? STARSTRUCK_PUZZLES[i] : dailyStars(ctx.daily.date, ctx.daily.grade + i - DAILY);
