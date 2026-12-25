@@ -115,6 +115,8 @@ export interface SaveState {
   portfolio: PortfolioState;
   contracts: ContractProgress;
   pets: PetProgress;
+  /** Per-hero town (src/town) */
+  town: TownProgress;
   /** Per-hero answer history & library reading record (see types below) */
   learning: LearningLog;
   library: LibraryProgress;
@@ -570,4 +572,13 @@ export interface PetProgress {
   treats: Record<string, number>;
   home: PetHome;
   diary: PetDiaryEntry[];
+}
+
+export interface TownProgress {
+  /** Place id -> level; missing means an empty plot */
+  built: Record<string, number>;
+  /** x is the middle and y the foot of the piece, in percent of the map */
+  placed: Array<{ id: string; x: number; y: number }>;
+  /** Factory works made at least once. The Factory itself forgets a work once it is sold. */
+  made: string[];
 }
