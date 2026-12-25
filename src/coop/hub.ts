@@ -87,7 +87,7 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
     playSfx('click', opts.muted);
     const done = solvedToday(mode);
     const card = (slot: number) => {
-      const { icon, title, desc } = mode === 'bridgeDash' ? { icon: '🌉', title: 'Bridge Dash', desc: BRIDGE } : PICNICS[picnicMode(todayKey(), slot)];
+      const { icon, title, desc } = mode === 'bridgeDash' ? { icon: '🌉', title: 'Bridge Dash', desc: slot ? 'The same bridge and Boss, with harder questions.' : BRIDGE } : PICNICS[picnicMode(todayKey(), slot)];
       return el('button', {
         className: 'coop-mode-card',
         onClick: () => startGame(mode, slot),

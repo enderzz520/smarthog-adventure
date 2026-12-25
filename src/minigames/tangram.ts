@@ -90,9 +90,9 @@ export function renderTangram(ctx: GameCtx): GameView {
     g.addEventListener('pointerdown', (e) => {
       if (piece.locked) return;
       e.preventDefault();
-      g.setPointerCapture(e.pointerId);
       select(piece);
       pieceLayer.append(g);
+      g.setPointerCapture(e.pointerId); // after append: moving the node drops the capture
       const [px, py] = toSvg(e);
       drag = { id: e.pointerId, dx: px - piece.x, dy: py - piece.y, sx: e.clientX, sy: e.clientY, moved: false };
     });

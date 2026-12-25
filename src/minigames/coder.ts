@@ -22,6 +22,7 @@ const GIGGLE: Record<Exclude<Outcome, 'win'>, string> = {
 export function renderCoder(ctx: GameCtx): GameView {
   const scope = createScope();
   const shell = gameShell('🧭', 'Critter Path Coder', ctx.back);
+  shell.root.classList.add('mg-coder');
   let level = openingLevel(ctx, CODER_LEVELS.length);
   let lv = CODER_LEVELS[0];
   let program: Block[] = [];
@@ -162,7 +163,11 @@ export function renderCoder(ctx: GameCtx): GameView {
     drawChips();
   }
 
-  const drawChips = () => levelChips(shell.levels, CODER_LEVELS.length, level, ctx.levelsDone(), load, undefined, ctx.daily);
+  const drawChips = () => {
+    levelChips(shell.levels, CODER_LEVELS.length, level, ctx.levelsDone(), load, undefined, ctx.daily);
+    const chip = shell.levels.querySelector<HTMLElement>('.is-current');
+    if (chip) shell.levels.scrollLeft = chip.offsetLeft - shell.levels.offsetLeft - shell.levels.clientWidth / 2;
+  };
 
   const changeLast = (change: Partial<Block>, what: string) => {
     const last = program[program.length - 1];
