@@ -107,14 +107,14 @@ export function createBookTab(ctx: PetCtx) {
       /** Not met yet: a pencil shadow. No name and no trick, only where to look. */
       const shadow = (id: string) => {
         const shape = el('span', { className: 'pet-shadow', attrs: { 'aria-hidden': 'true' } });
-        shape.style.setProperty('--shape', `url(${petLook(save, id, 'young', 'idle').src})`);
+        shape.style.setProperty('--shape', `url(${new URL(petLook(save, id, 'young', 'idle').src, document.baseURI).href})`);
         return el('div', {
           className: 'pet-spot',
           children: [shape, el('span', { className: 'pet-tag', children: [el('strong', { text: '?', attrs: { 'aria-label': 'A pet you have not met' } }), el('span', { text: HOW_TO_MEET(id) })] })],
         });
       };
       const mixed = owned.filter((p) => p.id.startsWith('pet_fuse_')).map((p) => p.id);
-      const homes = [...HABITATS, { name: 'Mixed Friends Meadow', art: 'bg-meadow', pets: [...new Set([...NAMED_FUSIONS.map((f) => f.id), ...mixed])] }];
+      const homes = [...HABITATS, { name: 'Mixed Friends Meadow', art: 'home-meadow', pets: [...new Set([...NAMED_FUSIONS.map((f) => f.id), ...mixed])] }];
       return el('section', {
         className: 'pet-book',
         children: [
@@ -136,7 +136,7 @@ export function createBookTab(ctx: PetCtx) {
                 }),
               ],
             });
-            node.style.backgroundImage = `url(./assets/art/${home.art}.webp)`;
+            node.style.backgroundImage = `url(./assets/art/bg/${home.art}.webp)`;
             node.style.flexGrow = String(home.pets.length);
             node.style.flexBasis = `${Math.min(home.pets.length, 6) * 150}px`;
             return node;

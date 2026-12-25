@@ -104,12 +104,12 @@ export const SKILLS: readonly SkillDef[] = [
 export const helpText = (skills: readonly PetSkillId[]): string =>
   `This friend helps you ${skills.map((id) => SKILLS.find((s) => s.id === id)!.help).join(', or ')}.`;
 
-/** Where pets live in the Pet Book. The pictures are the backdrops of the runs. */
+/** Where pets live in the Pet Book. The pictures are small copies of the backdrops of the runs. */
 export const HABITATS: ReadonlyArray<{ name: string; art: string; pets: string[] }> = [
-  { name: 'Gum Tree Grove', art: 'bg-grove', pets: ['pet_wombat', 'pet_koala', 'pet_joey', 'pet_kookaburra', 'pet_quokka', 'pet_wood_owl'] },
-  { name: 'Sunny Shore', art: 'bg-reef', pets: ['pet_platypus', 'pet_mon_puff', 'pet_boss_reef_titan'] },
-  { name: 'Volcano Bay', art: 'bg-volcano', pets: ['pet_mon_ember', 'pet_boss_cloud_dragon', 'pet_boss_storm_king'] },
-  { name: 'Crystal Cave', art: 'bg-crystal', pets: ['pet_mon_frost', 'pet_mon_sparkling', 'pet_boss_star_emperor'] },
+  { name: 'Gum Tree Grove', art: 'card-6', pets: ['pet_wombat', 'pet_koala', 'pet_joey', 'pet_kookaburra', 'pet_quokka', 'pet_wood_owl'] },
+  { name: 'Sunny Shore', art: 'card-7', pets: ['pet_platypus', 'pet_mon_puff', 'pet_boss_reef_titan'] },
+  { name: 'Volcano Bay', art: 'home-volcano', pets: ['pet_mon_ember', 'pet_boss_cloud_dragon', 'pet_boss_storm_king'] },
+  { name: 'Crystal Cave', art: 'puzzle-crystal', pets: ['pet_mon_frost', 'pet_mon_sparkling', 'pet_boss_star_emperor'] },
 ];
 
 /** What friendship opens, one step per heart. */

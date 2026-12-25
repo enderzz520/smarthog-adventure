@@ -293,7 +293,7 @@
   gap: 14px;
   padding: 14px;
   text-align: center;
-  background-image: url('/assets/art/bg-meadow.webp');
+  background-image: url('/assets/art/bg/home-meadow.webp');
   background-position: center bottom;
   background-size: cover;
 }
@@ -574,7 +574,7 @@ button.pet-spot:focus-visible { outline: 4px solid #facc15; border-radius: 14px;
   background:
     repeating-linear-gradient(118deg, rgba(255, 255, 255, 0.2) 0 1.5px, transparent 1.5px 5px, rgba(38, 46, 100, 0.28) 5px 6.5px, transparent 6.5px 9px),
     linear-gradient(135deg, rgba(134, 152, 208, 0.72), rgba(74, 86, 152, 0.8)),
-    url('/assets/art/bg-grove.webp') 50% 82% / 900px;
+    url('/assets/art/bg/card-6.webp') 50% 82% / 900px;
   -webkit-mask: var(--shape) center bottom / contain no-repeat;
   mask: var(--shape) center bottom / contain no-repeat;
 }

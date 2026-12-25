@@ -1658,7 +1658,9 @@ body {
 
 .post-head { display: flex; align-items: center; justify-content: center; gap: 24px; }
 .post-tap { margin: 0; font-size: 1rem; font-weight: 700; color: var(--ink-soft); }
-.is-waiting { visibility: hidden; }
+.post-tap.is-waiting, .is-waiting > * { visibility: hidden; }
+/* Rewards still to come have an empty place, so the page has no blank half and no button moves */
+.screen-win .is-waiting:not(.post-tap) { border-radius: 18px; background: #faf4e0; box-shadow: 0 0 0 2px #fffdf2, 0 0 0 4px #ece2c4; }
 .screen-win .post-card { width: min(940px, 100%); padding: 12px 20px; }
 .screen-win .post-reward-strip { margin: 8px 0; }
 .screen-win .post-reward-strip .post-reward-strip { margin: 0; }

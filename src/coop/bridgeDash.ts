@@ -576,7 +576,7 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
       // A row too wide for the paper gets smaller; the two sit in the middle together, 8 apart
       ctx.font = `${32 * s}px system-ui, sans-serif`;
       const wide = plainWidth(emoji);
-      const row = Math.min(wide, w - 2 * wood - 56 * s);
+      const row = Math.min(wide, w - 2 * wood - 64 * s);
       if (row < wide) ctx.font = `${(32 * s * row) / wide}px system-ui, sans-serif`;
       drawArrow(side, cx + (emoji ? (d * (row + 8 * s)) / 2 : 0), top, 20 * s);
       ctx.fillStyle = INK;
