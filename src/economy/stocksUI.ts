@@ -78,7 +78,7 @@ export function renderStocksScreen(opts: {
     className: 'stk-root',
     attrs: { role: 'region', 'aria-label': 'Island Exchange' },
   });
-  const head = el('header', { className: 'stk-head crayon-frame' });
+  const head = el('header', { className: 'stk-head' });
   const body = el('div', { className: 'stk-body' });
 
   const opened = ensureDailyMarketOpen(opts.getSave());
@@ -507,7 +507,7 @@ function renderOffers(m: ScreenModel): HTMLElement {
       history.length === 0
         ? null
         : el('section', {
-            className: 'stk-results crayon-frame',
+            className: 'stk-results',
             children: [
               el('h2', { className: 'stk-kicker', text: 'Old offers' }),
               ...history.map((bet) => el('p', { className: 'stk-result', text: `${bet.title}: put in ${bet.invested}, got ${bet.returned} back.` })),
@@ -522,7 +522,7 @@ const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
 function planCard(plan: SavingPlan, save: SaveState): HTMLElement {
   const short = plan.coins - save.coins;
   return el('article', {
-    className: 'stk-offer crayon-frame',
+    className: 'stk-offer',
     children: [
       el('h3', { className: 'stk-name', text: plan.title }),
       el('p', { text: `Save ${fmtCoins(plan.coins)} coins for ${days(plan.days)}. Get ${fmtCoins(plan.coins + plan.bonus)} back.` }),
@@ -536,7 +536,7 @@ function depositCard(d: SavingDeposit, save: SaveState): HTMLElement {
   const due = isDue(save, d);
   const left = Math.ceil((d.due - save.market.clock) / 86_400_000);
   return el('article', {
-    className: 'stk-offer crayon-frame',
+    className: 'stk-offer',
     children: [
       el('h3', { className: 'stk-name', text: d.title }),
       el('p', { text: due ? `Ready: ${fmtCoins(d.coins)} saved and ${fmtCoins(d.bonus)} extra.` : `${fmtCoins(d.coins)} coins saved. ${fmtCoins(d.coins + d.bonus)} back on ${dayLabel(dayOf(tickAt(d.due)))}.` }),
@@ -609,7 +609,7 @@ function renderBank(m: ScreenModel): HTMLElement {
     children: [
       el('p', { className: 'stk-disclaimer', text: DISCLAIMER }),
       el('section', {
-        className: 'stk-board crayon-frame',
+        className: 'stk-board',
         children: [
           el('p', { className: 'stk-kicker', text: 'Bank Cash-Out Rate' }),
           el('p', { className: 'stk-rate-hero', text: String(quote.cashOutRate) }),
@@ -626,7 +626,7 @@ function renderBank(m: ScreenModel): HTMLElement {
         ],
       }),
       el('section', {
-        className: 'stk-calc crayon-frame',
+        className: 'stk-calc',
         children: [
           el('h2', { className: 'stk-kicker', text: 'Coin to real-money calculator' }),
           el('p', { className: 'stk-hint', text: 'Pretend money only. The bank asks for more coins than the mid rate. That gap is the spread.' }),
@@ -653,7 +653,7 @@ function renderBank(m: ScreenModel): HTMLElement {
         ],
       }),
       el('section', {
-        className: 'stk-ledger crayon-frame',
+        className: 'stk-ledger',
         children: [
           el('h2', { className: 'stk-kicker', text: 'Cash-Out History' }),
           history.length === 0

@@ -2,6 +2,7 @@
 // Run: npm run check:pets
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
+import { mock } from 'node:test';
 
 registerHooks({ resolve: (spec, ctx, next) => next(/^\.\.?\/[\w/]+$/.test(spec) ? `${spec}.ts` : spec, ctx) });
 const KEY = 'marble_island_run_save_v1';
@@ -15,6 +16,7 @@ const R = await import('../src/rewards.ts');
 const raw = () => JSON.parse(store.get(KEY));
 const HOUR = 3_600_000;
 const T0 = new Date(2026, 11, 25, 9).getTime();
+mock.timers.enable({ apis: ['Date'], now: T0 }); // the game reads the clock too: same result at any hour
 const dayOf = (now) => R.localDateKey(new Date(now));
 const ok = (out) => {
   assert.ok(out.save, `refused: ${out.refused}`);
