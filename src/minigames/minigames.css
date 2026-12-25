@@ -7,7 +7,7 @@
   padding: 10px clamp(12px, 3vw, 32px) 28px;
   font-family: var(--font-kid, system-ui, sans-serif);
   color: var(--mg-ink);
-  background: linear-gradient(180deg, #7dd3fc 0%, #bae6fd 55%, #fef3c7 100%);
+  /* no background: the page's island picture shows all the way down */
   touch-action: manipulation;
   -webkit-user-select: none;
   user-select: none;
