@@ -305,7 +305,7 @@ export const ART_ASSETS = {
   smarthog: './assets/art/hero-smarthog.png',
   marble: './assets/art/hero-marble.png',
   rosebud: './assets/art/hero-rosebud.png',
-  buddy: './assets/art/buddy-pebble.png',
+  buddy: './assets/pencil/scene/buddy.webp',
   monsterT1: './assets/pencil/pets/pet_mon_puff-grown.webp',
   monsterT2: './assets/pencil/pets/pet_mon_sparkling-grown.webp',
   monsterT3: './assets/pencil/pets/pet_boss_cloud_dragon-grown.webp',

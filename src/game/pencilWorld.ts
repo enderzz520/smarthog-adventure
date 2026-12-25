@@ -10,6 +10,9 @@ const DIR = './assets/pencil/scene/';
 const PROPS_PER_SHEET = 4;
 const PROP_COUNT = 10;
 
+/** Nothing at the roadside comes closer than this to the road's centre, in road half-widths: just past the boards */
+const CLEAR = 1.16;
+
 /** Boards along the whole road; higher = shorter boards */
 const PATH_TILES = 5;
 
@@ -129,11 +132,13 @@ export class PencilWorld {
     this.drawGround(view);
 
     for (const p of this.props) {
-      const at = view.project(p.side * p.off, p.z);
+      const at = view.project(0, p.z);
+      const scale = ((190 * p.size) / p.img.height) * at.scale;
+      const x = at.x + p.side * Math.max(p.off * at.roadHalfW, CLEAR * at.roadHalfW + (p.img.width * scale) / 2);
       const sway = calm ? 0 : Math.sin(time * 1.6 + p.off * 9) * 0.018;
       p.img
-        .setPosition(at.x, at.y)
-        .setScale(((190 * p.size) / p.img.height) * at.scale)
+        .setPosition(x, at.y)
+        .setScale(scale)
         .setRotation(sway)
         .setDepth(1.1 + p.z * 0.5)
         .setAlpha(Math.min(1, p.z * 9));

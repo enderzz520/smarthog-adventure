@@ -8,7 +8,7 @@ export const PICTURES: readonly Picture[] = [
   art('🥚 Eggyman', 'art/hero-marble.png', '#fef3c7'),
   art('🌹 Rosebud', 'art/hero-rosebud.png', '#fce7f3'),
   art('🎈 Lucy', 'art/hero-lucy.png', '#e0f2fe'),
-  art('🪨 Pebble', 'art/buddy-pebble.png', '#fef3c7'),
+  art('🪨 Pebble', 'pencil/scene/buddy.webp', '#fef3c7'),
   art('👾 Little Fog Monster', 'pencil/pets/pet_mon_puff-grown.webp', '#dcfce7'),
   art('👾 Fog Monster', 'pencil/pets/pet_mon_sparkling-grown.webp', '#ede9fe'),
   art('👾 Big Fog Monster', 'pencil/pets/pet_boss_cloud_dragon-grown.webp', '#fce7f3'),

@@ -191,7 +191,7 @@ const INK = 0x2b2d42;
 /** A stage waits this long for its backdrop, then starts on the plain sky */
 const BACKDROP_WAIT_MS = 8000;
 /** Islands with the coloured-pencil boardwalk, gates and monsters (docs/ART-STYLE.md); Island 7 gets its own road */
-const PENCIL_ISLANDS = [6, 8, 9];
+const PENCIL_ISLANDS = [4, 6, 8, 9];
 /** Puppet texture: square side, hero height inside it, and where the soles are (0 = top) */
 const HERO_TEX = 680;
 const HERO_TEX_H = 340;
@@ -421,7 +421,7 @@ export class RunnerScene extends Phaser.Scene {
     this.load.image('hero-smarthog', './assets/art/hero-smarthog.png');
     for (const id of GUEST_IDS) this.load.image(`hero-${id}`, `./assets/art/hero-${id}.png`);
     this.load.image('hero-marble', './assets/art/hero-marble.png');
-    this.load.image('buddy-pebble', './assets/art/buddy-pebble.png');
+    this.load.image('buddy-pebble', './assets/pencil/scene/buddy.webp');
     for (const m of MONSTERS) this.load.image(monsterKey(m), m.file);
     // Worn gear is loaded by the puppet; only pets are sprites of their own
     for (const id of ITEM_ART) if (id.startsWith('pet_')) this.load.image(`item-${id}`, `./assets/items/${id}.png`);
@@ -3330,8 +3330,8 @@ export class RunnerScene extends Phaser.Scene {
       if (!m.alive) continue;
       const p = this.project(m.lane, m.z);
       const bounce = this.reducedMotion ? 0 : Math.abs(Math.sin(this.elapsed * 7 + p.x * 0.04)) * 6 * p.scale;
-      // Every island has the bigger monsters the children draw; the small ones stay on the pencil islands
-      const art = this.pencil || m.tier > 1 ? pickMonster(m.tier, m.look) : MONSTERS[0];
+      // Every island has the bigger monsters the children draw; the small ones stay on Islands 6, 8 and 9
+      const art = (this.pencil && this.age !== 4) || m.tier > 1 ? pickMonster(m.tier, m.look) : MONSTERS[0];
       const texKey = monsterKey(art);
       const targetHeight = art.height * p.scale;
 
