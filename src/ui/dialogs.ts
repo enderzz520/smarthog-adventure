@@ -1,7 +1,7 @@
 import { playSfx, speakExplanation, stopSpeech } from '../audio';
 import { t } from '../i18n';
 import { levelFromXp, localDateKey, type CouponDef } from '../rewards';
-import type { SaveTransferSummary } from '../storage';
+import { NEWER_SAVE_CODE, type SaveTransferSummary } from '../storage';
 import type {
   CustomCouponDef,
   Equipped,
@@ -394,7 +394,11 @@ export function openTeacherDialog(opts: {
   onUnlockAll: () => void;
   onOpenWeekly: () => void;
   onPreviewSanta: () => void;
+  onOpenSafety: () => void;
+  /** Asks for the PIN, then resets */
   onResetProgress: () => void;
+  undoLabel: string | null;
+  onUndoReset: () => void;
   onResetPin: () => void;
   onSetPin: () => void;
   sessionGoalMin?: number;
@@ -658,12 +662,16 @@ export function openTeacherDialog(opts: {
         className: 'btn btn-danger btn-block',
         text: `🗑️ ${t('teacherResetProgress')}`,
         attrs: { type: 'button' },
-        onClick: () => {
-          opts.onResetProgress();
-          statusEl.textContent = t('teacherResetNotice');
-          statusEl.className = 'teacher-notice is-warn';
-        },
+        onClick: () => opts.onResetProgress(),
       }),
+      opts.undoLabel
+        ? el('button', {
+            className: 'btn btn-accent btn-block',
+            text: opts.undoLabel,
+            attrs: { type: 'button' },
+            onClick: () => opts.onUndoReset(),
+          })
+        : null,
       el('button', {
         className: 'btn btn-secondary btn-block',
         text: `🔑 ${t('teacherSetPin')}`,
@@ -743,6 +751,12 @@ export function openTeacherDialog(opts: {
       parentGateForm,
       parentSection,
       statusEl,
+      el('button', {
+        className: 'btn btn-secondary btn-block',
+        text: `🛟 ${t('safetyTitle')}`,
+        attrs: { type: 'button' },
+        onClick: () => opts.onOpenSafety(),
+      }),
     ],
     actions: [
       el('button', {
@@ -1251,10 +1265,11 @@ export function openSaveTransferDialog(opts: {
       previewPanel.classList.remove('is-hidden');
       importStatus.classList.add('is-hidden');
       importStatus.textContent = '';
-    } catch {
+    } catch (err) {
       pendingParsed = null;
       previewPanel.classList.add('is-hidden');
-      importStatus.textContent = t('syncSaveBadCode');
+      const newer = err instanceof Error && err.message === NEWER_SAVE_CODE;
+      importStatus.textContent = t(newer ? 'syncSaveNewerCode' : 'syncSaveBadCode');
       importStatus.className = 'sync-save-status is-warn';
     }
   };
