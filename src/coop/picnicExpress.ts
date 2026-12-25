@@ -162,7 +162,7 @@ export function renderPicnicExpress(o: CoopGameOptions): CoopView {
         el('h2', { text: `${who === 'mia' ? '●' : '◆'} ${name}’s tray` }),
         ...cards.map((c, i) => {
           const b = el('button', {
-            className: `coop-item crayon-frame${c.done ? ' is-done' : ''}${sel[who] === i ? ' is-picked' : ''}`,
+            className: `coop-item${c.done ? ' is-done' : ''}${sel[who] === i ? ' is-picked' : ''}`,
             attrs: { 'data-slot': `${who}-${i}`, 'aria-label': `${FOOD[c.label]?.[1] ?? c.label}, key ${c.key.toUpperCase()}` },
             children: [plainEl('span', { className: 'coop-item-label', ...(mode === 'yummy' && !c.done ? { children: [foodPicture(c.label)] } : { text: c.done ? '✓' : c.label }) }), el('kbd', { className: 'coop-keys', text: c.key.toUpperCase() })],
             onClick: () => tap(who, i),

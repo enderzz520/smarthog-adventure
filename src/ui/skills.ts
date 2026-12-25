@@ -135,7 +135,7 @@ export function renderSkillsScreen(opts: {
 
     root.replaceChildren(
       el('header', {
-        className: 'skills-head',
+        className: 'skills-head crayon-frame',
         children: [
           button('btn-secondary', `← ${t('navToday')}`, opts.onBack),
           el('div', {
@@ -158,7 +158,7 @@ export function renderSkillsScreen(opts: {
         }),
       }),
       el('ul', {
-        className: 'skills-legend',
+        className: 'skills-legend crayon-frame',
         children: STATES.map(({ state, key }) =>
           el('li', { children: [mark(state), el('span', { text: t(key) }), el('strong', { text: String(countOf(all, state)) })] })
         ),
@@ -180,7 +180,7 @@ export function renderSkillsScreen(opts: {
           return card;
         }),
       }),
-      unrecorded ? el('p', { className: 'skills-note', text: t('skillsUnrecorded') }) : ''
+      unrecorded ? el('p', { className: 'skills-note crayon-frame', text: t('skillsUnrecorded') }) : ''
     );
   }
 

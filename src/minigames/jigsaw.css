@@ -24,7 +24,7 @@
   padding: 8px;
   box-sizing: border-box;
   border: 3px solid var(--mg-ink, #2b2d42);
-  border-radius: 22px;
+  border-radius: 18px;
   background: var(--mg-cream, #fffdf6);
   box-shadow: 0 7px 0 var(--mg-ink, #2b2d42);
 }
