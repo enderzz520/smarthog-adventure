@@ -219,6 +219,18 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
+/** A small drawing beside words. `alt` only when the words do not say it already. */
+export const inlineArt = (src: string, alt = ''): HTMLElement =>
+  el('img', { className: 'inline-art', attrs: { src, alt, draggable: 'false' } });
+
+/** Drawn by scripts/pencil-ui.py */
+export const uiArt = (name: 'xp' | 'star' | 'star_empty' | `nav_${string}`): string => `./assets/pencil/ui/${name}.webp`;
+
+/** Words with a drawing in place of an emoji: the one gold coin unless told otherwise */
+export function artText(text: string, emoji = '🪙', art: () => HTMLElement = () => inlineArt('./assets/items/coin.png', 'coin')): HTMLElement {
+  return el('span', { children: text.split(emoji).flatMap((part, i) => (i ? [art(), part] : [part])) });
+}
+
 export function kidName(heroId: HeroId): string {
   if (isGuest(heroId)) return GUESTS[heroId].name;
   return heroId === 'marble' ? 'Mia' : 'Zoe';

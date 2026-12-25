@@ -34,7 +34,7 @@ import {
 } from '../rewards';
 import type { ChestRarity, Equipped, ItemSlot, SaveState } from '../types';
 import { openNativeDialog, type DialogHandle } from './dialogs';
-import { createHeroAvatar, el } from './dom';
+import { artText, createHeroAvatar, el, inlineArt } from './dom';
 
 type Tab = 'stuff' | 'shop' | 'training' | 'real';
 type CatFilter = 'all' | ItemSlot | 'skin';
@@ -57,6 +57,9 @@ const CHEST_EMOJI: Record<ChestRarity, string> = { wood: '📦', silver: '🎁',
 export function chestName(r: ChestRarity): string {
   return r === 'gold' ? t('chestGold') : r === 'silver' ? t('chestSilver') : t('chestWood');
 }
+
+/** The closed chest, small, beside words */
+export const chestIcon = (r: ChestRarity): HTMLElement => inlineArt(`./assets/items/chest_${r}_closed.png`);
 
 function chestVisual(r: ChestRarity, open: boolean): HTMLElement {
   if (CHEST_ART) {
@@ -220,7 +223,7 @@ export function openChestDialog(opts: {
         el('div', {
           className: 'prize-card rarity-coins',
           children: [
-            el('span', { className: 'item-emoji item-art-lg', text: '🪙' }),
+            el('img', { className: 'item-art item-art-lg', attrs: { src: './assets/items/coin.png', alt: '' } }),
             el('h3', { className: 'prize-name', text: t('chestCoins', { coins }) }),
           ],
         })
@@ -343,7 +346,7 @@ export function renderRewardsScreen(opts: {
     const short = price - coins;
     return el('button', {
       className: `btn ${short > 0 ? 'btn-secondary is-disabled' : 'btn-accent'} btn-price`,
-      text: short > 0 ? t('needMore', { coins: short }) : `🪙 ${price}`,
+      children: [artText(short > 0 ? t('needMore', { coins: short }) : `🪙 ${price}`)],
       attrs: short > 0 ? { type: 'button', disabled: 'true' } : { type: 'button' },
       onClick: () => {
         if (short > 0) return;
@@ -485,8 +488,8 @@ export function renderRewardsScreen(opts: {
               children: [
                 itemVisual(def),
                 el('strong', { text: def.name }),
-                el('span', { className: 'sale-was', text: `🪙 ${deal.price}` }),
-                el('span', { className: 'sale-price', text: `${t('spotlightOff')} · 🪙 ${deal.salePrice}` }),
+                el('span', { className: 'sale-was', children: [artText(`🪙 ${deal.price}`)] }),
+                el('span', { className: 'sale-price', children: [artText(`${t('spotlightOff')} · 🪙 ${deal.salePrice}`)] }),
                 owned
                   ? wearBtn(deal.id, save.equipped[def.slot] === deal.id)
                   : shopFooter(save, def, deal.salePrice),
@@ -650,7 +653,7 @@ export function renderRewardsScreen(opts: {
               children: save.chests.map((r) =>
                 el('button', {
                   className: `chest-mini-btn chest-mini chest-${r}`,
-                  text: CHEST_EMOJI[r],
+                  children: [chestVisual(r, false)],
                   attrs: { type: 'button', 'aria-label': t('openThisChest', { chest: chestName(r) }) },
                   onClick: () => doOpenChest(r),
                 })
@@ -658,7 +661,7 @@ export function renderRewardsScreen(opts: {
             }),
             el('button', {
               className: 'btn btn-accent btn-open-chest',
-              text: `🎁 ${t('openChestBtn', { count: save.chests.length })}`,
+              children: [artText(`🎁 ${t('openChestBtn', { count: save.chests.length })}`, '🎁', () => chestIcon(save.chests[0]))],
               attrs: { type: 'button' },
               onClick: () => doOpenChest(),
             }),
@@ -799,7 +802,7 @@ export function renderRewardsScreen(opts: {
               el('span', { className: 'level-badge', text: t('levelShort', { level: levelFromXp(save.xp).level }) }),
             ],
           }),
-          el('span', { className: 'coin-pill', text: `🪙 ${save.coins}` }),
+          el('span', { className: 'coin-pill', children: [artText(`🪙 ${save.coins}`)] }),
         ],
       }),
       wishBar,
