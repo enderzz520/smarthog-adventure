@@ -217,7 +217,7 @@ export interface TreatDef {
 /** One of these is in town on a day when Today's Adventure is finished. Without it nothing is missing. */
 export const TREATS: readonly TreatDef[] = [
   { id: 'rainbow', text: 'A rainbow came out over the sea today.', x: 50, y: 8, w: 34 },
-  { id: 'whale', text: 'A whale swam past to say hello today.', x: 25, y: 11, w: 10 },
+  { id: 'whale', text: 'A whale swam past to say hello today.', x: 27, y: 14, w: 9 },
   { id: 'sunflower', text: 'A giant sunflower opened today.', x: 50, y: 61, w: 8 },
   { id: 'kite', text: 'Someone is flying a kite today.', x: 73, y: 11, w: 9 },
   { id: 'traveller', text: 'Wanda the wombat is visiting with her backpack today.', x: 50, y: 62, w: 9 },
