@@ -2,6 +2,8 @@ import { playNote, playSfx, speakQuestion, stopSpeech } from '../audio';
 import { backdropFor } from '../biomes';
 import { paintBackdrop } from '../game/backdropLayers';
 import { layBoards } from '../game/pencilWorld';
+import { drawHero as drawPuppet, poseAt, REST } from '../heroPuppet';
+import { SKIN_BY_ID } from '../rewards';
 import { ART_ASSETS, el, heroArt } from '../ui/dom';
 import type { BiomeId, QuestionItem } from '../types';
 import { dailyBridge, GATE_COUNT } from './daily';
@@ -116,6 +118,7 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
   let backdrop: HTMLCanvasElement | null = null;
   let started = false;
   const start = () => { started = true; };
+  // The hero pictures are drawn by the puppet; loading them here makes the run wait for them
   void Promise.allSettled([...Object.values(scene), ...propImgs, art.mia, art.zoe].map((img) => img.decode())).then(start);
   later(start, PICTURE_WAIT_MS);
 
@@ -541,18 +544,19 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
 
   function drawHero(who: Sister): void {
     const p = proj(laneIdx(who, 0) + drawLane[who], 0);
-    const bob = o.reducedMotion || phase === 'feedback' ? 0 : Math.abs(Math.sin(clock * 8 + (who === 'mia' ? 0 : 1))) * 6;
+    const { heroId, equipped } = o[who];
+    // The same dressed puppet as in the island runs; the sisters are half a step apart
+    const pose = o.reducedMotion || phase === 'feedback' ? REST : poseAt('run', clock + (who === 'mia' ? 0 : 0.12));
     ctx.fillStyle = 'rgba(43,45,66,0.2)';
     ctx.beginPath(); ctx.ellipse(p.x, p.y + 4, 44, 12, 0, 0, Math.PI * 2); ctx.fill();
-    const img = art[who];
-    const size = 118;
-    if (ready(img)) ctx.drawImage(img, p.x - size / 2, p.y - size - bob, size, size);
-    else drawShape(who, p.x, p.y - 50 - bob, 40);
-    drawShape(who, p.x, p.y - size - 18 - bob, 13);
+    const at = { footX: p.x, footY: p.y, height: 118, skin: SKIN_BY_ID.get(equipped.skin) };
+    if (!drawPuppet(ctx, heroId, equipped, pose, at)) drawShape(who, p.x, p.y - 50, 40);
     ctx.fillStyle = INK;
     ctx.font = '700 18px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(who === 'mia' ? o.mia.name : o.zoe.name, p.x, p.y + 26);
+    // Beside the name: hats need the room above the head
+    drawShape(who, p.x - ctx.measureText(o[who].name).width / 2 - 14, p.y + 20, 8);
   }
 
   function rainbowLine(x1: number, y1: number, x2: number, y2: number, alpha: number): void {

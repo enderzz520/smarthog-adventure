@@ -16,6 +16,8 @@ export interface GearFit {
    * shoulder width (cape; its height is the hero's `back.len`), foot length (shoes). Wands: picture height compared with hero height.
    */
   size: number;
+  /** Capes only: picture height compared with the hero's `back.len`. Default 1. */
+  tall?: number;
   /** Second piece in front of the body, e.g. the bow that ties a cape: gear/<id>_front.webp. Width compared with pupil distance. */
   front?: { pivot: [number, number]; size: number };
 }
@@ -26,9 +28,16 @@ export const GEAR_FITS: Record<string, GearFit> = {
   makeup_butterfly: { pivot: [0.5, 0.5], size: 0.7 },
   cape_hero: {
     pivot: [0.5, 0.05],
-    size: 1.75,
+    size: 2,
     front: { pivot: [0.5, 0.4], size: 0.85 },
   },
+  // Older square pictures with empty edges, so they are drawn larger than the part you see
+  cape_leaf_cloak: { pivot: [0.5, 0.2], size: 2.9, tall: 1.2 },
+  cape_silk_cloak: { pivot: [0.5, 0.18], size: 2.8, tall: 1.2 },
+  cape_fairy: { pivot: [0.5, 0.42], size: 4.4, tall: 1.75 },
+  cape_butterfly: { pivot: [0.5, 0.42], size: 3.4, tall: 1.9 },
+  cape_nebula_wings: { pivot: [0.5, 0.45], size: 2.7, tall: 1.8 },
+  cape_jetpack: { pivot: [0.5, 0.35], size: 4.5, tall: 1.8 },
   wand_flower: { pivot: [0.5, 0.78], size: 0.5 },
   shoes_rainboots: { pivot: [0.62, 0.97], size: 1.15 },
 };

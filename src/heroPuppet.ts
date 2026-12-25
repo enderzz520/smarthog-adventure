@@ -95,6 +95,30 @@ interface Parts {
   fingers: HTMLCanvasElement;
 }
 
+/**
+ * Repaints everything on `ctx` so it averages out at `swatch`, the colour of the shop's dot.
+ * Each pixel keeps how much lighter or darker it was than the rest: pencil strokes and outlines stay.
+ */
+function dyeTo(ctx: CanvasRenderingContext2D, swatch: string): void {
+  const picture = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height);
+  const d = picture.data;
+  const light = (i: number) => 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
+  let sum = 0;
+  let area = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    sum += light(i) * d[i + 3];
+    area += d[i + 3];
+  }
+  const mean = sum / area;
+  const rgb = [1, 3, 5].map((at) => parseInt(swatch.slice(at, at + 2), 16));
+  for (let i = 0; i < d.length; i += 4) {
+    const k = light(i) / mean;
+    // Darker than average goes towards black, lighter towards white
+    rgb.forEach((c, j) => (d[i + j] = k < 1 ? c * k : c + ((255 - c) * (k - 1)) / Math.max(0.01, 255 / mean - 1)));
+  }
+  ctx.putImageData(picture, 0, 0);
+}
+
 const partsCache = new Map<string, Parts>();
 /** Under the chin the body keeps a sliver of head, so a nod never opens a gap at the neck */
 const NECK_OVERLAP = 5;
@@ -102,7 +126,7 @@ const NECK_HALF_W = 34;
 
 function cutParts(heroId: HeroId, img: HTMLImageElement, look: PuppetLook, skin?: SkinColour): Parts {
   const rig = HERO_RIGS[heroId];
-  const swaps = (['hat', 'wand', 'shield'] as const).filter((s) => look[s] && look[s] !== 'wand_star' && rig.swap[s]);
+  const swaps = (['hat', 'wand', 'shield', 'cape'] as const).filter((s) => look[s] && look[s] !== 'wand_star' && rig.swap[s]);
   const key = [heroId, skin?.swatch, look.shoes ? 1 : 0, ...swaps].join('|');
   const cached = partsCache.get(key);
   if (cached) return cached;
@@ -118,16 +142,12 @@ function cutParts(heroId: HeroId, img: HTMLImageElement, look: PuppetLook, skin?
   const drawing = layer((ctx) => {
     ctx.drawImage(img, 0, 0, rig.w, rig.h);
     if (skin && skin.tint !== 0xffffff) {
-      // New hue, same light and dark: the child's pencil strokes and outlines stay
-      ctx.save();
-      tracePoly(ctx, rig.clothes);
-      ctx.clip();
-      ctx.globalCompositeOperation = 'color';
-      ctx.fillStyle = skin.swatch;
-      ctx.fillRect(0, 0, rig.w, rig.h);
-      ctx.restore();
-      ctx.globalCompositeOperation = 'destination-in';
-      ctx.drawImage(img, 0, 0, rig.w, rig.h);
+      ctx.drawImage(layer((dye) => {
+        tracePoly(dye, rig.clothes);
+        dye.clip();
+        dye.drawImage(img, 0, 0, rig.w, rig.h);
+        dyeTo(dye, skin.swatch);
+      }), 0, 0);
     }
     ctx.globalCompositeOperation = 'destination-out';
     for (const poly of swaps.flatMap((s) => rig.swap[s] ?? [])) {
@@ -256,7 +276,7 @@ export function drawHero(
   // 1. Behind everything: cape or wings, swinging from the collar
   ctx.save();
   turn(ctx, [m.back.x, m.back.y], pose.cape);
-  wear('cape', (art, fit) => pin(ctx, art, fit.pivot, m.back.x, m.back.y, m.back.w * fit.size, 0, false, m.back.len));
+  wear('cape', (art, fit) => pin(ctx, art, fit.pivot, m.back.x, m.back.y, m.back.w * fit.size, 0, false, m.back.len * (fit.tall ?? 1)));
   ctx.restore();
 
   // 2. Legs with their shoes, tucked behind the body
@@ -273,7 +293,7 @@ export function drawHero(
   ctx.drawImage(parts.body, 0, 0);
   const front = look.cape && GEAR_FITS[look.cape]?.front;
   const bow = front && getImage(`./assets/pencil/gear/${look.cape}_front.webp`, onReady);
-  if (front && bow) pin(ctx, bow, front.pivot, m.back.x, m.back.y, eyeGap * front.size);
+  if (front && bow) pin(ctx, bow, front.pivot, ...(m.back.bow ?? ([m.back.x, m.back.y] as Pt)), eyeGap * front.size);
 
   // 4. Head and everything on it
   ctx.save();

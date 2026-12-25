@@ -29,15 +29,15 @@ export interface HeroRig {
   /** Outline of the clothes. A bought colour goes inside it and nowhere else: never face, hands or hair. */
   clothes: Pt[];
   /** Bits of the drawing that make way for gear in the same place (own sword, own hair bun...) */
-  swap: Partial<Record<'hat' | 'wand' | 'shield', Pt[][]>>;
+  swap: Partial<Record<'hat' | 'wand' | 'shield' | 'cape', Pt[][]>>;
   mounts: {
     /** Where a hat brim crosses the forehead, head width there, head tilt (degrees) */
     hat: { x: number; y: number; w: number; rot: number };
     /** Pupils, left then right on the picture */
     eyes: [Pt, Pt];
     cheeks: [Pt, Pt];
-    /** Collar knot, shoulder width, and how far a cape may hang down before it hides the feet */
-    back: { x: number; y: number; w: number; len: number };
+    /** Collar knot, shoulder width, and how far a cape may hang down before it hides the feet. `bow`: where a cape's front piece ties, if not at the collar. */
+    back: { x: number; y: number; w: number; len: number; bow?: Pt };
     /** Palm that holds the wand, wand lean (degrees), fingers drawn again over the stick */
     hand: { x: number; y: number; rot: number; fingers: Pt[] };
   };
@@ -80,12 +80,16 @@ export const HERO_RIGS: Record<HeroId, HeroRig> = {
         [[215, 80], [280, 80], [280, 150], [243, 152], [238, 150], [233, 152], [228, 148], [216, 126]],
         [[222, 171], [237, 168], [242, 180], [242, 202], [216, 202]],
       ],
+      // Own cape: left of the arm, then the bit between arm and body. The scarf stays and keeps the bought colour.
+      cape: [
+        [[0, 170], [42, 170], [42, 181], [44, 190], [48, 183], [53, 174], [60, 169], [66, 170], [60, 179], [54, 188], [49, 199], [49, 208], [52, 213], [57, 211], [61, 211], [64, 209], [63, 203], [66, 199], [68, 204], [69, 209], [72, 213], [76, 221], [80, 230], [87, 237], [91, 248], [0, 248]],
+      ],
     },
     mounts: {
       hat: { x: 141, y: 82, w: 118, rot: 0 },
       eyes: [[118, 126], [178, 122]],
       cheeks: [[103, 150], [188, 146]],
-      back: { x: 148, y: 188, w: 140, len: 74 },
+      back: { x: 140, y: 140, w: 122, len: 135, bow: [152, 184] },
       hand: { x: 236, y: 161, rot: 12, fingers: [[224, 150], [246, 150], [246, 171], [224, 171]] },
     },
   },
