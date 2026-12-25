@@ -2,7 +2,7 @@ import { playNote, playSfx, speakQuestion, stopSpeech } from '../audio';
 import { backdropFor } from '../biomes';
 import { paintBackdrop } from '../game/backdropLayers';
 import { layBoards } from '../game/pencilWorld';
-import { drawHero as drawPuppet, poseAt, REST } from '../heroPuppet';
+import { drawHero as drawPuppet, poseAt, REST, type Pose } from '../heroPuppet';
 import { SKIN_BY_ID } from '../rewards';
 import { ART_ASSETS, drawnEl as el, el as plainEl, heroArt, setDrawn } from '../ui/dom';
 import { drawIconsOn } from '../ui/icons';
@@ -26,7 +26,7 @@ const SCENE = './assets/pencil/scene/';
 const PROPS = 6;
 /** A run waits this long for its pictures, then starts on a plain sky */
 const PICTURE_WAIT_MS = 8000;
-const GATE_SECONDS = 11; // slow reading-zone cruise
+const WALK_SECONDS = 1.6; // from the parked gate up to it, once both sisters are ready
 const ORB_SECONDS = 3.4;
 const GATE_STOP = 0.12; // gate halts just ahead of the heroes so signs stay readable
 const INK = '#2b2d42';
@@ -106,13 +106,17 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
   const questions = today.length === GATE_COUNT ? today : FALLBACK_QUESTIONS;
 
   // ---------- state ----------
-  type Phase = 'gate' | 'feedback' | 'bossIntro' | 'boss' | 'won';
+  type Phase = 'gate' | 'walk' | 'feedback' | 'bossIntro' | 'boss' | 'won';
   let phase: Phase = 'gate';
   let gateIdx = 0;
-  let gateZ = 1;
+  /** Seconds since the question came up, or since the walk to its gate began */
+  let gateT = 0;
   let labels: Array<{ lines: string[]; size: number }> = [];
   const lane: Record<Sister, 0 | 1> = { mia: 0, zoe: 1 };
-  const drawLane: Record<Sister, number> = { mia: 0, zoe: 1 };
+  /** Until she picks a lane, a sister stands between her two */
+  const picked: Record<Sister, boolean> = { mia: false, zoe: false };
+  const isReady: Record<Sister, boolean> = { mia: false, zoe: false };
+  const drawLane: Record<Sister, number> = { mia: 0.5, zoe: 0.5 };
   let combo = 0;
   let comboMax = 0;
   let sisterCombos = 0;
@@ -169,10 +173,10 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
     text: '🔊 Read Aloud',
     onClick: () => {
       const q = questions[gateIdx];
-      if (q && (phase === 'gate' || phase === 'feedback')) speakQuestion({ age: 7, prompt: q.prompt, left: q.left, right: q.right, muted: o.muted });
+      if (q && isQuestion()) speakQuestion({ age: 7, prompt: q.prompt, left: q.left, right: q.right, muted: o.muted });
     },
   });
-  const nextBtn = el('button', { className: 'coop-btn coop-next', text: 'Ready! Next ▶', onClick: () => advance() });
+  const nextBtn = el('button', { className: 'coop-btn coop-next', text: 'Next ▶', onClick: () => advance() });
   nextBtn.hidden = true;
   const progressEl = el('span', { className: 'coop-pill' });
 
@@ -213,6 +217,29 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
     return b;
   };
 
+  /** One sister's lane buttons, her name with how far she is, and her Ready button */
+  const control = (who: Sister, laneKeys: string, readyKey: string) => {
+    const state = el('span', { className: 'coop-state', attrs: { role: 'status' } });
+    const ready = el('button', { className: `coop-btn coop-ready coop-${who}`, attrs: { 'aria-label': `${o[who].name} ready` } });
+    ready.addEventListener('pointerdown', (e) => { e.preventDefault(); setReady(who); }, sig);
+    const moves = [moveBtn(who, -1), moveBtn(who, 1)];
+    const name = el('span', { className: 'coop-who', children: [el('span', { children: [badge(), ` ${o[who].name}`, el('span', { className: 'coop-keys', text: `  (${laneKeys})` })] }), state] });
+    const box = el('div', { className: `coop-ctrl coop-${who}`, children: [moves[0], name, moves[1], ready] });
+    const update = () => {
+      const asking = isQuestion();
+      moves.forEach((b, side) => b.classList.toggle('is-picked', asking && picked[who] && lane[who] === side));
+      ready.hidden = state.hidden = !asking;
+      ready.disabled = !picked[who];
+      ready.classList.toggle('is-ready', isReady[who]);
+      ready.setAttribute('aria-pressed', String(isReady[who]));
+      ready.replaceChildren(badge(), isReady[who] ? ' Ready ✓' : ' Ready', el('span', { className: 'coop-keys', text: `  (${readyKey})` }));
+      state.textContent = isReady[who] ? 'is ready!' : 'is choosing';
+    };
+    return { box, update };
+  };
+  const controls = [control('mia', 'A / D', 'W'), control('zoe', '← / →', '↑')];
+  const updateControls = () => controls.forEach((c) => c.update());
+
   const element = el('div', {
     className: 'coop-game coop-bridge',
     children: [
@@ -226,20 +253,29 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
       }),
       el('div', { className: 'coop-card crayon-frame coop-q', children: [el('div', { className: 'coop-q-main', children: [promptEl, answersEl, tipEl] }), el('div', { className: 'coop-q-side', children: [readBtn, nextBtn] })] }),
       el('div', { className: 'coop-canvas-wrap crayon-frame', children: [canvas] }),
-      el('div', {
-        className: 'coop-controls',
-        children: [
-          el('div', { className: 'coop-ctrl coop-mia', children: [moveBtn('mia', -1), el('span', { children: [badge(), ` ${o.mia.name}`, el('span', { className: 'coop-keys', text: '  (A / D)' })] }), moveBtn('mia', 1)] }),
-          el('div', { className: 'coop-ctrl coop-zoe', children: [moveBtn('zoe', -1), el('span', { children: [badge(), ` ${o.zoe.name}`, el('span', { className: 'coop-keys', text: '  (← / →)' })] }), moveBtn('zoe', 1)] }),
-        ],
-      }),
+      el('div', { className: 'coop-controls', children: controls.map((c) => c.box) }),
     ],
   });
 
+  function isQuestion(): boolean {
+    return phase === 'gate' || phase === 'walk' || phase === 'feedback';
+  }
+
   function setLane(who: Sister, l: 0 | 1): void {
-    if (lane[who] === l) return;
+    if (phase === 'walk' || phase === 'feedback') return;
+    if (lane[who] === l && picked[who]) return;
     lane[who] = l;
+    picked[who] = true;
+    isReady[who] = false;
+    updateControls();
     playNote(who === 'mia' ? 523 : 659, 0.08, 'triangle', o.muted);
+  }
+
+  function setReady(who: Sister): void {
+    if (phase !== 'gate' || !picked[who] || isReady[who]) return;
+    isReady[who] = true;
+    updateControls();
+    playNote(who === 'mia' ? 784 : 988, 0.12, 'triangle', o.muted);
   }
 
   // ---------- input: split keyboard ----------
@@ -247,6 +283,8 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
     const k = e.key.toLowerCase();
     if (k === 'a') setLane('mia', 0);
     else if (k === 'd') setLane('mia', 1);
+    else if (k === 'w') setReady('mia');
+    else if (e.key === 'ArrowUp') setReady('zoe');
     else if (e.key === 'ArrowLeft') setLane('zoe', 0);
     else if (e.key === 'ArrowRight') setLane('zoe', 1);
     else if ((e.key === 'Enter' || e.key === ' ') && !nextBtn.hidden) advance();
@@ -301,10 +339,13 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
       answerCard('left', q.emojiLeft, q.left),
       answerCard('right', q.emojiRight, q.right)
     );
-    setDrawn(tipEl, 'Go to the left or right lane of your own colour. Talk it over! 💬');
+    setDrawn(tipEl, 'Pick a lane of your own colour, then press Ready. Talk it over! 💬');
     nextBtn.hidden = true;
-    gateZ = 1;
+    gateT = 0;
     phase = 'gate';
+    owners.clear(); // a finger still on the bridge does not pick for the new question
+    picked.mia = picked.zoe = isReady.mia = isReady.zoe = false;
+    updateControls();
   }
 
   function callout(text: string, secs = 2.2): void {
@@ -362,6 +403,7 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
       gateIdx++;
       if (gateIdx < GATE_COUNT) return showQuestion();
       phase = 'bossIntro';
+      updateControls();
       progressEl.textContent = 'Boss Finale';
       setDrawn(promptEl, '⛈️ Twin-Shield Boss!');
       answersEl.replaceChildren(
@@ -508,12 +550,11 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
     ctx.roundRect(x, y, w, h, r);
   }
 
-  /** Rises from the horizon to reading distance, then comes slowly nearer until the lanes are locked */
+  /** Rises from the horizon to reading distance and waits there; walks up to the heroes once both are ready */
   function gateDepth(): number {
-    const seconds = (1 - gateZ) * GATE_SECONDS;
-    if (seconds < RISE_SECONDS && !o.reducedMotion) return 1 - (1 - READ_DEPTH) * (seconds / RISE_SECONDS);
-    const left = (gateZ - GATE_STOP) / (1 - RISE_SECONDS / GATE_SECONDS - GATE_STOP);
-    return GATE_STOP + (READ_DEPTH - GATE_STOP) * Math.min(1, Math.max(0, left));
+    if (phase === 'gate') return o.reducedMotion ? READ_DEPTH : 1 - (1 - READ_DEPTH) * Math.min(1, gateT / RISE_SECONDS);
+    if (phase === 'walk') return READ_DEPTH - (READ_DEPTH - GATE_STOP) * Math.min(1, gateT / WALK_SECONDS);
+    return GATE_STOP;
   }
 
   /** A board picture in nine parts, so the wood stays thin at any shape */
@@ -588,7 +629,7 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
       const middle = (top + 18 * s + y + h - wood) / 2;
       lines.forEach((line, n) => plainText(line, cx, middle + (n - (lines.length - 1) / 2) * size * 1.1 * s));
     }
-    if (phase === 'gate' && gateZ < 0.5 && lane.mia !== lane.zoe) {
+    if (phase === 'gate' && picked.mia && picked.zoe && lane.mia !== lane.zoe) {
       const pulse = o.reducedMotion ? 1 : 1 + Math.sin(clock * 6) * 0.06;
       ctx.save();
       ctx.translate(W / 2, 60);
@@ -629,11 +670,14 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
     ctx.fill(); ctx.stroke();
   }
 
+  /** Standing at a gate: breathing, no steps */
+  const waiting = (t: number): Pose => ({ ...REST, stretch: 1 + Math.sin(t * 2.2) * 0.012, head: Math.sin(t * 1.1) * 2.5, cape: Math.sin(t * 1.6) * 3 });
+
   function drawHero(who: Sister): void {
     const p = proj(laneIdx(who, 0) + drawLane[who], 0);
     const { heroId, equipped } = o[who];
     // The same dressed puppet as in the island runs; the sisters are half a step apart
-    const pose = o.reducedMotion || phase === 'feedback' ? REST : poseAt('run', clock + (who === 'mia' ? 0 : 0.12));
+    const pose = o.reducedMotion || phase === 'feedback' ? REST : phase === 'gate' ? waiting(clock + (who === 'mia' ? 0 : 0.8)) : poseAt('run', clock + (who === 'mia' ? 0 : 0.12));
     ctx.fillStyle = 'rgba(43,45,66,0.2)';
     ctx.beginPath(); ctx.ellipse(p.x, p.y + 4, 44, 12, 0, 0, Math.PI * 2); ctx.fill();
     const at = { footX: p.x, footY: p.y, height: 118, skin: SKIN_BY_ID.get(equipped.skin) };
@@ -754,13 +798,14 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
     if (!started || !canvas.width) return;
     clock += dt;
     const ease = o.reducedMotion ? 1 : Math.min(1, dt * 14);
-    drawLane.mia += (lane.mia - drawLane.mia) * ease;
-    drawLane.zoe += (lane.zoe - drawLane.zoe) * ease;
-    if (phase === 'gate') {
-      gateZ -= dt / GATE_SECONDS;
-      if (gateZ <= GATE_STOP) { gateZ = GATE_STOP; resolveGate(); }
-    }
-    if (phase === 'gate' || phase === 'boss') scroll += dt * (o.reducedMotion ? 0.03 : 0.07);
+    for (const who of ['mia', 'zoe'] as Sister[]) drawLane[who] += ((picked[who] ? lane[who] : 0.5) - drawLane[who]) * ease;
+    gateT += dt;
+    if (phase === 'gate' && isReady.mia && isReady.zoe && gateT >= RISE_SECONDS) {
+      phase = 'walk';
+      gateT = 0;
+    } else if (phase === 'walk' && gateT >= WALK_SECONDS) resolveGate();
+    // The bridge stands still while a gate waits
+    if (phase === 'walk' || phase === 'boss' || (phase === 'gate' && gateT < RISE_SECONDS)) scroll += dt * (o.reducedMotion ? 0.03 : 0.07);
     if (phase === 'boss') updateBoss(dt);
     twinBeamT = Math.max(0, twinBeamT - dt);
     megaBeamT = Math.max(0, megaBeamT - dt);
