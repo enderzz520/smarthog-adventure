@@ -351,6 +351,8 @@ export class RunnerScene extends Phaser.Scene {
   private bossLevel = 1;
   private bossName = 'Cloud-Dragon';
   private bossZ = 0.28;
+  /** 0..1: a shield Boss flies up to the horizon, so it never hides pads or numbers she has to read */
+  private bossAside = 0;
   private bossLaneX = 0;
   private bossEnraged = false;
   private bossWarning = false;
@@ -1594,6 +1596,7 @@ export class RunnerScene extends Phaser.Scene {
     const perShield = bossHpFor({ wandLevel, squadCount, sizeLevel, powerPercent }, this.loadout, OPEN_SEC);
     this.bossMaxHp = perShield * def.moves.length;
     this.bossHp = this.bossMaxHp;
+    this.bossAside = 0;
     this.bossWarning = true;
     this.bossWarningTimer = 1.5;
     playSfx('bossWarn', this.muted);
@@ -1612,6 +1615,8 @@ export class RunnerScene extends Phaser.Scene {
     // Open: it comes a little closer. Otherwise it stays back, behind the doors and the road pieces
     const goal = run.step === 'open' ? 0.36 : BOSS_START_Z;
     this.bossZ += (goal - this.bossZ) * Math.min(1, dt * 5);
+    const aside = run.section?.id === 'lilies' || run.section?.id === 'compare';
+    this.bossAside += (Number(aside) - this.bossAside) * Math.min(1, dt * 5);
     if (run.step === 'open') this.fireAtBoss(dt);
     else this.sparks = [];
     const todo = run.updateBoss(dt);
@@ -3171,11 +3176,14 @@ export class RunnerScene extends Phaser.Scene {
       danger > 0.65 && !this.reducedMotion && !this.bossFriend && !this.bossLost
         ? Math.sin(this.elapsed * 22) * (3 + ((danger - 0.65) / 0.35) * 3)
         : 0;
+    // Only a shield Boss goes aside
+    const aside = this.chapterRun ? this.bossAside : 0;
+    const y = p.y - (38 + 62 * danger) * p.scale;
     return {
       x: p.x + stomp,
       // Lift grows with the sprite so the Boss towers behind the hero instead of covering them
-      y: p.y - (38 + 62 * danger) * p.scale + bob,
-      scale: baseScale * (0.85 + p.scale * 0.88),
+      y: y + (this.getHorizonY() - 62 * baseScale - y) * aside + bob,
+      scale: baseScale * (0.85 + p.scale * 0.88) * (1 - 0.56 * aside),
     };
   }
 

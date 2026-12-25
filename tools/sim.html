@@ -12,6 +12,7 @@
   import { buildAdaptivePool } from '/src/game/adaptive.ts';
   import { awardStage } from '/src/rewards.ts';
   import { loadSave } from '/src/storage.ts';
+  import { fillShortStage } from '/src/practice.ts';
 
   const islands = {};
   const load = async (age) => (islands[age] ??= (await import(`/src/data/islands/${age}.json`)).default);
@@ -41,7 +42,7 @@
   window.sim = async ({ age, index, wrong = 0, speed = 1.5, hold = false, play = 'good', mode = 'stage', seed = 1, calm = false, extra = {} }) => {
     await ready;
     const island = await load(age);
-    const stage = island.stages[index];
+    const stage = mode === 'stage' ? fillShortStage(loadSave(), island, island.stages[index]) : island.stages[index];
     const adaptive = mode === 'stage' ? await buildAdaptivePool(stage, load, () => true) : null;
     const realRandom = Math.random;
     Math.random = seeded(seed * 1000 + index);
