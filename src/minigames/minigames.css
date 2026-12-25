@@ -114,6 +114,9 @@
 }
 .mg-block.is-running { background: #86efac; outline: 4px solid #16a34a; }
 .mg-block.is-flagged { background: #fed7aa; outline: 4px dashed #ea580c; }
+.mg-if-row { justify-content: center; }
+.mg-if-row[hidden] { display: none; }
+.mg-if-label { font-weight: 900; }
 .mg-code-btn { font-size: 1.8rem; min-width: 76px; }
 
 /* Balance */

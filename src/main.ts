@@ -79,7 +79,7 @@ import { bringHome } from './pets/care';
 import { advanceContractProgress, ensureScheduledJobs, returnedJobsNotice, settleExpiredContracts } from './economy/contracts';
 import { captureStageMonsterOrBoss, grantStagePetXp } from './economy/pets';
 import type { CoopCompletePayload } from './coop';
-import { recordWin, WIN_XP, type MiniGameAward } from './minigames/award';
+import { recordWin, solveDaily, WIN_XP, type MiniGameAward } from './minigames/award';
 import { chestName, openChestDialog, openParentPinDialog, renderRewardsScreen } from './ui/rewards';
 import type {
   AdventureStep,
@@ -143,15 +143,6 @@ function ensureTodaySummary(s: SaveState): SessionLog {
 
 function getAllHeroEquipped(): Record<HeroId, Equipped> {
   return perHero((p) => p.equipped);
-}
-
-function shuffleQuestions(list: QuestionItem[]): QuestionItem[] {
-  const arr = [...list];
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
 }
 
 const DEFAULT_SUMMARIES: Record<number, IslandSummary> = {
@@ -1364,7 +1355,7 @@ async function showCoop() {
       ...i7.stages.flatMap((s) => s.questions),
       ...i8.stages.flatMap((s) => s.questions),
     ];
-    questionsPool = shuffleQuestions(all).slice(0, 42);
+    questionsPool = all;
   } catch {
     if (token !== navToken || screenMode !== 'coop') return;
     const mod = await import('./coop');
@@ -1397,9 +1388,8 @@ async function showCoop() {
     onComplete: (payload: CoopCompletePayload) => {
       const today = localDateKey();
       const fresh = loadSave();
-      const freshDaily = fresh.coop.lastDailyCoopDate !== today;
-      const coinsEach = freshDaily ? Math.max(0, Math.min(30, Math.floor(payload.coinsEach))) : 0;
-      const xpEach = freshDaily ? Math.max(0, Math.min(30, Math.floor(payload.xpEach))) : 0;
+      const { log: dailyLog, coins: coinsEach } = solveDaily(fresh.coop.daily[payload.mode], payload.date, payload.slot);
+      const xpEach = coinsEach > 0 ? WIN_XP : 0;
       const prevStars = fresh.coop.sisterStars;
       const starsEarned = Math.max(0, Math.floor(payload.sisterStarsEarned));
       const nextStars = prevStars + starsEarned;
@@ -1437,7 +1427,7 @@ async function showCoop() {
           picnicClears:
             updated.coop.picnicClears + (payload.mode === 'picnicExpress' ? 1 : 0),
           teamChestCount: updated.coop.teamChestCount + newChests,
-          lastDailyCoopDate: freshDaily ? today : updated.coop.lastDailyCoopDate,
+          daily: { ...updated.coop.daily, [payload.mode]: dailyLog },
           lastTeamChestDate: newChests > 0 ? today : updated.coop.lastTeamChestDate,
         },
         todaySummary: {

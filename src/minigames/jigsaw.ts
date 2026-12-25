@@ -2,7 +2,9 @@ import './jigsaw.css';
 import { playNote, playSfx } from '../audio';
 import { mulberry32 } from '../random';
 import { ART_ASSETS, el } from '../ui/dom';
-import { celebrate, createScope, gameShell, levelChips, starText, type GameCtx, type GameView } from './types';
+import { DAILY } from './award';
+import { dailyJigsaw } from './daily';
+import { celebrate, createScope, gameShell, levelChips, openingLevel, starText, tomorrowNote, type GameCtx, type GameView } from './types';
 
 export interface JigsawPuzzle {
   title: string;
@@ -193,7 +195,8 @@ export function renderJigsaw(ctx: GameCtx): GameView {
   const ac = new AbortController();
   const shell = gameShell('🧩', 'Island Jigsaw', ctx.back);
 
-  let levelIdx = Math.min(ctx.levelsDone().length, JIGSAW_PUZZLES.length - 1);
+  let levelIdx = openingLevel(ctx, JIGSAW_PUZZLES.length);
+  let puzzle: JigsawPuzzle & { seed?: number } = JIGSAW_PUZZLES[0];
   let loadToken = 0;
   let shuffleSalt = 0;
   let slots: number[] = [];
@@ -344,10 +347,9 @@ export function renderJigsaw(ctx: GameCtx): GameView {
     renderTiles(newlyHome);
 
     if (won) {
-      const puzzle = JIGSAW_PUZZLES[levelIdx];
       playSfx('victory', ctx.muted);
       const coins = ctx.complete(levelIdx, 3, puzzle.title);
-      shell.status.textContent = `🎉 ${puzzle.title} complete! ${starText(3)}`;
+      shell.status.textContent = `🎉 ${puzzle.title} complete! ${starText(3)}${tomorrowNote(levelIdx)}`;
       drawChips();
       scope.timeout(() => {
         celebrate(shell.root, scope, `${puzzle.title} complete!`, coins);
@@ -367,7 +369,7 @@ export function renderJigsaw(ctx: GameCtx): GameView {
           : '✨ Nice snap! That piece fits right at home!';
     } else {
       playSfx('click', ctx.muted);
-      shell.status.textContent = `${JIGSAW_PUZZLES[levelIdx].title} — tap two tiles or drag to swap!`;
+      shell.status.textContent = `${puzzle.title} — tap two tiles or drag to swap!`;
     }
   }
 
@@ -382,7 +384,7 @@ export function renderJigsaw(ctx: GameCtx): GameView {
       selectedSlot = -1;
       playSfx('click', ctx.muted);
       syncClasses();
-      shell.status.textContent = `${JIGSAW_PUZZLES[levelIdx].title} — tap two tiles or drag to swap!`;
+      shell.status.textContent = `${puzzle.title} — tap two tiles or drag to swap!`;
     } else {
       const a = selectedSlot;
       selectedSlot = -1;
@@ -417,9 +419,8 @@ export function renderJigsaw(ctx: GameCtx): GameView {
     clearDrag();
     scope.clearTimers();
     shell.root.querySelector('.mg-celebrate')?.remove();
-    const puzzle = JIGSAW_PUZZLES[levelIdx];
     const count = puzzle.cols * puzzle.rows;
-    const seed = (levelIdx + 1) * 1009 + shuffleSalt * 97;
+    const seed = (puzzle.seed ?? (levelIdx + 1) * 1009) + shuffleSalt * 97;
     slots = shuffleSlots(count, seed);
     selectedSlot = -1;
     hintFrom = -1;
@@ -439,7 +440,7 @@ export function renderJigsaw(ctx: GameCtx): GameView {
 
     board.style.setProperty('--jigsaw-cols', String(puzzle.cols));
     board.style.setProperty('--jigsaw-rows', String(puzzle.rows));
-    board.style.setProperty('--jigsaw-aspect', puzzle.cols === puzzle.rows ? '1 / 1' : `${puzzle.cols} / ${puzzle.rows}`);
+    board.style.setProperty('--jigsaw-aspect', puzzle.cols === puzzle.rows ? '1 / 1' : '4 / 3');
 
     const count = puzzle.cols * puzzle.rows;
     slotBtns = Array.from({ length: count }, (_, i) =>
@@ -470,11 +471,11 @@ export function renderJigsaw(ctx: GameCtx): GameView {
     loadingOverlay.hidden = false;
     drawChips();
 
-    const puzzle = JIGSAW_PUZZLES[idx];
+    puzzle = idx < DAILY ? JIGSAW_PUZZLES[idx] : dailyJigsaw(ctx.daily.date, ctx.daily.grade + idx - DAILY);
     shell.status.textContent = `Loading ${puzzle.title}…`;
     board.style.setProperty('--jigsaw-cols', String(puzzle.cols));
     board.style.setProperty('--jigsaw-rows', String(puzzle.rows));
-    board.style.setProperty('--jigsaw-aspect', puzzle.cols === puzzle.rows ? '1 / 1' : `${puzzle.cols} / ${puzzle.rows}`);
+    board.style.setProperty('--jigsaw-aspect', puzzle.cols === puzzle.rows ? '1 / 1' : '4 / 3');
 
     const token = ++loadToken;
     const img = new Image();
@@ -598,7 +599,8 @@ export function renderJigsaw(ctx: GameCtx): GameView {
       levelIdx,
       ctx.levelsDone(),
       loadLevel,
-      (i) => `${i + 1} ${JIGSAW_PUZZLES[i].title.split(' ')[0]}`
+      (i) => `${i + 1} ${JIGSAW_PUZZLES[i].title.split(' ')[0]}`,
+      ctx.daily
     );
 
   loadLevel(levelIdx);

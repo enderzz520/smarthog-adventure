@@ -5,8 +5,11 @@
  */
 import { hash32, mulberry32, shuffled } from '../random';
 import type { BalancePuzzle } from './balance';
+import { makeCoderLevel, type CoderLevel, type CoderSpec } from './coderLevels';
+import { PICTURES, type Picture } from './pictures';
 import type { StarstruckPuzzle } from './starstruck';
 import type { SudokuPuzzle } from './sudoku';
+import { makeTangram, type TangramPuzzle } from './tangramShapes';
 import { WORDS } from './words';
 import type { WheelPuzzle, WheelWord } from './wordwheel';
 
@@ -15,7 +18,7 @@ type Rand = () => number;
 /** Grades run from the first step up to the hardest extra. */
 export const GRADES = [0, 1, 2, 3, 4] as const;
 
-const dayNumber = (date: string) => Math.round(Date.parse(`${date}T00:00:00Z`) / 86_400_000);
+export const dayNumber = (date: string) => Math.round(Date.parse(`${date}T00:00:00Z`) / 86_400_000);
 const randFor = (game: string, date: string, grade: number) => mulberry32(hash32(`${game}:${date}:${grade}`));
 const intIn = (rand: Rand, min: number, max: number) => min + Math.floor(rand() * (max - min + 1));
 
@@ -301,4 +304,71 @@ export function dailyWheel(date: string, grade: number): WheelPuzzle {
     bonus: others.map((w) => w.word).filter((w) => !used.has(w)),
     words: best.map((w) => ({ ...w, r: w.r - top, c: w.c - side })),
   };
+}
+
+// ---------- Path Coder ----------
+
+const CODER_GRADES: CoderSpec[] = [
+  { size: 5, stars: 1, blocked: 5, loops: false, ifs: false, min: 5, max: 7 },
+  { size: 5, stars: 2, blocked: 5, loops: true, ifs: false, min: 5, max: 7 },
+  { size: 6, stars: 2, blocked: 9, loops: true, ifs: false, min: 7, max: 10 },
+  { size: 6, stars: 1, blocked: 9, loops: true, ifs: true, min: 5, max: 7 },
+  { size: 7, stars: 2, blocked: 14, loops: true, ifs: true, min: 7, max: 10 },
+];
+
+export const dailyCoder = (date: string, grade: number): CoderLevel => makeCoderLevel(CODER_GRADES[grade], randFor('coder', date, grade));
+
+// ---------- Tangram ----------
+
+/** How much the pieces touch, and how many are in place at the start. */
+const TANGRAM_GRADES: Array<{ touch: [number, number]; placed: number }> = [
+  { touch: [7, 8.5], placed: 3 },
+  { touch: [7, 8.5], placed: 2 },
+  { touch: [7, 8.5], placed: 1 },
+  { touch: [7, 8.5], placed: 0 },
+  { touch: [8.6, 9.8], placed: 0 },
+];
+
+export function dailyTangram(date: string, grade: number): TangramPuzzle & { placed: number } {
+  const { touch, placed } = TANGRAM_GRADES[grade];
+  return { name: 'Mystery Shape', icon: '✨', pieces: makeTangram(touch, randFor('tangram', date, grade)), placed };
+}
+
+// ---------- Jigsaw ----------
+
+/** Columns × rows. Each grade has its own two cuts, so a picture comes back only after all the others, cut the other way. */
+const JIGSAW_CUTS: Array<[[number, number], [number, number]]> = [
+  [[3, 2], [2, 3]],
+  [[3, 3], [4, 2]],
+  [[4, 3], [3, 4]],
+  [[4, 4], [5, 3]],
+  [[5, 4], [4, 5]],
+];
+
+export function dailyJigsaw(date: string, grade: number): Picture & { cols: number; rows: number; seed: number } {
+  const n = PICTURES.length;
+  const day = dayNumber(date);
+  const at = (day + grade * Math.floor(n / GRADES.length)) % (n * 2);
+  const [cols, rows] = JIGSAW_CUTS[grade][Math.floor(at / n)];
+  return { ...shuffled(PICTURES, mulberry32(hash32('pictures')))[at % n], cols, rows, seed: hash32(`jigsaw:${date}:${grade}`) };
+}
+
+// ---------- Rhythm ----------
+
+const REEF_PADS = 5;
+const threeInARow = (notes: number[]) => notes.some((n, i) => i > 1 && n === notes[i - 1] && n === notes[i - 2]);
+/** Every way to start a tune with this many notes */
+const tuneStarts = (length: number): number[][] =>
+  Array.from({ length: REEF_PADS ** length }, (_, i) => Array.from({ length }, (_, k) => Math.floor(i / REEF_PADS ** k) % REEF_PADS)).filter((t) => !threeInARow(t));
+
+/** Three to seven notes. The first notes go through every combination before one comes back. */
+export function dailyTune(date: string, grade: number): number[] {
+  const length = 3 + grade;
+  const tune = [...pickForDay(shuffled(tuneStarts(Math.min(length, 4)), mulberry32(hash32(`tunes:${grade}`))), date)];
+  const rand = randFor('rhythm', date, grade);
+  while (tune.length < length) {
+    const note = intIn(rand, 0, REEF_PADS - 1);
+    if (!threeInARow([...tune.slice(-2), note])) tune.push(note);
+  }
+  return tune;
 }

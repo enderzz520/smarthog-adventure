@@ -1,4 +1,4 @@
-import type { CoopProgress, Equipped, HeroId, QuestionItem } from '../types';
+import type { CoopMode, CoopProgress, Equipped, HeroId, QuestionItem } from '../types';
 
 export interface CoopHeroSnapshot {
   heroId: HeroId;
@@ -7,10 +7,13 @@ export interface CoopHeroSnapshot {
   level: number;
 }
 
-export type CoopMode = 'bridgeDash' | 'picnicExpress';
+export type { CoopMode };
 
 export interface CoopCompletePayload {
   mode: CoopMode;
+  /** Day of the puzzle, and which of the day's three it was: 0 main, 1 and 2 the harder extras */
+  date: string;
+  slot: number;
   sisterStarsEarned: number;
   coinsEach: number;
   xpEach: number;
@@ -24,6 +27,7 @@ export interface CoopHubOptions {
   coop: CoopProgress;
   muted: boolean;
   reducedMotion: boolean;
+  /** Every question of islands 6, 7 and 8, in the order of the islands */
   questionsPool: QuestionItem[];
   onComplete: (payload: CoopCompletePayload) => CoopProgress;
   onClaimTeamChest: () => { claimed: boolean; coop: CoopProgress };
@@ -32,7 +36,7 @@ export interface CoopHubOptions {
 }
 
 /** What a finished co-op game reports back to the hub (rewards are decided by the hub). */
-export type CoopGameResult = Omit<CoopCompletePayload, 'coinsEach' | 'xpEach'>;
+export type CoopGameResult = Omit<CoopCompletePayload, 'date' | 'slot' | 'coinsEach' | 'xpEach'>;
 
 export interface CoopGameOptions {
   mia: CoopHeroSnapshot;
@@ -40,6 +44,8 @@ export interface CoopGameOptions {
   muted: boolean;
   reducedMotion: boolean;
   questionsPool: QuestionItem[];
+  date: string;
+  slot: number;
   onFinish: (result: CoopGameResult) => void;
   onExit: () => void;
 }
