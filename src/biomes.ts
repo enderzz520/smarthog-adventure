@@ -274,7 +274,7 @@ const BACKDROPS: Record<BiomeId, Backdrop> = {
   reef: ISLANDS,
   ruins: ISLANDS,
   market: VOLCANO,
-  grove: ISLANDS,
+  grove: { file: 'bg-grove', horizon: 0.489 },
   lighthouse: ISLANDS,
 };
 
