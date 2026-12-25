@@ -15,7 +15,7 @@ export function dockCard(opts: {
   onClick: () => void;
 }): HTMLElement {
   return el('button', {
-    className: `dock-card dock-${opts.id}`,
+    className: `dock-card crayon-frame dock-${opts.id}`,
     attrs: { type: 'button' },
     onClick: () => {
       playSfx('click', opts.muted);
@@ -41,7 +41,7 @@ function menuScreen(icon: string, title: string, cards: HTMLElement[]): HTMLElem
   return el('main', {
     className: 'screen screen-menu',
     children: [
-      el('h1', { className: 'section-heading', text: `${icon} ${title}` }),
+      el('h1', { className: 'section-heading crayon-frame', text: `${icon} ${title}` }),
       el('section', { className: 'activity-dock', children: cards }),
     ],
   });

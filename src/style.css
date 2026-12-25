@@ -21,6 +21,12 @@
   --hud-glass: rgba(30, 32, 48, 0.88);
   --hud-glass-rim: rgba(255, 253, 246, 0.72);
   --outline: 3px solid var(--ink);
+  --frame-amber: url('/assets/pencil/scene/gate-amber.webp');
+  --frame-blue: url('/assets/pencil/scene/gate-blue.webp');
+  --frame-green: url('/assets/pencil/scene/gate-green.webp');
+  --frame-orange: url('/assets/pencil/scene/gate-orange.webp');
+  --frame-purple: url('/assets/pencil/scene/gate-purple.webp');
+  --frame-red: url('/assets/pencil/scene/gate-red.webp');
   --shadow-btn: 0 5px 0 var(--ink);
   --shadow-card: 0 7px 0 var(--ink), 0 12px 24px rgba(43, 45, 66, 0.16);
   --radius-card: 24px;
@@ -3485,10 +3491,10 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
 /* A message takes a row: smaller cards keep every Play button on the screen */
 @media (orientation: landscape) and (max-height: 760px) {
   .home-notes + section .island-card-tag { display: none; }
-  .home-notes + section .island-card-hero { padding: 8px 14px 4px; gap: 0; }
+  .home-notes + section .island-card-hero { padding: 0 5px 4px; gap: 0; }
   .home-notes + section .island-mascot-stage { height: 64px; }
   .home-notes + section .island-mascot-img { max-height: 62px; }
-  .home-notes + section .island-card-footer { padding: 8px 16px 14px; }
+  .home-notes + section .island-card-footer { padding: 7px 7px 6px; }
 }
 @media (max-width: 900px) {
   /* The name stays for screen readers; the row has no room for it */
@@ -3587,3 +3593,50 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
   .weekly-row { grid-template-columns: 1fr; }
   .nav-tab { font-size: 0.85rem; }
 }
+
+/* ---------- Crayon frames ----------
+ * Paper in a wooden frame: the answer boards of the island runs, cut in nine so any size works.
+ * Only for the outermost cards of a page, never a frame inside a frame. --frame picks the colour. */
+.crayon-frame {
+  border: 18px solid transparent;
+  border-image: var(--frame, var(--frame-amber)) 46 stretch;
+  border-radius: 0;
+  background: var(--cream) padding-box;
+  box-shadow: 2px 5px 8px rgba(43, 45, 66, 0.25);
+}
+
+/* Home, Today and Play: frame and padding together are as thick as the old line and padding */
+.home-top.crayon-frame { padding: 0 4px; border-width: 10px; }
+/* Upright iPads: the frame uses the page's edge, so the buttons still fit on one row */
+@media (max-width: 900px) { .home-top.crayon-frame { margin: 0 -8px; padding: 0; border-width: 8px; } }
+.screen-world .home-go { margin: 8px 0 10px; }
+.screen-world .activity-dock { margin-top: 12px; }
+.today-card.crayon-frame { padding: 3px 7px; border-width: 12px; }
+.today-card.is-done { --frame: var(--frame-green); }
+.santa-card { --frame: var(--frame-red); }
+
+.island-card.crayon-frame { border-width: 12px; box-shadow: 2px 5px 8px rgba(43, 45, 66, 0.25); }
+.island-card .island-card-hero { padding: 4px 5px 8px; }
+.island-card .island-card-body { padding: 14px 8px 6px; }
+.island-card .island-card-footer { padding: 11px 7px 7px; }
+.island-age-6 { --frame: var(--frame-orange); }
+.island-age-7 { --frame: var(--frame-blue); }
+.island-age-8 { --frame: var(--frame-red); }
+.island-age-9 { --frame: var(--frame-purple); }
+
+.dock-card.crayon-frame { padding: 5px 7px; border-width: 14px; }
+.dock-card.crayon-frame:active { box-shadow: 1px 2px 4px rgba(43, 45, 66, 0.25); }
+.dock-workshop { --frame: var(--frame-green); }
+.dock-coop { --frame: var(--frame-red); }
+.dock-town { --frame: var(--frame-orange); }
+.story-banner.crayon-frame, .streak-card.crayon-frame, .level-board.crayon-frame { padding: 3px 9px; border-width: 12px; }
+.streak-card { --frame: var(--frame-green); }
+.level-board { --frame: var(--frame-blue); }
+
+.today-head.crayon-frame, .today-step.crayon-frame { padding: 3px 7px; border-width: 14px; }
+.today-foot.crayon-frame { padding: 1px 9px; border-width: 12px; }
+.today-step { --frame: var(--frame-blue); }
+.today-step.is-next { --frame: var(--frame-orange); }
+.today-step.is-next.crayon-frame { background-color: #fef9c3; box-shadow: 2px 5px 8px rgba(43, 45, 66, 0.25); }
+.today-step.is-done { --frame: var(--frame-green); }
+.section-heading.crayon-frame { padding: 0 8px; border-width: 10px; }

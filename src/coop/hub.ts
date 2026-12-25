@@ -37,7 +37,7 @@ export function todayKey(d = new Date()): string {
 
 function heroCard(hero: CoopHeroSnapshot, side: 'mia' | 'zoe'): HTMLElement {
   return el('div', {
-    className: `coop-hero-card coop-${side}`,
+    className: `coop-hero-card crayon-frame coop-${side}`,
     children: [
       createHeroAvatar(hero.heroId, 112, 'coop-hero-img', hero.equipped),
       el('div', {
@@ -90,7 +90,7 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
     const card = (slot: number) => {
       const { icon, title, desc } = mode === 'bridgeDash' ? { icon: '🌉', title: 'Bridge Dash', desc: slot ? 'The same bridge and Boss, with harder questions.' : BRIDGE } : PICNICS[picnicMode(todayKey(), slot)];
       return el('button', {
-        className: 'coop-mode-card',
+        className: 'coop-mode-card crayon-frame',
         onClick: () => startGame(mode, slot),
         children: [
           el('span', { className: 'coop-mode-icon', text: icon }),
@@ -105,7 +105,7 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
     };
     root.replaceChildren(
       el('header', {
-        className: 'coop-topbar',
+        className: 'coop-topbar crayon-frame',
         children: [
           el('button', { className: 'coop-btn coop-back', text: '← Team Hub', onClick: showHub }),
           el('h1', { text: mode === 'bridgeDash' ? '🌉 Twin-Hero Bridge Dash' : '🧺 Island Picnic Express' }),
@@ -149,7 +149,7 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
 
     const chestEarnedToday = coop.lastTeamChestDate === today && coop.teamChestCount === 0;
     const goalBar = el('section', {
-      className: 'coop-card coop-goal',
+      className: 'coop-card crayon-frame coop-goal',
       children: [
         el('h2', { text: '💖 Sister Team Goal' }),
         el('p', { className: 'coop-muted', text: 'Earn 5 sister stars together for a daily Rainbow Team Chest!' }),
@@ -163,7 +163,7 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
 
     const modeCard = (mode: CoopMode, icon: string, title: string, desc: string) =>
       el('button', {
-        className: `coop-mode-card coop-mode-${mode}`,
+        className: `coop-mode-card crayon-frame coop-mode-${mode}`,
         onClick: () => showDaily(mode),
         children: [
           el('span', { className: 'coop-mode-icon', text: icon }),
@@ -174,7 +174,7 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
 
     root.replaceChildren(
       el('header', {
-        className: 'coop-topbar',
+        className: 'coop-topbar crayon-frame',
         children: [
           el('button', { className: 'coop-btn coop-back', text: '← Back to Islands', onClick: () => { stopGame(); opts.onBack(); } }),
           el('h1', { text: 'Mia & Zoe Team Hub' }),
@@ -254,7 +254,7 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
     });
 
     return el('section', {
-      className: 'coop-card coop-cheer',
+      className: 'coop-card crayon-frame coop-cheer',
       children: [
         el('h2', { text: '💌 Send a Sister Cheer' }),
         dirBtn,
@@ -328,7 +328,7 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
 
     root.replaceChildren(
       el('section', {
-        className: 'coop-card coop-summary',
+        className: 'coop-card crayon-frame coop-summary',
         children: [
           el('h1', { text: '🌈 Team Adventure Complete!' }),
           el('div', {

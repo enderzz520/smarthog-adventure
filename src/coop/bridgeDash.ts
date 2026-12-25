@@ -169,20 +169,20 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
     className: 'coop-game coop-bridge',
     children: [
       el('header', {
-        className: 'coop-topbar',
+        className: 'coop-topbar crayon-frame',
         children: [
           el('button', { className: 'coop-btn coop-back', text: '← Team Hub', onClick: () => o.onExit() }),
           el('h1', { text: '🌉 Twin-Hero Bridge Dash' }),
           progressEl,
         ],
       }),
-      el('div', { className: 'coop-card coop-q', children: [el('div', { className: 'coop-q-main', children: [promptEl, answersEl, tipEl] }), el('div', { className: 'coop-q-side', children: [readBtn, nextBtn] })] }),
+      el('div', { className: 'coop-card crayon-frame coop-q', children: [el('div', { className: 'coop-q-main', children: [promptEl, answersEl, tipEl] }), el('div', { className: 'coop-q-side', children: [readBtn, nextBtn] })] }),
       el('div', { className: 'coop-canvas-wrap', children: [canvas] }),
       el('div', {
         className: 'coop-controls',
         children: [
-          el('div', { className: 'coop-ctrl coop-mia', children: [moveBtn('mia', -1), el('span', { text: `● ${o.mia.name}  (A / D)` }), moveBtn('mia', 1)] }),
-          el('div', { className: 'coop-ctrl coop-zoe', children: [moveBtn('zoe', -1), el('span', { text: `◆ ${o.zoe.name}  (← / →)` }), moveBtn('zoe', 1)] }),
+          el('div', { className: 'coop-ctrl coop-mia', children: [moveBtn('mia', -1), el('span', { children: [`● ${o.mia.name}`, el('span', { className: 'coop-keys', text: '  (A / D)' })] }), moveBtn('mia', 1)] }),
+          el('div', { className: 'coop-ctrl coop-zoe', children: [moveBtn('zoe', -1), el('span', { children: [`◆ ${o.zoe.name}`, el('span', { className: 'coop-keys', text: '  (← / →)' })] }), moveBtn('zoe', 1)] }),
         ],
       }),
     ],
