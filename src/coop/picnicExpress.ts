@@ -3,15 +3,28 @@ import { el } from '../ui/dom';
 import { dailyPicnic, picnicMode } from './daily';
 import type { CoopGameOptions, CoopView, Sister } from './types';
 
+/** Guests from the town: pictures town/resident-<id>.webp */
 const ANIMALS = [
-  { emoji: '🐻', name: 'Bear' },
-  { emoji: '🐰', name: 'Bunny' },
-  { emoji: '🦊', name: 'Fox' },
-  { emoji: '🐼', name: 'Panda' },
-  { emoji: '🐨', name: 'Koala' },
-  { emoji: '🐸', name: 'Frog' },
+  { id: 'possum', name: 'Possum' },
+  { id: 'wallaby', name: 'Wallaby' },
+  { id: 'numbat', name: 'Numbat' },
+  { id: 'penguin', name: 'Penguin' },
+  { id: 'bilby', name: 'Bilby' },
+  { id: 'gecko', name: 'Gecko' },
 ];
-const FRUIT = ['🍎', '🍊', '🍋', '🍐', '🍑', '🍒'];
+/** What the cards of daily.ts look like: pictures picnic/<id>.webp, drawn by scripts/pencil-road.py */
+const FOOD: Record<string, [id: string, name: string]> = {
+  '🍓': ['strawberry', 'strawberry'], '🥕': ['carrot', 'carrot'], '🍎': ['apple', 'apple'], '🧀': ['cheese', 'cheese'],
+  '🥒': ['cucumber', 'cucumber'], '🍇': ['grapes', 'grapes'], '🥝': ['kiwi', 'kiwi fruit'], '🍌': ['banana', 'banana'],
+  '🥪': ['sandwich', 'sandwich'], '🍪': ['cookie', 'cookie'], '🫐': ['blueberries', 'blueberries'], '🥛': ['milk', 'milk'],
+  '🍉': ['watermelon', 'watermelon'], '🧁': ['cupcake', 'cupcake'],
+};
+/** A treat for each finished pair */
+const TREATS = ['🍎', '🍓', '🍌', '🍇', '🥝', '🍉'];
+const picture = (path: string, alt = '') => el('img', { className: 'coop-pic', attrs: { src: `./assets/pencil/${path}.webp`, alt, draggable: 'false' } });
+/** The basket in titles, as big as the words beside it */
+export const basketPicture = (): HTMLElement => picture('picnic/basket');
+const foodPicture = (food: string) => picture(`picnic/${FOOD[food][0]}`, FOOD[food][1]);
 const MIA_KEYS = ['a', 's', 'd', 'f'];
 const ZOE_KEYS = ['j', 'k', 'l', ';'];
 
@@ -47,7 +60,7 @@ export function renderPicnicExpress(o: CoopGameOptions): CoopView {
       className: 'coop-topbar crayon-frame',
       children: [
         el('button', { className: 'coop-btn coop-back', text: '← Team Hub', onClick: () => o.onExit() }),
-        el('h1', { text: '🧺 Island Picnic Express' }),
+        el('h1', { children: [basketPicture(), ' Island Picnic Express'] }),
         extra ?? null,
       ],
     });
@@ -84,12 +97,12 @@ export function renderPicnicExpress(o: CoopGameOptions): CoopView {
         streakMax = Math.max(streakMax, streak);
         playNote(who === 'mia' ? 659 : 784, 0.15, 'triangle', o.muted);
         if (needed.size === 0) return basketDone();
-        paint(`${who === 'mia' ? '●' : '◆'} Yum! ${c.label} is in the basket!`);
+        paint(`${who === 'mia' ? '●' : '◆'} Yum! The ${FOOD[c.label][1]} went in the basket!`);
       } else {
         mismatches++;
         streak = 0;
         playSfx('gentle', o.muted);
-        paint(`Hmm, ${animal.name} didn’t order ${c.label}. Ask your sister what’s missing! 💬`, `${who}-${i}`);
+        paint(`Hmm, ${animal.name} didn’t order the ${FOOD[c.label][1]}. Ask your sister what’s missing! 💬`, `${who}-${i}`);
       }
       return;
     }
@@ -122,7 +135,7 @@ export function renderPicnicExpress(o: CoopGameOptions): CoopView {
     round++;
     playSfx('correct', o.muted);
     [523, 659, 784, 1047].forEach((f, i) => later(() => playNote(f, 0.2, 'triangle', o.muted), 120 * i));
-    paint(`🎉 ${animal.emoji} ${animal.name} loves the picnic basket! Thank you, sisters!`, '', true);
+    paint(`🎉 ${animal.name} loves the picnic basket! Thank you, sisters!`, '', true);
     later(() => {
       if (round < rounds.length) return nextRound();
       const stars = 2 + (mismatches <= 3 ? 1 : 0);
@@ -150,8 +163,8 @@ export function renderPicnicExpress(o: CoopGameOptions): CoopView {
         ...cards.map((c, i) => {
           const b = el('button', {
             className: `coop-item crayon-frame${c.done ? ' is-done' : ''}${sel[who] === i ? ' is-picked' : ''}`,
-            attrs: { 'data-slot': `${who}-${i}`, 'aria-label': `${c.label}, key ${c.key.toUpperCase()}` },
-            children: [el('span', { className: 'coop-item-label', text: c.done ? '✓' : c.label }), el('kbd', { className: 'coop-keys', text: c.key.toUpperCase() })],
+            attrs: { 'data-slot': `${who}-${i}`, 'aria-label': `${FOOD[c.label]?.[1] ?? c.label}, key ${c.key.toUpperCase()}` },
+            children: [el('span', { className: 'coop-item-label', ...(mode === 'yummy' && !c.done ? { children: [foodPicture(c.label)] } : { text: c.done ? '✓' : c.label }) }), el('kbd', { className: 'coop-keys', text: c.key.toUpperCase() })],
             onClick: () => tap(who, i),
           });
           b.disabled = c.done;
@@ -164,8 +177,8 @@ export function renderPicnicExpress(o: CoopGameOptions): CoopView {
   function paint(msg: string, wiggle = '', celebrate = false): void {
     const slots =
       mode === 'yummy'
-        ? order.map((f) => el('span', { className: `coop-slot${needed.has(f) ? '' : ' is-filled'}`, text: needed.has(f) ? f : '✓' }))
-        : order.map((line, i) => el('span', { className: `coop-slot coop-slot-wide${mia[i].done ? ' is-filled' : ''}`, text: mia[i].done ? `${line} ${FRUIT[i % FRUIT.length]}` : '❔' }));
+        ? order.map((f) => el('span', { className: `coop-slot${needed.has(f) ? '' : ' is-filled'}`, ...(needed.has(f) ? { children: [foodPicture(f)] } : { text: '✓' }) }))
+        : order.map((line, i) => el('span', { className: `coop-slot coop-slot-wide${mia[i].done ? ' is-filled' : ''}`, ...(mia[i].done ? { children: [line, foodPicture(TREATS[i % TREATS.length])] } : { text: '❔' }) }));
     element.replaceChildren(
       header(el('span', { className: 'coop-pill', text: `Basket ${Math.min(round + 1, rounds.length)} / ${rounds.length}` })),
       el('div', {
@@ -175,10 +188,10 @@ export function renderPicnicExpress(o: CoopGameOptions): CoopView {
           el('section', {
             className: `coop-basket crayon-frame${celebrate ? ' is-celebrate' : ''}`,
             children: [
-              el('div', { className: 'coop-animal', text: animal.emoji }),
+              el('div', { className: 'coop-animal', children: [picture(`town/resident-${animal.id}`)] }),
               el('p', { className: 'coop-order-title', text: mode === 'yummy' ? `${animal.name}’s order` : `${animal.name} wants matching pairs` }),
               el('div', { className: 'coop-slots', children: slots }),
-              el('div', { className: 'coop-basket-icon', text: '🧺' }),
+              el('div', { className: 'coop-basket-icon', children: [picture('picnic/basket')] }),
               el('p', { className: 'coop-feedback', attrs: { role: 'status' }, text: msg || (mode === 'yummy' ? 'Find the food on your tray and tap it in!' : 'Each sister taps one card to make a pair!') }),
             ],
           }),

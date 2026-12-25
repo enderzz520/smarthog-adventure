@@ -6,14 +6,15 @@
 
 | 用在哪 | 画法 | 标准图 |
 |---|---|---|
-| **背景、路边物** | **细腻彩铅**（Ian 选定，见下节） | `public/assets/art/bg-archipelago.webp` |
+| **背景** | **细腻彩铅**（Ian 选定，见下节） | `public/assets/art/bg-archipelago.webp` |
+| **路边物、小刺猬、野餐食物** | **细腻彩铅**（见“路边物、小刺猬、野餐”） | `public/assets/pencil/scene/prop-*`、`scene/buddy.webp`、`picnic/` |
 | **装备** | **细腻彩铅**（Ian 选定，见“装备：细笔”） | `public/assets/items/hat_crown.png`、`hat_flower.png` |
 | **小镇** | **细腻彩铅**（见“小镇”） | `public/assets/pencil/town/` |
 | 木栈道、答题木牌 | 粗蜡笔（见“五条规则”） | `public/assets/pencil/` |
 | **怪物和 Boss** | **细腻彩铅**，和宠物是同一张图（见“怪物和 Boss”） | `public/assets/pencil/pets/pet_mon_puff-grown.webp` |
 | 孩子画的怪物 | 孩子自己画，拍照抠图，**一笔都不改** | `monster-mutant.webp`、`monster-octopus.webp` |
 
-第 6 岛现在的森林、天空、草地和路边物还是粗蜡笔旧样板，**不要照着画**，等细腻彩铅版替换。
+`scene/` 里的 `sky`、`far`、`mid`、`cloud-*`、`grass`、`sand`、`lilac`、`ember` 是粗蜡笔旧样板，游戏已不用，**不要照着画**。
 
 ## 背景：细腻彩铅
 
@@ -50,6 +51,19 @@
 - **天空和海**：横向 22–77% 留给每天的小变化（彩虹、鲸鱼、鱼形云、风筝），云、远山、帆船画在两边或空档里。
 - **主色**：砖红橙只给 Factory 和 Bakery。其余：Garden 玻璃和玫瑰粉、Park 青绿、Post Office 浅蓝、Bookshop 紫、Playground 粉黄、Treehouse 树绿、Bandstand 玫红和淡紫、Dock 奶黄和深蓝、Clock Tower 灰石和金、Star House 夜蓝、Lighthouse 蓝绿条纹。
 
+## 路边物、小刺猬、野餐
+
+`scripts/pencil-road.py` 画全部 52 张，房子、树、花、脸这些小工具从 `pencil-town.py` 引用。
+
+- **每个场景 4 件**，一眼认得出是哪里：grove 松树、猫头鹰树、蘑菇、树桩；reef 珊瑚、珍珠贝、海螺、海草和小丑鱼；volcano 火山、熔岩石、火焰花、余烬树；crystal 冰晶、紫晶洞、雪松、雪石；circuit 灯泡灯、齿轮、风车、机器人；meadow 向日葵、雏菊、苹果树、蜂箱；ruins 断柱、拱门、陶罐、石猫；market 水果摊、苹果桶、橙子箱、灯笼；lighthouse 灯塔、路牌、船锚、帆船。
+- **图多大，路边就多大**：`thing(s, 像素)`。树、灯塔 320，中等的 260–300，蘑菇、陶罐这类小东西 210–230。`pencilWorld.ts` 的 `PROP_SCALE` 统一换算。小东西不能比英雄高很多。
+- **不压路**：`pencilWorld.ts` 的 `CLEAR` 按图的宽度把路边物推到木栈道外面，新图不用自己留位置。
+- **画纸用 `Page`**：四周自动留空，白边不会被裁掉。
+- **小刺猬**：蓝刺、头顶星星、笑脸，正面朝我们走。跑步、4 岁岛图标、每日拼图用同一张。
+- **野餐**：食物存成 `picnic/<编号>.webp`，和 emoji 的对应表在 `src/coop/picnicExpress.ts` 的 `FOOD`。来吃的动物直接用小镇居民的图。
+
+4、6、8、9 岁岛用木栈道、答题木牌和路边物；7 岁岛有自己的路。
+
 ## 五条规则（木栈道、木牌）
 
 | 项 | 做法 | 不要 |
@@ -82,7 +96,7 @@ uv run --with pillow --with numpy python3 scripts/pencil-draw.py gear/hat_wizard
 
 ## 图片尺寸
 
-装备长边约 256–340，孩子画的怪物 340，会当 Boss 的图 640，路边物约 200–300，地面 384×384 可循环，天空和远景宽 1440。都用 webp，单张不超过 130 KB。
+装备长边约 256–340，孩子画的怪物 340，会当 Boss 的图 640，路边物 210–320，地面 384×384 可循环，天空和远景宽 1440。都用 webp，单张不超过 130 KB。
 
 ## 怪物和 Boss
 

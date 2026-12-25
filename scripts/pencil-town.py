@@ -1294,9 +1294,8 @@ def observatory(level):
     return s.done()
 
 
-def tower(s, x, y, lamp, w0, w1, bands):
-    """White tower with turquoise bands. lamp is the height of the light."""
-    teal = (62, 176, 182)
+def tower(s, x, y, lamp, w0, w1, bands, teal=(62, 176, 182)):
+    """White tower with coloured bands. lamp is the height of the light."""
     top = lamp + 8
     at = lambda t, sx: (x + sx * (w0 + (w1 - w0) * t), y + (top - y) * t)
     s.fill([at(0, -1), at(0, 1), at(1, 1), at(1, -1)], WHITE, 88, relief=1.3, dark=(168, 176, 206))
