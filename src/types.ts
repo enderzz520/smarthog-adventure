@@ -287,6 +287,12 @@ export interface StageResult {
   /** Misses the Boss counted: Helper questions cancel some, Review Cove caps them */
   wrongCount?: number;
   lossReason?: 'boss_contact' | 'hp_zero';
+  /** Islands 6 and 7: the stage is cleared, but the Boss flew home unbeaten */
+  bossFled?: boolean;
+  /** A Boss-only retry: its questions were already recorded with the lost run */
+  bossOnly?: boolean;
+  /** What would have helped against the Boss */
+  bossTips?: Array<'hold' | 'dodge'>;
 }
 
 export type MaterialId = 'wood' | 'shell' | 'crystal' | 'silk' | 'honey' | 'spark' | 'starlight' | 'platinum';

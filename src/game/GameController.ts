@@ -97,6 +97,8 @@ export interface StartStageOptions {
   speedMultiplier?: SpeedMultiplier;
   heroId?: HeroId;
   loadout?: Loadout;
+  /** Fight only the Boss again, with the answers and upgrades of the run that was just lost */
+  bossOnly?: boolean;
   /** Helper / Challenge questions; null keeps plain Math Boost gates */
   adaptive?: AdaptivePool | null;
   /** Topics whose teach card is shown before their gate */
