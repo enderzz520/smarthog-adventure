@@ -41,6 +41,8 @@
 .town-spot.is-picked .town-spot-img { filter: drop-shadow(0 0 3px #fffaf0) drop-shadow(0 0 5px #fffaf0); }
 .town-spot.is-picked .town-sign { outline: 3px solid #fffaf0; }
 .town-note { position: absolute; top: 0; right: -4%; padding: 2px 7px; border: 2px solid var(--pets-ink); border-radius: 9px; background: #fffaf0; font-size: clamp(10.5px, 1.4cqw, 13px); font-weight: 700; }
+/* Clear of the factory's chimneys */
+[data-id='factory'] .town-note { top: -9%; }
 :is(.town-spot, .town-walker, .town-decor):focus-visible { outline: 4px solid #facc15; outline-offset: 2px; border-radius: 12px; }
 
 .town-walker { width: 7.6%; min-width: 64px; cursor: pointer; }

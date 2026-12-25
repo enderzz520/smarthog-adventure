@@ -1,7 +1,7 @@
 // Town check: coins leave exactly once and never come back, old saves open, a full town survives export and import.
 // Run: npm run check:town
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 
 registerHooks({
@@ -174,19 +174,24 @@ const wins = { pet_mon_puff: [6, 0], pet_mon_sparkling: [6, 1], pet_mon_ember: [
 assert.deepEqual(D.MONSTERS.map((m) => m.id), Object.keys(wins));
 for (const [id, [age, stage]] of Object.entries(wins)) assert.ok(Pets.captureIdsForStage(age, stage).some((m) => m.id === id), id);
 
-// 10. Every picture exists, each level looks different, every final picture file is there
+// 10. Every picture file exists, each level has its own
+const files = new Set([Art.townSrc.map()]);
 for (const p of D.PLACES) {
   const looks = [0, ...p.levels.map((_, i) => i + 1)].map((level) => Art.townSrc.place(p.id, level));
   assert.equal(new Set(looks).size, looks.length, p.id);
+  looks.forEach((src) => files.add(src));
   for (const l of p.levels) {
-    if (l.decor) assert.ok(D.DECOR_BY_ID.has(l.decor) && Art.townSrc.decor(l.decor));
-    if (l.resident) assert.ok(D.RESIDENT_BY_ID.has(l.resident) && Art.townSrc.resident(l.resident));
-    if (l.fx) assert.ok(Art.townSrc.fx(l.fx.id));
+    if (l.decor) assert.ok(D.DECOR_BY_ID.has(l.decor));
+    if (l.resident) assert.ok(D.RESIDENT_BY_ID.has(l.resident));
+    if (l.fx) files.add(Art.townSrc.fx(l.fx.id));
   }
 }
-for (const h of D.HOUSES) assert.ok(!Art.townSrc.house(h.id).includes('undefined'));
-for (const x of D.TREATS) assert.ok(!Art.townSrc.treat(x.id).includes('undefined'));
+for (const h of D.HOUSES) files.add(Art.townSrc.house(h.id));
+for (const r of D.RESIDENTS) files.add(Art.townSrc.resident(r.id));
+for (const d of D.DECOR) files.add(Art.townSrc.decor(d.id));
+for (const x of D.TREATS) files.add(Art.townSrc.treat(x.id));
 assert.equal(new Set([...D.PLACES, ...D.HOUSES].map((p) => p.id)).size, D.PLACES.length + D.HOUSES.length);
-for (const file of Object.values(Art.TOWN_FRAMES)) assert.ok(existsSync(new URL(`../public/${file.replace('./', '')}`, import.meta.url)), file);
+for (const file of files) assert.ok(existsSync(new URL(`../public/${file.replace('./', '')}`, import.meta.url)), file);
+assert.equal(readdirSync(new URL('../public/assets/pencil/town/', import.meta.url)).length, files.size, 'no picture is left over');
 
 console.log(`town check passed (whole town: ${steps.length} steps, ${total} coins)`);
