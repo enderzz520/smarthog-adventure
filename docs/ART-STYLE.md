@@ -8,6 +8,7 @@
 |---|---|---|
 | **背景** | **细腻彩铅**（Ian 选定，见下节） | `public/assets/art/bg-archipelago.webp` |
 | **路边物、小刺猬、野餐食物** | **细腻彩铅**（见“路边物、小刺猬、野餐”） | `public/assets/pencil/scene/prop-*`、`scene/buddy.webp`、`picnic/` |
+| **书封面** | **细腻彩铅**，Rumi 用 Muse 画，图上没有字，不用出版社的图 | `public/assets/library/cover-*.webp`（原图 1344×1792，缩成 480×640、每张 60 KB 以内） |
 | **装备** | **细腻彩铅**（Ian 选定，见“装备：细笔”） | `public/assets/items/hat_crown.png`、`hat_flower.png` |
 | **小镇** | **细腻彩铅**（见“小镇”） | `public/assets/pencil/town/` |
 | 木栈道、答题木牌 | 粗蜡笔（见“五条规则”） | `public/assets/pencil/` |

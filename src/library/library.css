@@ -89,8 +89,10 @@
 .library-cover-emoji { font-size: 3rem; line-height: 1; }
 .library-cover-author { font-size: 1rem; line-height: 1.15; font-weight: 800; }
 /* Words on a picture get their own paper, so they read well on any drawing */
-.library-cover.has-art { padding: 10px 8px 8px; border-left-width: 6px; }
-.has-art .library-cover-title, .has-art .library-cover-author { padding: 4px 8px; background: rgba(255, 253, 246, 0.92); border-radius: 10px; }
+.library-cover.has-art { padding: 0; border-left-width: 6px; overflow: hidden; }
+/* Two thin strips along the edges: the drawing's main figure often sits low */
+.has-art .library-cover-title, .has-art .library-cover-author { align-self: stretch; padding: 4px 6px; background: rgba(255, 253, 246, 0.92); }
+.has-art .library-cover-author { padding: 2px 4px; }
 .library-screen .library-book-kind { font-size: 1rem; line-height: 1.2; font-weight: 800; text-align: center; }
 
 .library-stamps { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
