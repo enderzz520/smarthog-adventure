@@ -481,28 +481,6 @@ def gift(t):
     t.disc(50, 25, 7, colour=GOLD, deep=GOLD_DEEP, bulge=3, line=5)
 
 
-@icon("🎄")
-def fir(t):
-    box(t, 42, 82, 58, 97, WOOD, WOOD_DEEP, r=2, bulge=3)
-    for y, w in ((56, 42), (36, 33), (16, 24)):
-        t.shape([(50, y - 8), (50 + w, y + 28), (50, y + 32), (50 - w, y + 28)], (84, 158, 92), 80, (32, 92, 58), bulge=7, line=6)
-    for x, y, c in ((34, 76, RED), (62, 74, GOLD), (44, 54, BLUE), (62, 52, RED), (50, 34, GOLD)):
-        t.disc(x, y, 5, colour=c, bulge=2, line=4)
-    star_at(t, 50, 11, 12, GOLD, GOLD_DEEP, bulge=3, line=5)
-
-
-@icon("🎅")
-def santa(t):
-    t.soft([(14, 50), (30, 34), (50, 30), (70, 34), (86, 50), (84, 78), (66, 95), (50, 98), (34, 95), (16, 78)], (250, 250, 248), 80, (176, 184, 200), bulge=10, line=7)
-    t.disc(50, 52, 26, 18, SKIN, deep=SKIN_DEEP, bulge=8, line=4)
-    t.soft([(20, 38), (24, 16), (48, 3), (74, 8), (92, 30), (86, 36), (76, 28), (80, 38)], RED, 30, RED_DEEP, bulge=9, line=7)
-    bar(t, 22, 38, 78, 38, 14, (250, 250, 248), (176, 184, 200), line=6)
-    t.disc(90, 38, 9, colour=(250, 250, 248), deep=(176, 184, 200), bulge=4)
-    eyes(t, (39, 53), (61, 53))
-    t.soft([(50, 66), (62, 62), (74, 68), (62, 75), (50, 71), (38, 75), (26, 68), (38, 62)], (250, 250, 248), 10, (176, 184, 200), bulge=4, line=5)
-    t.disc(50, 61, 5.5, colour=(236, 128, 110), deep=RED_DEEP, bulge=2, line=4)
-
-
 @icon("🏅🏆")
 def medal(t):
     for s in (-1, 1):
@@ -1414,10 +1392,12 @@ def split(emojis):
 if __name__ == "__main__":
     names = [*DRAWN]
     sheets = {"icons": [*names[:SECOND], *REUSED], "icons-2": [*names[SECOND:], *REUSED_SECOND]}
+    # Two pictures before the medal were taken out; the later ones keep their old seed, so they look the same
+    GONE = names.index("🏅🏆")
     out = []
     with ProcessPoolExecutor(8) as pool:
         for n, (name, names) in enumerate(sheets.items()):
-            ims = list(pool.map(draw, [(e, 600 + n * 200 + i) for i, e in enumerate(names)]))
+            ims = list(pool.map(draw, [(e, 600 + n * 200 + i + (2 if n == 0 and i >= GONE else 0)) for i, e in enumerate(names)]))
             rows = math.ceil(len(ims) / COLS)
             sheet = Image.new("RGBA", (COLS * CELL, rows * CELL))
             for i, im in enumerate(ims):

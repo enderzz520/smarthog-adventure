@@ -234,4 +234,18 @@ for (const bad of [text.slice(0, -5), '\u0000%%% not a save']) {
   assert.deepEqual(await mergeInto(onA, await codeOf(onB)), onA);
 }
 
+// The old ?santa=preview address opens the real save, and leaves the copy an earlier preview made as it was
+{
+  const copyKey = `${KEY}_santa_preview`;
+  const copy = JSON.stringify({ profiles: { marble: { coins: 1, santa: { date: '2026-12-25', done: ['quiz'] } } } });
+  window.location = { search: '?santa=preview' };
+  const { S } = await open({ [KEY]: good, [copyKey]: copy });
+  const save = S.loadSave();
+  assert.deepEqual([save.coins, save.xp, save.santa], [500, 900, { date: '', done: [] }]);
+  S.saveState({ ...save, coins: 501 });
+  assert.equal(raw().profiles.marble.coins, 501);
+  assert.equal(store.get(copyKey), copy);
+  delete window.location;
+}
+
 console.log('save guard check passed');

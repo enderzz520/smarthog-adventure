@@ -430,7 +430,6 @@ export function openTeacherDialog(opts: {
   /** Finished borrowed books waiting for a grown-up, per girl */
   booksWaiting: Array<{ name: string; count: number }>;
   onConfirmBooks: () => void;
-  onPreviewSanta: () => void;
   onOpenSafety: () => void;
   onOpenSaveTransfer: () => void;
   onOpenCredits: () => void;
@@ -683,12 +682,6 @@ export function openTeacherDialog(opts: {
         },
       }),
       goalBlock,
-      el('button', {
-        className: 'btn btn-secondary btn-block',
-        text: `🎅 ${t('santaPreviewOpen')}`,
-        attrs: { type: 'button' },
-        onClick: () => opts.onPreviewSanta(),
-      }),
       parentFirstPinBtn,
       parentFirstPinNote,
     ],
