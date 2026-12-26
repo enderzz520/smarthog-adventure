@@ -176,7 +176,7 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
       if (q && isQuestion()) speakQuestion({ age: 7, prompt: q.prompt, left: q.left, right: q.right, muted: o.muted });
     },
   });
-  const nextBtn = el('button', { className: 'coop-btn coop-next', text: 'Next ▶', onClick: () => advance() });
+  const nextBtn = el('button', { className: 'coop-btn coop-next', text: 'Next gate ▶', onClick: () => advance() });
   nextBtn.hidden = true;
   const progressEl = el('span', { className: 'coop-pill' });
 
@@ -210,14 +210,12 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
   const moveBtn = (who: Sister, dir: -1 | 1) => {
     const b = el('button', {
       className: `coop-btn coop-move coop-${who}${dir < 0 ? '' : ' is-right'}`,
-      children: dir < 0 ? [arrow(), badge()] : [badge(), arrow()],
-      attrs: { 'aria-label': `${who === 'mia' ? o.mia.name : o.zoe.name} ${dir < 0 ? 'left' : 'right'}` },
     });
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); setLane(who, dir < 0 ? 0 : 1); }, sig);
     return b;
   };
 
-  /** One sister's lane buttons, her name with how far she is, and her Ready button */
+  /** One sister's lane buttons with the answer each stands for, her name with her next step, and her Ready button */
   const control = (who: Sister, laneKeys: string, readyKey: string) => {
     const state = el('span', { className: 'coop-state', attrs: { role: 'status' } });
     const ready = el('button', { className: `coop-btn coop-ready coop-${who}`, attrs: { 'aria-label': `${o[who].name} ready` } });
@@ -225,20 +223,43 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
     const moves = [moveBtn(who, -1), moveBtn(who, 1)];
     const name = el('span', { className: 'coop-who', children: [el('span', { children: [badge(), ` ${o[who].name}`, el('span', { className: 'coop-keys', text: `  (${laneKeys})` })] }), state] });
     const box = el('div', { className: `coop-ctrl coop-${who}`, children: [moves[0], name, moves[1], ready] });
+    /** A new question, or none: then the buttons only steer */
+    const fill = (q?: QuestionItem) => {
+      box.classList.toggle('is-asking', Boolean(q));
+      moves.forEach((b, side) => {
+        const [text, emoji] = !q ? ['', ''] : side === 0 ? [q.left, q.emojiLeft] : [q.right, q.emojiRight];
+        const mark = q ? plainEl('span', { className: 'coop-move-pic', text: plainEmoji(emoji) }) : badge();
+        b.replaceChildren(...(side === 0 ? [arrow(), mark] : [mark, arrow()]), ...(q ? [answerWords(text)] : []));
+        b.setAttribute('aria-label', `${o[who].name} ${side === 0 ? 'left' : 'right'}${q ? `: ${text}` : ''}`);
+      });
+    };
     const update = () => {
       const asking = isQuestion();
       moves.forEach((b, side) => b.classList.toggle('is-picked', asking && picked[who] && lane[who] === side));
       ready.hidden = state.hidden = !asking;
       ready.disabled = !picked[who];
+      ready.classList.toggle('is-next', picked[who] && !isReady[who]);
       ready.classList.toggle('is-ready', isReady[who]);
       ready.setAttribute('aria-pressed', String(isReady[who]));
       ready.replaceChildren(badge(), isReady[who] ? ' Ready ✓' : ' Ready', el('span', { className: 'coop-keys', text: `  (${readyKey})` }));
-      state.textContent = isReady[who] ? 'is ready!' : 'is choosing';
+      state.textContent = isReady[who] ? 'is ready!' : picked[who] ? 'Now press Ready!' : '1. Pick your lane';
     };
-    return { box, update };
+    return { box, fill, update };
   };
   const controls = [control('mia', 'A / D', 'W'), control('zoe', '← / →', '↑')];
-  const updateControls = () => controls.forEach((c) => c.update());
+  const updateControls = () => {
+    controls.forEach((c) => c.update());
+    if (phase !== 'gate' && phase !== 'walk') return; // the answer or the Boss has the cards and the line below them
+    [...answersEl.children].forEach((card, side) => {
+      const here = (['mia', 'zoe'] as Sister[]).filter((who) => picked[who] && lane[who] === side);
+      card.classList.toggle('is-picked', here.length > 0);
+      card.querySelector('.coop-ans-who')!.replaceChildren(...here.map((who) => el('span', { className: `coop-${who}`, children: [badge()] })));
+    });
+    const waiting = isReady.mia !== isReady.zoe;
+    tipEl.classList.toggle('is-waiting', isReady.mia || isReady.zoe);
+    const [done, other] = isReady.mia ? [o.mia, o.zoe] : [o.zoe, o.mia];
+    setDrawn(tipEl, waiting ? `${done.name} is ready! ${other.name}, take your time.` : isReady.mia ? 'Both ready! Here we go!' : 'Pick a lane of your own colour, then press Ready. Talk it over! 💬');
+  };
 
   const element = el('div', {
     className: 'coop-game coop-bridge',
@@ -318,7 +339,13 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
   /** An answer beside a big arrow to its lane */
   function answerCard(side: 'left' | 'right', emoji: string, text: string): HTMLElement {
     const words = plainEl('span', { text: `${plainEmoji(emoji)} ${text}`.trim() });
-    return el('span', { className: `coop-ans coop-ans-${side}`, attrs: { 'aria-label': `${side}: ${text}` }, children: side === 'left' ? [arrow(), words] : [words, arrow()] });
+    const who = el('span', { className: 'coop-ans-who' });
+    return el('span', { className: `coop-ans coop-ans-${side}`, attrs: { 'aria-label': `${side}: ${text}` }, children: side === 'left' ? [arrow(), words, who] : [words, arrow(), who] });
+  }
+
+  /** Long answers may also break after a plus or an underscore, as on the boards */
+  function answerWords(text: string): HTMLElement {
+    return plainEl('span', { className: 'coop-move-words', children: text.split(/(?<=[+_])/).flatMap((part) => [part, plainEl('wbr')]) });
   }
 
   /** Paper inside the wood of a board */
@@ -339,12 +366,12 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
       answerCard('left', q.emojiLeft, q.left),
       answerCard('right', q.emojiRight, q.right)
     );
-    setDrawn(tipEl, 'Pick a lane of your own colour, then press Ready. Talk it over! 💬');
     nextBtn.hidden = true;
     gateT = 0;
     phase = 'gate';
     owners.clear(); // a finger still on the bridge does not pick for the new question
     picked.mia = picked.zoe = isReady.mia = isReady.zoe = false;
+    controls.forEach((c) => c.fill(q));
     updateControls();
   }
 
@@ -368,6 +395,7 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
     const miaOk = lane.mia === right;
     const zoeOk = lane.zoe === right;
     const answer = right === 0 ? q.left : q.right;
+    tipEl.classList.remove('is-waiting');
     if (miaOk && zoeOk) {
       combo++;
       sisterCombos++;
@@ -393,6 +421,7 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
       tipEl.textContent = `The answer is “${answer}”. ${q.why}`;
     }
     phase = 'feedback';
+    nextBtn.textContent = gateIdx + 1 < GATE_COUNT ? 'Next gate ▶' : 'Next ▶';
     nextBtn.hidden = false;
   }
 
@@ -403,6 +432,7 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
       gateIdx++;
       if (gateIdx < GATE_COUNT) return showQuestion();
       phase = 'bossIntro';
+      controls.forEach((c) => c.fill());
       updateControls();
       progressEl.textContent = 'Boss Finale';
       setDrawn(promptEl, '⛈️ Twin-Shield Boss!');
