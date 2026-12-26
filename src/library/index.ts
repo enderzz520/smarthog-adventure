@@ -95,10 +95,16 @@ export function renderLibrary(opts: {
   }
 
   function createCover(book: LibraryBook): HTMLElement {
+    const [name, rest] = book.coverTitle ?? [book.title];
     const cover = el('span', {
       className: 'library-cover',
+      // Screen readers get the whole title
+      attrs: { role: 'img', 'aria-label': `${book.title}, ${book.author}` },
       children: [
-        el('span', { className: 'library-cover-title', text: book.title }),
+        el('span', {
+          className: 'library-cover-title',
+          children: [el('strong', { text: name }), rest ? el('span', { text: rest }) : null],
+        }),
         book.cover ? null : el('span', { className: 'library-cover-emoji', text: book.emoji, attrs: { 'aria-hidden': 'true' } }),
         el('span', { className: 'library-cover-author', text: book.author }),
       ],
@@ -120,19 +126,30 @@ export function renderLibrary(opts: {
     });
   }
 
-  /** One row to swipe, or to turn with the big arrows. Only whole books show. */
-  function createRow(books: LibraryBook[]): HTMLElement {
+  /** One row to swipe, or to turn with the big arrows. Only whole books show; `place` says which ones. */
+  function createRow(books: LibraryBook[], place: HTMLElement): HTMLElement {
     const row = el('div', { className: 'library-shelf-row', children: books.map(createBook) });
     const turn = (way: 1 | -1) =>
       row.scrollBy({ left: way * row.clientWidth, behavior: opts.getSave().reducedMotion ? 'auto' : 'smooth' });
     const arrow = (way: 1 | -1) => {
       const btn = button('btn btn-primary library-arrow', way < 0 ? '◀' : '▶', () => turn(way));
       btn.setAttribute('aria-label', t(way < 0 ? 'libraryBooksBefore' : 'libraryMoreBooks'));
+      if (way > 0) btn.append(el('span', { className: 'library-arrow-more', text: t('libraryMore') }));
       return btn;
     };
     const [back, next] = [arrow(-1), arrow(1)];
     const paint = () => {
+      // Not laid out yet; runs again once it is
+      if (!row.clientWidth) return;
       const end = row.scrollWidth - row.clientWidth;
+      place.hidden = end < 4;
+      if (!place.hidden) {
+        const [first, second] = row.children as unknown as HTMLElement[];
+        const step = second.offsetLeft - first.offsetLeft;
+        const from = Math.round(row.scrollLeft / step) + 1;
+        const to = Math.min(books.length, from + Math.round(row.clientWidth / step) - 1);
+        place.textContent = t('libraryPlace', { from, to, total: books.length });
+      }
       back.classList.toggle('is-off', end < 4);
       next.classList.toggle('is-off', end < 4);
       back.disabled = row.scrollLeft < 4;
@@ -152,18 +169,20 @@ export function renderLibrary(opts: {
       className: 'library-book',
       children: [
         open,
-        book.load
-          ? button('btn btn-primary library-book-read', `📖 ${t('libraryRead')}`, () => {
-              // A note for grown-ups is read first
-              if (book.grownUpNote) openBook(book);
-              else void openReader(book);
-            })
-          : el('p', { className: 'library-book-kind', text: isWaiting(book) ? `⏳ ${t('libraryWaiting')}` : `🏛️ ${t('libraryBorrow')}` }),
+        button(`btn ${book.load ? 'btn-primary' : 'btn-secondary'} library-book-action`, actionText(book), () => {
+          // A note for grown-ups is read first
+          if (!book.load || book.grownUpNote) openBook(book);
+          else void openReader(book);
+        }),
       ],
     });
   }
 
   const isWaiting = (book: LibraryBook) => waitingBooks(lib()).includes(book);
+
+  /** The same words under the cover on the shelf and on the book's card */
+  const actionText = (book: LibraryBook) =>
+    book.load ? `📖 ${t('libraryRead')}` : isWaiting(book) ? `⏳ ${t('libraryWaiting')}` : `🏛️ ${t('libraryBorrow')}`;
 
   function showCertificate(book: LibraryBook) {
     const { finishedOn } = lib().books[book.id];
@@ -289,15 +308,19 @@ export function renderLibrary(opts: {
           ...SHELVES.map(({ shelf, emoji, key }) => {
             const books = BOOKS.filter((b) => shelfOf(lib(), b.id) === shelf);
             if (shelf === 'reading') books.sort((a, b) => at(b) - at(a));
+            const place = el('span', { className: 'library-shelf-place' });
             return el('section', {
               className: 'library-shelf crayon-frame',
               children: [
-                el('h2', { text: `${emoji} ${t(key)} (${books.length})` }),
+                el('div', {
+                  className: 'library-shelf-head',
+                  children: [el('h2', { text: `${emoji} ${t(key)} (${books.length})` }), place],
+                }),
                 shelf === 'done' && stars > 0
                   ? el('p', { className: 'library-star-total', text: `⭐ ${t('libraryStarTotal', { count: stars })}` })
                   : null,
                 books.length
-                  ? createRow(books)
+                  ? createRow(books, place)
                   : el('p', { className: 'library-shelf-empty', text: t('libraryShelfEmpty') }),
               ],
             });
@@ -313,52 +336,62 @@ export function renderLibrary(opts: {
     const shelf = shelfOf(lib(), book.id);
     dialog = openNativeDialog({
       titleId: 'dialog-library-book',
-      titleText: `${book.emoji} ${book.title}`,
-      className: 'dialog-library',
+      titleText: book.title,
+      className: 'dialog-library dialog-book',
       body: [
-        el('p', {
-          className: 'dialog-copy',
-          text: book.illustrator
-            ? t('libraryByBoth', { author: book.author, illustrator: book.illustrator })
-            : t('libraryBy', { author: book.author }),
-        }),
-        el('p', { className: 'dialog-copy', text: book.blurb }),
-        el('p', { className: 'library-stars-line', children: [createStars(book), ` ${t(STAR_HINTS[book.stars])}`] }),
-        record?.finishedOn
-          ? button('btn btn-accent btn-block', `🏅 ${t('certificateOpen')}`, () => {
-              dialog?.close();
-              showCertificate(book);
-            })
-          : null,
-        isWaiting(book)
-          ? el('div', {
-              className: 'library-note library-waiting',
+        el('div', {
+          className: 'library-book-card',
+          children: [
+            createCover(book),
+            el('div', {
+              className: 'library-book-about',
               children: [
-                el('p', { text: `⏳ ${t('libraryWaitingNote')}` }),
-                button('btn btn-secondary btn-block', `🔑 ${t('confirmOpen')}`, () => opts.onConfirmBooks(() => showShelves())),
-              ],
-            })
-          : null,
-        book.grownUpNote ? el('p', { className: 'library-note', text: `👋 ${book.grownUpNote}` }) : null,
-        book.load
-          ? button(
-              'btn btn-primary btn-block',
-              `📖 ${t('libraryRead')}`,
-              () => void openReader(book)
-            )
-          : el('div', {
-              className: 'library-borrow',
-              children: [
-                el('p', { className: 'dialog-copy', text: t('libraryBorrowHint') }),
-                ...BORROW_LINKS.map((link) =>
-                  button('btn btn-secondary', `🔑 ${link.name}`, () =>
-                    opts.onRequestParentPin(t('libraryBorrowPin', { name: link.name }), () => {
-                      window.open(link.url, '_blank', 'noopener');
+                el('p', { className: 'library-blurb', text: book.blurb }),
+                book.grownUpNote ? el('p', { className: 'library-note', text: `👋 ${book.grownUpNote}` }) : null,
+                book.load
+                  ? button('btn btn-primary btn-block', actionText(book), () => void openReader(book))
+                  : el('div', {
+                      className: 'library-note library-borrow',
+                      children: [
+                        el('strong', { text: actionText(book) }),
+                        el('p', { text: t(isWaiting(book) ? 'libraryWaitingNote' : 'libraryBorrowHint') }),
+                        isWaiting(book)
+                          ? button('btn btn-secondary btn-block', `🔑 ${t('confirmOpen')}`, () => opts.onConfirmBooks(() => showShelves()))
+                          : null,
+                      ],
+                    }),
+                book.load
+                  ? null
+                  : el('div', {
+                      className: 'library-borrow-links',
+                      children: [
+                        el('span', { text: t('libraryBorrowLinks') }),
+                        ...BORROW_LINKS.map((link) =>
+                          button('btn btn-secondary btn-utility', `🔑 ${link.name}`, () =>
+                            opts.onRequestParentPin(t('libraryBorrowPin', { name: link.name }), () => {
+                              window.open(link.url, '_blank', 'noopener');
+                            })
+                          )
+                        ),
+                      ],
+                    }),
+                record?.finishedOn
+                  ? button('btn btn-accent btn-block', `🏅 ${t('certificateOpen')}`, () => {
+                      dialog?.close();
+                      showCertificate(book);
                     })
-                  )
-                ),
+                  : null,
+                el('p', { className: 'library-stars-line', children: [createStars(book), ` ${t(STAR_HINTS[book.stars])}`] }),
+                el('p', {
+                  className: 'library-credit',
+                  text: book.illustrator
+                    ? t('libraryByBoth', { author: book.author, illustrator: book.illustrator })
+                    : t('libraryBy', { author: book.author }),
+                }),
               ],
             }),
+          ],
+        }),
         el('p', { className: 'dialog-copy', text: t('libraryMoveTo') }),
         el('div', {
           className: 'library-move',
@@ -372,7 +405,7 @@ export function renderLibrary(opts: {
             return btn;
           }),
         }),
-      ].filter((n) => n !== null),
+      ],
       actions: [button('btn btn-secondary', t('close'), () => dialog?.close())],
     });
   }
