@@ -131,11 +131,18 @@
 .coop-ans.coop-mia { background: var(--coop-mia-soft); }
 .coop-ans.coop-zoe { background: var(--coop-zoe-soft); }
 .coop-q-tip { color: #4c566a; min-height: 1.4em; }
+.coop-q-tip.is-waiting { color: var(--coop-ink); font-size: 1.3rem; font-weight: 800; line-height: 1.2; }
+/* The picked answer: as yellow as its button, with the shape of whoever picked it over the arrow, clear of the words */
+.coop-ans-left, .coop-ans-right { position: relative; }
+.coop-ans.is-picked { background: #fde68a; }
+.coop-ans-who { position: absolute; top: -7px; left: 40px; display: flex; gap: 2px; line-height: 1; }
+.coop-ans-right .coop-ans-who { left: auto; right: 40px; }
 .coop-ans-left, .coop-ans-right { flex: 1 1 0; display: flex; align-items: center; gap: 12px; }
 .coop-ans-right { justify-content: flex-end; text-align: right; }
 .coop-arrow { flex: none; width: 64px; height: 48px; }
 .coop-ans-right .coop-arrow, .is-right .coop-arrow { transform: scaleX(-1); }
 .coop-next { background: #bbf7d0; }
+.coop-root .coop-next { min-width: 160px; min-height: 80px; padding: 8px 12px; font-size: 1.4rem; white-space: nowrap; }
 .coop-canvas-wrap {
   border-width: 10px;
   overflow: hidden;
@@ -160,7 +167,7 @@
 .coop-bridge .coop-canvas-wrap { flex: 1 0 260px; position: relative; }
 .coop-bridge .coop-canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; }
 /* Room for the explanation and the Next button from the start, so the scene does not jump */
-.coop-bridge .coop-q-tip { min-height: 2.8em; }
+.coop-bridge .coop-q-tip { min-height: 2.8rem; }
 .coop-bridge .coop-next[hidden] { display: block; visibility: hidden; }
 @media (min-width: 1000px) { .coop-bridge .coop-q-side { flex-direction: row; } }
 @media (max-height: 820px) {
@@ -183,14 +190,27 @@
 .coop-who { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .coop-state { min-width: 6.4em; } /* the buttons stay put when the words change */
 .coop-ready { min-width: 150px; white-space: nowrap; }
+/* While a gate asks: what each lane says on its button, and beside it her next step above Ready */
+.coop-bridge .is-asking { display: grid; grid-template: "left right who" auto "left right ready" 1fr / 1fr 1fr 164px; gap: 6px 10px; }
+.is-asking .coop-who { grid-area: who; line-height: 1.25; }
+.is-asking .coop-state { font-size: 1.05rem; font-weight: 800; white-space: nowrap; }
+.is-asking .coop-ready { grid-area: ready; font-size: 1.3rem; padding: 8px; }
+.is-asking .coop-ready .coop-keys { font-size: 1rem; }
+.is-asking .coop-move { grid-area: left; min-width: 0; min-height: 112px; padding: 6px; flex-wrap: wrap; align-content: center; gap: 4px 8px; }
+.is-asking .coop-move.is-right { grid-area: right; }
+.coop-move-pic { font-size: 1.4rem; line-height: 1; white-space: nowrap; }
+.coop-move-pic:empty { display: none; }
+.coop-move-words { flex: 1 0 100%; min-width: 0; font-size: 1.05rem; line-height: 1.15; }
 .coop-ready:disabled { background: #e5e7eb; color: #4c566a; box-shadow: none; transform: none; cursor: default; }
 .coop-ready:disabled .coop-badge-shape { background: #cbd5e1; }
+.coop-ready.is-next { background: #4ade80; }
 .coop-ready.is-ready { background: #bbf7d0; transform: translate(2px, 3px); box-shadow: 1px 1px 0 var(--coop-ink); }
 .coop-ready[hidden], .coop-state[hidden] { display: none; }
 /* Upright, Ready has a row of its own */
 @media (max-width: 1000px) {
   .coop-bridge .coop-ctrl { flex-wrap: wrap; }
   .coop-ready { flex: 1 0 100%; }
+  .coop-bridge .is-asking { grid-template: "who who" auto "left right" 1fr "ready ready" auto / 1fr 1fr; }
 }
 
 /* A game or the summary has the page to itself */
@@ -271,6 +291,8 @@
   .coop-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .coop-ctrl { justify-content: center; flex-wrap: wrap; gap: 6px; padding: 6px; }
   .coop-move { min-width: 56px; min-height: 52px; padding: 6px 10px; font-size: 1.25rem; }
+  .coop-bridge .is-asking { grid-template: "who" auto "left" auto "right" auto "ready" auto / 1fr; }
+  .is-asking .coop-move { min-height: 88px; }
 }
 
 /* Motion only when allowed by OS and Calm Motion is off */
@@ -279,9 +301,11 @@
   .coop-root:not(.coop-calm) .coop-item.is-wiggle { animation: coop-wiggle 0.45s ease-in-out; }
   .coop-root:not(.coop-calm) .coop-basket.is-celebrate .coop-animal,
   .coop-root:not(.coop-calm) .coop-summary.is-celebrate .coop-heart { animation: coop-bounce 0.6s ease-in-out 3; }
+  .coop-root:not(.coop-calm) .coop-ready.is-next { animation: coop-breathe 1.8s ease-in-out infinite; }
   .coop-root:not(.coop-calm) .coop-toast { animation: coop-pop 0.3s ease-out; }
 }
 @keyframes coop-sparkle { 50% { transform: scale(1.05); filter: brightness(1.12); } }
+@keyframes coop-breathe { 50% { transform: scale(1.03); } }
 @keyframes coop-wiggle { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
 @keyframes coop-bounce { 50% { transform: translateY(-18px) scale(1.1); } }
 @keyframes coop-pop { from { transform: translate(-50%, 12px); opacity: 0; } }
