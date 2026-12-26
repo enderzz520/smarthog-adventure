@@ -51,11 +51,7 @@ import { defaultHome, withCare } from './pets/care.ts';
 import { localDateKey } from './rewards';
 import { defaultTown, readTown } from './town/town.ts';
 
-const LIVE_KEY = 'marble_island_run_save_v1';
-/** Parents can try the Christmas challenge early with ?santa=preview. It plays on a copy, so the real save is never written. */
-export const SANTA_PREVIEW =
-  typeof window !== 'undefined' && new URLSearchParams(window.location?.search).get('santa') === 'preview';
-const STORAGE_KEY = SANTA_PREVIEW ? `${LIVE_KEY}_santa_preview` : LIVE_KEY;
+const STORAGE_KEY = 'marble_island_run_save_v1';
 const PLAYABLE_PREVIEW_AGES = new Set([6, 7, 8, 9]);
 const VALID_SPEEDS: readonly SpeedMultiplier[] = [1, 1.5, 2, 3];
 
@@ -563,6 +559,7 @@ function normalizeLibrary(raw: unknown): LibraryProgress {
 const ADVENTURE_STEPS: AdventureStep[] = ['run', 'read', 'share'];
 
 const DAILY_SLOTS = [0, 1, 2];
+/** The challenge is gone; the record of who did it stays in the save */
 const SANTA_STEPS: SantaStep[] = ['quiz', 'run', 'read', 'game'];
 
 function normalizeDayLog<Step extends string | number>(raw: unknown, steps: Step[]): { date: string; done: Step[] } {
@@ -1078,7 +1075,7 @@ function readStored(): StoredSave {
     return stored;
   }
   const today = localDateKey();
-  if (dayCopyOn !== today && !SANTA_PREVIEW) {
+  if (dayCopyOn !== today) {
     dayCopyOn = today;
     if (raw && peek(DAY_KEY)?.slice(0, 10) !== today) put(DAY_KEY, today + raw);
   }
@@ -1169,17 +1166,6 @@ export function undoLastReset(): SaveState | null {
   }
   if (!hasProgress(current)) window.localStorage.removeItem(UNDO_KEY);
   return loadSave();
-}
-
-// Every preview starts from today's real progress with no task ticked
-if (SANTA_PREVIEW) {
-  try {
-    const live = JSON.parse(window.localStorage.getItem(LIVE_KEY) ?? '{}') as StoredSave;
-    for (const p of Object.values(live.profiles ?? {})) delete p.santa;
-    writeStored(live);
-  } catch {
-    writeStored({});
-  }
 }
 
 function readProfiles(stored: StoredSave): Record<HeroId, HeroProfile> {
@@ -1278,7 +1264,7 @@ export function saveState(s: SaveState): boolean {
 /** Loads a specific hero's snapshot without switching the active hero. */
 export function loadHeroProfile(
   heroId: HeroId
-): Pick<SaveState, 'heroId' | 'equipped' | 'xp' | 'coins' | 'owned' | 'streakDays' | 'lastCheckIn' | 'chests' | 'stageStars' | 'missedByIsland' | 'learning' | 'variantsShown' | 'library' | 'santa'> {
+): Pick<SaveState, 'heroId' | 'equipped' | 'xp' | 'coins' | 'owned' | 'streakDays' | 'lastCheckIn' | 'chests' | 'stageStars' | 'missedByIsland' | 'learning' | 'variantsShown' | 'library'> {
   const safeHero = normalizeHero(heroId);
   const p = readProfiles(readStored())[safeHero];
   return {
@@ -1295,7 +1281,6 @@ export function loadHeroProfile(
     learning: p.learning,
     variantsShown: p.variantsShown,
     library: p.library,
-    santa: p.santa,
   };
 }
 

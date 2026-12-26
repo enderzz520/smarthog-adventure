@@ -21,7 +21,6 @@ export interface MiniGameHubOptions {
   initialGame?: MiniGameId;
   onAward: (award: MiniGameAward) => SaveState;
   onBack: () => void;
-  backLabel?: string;
 }
 
 const GAMES: Array<{ id: MiniGameId; icon: string; title: string; blurb: string; levels: number; render: (ctx: GameCtx) => GameView }> = [
@@ -102,7 +101,7 @@ export function renderMiniGameHub(opts: MiniGameHubOptions): { element: HTMLElem
               }),
             ],
           }),
-          el('button', { className: 'btn btn-primary mg-exit', text: opts.backLabel ?? '🏝️ Back to Islands', onClick: opts.onBack }),
+          el('button', { className: 'btn btn-primary mg-exit', text: '🏝️ Back to Islands', onClick: opts.onBack }),
         ],
       }),
       el('div', {

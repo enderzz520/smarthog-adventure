@@ -3536,41 +3536,6 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
 .today-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 18px; }
 .btn.today-sentence { justify-content: flex-start; text-align: left; flex-shrink: 0; }
 
-/* ---------- Santa's Christmas Challenge ---------- */
-.santa-preview { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-.santa-prize {
-  padding: 26px 22px;
-  text-align: center;
-  color: #fffdf6;
-}
-.santa-prize h2, .santa-prize p { margin: 0; }
-.santa-prize h2 { font-size: 2.4rem; }
-.santa-prize-art { padding-bottom: 14px; font-size: 5rem; line-height: 1.2; }
-.santa-prize-lead { margin-top: 8px; font-size: 1.5rem; font-weight: 800; }
-.santa-prize .santa-prize-go {
-  display: inline-block;
-  margin-top: 16px;
-  padding: 12px 24px;
-  font-size: 1.8rem;
-  font-weight: 900;
-  color: var(--ink);
-  background: #fef08a;
-  border: var(--outline);
-  border-radius: 18px;
-}
-.santa-snow { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
-.screen-santa > :not(.santa-snow) { position: relative; z-index: 1; }
-.santa-snow span { position: absolute; opacity: 0.6; }
-@media (prefers-reduced-motion: no-preference) {
-  :root:not(.reduced-motion) .santa-snow { z-index: 2; }
-  :root:not(.reduced-motion) .santa-snow span { animation: santa-fall var(--fall-time) linear var(--fall-delay) infinite; }
-  :root:not(.reduced-motion) .santa-prize { animation: prize-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
-}
-@keyframes santa-fall {
-  from { top: -10%; transform: rotate(0deg); }
-  to { top: 105%; transform: rotate(200deg); }
-}
-
 /* ---------- Weekly report (for parents) ---------- */
 .weekly-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px 18px; }
 .weekly-head h1 { flex: 1; margin: 0; font-size: 1.5rem; }
@@ -3613,7 +3578,7 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
 .island-age-9 { --frame: var(--frame-purple); }
 .dock-town, .town-screen, .pets-screen, .fac-screen, .ch-root { --frame: var(--frame-green); }
 .dock-workshop { --frame: var(--frame-green); }
-.dock-coop, .dock-boss, .coop-root, .santa-card, .screen-santa { --frame: var(--frame-red); }
+.dock-coop, .dock-boss, .coop-root { --frame: var(--frame-red); }
 
 /* Home, Today and Play: frame and padding together are as thick as the old line and padding */
 .home-top.crayon-frame { padding: 0 4px; border-width: 10px; }
@@ -3638,8 +3603,6 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
 .today-step.is-next.crayon-frame { background-color: #fef9c3; }
 :is(.today-step, .today-card).is-done.crayon-frame, .today-message.crayon-frame { background-color: #dcfce7; }
 .today-message.crayon-frame { padding: 1px 7px; border-width: 12px; }
-.santa-preview.crayon-frame { background-color: #e0f2fe; }
-.santa-prize.crayon-frame { border-width: 14px; background-color: #b91c1c; }
 .section-heading.crayon-frame { padding: 0 8px; border-width: 10px; }
 
 /* Style Studio */

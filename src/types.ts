@@ -138,7 +138,7 @@ export interface SaveState {
   library: LibraryProgress;
   /** Per-hero steps ticked in Today's Adventure; only counts on `date` */
   adventure: AdventureLog;
-  /** Per-hero tasks ticked in Santa's Christmas Challenge; only counts on `date` */
+  /** Per-hero record of Santa's Christmas Challenge (December 2026). The challenge is gone, the record is kept. */
   santa: SantaLog;
   /** Last day another device's save was merged into this one; empty if never */
   lastMergedOn: string;

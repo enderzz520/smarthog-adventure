@@ -1024,7 +1024,7 @@ export class RunnerScene extends Phaser.Scene {
     this.emitHud();
   }
 
-  /** Review Cove, Today's Adventure and Santa keep the classic run, on every island */
+  /** Review Cove and Today's Adventure keep the classic run, on every island */
   private startChapterRun(opts: StartStageOptions): void {
     this.chapterRun = null;
     this.boardwalk = chaptersOf(opts.age).length > 0 && BridgeRoad.ready(this);

@@ -4,7 +4,7 @@ export const SHEET_COLS = 12;
 export const SHEETS: ReadonlyArray<{ url: string; rows: number; cells: readonly string[] }> = [
   {
     url: './assets/pencil/ui/icons.webp',
-    rows: 10,
+    rows: 9,
     cells: [
       '✨',
       '🔥',
@@ -55,8 +55,6 @@ export const SHEETS: ReadonlyArray<{ url: string; rows: number; cells: readonly 
       '💌 ✉ 📨',
       '💬 💭',
       '🎁',
-      '🎄',
-      '🎅',
       '🏅 🏆',
       '🪄',
       '⚔',

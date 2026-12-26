@@ -177,9 +177,6 @@ async def main() -> None:
             if age in by_age:
                 by_age[age].append(q)
 
-    # Santa's Christmas quiz is played with the Island 7 voice
-    by_age[7].extend(json.loads((ROOT / "src" / "data" / "santa.json").read_text(encoding="utf-8")))
-
     for age in (6, 7, 8, 9):
         island = json.loads((ROOT / "src" / "data" / "islands" / f"{age}.json").read_text(encoding="utf-8"))
         variants = {q["topicId"]: q.get("variants", []) for s in island["stages"] for q in s["questions"]}

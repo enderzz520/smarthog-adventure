@@ -29,7 +29,6 @@ import {
   perHero,
   recordStageResult,
   resetProgress,
-  SANTA_PREVIEW,
   saveState,
   startAfterDamage,
   switchHero,
@@ -92,7 +91,6 @@ import type {
   MiniGameId,
   MissedAnswerRecord,
   QuestionItem,
-  SantaStep,
   SaveState,
   SessionLog,
   SpeedMultiplier,
@@ -129,9 +127,7 @@ import {
   type StagePostExtras,
   type UtilityHandlers,
 } from './ui/screens';
-import { renderSantaScreen } from './ui/santa';
 import { openTellDialog, renderTodayScreen } from './ui/today';
-import { SANTA_READ_SECONDS, SANTA_STEPS, isSantaDay, markSanta, markSantaReading, santaDone } from './santa';
 
 function ensureTodaySummary(s: SaveState): SessionLog {
   const today = localDateKey();
@@ -221,7 +217,6 @@ type ScreenMode =
   | 'contracts'
   | 'library'
   | 'today'
-  | 'santa'
   | 'town'
   | 'play'
   | 'weekly'
@@ -263,8 +258,6 @@ let currentStage: StageData | null = null;
 let currentAge = 7;
 let currentIsReview = false;
 let currentIsAdventure = false;
-/** Set when the run was started from Santa's Christmas Challenge */
-let currentSanta: 'quiz' | 'run' | null = null;
 let currentIsSubjectPractice = false;
 let currentPracticeList: StageData[] | null = null;
 let lastResult: StageResult | null = null;
@@ -497,7 +490,6 @@ function rerenderCurrentMenu() {
   if (screenMode === 'world') showWorld();
   else if (screenMode === 'island' && currentIsland) showIsland(currentIsland);
   else if (screenMode === 'today') showToday();
-  else if (screenMode === 'santa') showSanta();
   // Changed from the Parent tab: other screens may still show the old progress
   else if (screenMode !== 'playing') showWorld();
 }
@@ -545,9 +537,7 @@ async function ensureController(): Promise<GameController> {
     onStageComplete: (res: StageResult) => {
       stopSpeech();
       // Practice and Today's Adventure track Review Cove topics without touching Adventure Mix stars
-      let recorded = currentIsSubjectPractice || currentIsAdventure ? { ...res, isReview: true } : res;
-      // Santa's questions are not island topics: keep them out of the learning record and the Review Cove
-      if (currentSanta === 'quiz') recorded = { ...res, isReview: true, clearedTopicIds: [], missedTopicIds: [] };
+      const recorded = currentIsSubjectPractice || currentIsAdventure ? { ...res, isReview: true } : res;
       const prevStars = recorded.isReview
         ? 0
         : (loadSave().stageStars[`${recorded.age}-${recorded.stageIndex}`] ?? 0);
@@ -622,18 +612,11 @@ async function ensureController(): Promise<GameController> {
           },
         };
       }
-      if (currentIsAdventure) save = markSanta(markStep(save, 'run'), 'run');
-      if (currentSanta === 'quiz') save = markSanta(save, 'quiz');
+      if (currentIsAdventure) save = markStep(save, 'run');
       saveState(save);
-      if (currentSanta === 'quiz') {
-        showSanta([
-          `🎉 ${res.correctCount > 0 ? t('santaQuizResult', { correct: res.correctCount, total: res.totalCount }) : t('santaQuizResultNone')}`,
-        ]);
-        return;
-      }
       if (currentIsAdventure) {
         const { checkIn } = awarded.award;
-        (currentSanta ? showSanta : showToday)([
+        showToday([
           `🎉 ${res.correctCount > 0 ? t('todayRunResult', { correct: res.correctCount }) : t('todayRunResultNone')}`,
           ...(checkIn ? [`📅 ${t('checkInBanner', { days: checkIn.days, coins: checkIn.coins })}`] : []),
           ...(checkIn?.chest ? [`🎁 ${t('checkInChest', { days: checkIn.days, chest: chestName(checkIn.chest) })}`] : []),
@@ -711,7 +694,6 @@ function showWorld() {
       if (adventureSteps(save).run) showToday();
       else void startAdventureRun();
     },
-    onOpenSanta: isSantaDay() ? () => showSanta() : undefined,
     jobNotice: pendingJobNotice || undefined,
     onDismissJobNotice: () => {
       pendingJobNotice = '';
@@ -746,9 +728,6 @@ function openParentMenu() {
       count: waitingBooks(loadHeroProfile(id).library).length,
     })),
     onConfirmBooks: () => confirmBooks(rerenderCurrentMenu),
-    onPreviewSanta: () => {
-      window.location.search = '?santa=preview';
-    },
     teacherUnlockAll: save.teacherUnlockAll,
     parentPin: save.parentPin,
     onUnlockAll: () => {
@@ -930,10 +909,9 @@ async function startRun(
   isSubjectPractice = false,
   practiceList: StageData[] | null = null,
   isAdventure = false,
-  santa: typeof currentSanta = null,
   bossOnly = false
 ) {
-  const isIslandStage = !isReview && !isSubjectPractice && !isAdventure && !santa;
+  const isIslandStage = !isReview && !isSubjectPractice && !isAdventure;
   if (isIslandStage && currentIsland?.age === age) stage = fillShortStage(save, currentIsland, stage);
   // Other numbers than last time, on random sides. A Boss retry keeps the questions she has just answered.
   const fresh = (q: QuestionItem) => randomSides(freshNumbers(save, q));
@@ -948,7 +926,6 @@ async function startRun(
   currentStage = stage;
   currentIsReview = isReview;
   currentIsAdventure = isAdventure;
-  currentSanta = santa;
   currentIsSubjectPractice = isSubjectPractice;
   currentPracticeList = practiceList;
 
@@ -984,14 +961,14 @@ async function startRun(
   const isNew = (q: QuestionItem) => Boolean(q.teach) && !save.learning.topics[q.topicId];
   // Without the linked islands the run still works, with plain Math Boost gates
   const adaptiveLoad =
-    isReview || (isAdventure && !santa) || age === 4
+    isReview || isAdventure || age === 4
       ? null
       : withTimeout(buildAdaptivePool(stage, loadIslandData, (q) => !isNew(q), fresh), 10_000).catch(() => null);
 
   const failed = () => {
     if (token !== navToken) return;
     controller?.stop();
-    showLoadError(() => void startRun(age, stage, isReview, isSubjectPractice, practiceList, isAdventure, santa, bossOnly));
+    showLoadError(() => void startRun(age, stage, isReview, isSubjectPractice, practiceList, isAdventure, bossOnly));
   };
   const ctrl = await withTimeout(ensureController()).catch((err) => {
     console.error(err);
@@ -1005,7 +982,7 @@ async function startRun(
     age,
     stage,
     isReview,
-    gentleBoss: isAdventure || santa !== null,
+    gentleBoss: isAdventure,
     bossOnly,
     muted: save.muted,
     reducedMotion: save.reducedMotion,
@@ -1042,8 +1019,7 @@ function openInRunPause() {
           currentIsReview,
           currentIsSubjectPractice,
           currentPracticeList,
-          currentIsAdventure,
-          currentSanta
+          currentIsAdventure
         );
       }
     },
@@ -1062,10 +1038,9 @@ function openInRunPause() {
     onSelectSpeed: (speed) => {
       setSpeedMultiplier(speed);
     },
-    exitLabel: currentSanta ? t('santaNav') : currentIsAdventure ? t('navToday') : undefined,
+    exitLabel: currentIsAdventure ? t('navToday') : undefined,
     onExit: () => {
-      if (currentSanta) showSanta();
-      else if (currentIsAdventure) showToday();
+      if (currentIsAdventure) showToday();
       else if (currentIsland) showIsland(currentIsland);
       else showWorld();
     },
@@ -1132,7 +1107,7 @@ function showPostStage(res: StageResult, award: StageAward, stageExtras?: StageP
     },
     onRetryBoss: () => {
       if (!currentStage) return;
-      void startRun(res.age, currentStage, currentIsReview, currentIsSubjectPractice, currentPracticeList, false, null, true);
+      void startRun(res.age, currentStage, currentIsReview, currentIsSubjectPractice, currentPracticeList, false, true);
     },
     onBackToIsland: () => {
       if (currentIsland) showIsland(currentIsland);
@@ -1326,7 +1301,7 @@ async function showContracts() {
   uiEl.append(element);
 }
 
-async function showMiniGames(initialGame?: MiniGameId, returnTo: 'world' | 'island' | 'santa' = 'world') {
+async function showMiniGames(initialGame?: MiniGameId, returnTo: 'world' | 'island' = 'world') {
   stopSpeech();
   controller?.stop();
   gameEl.classList.remove('is-active');
@@ -1334,8 +1309,7 @@ async function showMiniGames(initialGame?: MiniGameId, returnTo: 'world' | 'isla
   setScreen('minigames');
   playSfx('click', save.muted);
   const back = () => {
-    if (returnTo === 'santa') showSanta();
-    else if (returnTo === 'island' && currentIsland) showIsland(currentIsland);
+    if (returnTo === 'island' && currentIsland) showIsland(currentIsland);
     else showWorld();
   };
   const mod = await loadOr(() => import('./minigames'), () => void showMiniGames(initialGame, returnTo), back);
@@ -1368,11 +1342,9 @@ async function showMiniGames(initialGame?: MiniGameId, returnTo: 'world' | 'isla
       };
       save = grantMiniGameMaterials(save, today).save;
       if (win.isNew) save = advanceContractProgress(save, { kind: 'workshop_levels', delta: 1 });
-      save = markSanta(save, 'game');
       saveState(save);
       return save;
     },
-    backLabel: returnTo === 'santa' ? `🎅 ${t('santaNav')}` : undefined,
     onBack: back,
   });
   activeCleanup = cleanup;
@@ -1642,81 +1614,35 @@ function showToday(message: string[] = []) {
   );
 }
 
-/** Santa's Christmas Challenge. Once all tasks are ticked the same page shows the Mystery Prize. */
-function showSanta(message: string[] = []) {
-  showMenuPage('santa', () => {
-    const screen = renderSantaScreen({
-      save,
-      sisterDone: santaDone(loadHeroProfile(sisterOf(save.heroId))).length,
-      message,
-      onSelectHero: selectHero,
-      onStep: startSantaStep,
-      onSkip: (step) => {
-        save = markSanta(save, step);
-        saveState(save);
-        showSanta();
-      },
-      onLeavePreview: () => {
-        window.location.search = '';
-      },
-      onBack: () => showWorld(),
-    });
-    if (santaDone(save).length === SANTA_STEPS.length) playSfx('victory', save.muted);
-    return screen;
-  });
-}
-
-function startSantaStep(step: SantaStep) {
-  if (step === 'quiz') void startSantaQuiz();
-  else if (step === 'run') void startAdventureRun('run');
-  else if (step === 'read') void openAdventureReader(true);
-  else void showMiniGames(undefined, 'santa');
-}
-
-async function startSantaQuiz() {
-  primeSpeech(save.muted); // still inside the tap; iPad blocks speech that starts later
-  clearCurrentScreen();
-  uiEl.append(createLoadingCard(t('loadingStage')));
-  const mod = await loadOr(
-    async () => (await import('./data/santa.json')) as unknown as { default: QuestionItem[] },
-    () => void startSantaQuiz(),
-    () => showSanta(),
-    t('santaNav')
-  );
-  if (!mod) return;
-  const stage: StageData = { index: 0, title: t('santaStepQuiz'), subject: 'Mixed', biome: 'crystal', questions: mod.default };
-  void startRun(7, stage, false, false, null, false, 'quiz');
-}
-
 function finishStep(step: AdventureStep, message: string[] = []) {
   save = markStep(save, step);
   saveState(save);
   showToday(message);
 }
 
-async function startAdventureRun(santa: 'run' | null = null) {
+async function startAdventureRun() {
   primeSpeech(save.muted); // still inside the tap; iPad blocks speech that starts later
   clearCurrentScreen();
   uiEl.append(createLoadingCard(t('loadingStage')));
   const questions = await loadOr(
     () => pickAdventureQuestions(save, loadIslandData),
-    () => void startAdventureRun(santa),
-    () => (santa ? showSanta() : showToday()),
-    t(santa ? 'santaNav' : 'navToday')
+    () => void startAdventureRun(),
+    () => showToday(),
+    t('navToday')
   );
   if (!questions) return;
   const stage: StageData = { index: 0, title: t('todayStageTitle'), subject: 'Mixed', biome: 'meadow', questions };
-  void startRun(currentIslandAge(save), stage, false, false, null, true, santa);
+  void startRun(currentIslandAge(save), stage, false, false, null, true);
 }
 
-async function openAdventureReader(santa = false) {
+async function openAdventureReader() {
   const book = pickAdventureBook(save.library);
   showMenuPage('today', () => createLoadingCard(t('libraryOpening')));
   const loaded = await loadOr(
     () => Promise.all([import('./library/reader'), book.load!()]),
-    () => void openAdventureReader(santa),
-    () => (santa ? showSanta() : showToday()),
-    t(santa ? 'santaNav' : 'navToday')
+    () => void openAdventureReader(),
+    () => showToday(),
+    t('navToday')
   );
   if (!loaded) return;
   const [{ renderReader }, { default: text }] = loaded;
@@ -1727,15 +1653,11 @@ async function openAdventureReader(santa = false) {
     getLibrary: () => save.library,
     update: updateLibrary,
     muted: save.muted,
-    closeLabel: (seconds) =>
-      santa
-        ? `${seconds >= SANTA_READ_SECONDS ? '✅' : '←'} ${t('santaNav')}`
-        : `${seconds >= READ_STEP_SECONDS ? '✅' : '←'} ${t('navToday')}`,
-    onClose: () => (santa ? showSanta() : showToday()),
+    closeLabel: (seconds) => `${seconds >= READ_STEP_SECONDS ? '✅' : '←'} ${t('navToday')}`,
+    onClose: () => showToday(),
     onFinish: () => {
       updateLibrary((lib) => moveBook(lib, book.id, 'done'));
-      if (santa) showSanta();
-      else finishStep('read', [`🏅 ${t('todayCertificateReady', { title: book.title })}`]);
+      finishStep('read', [`🏅 ${t('todayCertificateReady', { title: book.title })}`]);
     },
   });
   activeCleanup = reader.cleanup;
@@ -1785,7 +1707,7 @@ function sendCheer(from: HeroId, to: HeroId, sticker: string, message: string) {
 }
 
 function updateLibrary(change: (lib: LibraryProgress) => LibraryProgress) {
-  save = markSantaReading({ ...save, library: change(save.library) });
+  save = { ...save, library: change(save.library) };
   saveState(save);
 }
 
@@ -1890,8 +1812,7 @@ const bgUrl = new URL(ART_ASSETS.backdrop, document.baseURI).href;
 document.documentElement.style.setProperty('--art-bg-url', `url("${bgUrl}")`);
 syncDocumentPreferences();
 scheduleBreakReminder();
-if (SANTA_PREVIEW) showSanta();
-else showWorld();
+showWorld();
 watchSaveProblems(handleSaveProblem);
 // Asks the browser not to clear the save by itself; it may say no
 void navigator.storage?.persist?.().catch(() => {});
