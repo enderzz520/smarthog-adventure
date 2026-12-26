@@ -5,7 +5,7 @@ import { nextVariant } from './adaptive';
 import { petPicture } from './monsterArt';
 import type { SectionId } from './sections';
 
-/* ---------- Classic Boss (Islands 6, 8, 9, Review Cove, Today's Adventure, Santa) ---------- */
+/* ---------- Classic Boss (Islands 6, 8, 9, Review Cove, Today's Adventure) ---------- */
 
 export const BOSS_LANES = [-0.58, 0, 0.58];
 export const BOSS_START_Z = 0.24;

@@ -5,7 +5,6 @@ import { ITEM_BY_ID, SKIN_BY_ID, checkedInToday, itemArtUrl, levelFromXp, type S
 import { MATERIALS, type IslandPlatinumStatus } from '../economy/factory';
 import { bossCard, dockCard } from './menu';
 import { chestIcon, chestName } from './rewards';
-import { createSantaCard } from './santa';
 import { createTodayCard } from './today';
 import { playSfx } from '../audio';
 import { GUEST_IDS, GUESTS, isGuest } from '../guests';
@@ -178,8 +177,6 @@ export function renderWorldScreen(opts: {
   onOpenRewards: () => void;
   onOpenTown: () => void;
   onStartToday: () => void;
-  /** Set on Christmas Day only */
-  onOpenSanta?: () => void;
   onDismissCheers: () => void;
   onOpenBossBridge: () => void;
   jobNotice?: string;
@@ -237,7 +234,6 @@ export function renderWorldScreen(opts: {
           })
         : null,
       createTodayCard(opts.save, opts.onStartToday),
-      opts.onOpenSanta ? createSantaCard(opts.save, opts.onOpenSanta) : null,
     ],
   });
 
