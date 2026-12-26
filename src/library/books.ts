@@ -7,6 +7,8 @@ export interface BookText {
 export interface LibraryBook {
   id: string;
   title: string;
+  /** Only on the cover, for a long title: the big name, then the small one under it */
+  coverTitle?: [name: string, rest: string];
   author: string;
   /** Only for cards; the public-domain books here are text only */
   illustrator?: string;
@@ -18,7 +20,7 @@ export interface LibraryBook {
   colors: [string, string];
   /** Reading stars for finishing it: 1 = one sitting, 2 = short chapter book, 3 = long chapter book */
   stars: 1 | 2 | 3;
-  /** Shown above the Read button */
+  /** Shown above the Read it now button */
   grownUpNote?: string;
   /** Public-domain books only: full text, loaded when opened. Books without it are cards. */
   load?: () => Promise<{ default: BookText }>;
@@ -57,6 +59,7 @@ export const BOOKS: LibraryBook[] = [
   {
     id: 'alice',
     title: 'Alice’s Adventures in Wonderland',
+    coverTitle: ['Alice’s Adventures', 'in Wonderland'],
     author: 'Lewis Carroll',
     blurb: 'Alice follows a rabbit with a pocket watch and lands in a place where nothing makes sense.',
     emoji: '🫖',
@@ -68,6 +71,7 @@ export const BOOKS: LibraryBook[] = [
   {
     id: 'peter-pan',
     title: 'Peter Pan (Peter and Wendy)',
+    coverTitle: ['Peter Pan', 'Peter and Wendy'],
     author: 'J. M. Barrie',
     blurb: 'Wendy, John and Michael fly to the Neverland with a boy who will not grow up.',
     emoji: '🧚',
@@ -125,6 +129,7 @@ export const BOOKS: LibraryBook[] = [
   {
     id: 'billie-b-brown-bad-butterfly',
     title: 'Billie B Brown: The Bad Butterfly',
+    coverTitle: ['Billie B Brown', 'The Bad Butterfly'],
     author: 'Sally Rippin',
     illustrator: 'Aki Fukuoka',
     blurb: 'Billie starts ballet, but being a butterfly is harder than it looks.',
@@ -136,6 +141,7 @@ export const BOOKS: LibraryBook[] = [
   {
     id: 'isadora-moon-school',
     title: 'Isadora Moon Goes to School',
+    coverTitle: ['Isadora Moon', 'Goes to School'],
     author: 'Harriet Muncaster',
     illustrator: 'Harriet Muncaster',
     blurb: 'Isadora is half fairy and half vampire. Which school will suit her?',
@@ -147,6 +153,7 @@ export const BOOKS: LibraryBook[] = [
   {
     id: 'dinosaurs-before-dark',
     title: 'Magic Tree House: Dinosaurs Before Dark',
+    coverTitle: ['Magic Tree House', 'Dinosaurs Before Dark'],
     author: 'Mary Pope Osborne',
     illustrator: 'Sal Murdocca',
     blurb: 'Jack and Annie find a treehouse full of books and land in the time of the dinosaurs.',
