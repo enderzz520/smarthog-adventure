@@ -2530,7 +2530,7 @@ export class RunnerScene extends Phaser.Scene {
 
     // 1.5s Boss Warning Splash before combat begins
     if (this.bossWarning) {
-      this.bossWarningTimer -= dt;
+      this.bossWarningTimer -= dt * (this.chapterRun?.tellRate ?? 1);
       if (this.bossWarningTimer <= 0) {
         this.bossWarning = false;
         this.emitHud();
