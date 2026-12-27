@@ -427,6 +427,8 @@ export function renderPetsScreen(opts: {
     const scrolled = root.querySelector('.pet-strip')?.scrollLeft ?? 0;
     const shelfAt = root.querySelector('.pet-shelf')?.scrollTop ?? 0;
     root.replaceChildren(el('div', { className: 'pets-shell', children: [header, toastNode, body, strip] }));
+    // In Care the picker sits right under the four buttons, above the menu bar
+    if (strip) root.querySelector('.pet-main')?.append(strip);
     if (strip) strip.scrollLeft = scrolled;
     const shelf = root.querySelector('.pet-shelf');
     if (shelf) shelf.scrollTop = shelfAt;
