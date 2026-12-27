@@ -438,7 +438,7 @@ export class RunnerScene extends Phaser.Scene {
     for (const { key, file } of BOSS_ART) if (!MONSTERS.some((m) => monsterKey(m) === key)) this.load.image(key, file);
     PencilWorld.preload(this);
     BridgeRoad.preload(this);
-    for (const c of ['blue', 'orange', 'green', 'amber', 'purple', 'red']) this.load.image(`gate-${c}`, `./assets/pencil/scene/gate-${c}.webp`);
+    for (const c of ['blue', 'orange', 'green', 'amber', 'purple', 'red']) this.load.image(`glass-${c}`, `./assets/pencil/scene/glass-${c}.webp`);
   }
 
   private makeGear(id: string | undefined, depth: number, originY: number) {
@@ -572,7 +572,7 @@ export class RunnerScene extends Phaser.Scene {
     }
     this.vignette = this.add.image(0, 0, 'vignette-violet').setOrigin(0).setDepth(6.2).setVisible(false);
 
-    for (let i = 0; i < 2; i++) this.gateSprites.push(this.add.image(0, 0, 'gate-blue').setDepth(3.05).setVisible(false));
+    for (let i = 0; i < 2; i++) this.gateSprites.push(this.add.image(0, 0, 'glass-blue').setDepth(3.05).setVisible(false));
 
     this.applyHeroTexture();
     const defaultBossKey = this.hasTex('monster-t3')
@@ -1380,9 +1380,9 @@ export class RunnerScene extends Phaser.Scene {
       cruiseElapsed: 0,
     };
 
-    this.leftEmojiTxt.setText(q.emojiLeft);
+    this.writeDoorPicture(this.leftEmojiTxt, q.emojiLeft);
     this.fitGateLabel(this.leftLabelTxt, q.left);
-    this.rightEmojiTxt.setText(q.emojiRight);
+    this.writeDoorPicture(this.rightEmojiTxt, q.emojiRight);
     this.fitGateLabel(this.rightLabelTxt, q.right);
 
     this.spawnMonsterWave(0.28);
@@ -1431,10 +1431,32 @@ export class RunnerScene extends Phaser.Scene {
   }
 
   private writeDoors(q: QuestionItem): void {
-    this.leftEmojiTxt.setText(q.emojiLeft);
+    this.writeDoorPicture(this.leftEmojiTxt, q.emojiLeft);
     this.fitGateLabel(this.leftLabelTxt, q.left);
-    this.rightEmojiTxt.setText(q.emojiRight);
+    this.writeDoorPicture(this.rightEmojiTxt, q.emojiRight);
     this.fitGateLabel(this.rightLabelTxt, q.right);
+  }
+
+  /** A white sticker edge round the picture, painted once per picture, keeps it clear of what walks behind the glass */
+  private writeDoorPicture(txt: Phaser.GameObjects.Text, picture: string): void {
+    if (txt.text === picture) return;
+    txt.setText(picture);
+    if (!picture) return;
+    const { canvas, context: ctx } = txt;
+    const white = document.createElement('canvas');
+    white.width = canvas.width;
+    white.height = canvas.height;
+    const wctx = white.getContext('2d')!;
+    wctx.drawImage(canvas, 0, 0);
+    wctx.globalCompositeOperation = 'source-in';
+    wctx.fillStyle = '#ffffff';
+    wctx.fillRect(0, 0, white.width, white.height);
+    const edge = 5 * txt.style.resolution;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'destination-over';
+    for (let a = 0; a < 16; a++) ctx.drawImage(white, Math.cos((a * Math.PI) / 8) * edge, Math.sin((a * Math.PI) / 8) * edge);
+    ctx.restore();
   }
 
   /** How far shut the swapping doors are: 1 open, 0 closed. Calm Motion changes them without the turn. */
@@ -1518,9 +1540,9 @@ export class RunnerScene extends Phaser.Scene {
 
     // Rewards are ours to draw; the next question writes its own emoji again
     const undo = [this.leftEmojiTxt, this.rightEmojiTxt].map((txt) => drawIconsOn(txt.setText('').context));
-    this.leftEmojiTxt.setText(mathGate.left.emoji);
+    this.writeDoorPicture(this.leftEmojiTxt, mathGate.left.emoji);
     this.leftLabelTxt.setFontSize('34px').setText(mathGate.left.label);
-    this.rightEmojiTxt.setText(mathGate.right.emoji);
+    this.writeDoorPicture(this.rightEmojiTxt, mathGate.right.emoji);
     for (const back of undo) back();
     this.rightLabelTxt.setFontSize('34px').setText(mathGate.right.label);
 
@@ -3834,21 +3856,26 @@ export class RunnerScene extends Phaser.Scene {
       if (outcome === 'correct' || highlightTarget) colour = 'green';
       else if (outcome === 'wrong') colour = 'amber';
       else if (outcome === 'gentle') colour = 'purple';
-      board.setTexture(`gate-${colour}`).setPosition(cx, cy).setDisplaySize(gw, gh).setAlpha(alpha).setVisible(true);
-      // Smudge on the boards under the sign, and a crayon glow around the side the hero is on
+      board.setTexture(`glass-${colour}`).setPosition(cx, cy).setDisplaySize(gw, gh).setAlpha(alpha).setVisible(true);
+      if (outcome || highlightTarget) {
+        g.fillStyle(borderCol, 0.2 * alpha);
+        g.fillRect(x + gw * 0.09, y + gh * 0.11, gw * 0.82, gh * 0.78);
+      }
+      // Smudge on the boards under the sign, and a crayon glow around the side the hero is on.
+      // Only a ring: anything filled in would show through the glass
       g.fillStyle(INK, 0.2 * alpha);
       g.fillEllipse(cx, y + gh + 8, gw * 0.9, 18);
       if (selected || highlightTarget) {
-        g.fillStyle(0xfde047, 0.75 * alpha);
-        g.fillRoundedRect(x - 7, y - 7, gw + 14, gh + 14, 18);
+        g.lineStyle(14, 0xfde047, 0.75 * alpha);
+        g.strokeRoundedRect(x, y, gw, gh, 12);
       }
     } else {
       g.fillStyle(borderCol, (selected ? 0.5 : 0.3) * alpha);
       g.fillRoundedRect(x + 2, y + gh - 2, gw - 4, 24, 8);
 
       if (selected || highlightTarget) {
-        g.fillStyle(0xfde047, 0.48 * alpha);
-        g.fillRoundedRect(x - 6, y - 6, gw + 12, gh + 12, 20);
+        g.lineStyle(8, 0xfde047, 0.6 * alpha);
+        g.strokeRoundedRect(x - 3, y - 3, gw + 6, gh + 6, 18);
       }
 
       // Sturdy graphite-inked gate support pillars
@@ -3856,27 +3883,19 @@ export class RunnerScene extends Phaser.Scene {
       g.fillRoundedRect(x + 2, y + gh - 8, 14, 24, 4);
       g.fillRoundedRect(x + gw - 16, y + gh - 8, 14, 24, 4);
 
-      // Subtle paper-sticker offset shadow behind the craft card
-      g.fillStyle(INK, 0.24 * alpha);
-      g.fillRoundedRect(x + 3, y + 5, gw, gh, 16);
-
-      // Outer craft-crayon portal frame with thick dark-graphite ink border
-      g.fillStyle(borderCol, alpha);
-      g.fillRoundedRect(x, y, gw, gh, 16);
+      // Crayon frame with thick dark-graphite ink on both sides
+      g.lineStyle(8, borderCol, alpha);
+      g.strokeRoundedRect(x + 4, y + 4, gw - 8, gh - 8, 13);
       g.lineStyle(4, INK, 0.94 * alpha);
       g.strokeRoundedRect(x, y, gw, gh, 16);
+      g.lineStyle(2.5, INK, 0.6 * alpha);
+      g.strokeRoundedRect(x + 8, y + 8, gw - 16, gh - 16, 10);
 
-      // Warm craft-paper cream interior panel + soft crayon highlight
-      g.fillStyle(bodyCol, 0.96 * alpha);
-      g.fillRoundedRect(x + 7, y + 7, gw - 14, gh - 14, 11);
-      g.fillStyle(0xfffdf6, 0.5 * alpha);
-      g.fillRoundedRect(x + 12, y + 11, gw - 24, gh * 0.16, 7);
-
-      // Craft-paper cream (#fffdf6) text plaque with crisp graphite-pencil outline
-      g.fillStyle(0xfffdf6, 0.98 * alpha);
-      g.fillRoundedRect(x + 10, plaqueY, gw - 20, plaqueH, 11);
-      g.lineStyle(2.5, INK, 0.42 * alpha);
-      g.strokeRoundedRect(x + 10, plaqueY, gw - 20, plaqueH, 11);
+      // Clear glass with one soft line of light along the top
+      g.fillStyle(bodyCol, (outcome || highlightTarget ? 0.32 : 0.16) * alpha);
+      g.fillRoundedRect(x + 8, y + 8, gw - 16, gh - 16, 10);
+      g.fillStyle(0xffffff, 0.24 * alpha);
+      g.fillRoundedRect(x + 14, y + 13, gw - 28, gh * 0.08, 6);
     }
 
     // Several pictures in a row shrink until they fit between the sides of the frame
@@ -3900,5 +3919,12 @@ export class RunnerScene extends Phaser.Scene {
       .setPosition(cx, plaqueY + plaqueH * 0.5)
       .setAlpha(alpha)
       .setVisible(true);
+
+    // Just enough paper behind the words to read them over a dark monster. This layer is above every
+    // monster and below the words.
+    const padW = labelTxt.displayWidth + 8 * turn;
+    const padH = labelTxt.displayHeight + 2;
+    this.barGfx.fillStyle(0xfffdf6, 0.42 * alpha);
+    this.barGfx.fillRoundedRect(cx - padW * 0.5, labelTxt.y - padH * 0.5, padW, padH, Math.min(12, padW * 0.5));
   }
 }
