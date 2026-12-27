@@ -303,6 +303,12 @@ export interface CouponRecord {
   usedAt?: number;
 }
 
+/** One stretch at the same chosen speed, in real seconds without pauses */
+export interface SpeedStay {
+  speed: SpeedMultiplier;
+  sec: number;
+}
+
 export interface StageResult {
   age: number;
   stageIndex: number;
@@ -317,8 +323,8 @@ export interface StageResult {
   /** Helper and Challenge questions; they never change stars or the Review Cove */
   bonusAnswers?: Array<{ topicId: string; subject?: string; age: number; ok: boolean; variant?: number }>;
   bossHpLeftPct?: number;
-  /** For each right stage question (no Helper, Challenge, number gate or Boss door), every speed chosen while it was up; pays the speed bonus, never saved */
-  rightAtSpeeds?: SpeedMultiplier[][];
+  /** For each right stage question (no Helper, Challenge, number gate or Boss door), the speeds chosen while it was up, in order; pays the speed bonus, never saved */
+  rightAtSpeeds?: SpeedStay[][];
   maxCombo?: number;
   monstersCleared?: number;
   /** Things the pet picked up on the road (coins or factory materials) */

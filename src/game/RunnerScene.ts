@@ -20,6 +20,7 @@ import type {
   PetSkillId,
   QuestionItem,
   SpeedMultiplier,
+  SpeedStay,
   StageData,
   StageResult,
 } from '../types';
@@ -171,8 +172,8 @@ interface ActiveGate {
   fadeTimer: number;
   postVoiceRemaining: number;
   cruiseElapsed: number;
-  /** Every speed chosen since a stage question came up */
-  speeds?: SpeedMultiplier[];
+  /** The speeds chosen since a stage question came up, in order */
+  speeds?: SpeedStay[];
 }
 
 interface SpeedProfile {
@@ -314,7 +315,7 @@ export class RunnerScene extends Phaser.Scene {
   private pendingMathBonus = false;
   private mathBonusCount = 0;
   private correctCount = 0;
-  private rightAtSpeeds: SpeedMultiplier[][] = [];
+  private rightAtSpeeds: SpeedStay[][] = [];
   private wrongCount = 0;
   private missedTopicIds: string[] = [];
   private clearedTopicIds: string[] = [];
@@ -1131,9 +1132,10 @@ export class RunnerScene extends Phaser.Scene {
       this.reducedMotion = opts.reducedMotion;
     }
     if (opts.speedMultiplier !== undefined) {
+      const changed = opts.speedMultiplier !== this.speedMultiplier;
       this.speedMultiplier = opts.speedMultiplier;
       if (this.activeGate && !this.activeGate.resolved) {
-        this.activeGate.speeds?.push(this.speedMultiplier);
+        if (changed) this.activeGate.speeds?.push({ speed: this.speedMultiplier, sec: 0 });
         this.activeGate.postVoiceRemaining = Math.min(
           this.activeGate.postVoiceRemaining,
           this.getSpeedProfile().postVoice
@@ -1376,7 +1378,7 @@ export class RunnerScene extends Phaser.Scene {
       bonus,
       index,
       question: q,
-      speeds: [this.speedMultiplier],
+      speeds: [{ speed: this.speedMultiplier, sec: 0 }],
       z: 0.04,
       resolved: false,
       rewardKind: reward.kind,
@@ -1711,6 +1713,8 @@ export class RunnerScene extends Phaser.Scene {
     }
 
     this.elapsed += dt;
+    const stay = this.activeGate?.resolved ? undefined : this.activeGate?.speeds?.at(-1);
+    if (stay) stay.sec += deltaMs / 1000;
 
     if (this.feedbackClearTimer > 0) {
       // The next question waits for an answer's message, so on the road it follows the chosen speed
@@ -2414,7 +2418,7 @@ export class RunnerScene extends Phaser.Scene {
     }
     const isCorrect = chosenSide === q.correct;
     this.adaptive.answer(q, isCorrect);
-    if (isCorrect) this.rightAtSpeeds.push(gate.speeds ?? [1]);
+    if (isCorrect) this.rightAtSpeeds.push(gate.speeds ?? []);
     const mPos = this.getMarbleScreenPos();
 
     if (this.age === 4) {

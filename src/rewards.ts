@@ -1,7 +1,7 @@
 import { petRunSkill, stageOf, type RunSkill } from './pets/care.ts';
 import { hasPetFrame, petFrame } from './pets/frames.ts';
 import { hash32, mulberry32, shuffled } from './random';
-import type { ChestRarity, CustomCouponDef, Equipped, ItemSlot, SaveState, SpeedMultiplier, StageResult } from './types';
+import type { ChestRarity, CustomCouponDef, Equipped, ItemSlot, SaveState, SpeedMultiplier, SpeedStay, StageResult } from './types';
 
 export type Rarity = 'common' | 'rare' | 'epic';
 
@@ -232,14 +232,21 @@ export function coinsForResult(res: StageResult, prevStars = 0): number {
 /** Extra coins for each right stage question, by the speed it was answered at. These two tables are the only place the numbers live. */
 export const SPEED_COINS: Record<SpeedMultiplier, number> = { 1: 0, 1.5: 0.5, 2: 1, 3: 1.5 };
 /** Extra XP, more than the coins: at a faster speed there is time for fewer monsters, and those are XP too */
-export const SPEED_XP: Record<SpeedMultiplier, number> = { 1: 0, 1.5: 1, 2: 2, 3: 3 };
+export const SPEED_XP: Record<SpeedMultiplier, number> = { 1: 0, 1.5: 3, 2: 4.5, 3: 6 };
+/** Real seconds. The speed button goes round, so 3x to 2x passes 1x: a shorter stay than this does not count. */
+const SPEED_STAY_SEC = 1;
 
-/** A question counts at the slowest speed chosen while it was up. Added up over the stage, then rounded down. Only a first clear pays it; a Boss-only retry does not. */
+/** The slowest speed of a question. The one it came up at always counts, so changing just before the door gains nothing. */
+function questionSpeed(stays: SpeedStay[]): SpeedMultiplier {
+  return stays.reduce<SpeedMultiplier>((slowest, s) => (s.sec >= SPEED_STAY_SEC && s.speed < slowest ? s.speed : slowest), stays[0]?.speed ?? 1);
+}
+
+/** Added up over the stage, then rounded down. Only a first clear pays it; a Boss-only retry does not. */
 export function speedBonusForResult(res: StageResult, prevStars = 0): { coins: number; xp: number } {
   if (!isFirstClear(res, prevStars) || res.bossOnly) return { coins: 0, xp: 0 };
-  const slowest = (res.rightAtSpeeds ?? []).map((speeds) => Math.min(...speeds) as SpeedMultiplier);
+  const speeds = (res.rightAtSpeeds ?? []).map(questionSpeed);
   // The tiny extra keeps ten times 0.3 at 3, should the numbers above ever change
-  const total = (table: Record<SpeedMultiplier, number>) => Math.floor(slowest.reduce((sum, speed) => sum + table[speed], 0) + 1e-9);
+  const total = (table: Record<SpeedMultiplier, number>) => Math.floor(speeds.reduce((sum, speed) => sum + table[speed], 0) + 1e-9);
   return { coins: total(SPEED_COINS), xp: total(SPEED_XP) };
 }
 
