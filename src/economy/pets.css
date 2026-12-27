@@ -329,6 +329,12 @@
   }
 }
 
+/* Upright iPad: the coins stay on the first row, beside the tabs */
+@media (min-width: 700px) and (max-width: 800px) {
+  .pets-tabs { flex-basis: 440px; }
+  .pets-tab-btn { padding-inline: 4px; }
+}
+
 @media (max-width: 600px) {
   .pets-screen { padding: 4px 10px 10px; }
   .pet-room-frame { border-width: 8px; }

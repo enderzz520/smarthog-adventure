@@ -74,7 +74,7 @@ export function renderLibrary(opts: {
             className: 'library-topbar',
             children: [button('btn btn-secondary', `← ${t('backToMap')}`, opts.onBack)],
           }),
-          el('h1', { className: 'library-heading', text: `📚 ${t('libraryWhoReads')}` }),
+          el('h1', { className: 'library-heading crayon-frame', text: `📚 ${t('libraryWhoReads')}` }),
           el('div', {
             className: 'library-readers',
             children: READERS.map((r) => {

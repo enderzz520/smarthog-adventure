@@ -88,9 +88,11 @@ export function openNativeDialog(opts: {
 
   if (opts.dismissibleBackdrop !== false) {
     dialog.addEventListener('click', (e) => {
-      if (e.target === dialog) {
-        dialog.close();
-      }
+      if (e.target !== dialog) return;
+      // The card's own frame counts as the card; only a tap beside it closes
+      const box = dialog.getBoundingClientRect();
+      const inside = e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
+      if (!inside) dialog.close();
     });
   }
 

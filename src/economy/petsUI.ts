@@ -429,6 +429,8 @@ export function renderPetsScreen(opts: {
     root.replaceChildren(el('div', { className: 'pets-shell', children: [header, toastNode, body, strip] }));
     // In Care the picker sits right under the four buttons, above the menu bar
     if (strip) root.querySelector('.pet-main')?.append(strip);
+    // In Training it sits under the pet, above the skills
+    if (strip) root.querySelector('.pet-coach')?.after(strip);
     if (strip) strip.scrollLeft = scrolled;
     const shelf = root.querySelector('.pet-shelf');
     if (shelf) shelf.scrollTop = shelfAt;

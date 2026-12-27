@@ -64,6 +64,11 @@
   .ww-grid { --cell: min(110px, (100dvh - 376px) / var(--rows, 5)); }
   .ww-game .ww-board { height: calc(var(--board-h) - 16px); justify-content: space-evenly; }
   .ww-pills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* One line under the wheel's buttons, however many words (a daily wheel has up to 27); the board keeps its size */
+  .ww-bonus {
+    position: absolute; right: 29px; bottom: 20px; width: var(--side); padding-block: 2px;
+    text-align: center; white-space: nowrap; overflow-x: auto; scrollbar-width: none;
+  }
 }
 
 /* Upright iPad: clues, wheel and buttons stay on one page */
