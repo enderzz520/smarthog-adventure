@@ -166,7 +166,6 @@ export function openParentPinDialog(opts: {
       }),
     ],
   });
-  window.setTimeout(() => input.focus(), 30);
   return handle;
 }
 

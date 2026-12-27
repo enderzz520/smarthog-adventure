@@ -79,7 +79,7 @@
 .town-next { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
 .town-next h3 { font-size: 1.1rem; }
 .town-preview { width: 128px; max-width: 100%; aspect-ratio: 1; }
-.town-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; max-height: calc(100dvh - 268px); overflow-y: auto; }
+.town-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); grid-auto-rows: max-content; gap: 8px; max-height: calc(100dvh - 268px); overflow-y: auto; }
 .town-shelf .pet-shelf-card { padding: 6px 4px; }
 .town-shelf .is-later { background: #f3eee0; border-style: dashed; }
 

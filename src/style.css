@@ -836,7 +836,7 @@ body {
 }
 
 .star-pip {
-  color: #cbd5e1;
+  color: #64748b;
 }
 
 .star-pip.is-earned {
@@ -1046,6 +1046,7 @@ body {
   position: relative;
   justify-self: center;
   min-width: 0;
+  max-width: 100%; /* Safari: stay between the hero panel and the buttons */
 }
 
 .hud-top-center .hud-combo-badge {
@@ -1882,6 +1883,10 @@ dialog.app-dialog {
   overflow: hidden;
 }
 
+dialog.app-dialog:focus {
+  outline: none;
+}
+
 dialog:modal {
   overscroll-behavior: contain;
 }
@@ -1976,7 +1981,7 @@ dialog.app-dialog[open] {
 }
 
 .teacher-notice.is-ok {
-  color: var(--green);
+  color: #166534;
 }
 
 .teacher-notice.is-warn {
@@ -2998,6 +3003,11 @@ dialog.app-dialog[open] {
   font-size: 0.92rem;
 }
 
+.teacher-goal-btn.is-selected {
+  background: var(--sun);
+  box-shadow: inset 0 0 0 3px var(--ink), 0 4px 0 var(--ink);
+}
+
 .teacher-coupon-list {
   display: flex;
   flex-direction: column;
@@ -3009,7 +3019,7 @@ dialog.app-dialog[open] {
 
 .teacher-coupon-row {
   display: grid;
-  grid-template-columns: 28px 1fr auto;
+  grid-template-columns: 32px 1fr auto;
   align-items: center;
   gap: 8px;
   min-height: 56px;
@@ -3023,8 +3033,8 @@ dialog.app-dialog[open] {
 }
 
 .teacher-coupon-row input[type="checkbox"] {
-  width: 24px;
-  height: 24px;
+  width: 32px;
+  height: 32px;
   accent-color: var(--teal-crayon);
 }
 
@@ -3057,7 +3067,7 @@ dialog.app-dialog[open] {
 
 .teacher-coupon-input {
   width: 100%;
-  min-height: 44px;
+  min-height: 48px;
   padding: 6px 10px;
   border: 2.5px solid var(--ink);
   border-radius: 12px;
@@ -3428,7 +3438,7 @@ dialog.app-dialog[open] {
 }
 
 .review-item-cue.is-resting {
-  font-size: 0.9rem;
+  font-size: 1rem;
   font-weight: 800;
 }
 
