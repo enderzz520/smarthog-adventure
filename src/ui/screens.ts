@@ -1366,9 +1366,11 @@ export function renderPostStageScreen(opts: {
   treatRow?.addEventListener('toggle', () => treatRow.open && treatRow.lastElementChild?.scrollIntoView({ block: 'nearest' }));
 
   // One card after the other; a tap shows them all. They keep their place, so nothing jumps.
-  const cardOf = (child: HTMLElement) => el('div', { className: 'post-slot', children: [child] });
-  const coinCard = cardOf(el('span', { className: 'coin-pill coin-pill-lg', children: [artText(`🪙 ${t('postCoins', { coins: award.coins })}`)] }));
-  const xpCard = cardOf(el('span', { className: 'xp-pill', children: [artText(`⚔️ ${t('postXp', { xp: award.xp })}`, '⚔️', () => inlineArt(uiArt('xp')))] }));
+  const cardOf = (...children: Array<HTMLElement | null>) => el('div', { className: 'post-slot', children });
+  // Coins and XP both grow by it, so the same small line stands under both
+  const speedLine = () => (award.speedBonus ? el('p', { className: 'post-sub', text: `⚡ ${t('postSpeedBonus', { bonus: award.speedBonus })}` }) : null);
+  const coinCard = cardOf(el('span', { className: 'coin-pill coin-pill-lg', children: [artText(`🪙 ${t('postCoins', { coins: award.coins })}`)] }), speedLine());
+  const xpCard = cardOf(el('span', { className: 'xp-pill', children: [artText(`⚔️ ${t('postXp', { xp: award.xp })}`, '⚔️', () => inlineArt(uiArt('xp')))] }), speedLine());
   const treatCard = treatRow && cardOf(treatRow);
   const wishCard = wishlistBtn && cardOf(wishlistBtn);
   const statsCard = cardOf(statsSummary);

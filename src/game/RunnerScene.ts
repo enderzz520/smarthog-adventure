@@ -312,6 +312,7 @@ export class RunnerScene extends Phaser.Scene {
   private pendingMathBonus = false;
   private mathBonusCount = 0;
   private correctCount = 0;
+  private rightAtSpeed: SpeedMultiplier[] = [];
   private wrongCount = 0;
   private missedTopicIds: string[] = [];
   private clearedTopicIds: string[] = [];
@@ -939,6 +940,7 @@ export class RunnerScene extends Phaser.Scene {
     this.pendingMathBonus = false;
     this.mathBonusCount = 0;
     this.correctCount = 0;
+    this.rightAtSpeed = [];
     this.wrongCount = 0;
     this.missedTopicIds = [];
     this.clearedTopicIds = [];
@@ -2408,6 +2410,7 @@ export class RunnerScene extends Phaser.Scene {
     }
     const isCorrect = chosenSide === q.correct;
     this.adaptive.answer(q, isCorrect);
+    if (isCorrect) this.rightAtSpeed.push(this.speedMultiplier);
     const mPos = this.getMarbleScreenPos();
 
     if (this.age === 4) {
@@ -3103,6 +3106,7 @@ export class RunnerScene extends Phaser.Scene {
       won,
       correctCount: this.correctCount,
       totalCount: total,
+      rightAtSpeed: [...this.rightAtSpeed],
       stars,
       missedTopicIds: [...this.missedTopicIds],
       clearedTopicIds: [...this.clearedTopicIds],
