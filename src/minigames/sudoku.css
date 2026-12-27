@@ -107,6 +107,17 @@
   }
 }
 
+/* Upright iPad: the board shrinks so Erase and the buttons below stay on the page */
+@media (min-width: 541px) and (orientation: portrait) {
+  .mg-sudoku { min-height: 0; }
+  .mg-sudoku > * { flex: none; }
+  .mg-sudoku .mg-sudoku-grid {
+    flex: 0 1 440px; min-height: 0; width: auto; aspect-ratio: 1; align-self: center;
+    grid-template-rows: repeat(var(--n, 4), minmax(0, 1fr));
+  }
+  .mg-sudoku .mg-sudoku-cell { aspect-ratio: auto; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .mg-root:not(.mg-calm) .mg-game:not(.mg-calm) .mg-sudoku-cell,
   .mg-root:not(.mg-calm) .mg-game:not(.mg-calm) .mg-sudoku-key {
