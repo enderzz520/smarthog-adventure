@@ -91,6 +91,7 @@ export class Section {
   /** Lily pads: the glow is shown while the road stands still */
   private show = 0;
   private showing = false;
+  private shownAt = 0;
 
   constructor(
     readonly id: SectionId,
@@ -277,6 +278,13 @@ export class Section {
     return speedUp(pace, (rowZ(0) - rowZ(1)) / this.speed, REACT_SEC);
   }
 
+  /** Lily pads: rises to 1 as they float in, so the hero makes room to see the glow; back to 0 as the walk starts */
+  get makeRoom(): number {
+    if (this.id !== 'lilies') return 0;
+    if (this.opts.calm) return this.showing ? 1 : 0;
+    return this.showing ? Math.min(1, this.time / 0.5) : Math.max(0, 1 - (this.time - this.shownAt) / 0.5);
+  }
+
   /** Lily pads wait here, right in front of the hero, until the glow has been shown */
   private get atWater(): boolean {
     return this.gaps[0].near >= 0.76;
@@ -317,6 +325,7 @@ export class Section {
       for (const p of this.pieces) p.lit = Boolean(p.good) && this.show > 0 && shown > (p.row ?? 0) * GLOW_STEP;
       if (this.show <= 0) {
         this.showing = false;
+        this.shownAt = this.time;
         this.speed = 0.15;
       }
     }
