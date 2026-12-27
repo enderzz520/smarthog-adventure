@@ -72,7 +72,20 @@
   .ww-pill { padding: 4px 10px; font-size: 1rem; }
   .ww-game .mg-levels { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; }
   .ww-game .mg-chip { flex: none; }
-  .ww-grid { --cell: clamp(46px, (100dvh - 900px) / var(--rows, 5), 64px); }
+  .ww-grid { --cell: clamp(48px, (100dvh - 900px) / var(--rows, 5), 64px); }
+  /* The wheel takes the room that is left; its letters shrink with it, so a swipe still lands on them */
+  .ww-board, .ww-spell { flex: none; }
+  .ww-play { min-height: 0; }
+  .ww-wheel { flex: 0 1 300px; min-height: 0; width: auto; height: auto; aspect-ratio: 1; }
+  .mg-root .ww-node { width: 22.4%; height: 22.4%; margin: -11.2% 0 0 -11.2%; }
+}
+/* Not tall enough for all of it: the clues move beside the board */
+@media (min-width: 541px) and (max-height: 1120px) and (orientation: portrait) {
+  .ww-board { flex-direction: row; gap: 14px; }
+  .ww-grid { --cell: clamp(48px, (100dvh - 670px) / var(--rows, 5), min(56px, 44vw / var(--cols, 5))); flex: none; width: auto; grid-template-columns: repeat(var(--cols, 5), var(--cell)); }
+  .ww-pills { flex: 1; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ww-pill { gap: 6px; padding: 4px 8px; }
+  .ww-pill small { display: inline-block; margin-left: 4px; }
 }
 
 @media (max-width: 540px) {

@@ -40,6 +40,8 @@ export function renderReader(opts: {
 
   const chapterTitle = el('h1', { className: 'library-reader-chapter' });
   const body = el('div', { className: 'library-page-text', attrs: { tabindex: '0' } });
+  /** On the frame, under the words, while some of them are still below it */
+  const more = el('p', { className: 'library-page-more', text: `▼ ${t('libraryMore')}`, attrs: { 'aria-hidden': 'true' } });
   const place = el('p', { className: 'library-place' });
   const minutes = el('p', { className: 'library-minutes', attrs: { 'aria-live': 'polite' } });
   const button = (className: string, text: string, onClick: () => void) =>
@@ -48,6 +50,7 @@ export function renderReader(opts: {
   const closeBtn = button('btn btn-secondary', '', opts.onClose);
   const prevBtn = button('btn btn-secondary', `◀ ${t('libraryPrevPage')}`, () => go(index - 1));
   const nextBtn = button('btn btn-primary', '', () => {
+    if (showMore()) return;
     if (index < pages.length - 1) go(index + 1);
     else {
       flush();
@@ -129,6 +132,31 @@ export function renderReader(opts: {
     setText(minutes, `${stamped}📖 ${t('libraryMinutesToday', { min })}`);
   }
 
+  /** How far to scroll for the words below the frame; the last full line stays, now on top. 0 = all seen */
+  function below(): number {
+    const box = body.getBoundingClientRect();
+    const rects = sentences.flatMap((s) => s.words.map((w) => w.getBoundingClientRect()));
+    const cut = rects.findIndex((r) => r.bottom > box.bottom + 1);
+    if (cut < 0) return 0;
+    const top = [rects[cut - 1], rects[cut]].map((r) => (r ? r.top - box.top : 0)).find((y) => y > 1);
+    return top ?? body.clientHeight;
+  }
+
+  function showMore(): boolean {
+    const top = below();
+    if (!top) return false;
+    playSfx('click', opts.muted);
+    const calm = document.documentElement.classList.contains('reduced-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    body.scrollBy({ top, behavior: calm ? 'auto' : 'smooth' });
+    return true;
+  }
+
+  function paintMore() {
+    const hidden = below() > 0;
+    more.hidden = !hidden;
+    setText(nextBtn, index === pages.length - 1 && !hidden ? `🎉 ${t('libraryFinishBook')}` : `${t('libraryNextPage')} ▶`);
+  }
+
   function paint() {
     const page = pages[index];
     const chapter = text.chapters[page.chapter];
@@ -137,7 +165,11 @@ export function renderReader(opts: {
     body.replaceChildren(...page.pars.map(createParagraph));
     if (chapter.art && page.inChapter === 0) {
       const art = el('img', { className: 'library-chapter-art', attrs: { src: chapter.art, alt: '' } });
-      art.addEventListener('error', () => art.remove());
+      art.addEventListener('load', paintMore);
+      art.addEventListener('error', () => {
+        art.remove();
+        paintMore();
+      });
       body.prepend(art);
     }
     body.scrollTop = 0;
@@ -150,7 +182,7 @@ export function renderReader(opts: {
           })
         : t('libraryPagePlace', { page: index + 1, total: pages.length });
     prevBtn.disabled = index === 0;
-    setDrawn(nextBtn, index === pages.length - 1 ? `🎉 ${t('libraryFinishBook')}` : `${t('libraryNextPage')} ▶`);
+    paintMore();
     paintListen();
     paintMinutes();
   }
@@ -193,7 +225,7 @@ export function renderReader(opts: {
   const onKey = (e: KeyboardEvent) => {
     touch();
     if (document.querySelector('dialog[open]')) return;
-    if (e.key === 'ArrowRight') go(index + 1);
+    if (e.key === 'ArrowRight' && !showMore()) go(index + 1);
     if (e.key === 'ArrowLeft') go(index - 1);
   };
   const onHide = () => {
@@ -205,6 +237,10 @@ export function renderReader(opts: {
   window.addEventListener('pointerdown', touch, { passive: true });
   window.addEventListener('keydown', onKey);
   document.addEventListener('visibilitychange', onHide);
+  body.addEventListener('scroll', paintMore, { passive: true });
+  /** Also runs once the page is on the screen, and when the iPad is turned */
+  const resized = new ResizeObserver(paintMore);
+  resized.observe(body);
   const timer = window.setInterval(() => {
     paintListen();
     if (isVoiceSpeaking()) touch();
@@ -228,7 +264,7 @@ export function renderReader(opts: {
           text.chapters.length > 1 ? button('btn btn-secondary', `📑 ${t('libraryContents')}`, openContents) : null,
         ],
       }),
-      el('article', { className: 'library-page crayon-frame', children: [text.chapters.length > 1 ? chapterTitle : null, body] }),
+      el('article', { className: 'library-page crayon-frame', children: [text.chapters.length > 1 ? chapterTitle : null, body, more] }),
       el('footer', {
         className: 'library-reader-controls',
         children: [prevBtn, listenBtn, nextBtn],
@@ -241,6 +277,7 @@ export function renderReader(opts: {
     element,
     cleanup: () => {
       window.clearInterval(timer);
+      resized.disconnect();
       window.removeEventListener('pointerdown', touch);
       window.removeEventListener('keydown', onKey);
       document.removeEventListener('visibilitychange', onHide);

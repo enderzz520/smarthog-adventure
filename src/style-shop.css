@@ -79,7 +79,9 @@
 .style-mirror-actions { flex-wrap: nowrap; }
 .style-mirror-actions .btn { padding: 8px 10px; }
 /* One look, one line */
-.preset-slot .btn { min-width: 64px; min-height: 44px; padding: 4px 9px; touch-action: manipulation; }
+.preset-slot .btn { min-width: 64px; min-height: 48px; padding: 4px 9px; touch-action: manipulation; }
+.preset-slot .btn:last-child { margin-left: 14px; } /* Delete stands apart from Wear */
+.preset-slot .btn:disabled { color: var(--ink-soft); background: #e2e8f0; border: 2px dashed #94a3b8; box-shadow: none; transform: none; cursor: default; }
 .style-mirror-actions .btn,
 .cat-pills .btn-filter,
 .chest-mini-btn,

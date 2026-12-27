@@ -245,6 +245,31 @@
   .mg-chip, .mg-block { min-width: 52px; min-height: 52px; }
 }
 
+/* Upright iPad: these pages never grow taller than the screen; the board (or the letter wheel) gives up the room */
+@media (min-width: 541px) and (orientation: portrait) {
+  .mg-game:is([data-game='coder'], [data-game='sudoku'], [data-game='wordwheel']) { max-height: 100dvh; }
+  .mg-game:is([data-game='coder'], [data-game='sudoku'], [data-game='wordwheel']) > :not(.mg-body) { flex: none; }
+  :is([data-game='coder'], [data-game='sudoku'], [data-game='wordwheel']) .mg-body { min-height: 0; }
+  .mg-coder .mg-body > * { flex: none; }
+  /* A map of 72px squares when there is room */
+  .mg-coder .mg-coder-grid {
+    flex: 0 1 calc(var(--n, 5) * 76px + 18px); min-height: 0; aspect-ratio: 1;
+    grid-template: repeat(var(--n, 5), minmax(0, 1fr)) / repeat(var(--n, 5), minmax(0, 1fr));
+  }
+  .mg-coder .mg-cell { aspect-ratio: auto; min-width: 0; min-height: 0; overflow: hidden; }
+  /* Arrows and repeats on one row, and a long program on two */
+  .mg-coder .mg-code-btn { min-width: 64px; padding-inline: 10px; }
+  .mg-coder .mg-program-wrap { flex-wrap: nowrap; }
+  .mg-coder .mg-program-wrap .mg-pill { flex: none; }
+  .mg-coder .mg-block { min-width: 52px; min-height: 52px; }
+}
+@media (min-width: 541px) and (max-height: 1060px) and (orientation: portrait) {
+  :is([data-game='starstruck'], [data-game='sudoku']) .mg-levels { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; }
+  :is([data-game='starstruck'], [data-game='sudoku']) .mg-levels .mg-chip { flex: none; }
+  .mg-coder, .mg-coder .mg-body { gap: 7px; }
+  :is(.mg-coder, .ww-game) :is(.btn, .mg-chip) { min-height: 56px; padding-block: 6px; }
+}
+
 /* Motion only when the device and Calm Motion both allow it */
 @media (prefers-reduced-motion: no-preference) {
   .mg-root:not(.mg-calm) .mg-celebrate { animation: mg-pop 0.45s ease-out; }

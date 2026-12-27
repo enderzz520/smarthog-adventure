@@ -53,6 +53,7 @@ export function openNativeDialog(opts: {
   const dialog = document.createElement('dialog');
   dialog.className = `app-dialog ${opts.className ?? ''}`.trim();
   dialog.setAttribute('aria-labelledby', opts.titleId);
+  dialog.tabIndex = -1;
 
   const header = el('div', {
     className: 'dialog-header',
@@ -95,6 +96,8 @@ export function openNativeDialog(opts: {
 
   document.body.append(dialog);
   dialog.showModal();
+  // The card itself takes the focus: no button looks picked, the title is read out first, Tab goes to the first button
+  dialog.focus();
 
   return {
     close: () => {
@@ -209,7 +212,7 @@ export function openPauseDialog(
           el('button', {
             className: 'btn btn-primary btn-block',
             text: `▶ ${t('resume')}`,
-            attrs: { type: 'button', autofocus: 'true' },
+            attrs: { type: 'button' },
             onClick: () => {
               resolvedByAction = true;
               handle.close();
@@ -836,7 +839,6 @@ export function openTeacherDialog(opts: {
     ],
   });
 
-  window.setTimeout(() => pinInput.focus(), 30);
   return handle;
 }
 

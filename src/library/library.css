@@ -149,6 +149,7 @@ body:has(.library-reader) { background: #f3ead6; }
 .library-reader { height: calc(100vh - var(--nav-h, 0px)); height: calc(100dvh - var(--nav-h, 0px)); max-width: 900px; gap: 12px; justify-content: center; }
 .library-reader-book { flex: 1; text-align: center; font-size: 1.2rem; font-weight: 800; }
 .library-page {
+  position: relative;
   flex: 0 1 700px; min-height: 0; /* upright, a full-height page would be mostly empty */
   display: flex; flex-direction: column; gap: 12px;
   padding: 14px 30px;
@@ -159,10 +160,19 @@ body:has(.library-reader) { background: #f3ead6; }
 /* A short page sits in the middle; a long one still scrolls from its first line */
 .library-page-text > :first-child { margin-top: auto; }
 .library-page-text > :last-child { margin-bottom: auto; }
+/* Sits on the frame, so it never covers a word */
+.library-page-more {
+  position: absolute; bottom: -23px; left: 50%; transform: translateX(-50%);
+  padding: 0 18px;
+  font-size: 1.2rem; line-height: 30px; font-weight: 900;
+  background: var(--sun); border: 3px solid var(--ink); border-radius: 999px;
+  pointer-events: none;
+}
+.library-page-more[hidden] { display: none; }
 .library-chapter-art { align-self: center; flex: none; max-width: 100%; height: 220px; object-fit: contain; }
 /* Sideways the picture stands beside the words, so they stay on one page */
 @media (orientation: landscape) and (min-width: 900px) {
-  .library-page-text:has(.library-chapter-art) { display: grid; grid-template-columns: 38% 1fr; column-gap: 24px; align-content: center; }
+  .library-page-text:has(.library-chapter-art) { display: grid; grid-template-columns: 38% 1fr; column-gap: 24px; align-content: safe center; }
   .library-page-text .library-chapter-art { grid-row: 1 / span 40; width: 100%; height: auto; max-height: 100%; margin: 0; }
   .library-chapter-art ~ p { grid-column: 2; margin-bottom: 0; }
 }
