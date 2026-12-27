@@ -16,7 +16,7 @@ export interface ChapterHost {
   calm(): boolean;
   sfx(kind: SfxKind): void;
   say(text: string): void;
-  callout(text: string, color: string, seconds?: number): void;
+  callout(text: string, color: string): void;
   /** A bump or a splash. `free` ones (on the way round) cost nothing. */
   stumble(kind: 'slip' | 'splash', free: boolean): void;
   /** Every step of a twist was right */
@@ -42,7 +42,7 @@ const TWIST_CUES: Record<TwistId, { icon: string; title: I18nKey; hint: I18nKey 
 };
 
 const TELL_SEC = 1.5;
-/** At any speed the words of a Boss stay at least this long */
+/** At any speed the words before a move stay at least this long */
 const READ_SEC = 1.05;
 /** An open Boss is beaten down after this long, whatever happened to the shots */
 const OPEN_MAX_SEC = 5;
@@ -66,6 +66,8 @@ export class ChapterRun {
   private asked = new Set<string>();
   private missed: string[] = [];
   private doorOpen = false;
+  /** Number stones: drawn before the words are shown, so they name the real rule */
+  private big = false;
   private challenges = 0;
 
   constructor(
@@ -91,7 +93,7 @@ export class ChapterRun {
     return this.plan.slots[answered / 2 - 1] === 'math';
   }
 
-  private start(id: SectionId, extra: { near?: number; side?: -1 | 1; rows?: number } = {}): Section {
+  private start(id: SectionId, extra: { near?: number; side?: -1 | 1; rows?: number; big?: boolean } = {}): Section {
     const { host } = this;
     // Nothing to do on the boards: they pass at the full game speed
     const pace = id === 'bridge' ? host.pace() ** 2 : host.pace();
@@ -225,9 +227,10 @@ export class ChapterRun {
   /** Announces the next move. Called after the entrance and after every round. */
   nextMove(): void {
     this.go('tell');
-    const { icon, title, hint } = this.fight!.move;
+    const { icon, title, hint, section } = this.fight!.move;
     this.host.sfx('bossWarn');
-    this.setCue(icon, title, hint);
+    this.big = Math.random() < 0.5;
+    this.setCue(icon, title, section?.id === 'compare' && this.big ? 'moveCompareBig' : hint);
   }
 
   private go(step: BossStep): void {
@@ -255,8 +258,7 @@ export class ChapterRun {
       this.doorOpen = true;
       this.host.openDoors(doorQuestion(this.questions, this.asked, this.missed, move.door.fake));
     } else if (move.section) {
-      const s = this.start(move.section.id, { rows: move.section.rows });
-      if (s.hint) this.setCue(move.icon, move.title, s.hint);
+      this.start(move.section.id, { rows: move.section.rows, big: this.big });
     }
     this.host.hud();
   }
@@ -269,19 +271,18 @@ export class ChapterRun {
 
   private moveDone(ok: boolean): 'flyHome' | null {
     const next = this.fight!.after(ok);
-    const readSec = this.bossPace > 1 ? READ_SEC : undefined;
     if (next === 'home') {
       this.go('over');
       return 'flyHome';
     }
     if (next === 'again') {
-      this.host.callout(t('bossAgain'), '#c084fc', readSec);
+      this.host.callout(t('bossAgain'), '#c084fc');
       this.nextMove();
       return null;
     }
     this.go('open');
     this.host.sfx('levelUp');
-    this.host.callout(t('shieldBroken'), '#fde047', readSec);
+    this.host.callout(t('shieldBroken'), '#fde047');
     this.host.hud();
     return null;
   }

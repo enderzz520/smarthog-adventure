@@ -1044,9 +1044,9 @@ export class RunnerScene extends Phaser.Scene {
       calm: () => this.reducedMotion,
       sfx: (kind) => playSfx(kind, this.muted),
       say: (text) => speakPrompt(text, this.age, this.muted),
-      callout: (text, color, seconds) => {
+      callout: (text, color) => {
         const pos = this.getMarbleScreenPos();
-        this.showCallout(text, pos.x, pos.y - 90, color, seconds);
+        this.showCallout(text, pos.x, pos.y - 90, color);
       },
       stumble: (kind, free) => this.stumble(kind, free),
       reward: () => {
