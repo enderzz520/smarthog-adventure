@@ -1522,7 +1522,7 @@ def path():
     return s.image().resize((512, 512), Image.Resampling.LANCZOS)
 
 
-def gate(colour):
+def gate(colour, glass=False):
     s = Sheet(960, 800, seed=91)
     outer = curve([(30, 60), (60, 26), (480, 20), (900, 28), (932, 62), (936, 400), (930, 744), (898, 776), (480, 782), (58, 774), (26, 740), (22, 400)], steps=20)
     inner = curve([(92, 112), (118, 92), (480, 86), (846, 92), (868, 116), (872, 400), (866, 688), (842, 710), (480, 716), (116, 708), (94, 686), (88, 400)], steps=20)
@@ -1530,6 +1530,13 @@ def gate(colour):
     win, x0, y0, w, h = s._window(inner, 2)
     m = (np.asarray(s._area(x0, y0, w, h, inner), np.float32) / 255)[..., None]
     s.rgb[win] = s.rgb[win] * (1 - m) + np.array(PAPER) * m
+    if glass:
+        s.alpha[win] = s.alpha[win] * (1 - m[..., 0]) + 0.13 * m[..., 0]
+        # Two slanting strokes of white pencil, like light on a window
+        yy, xx = np.mgrid[y0:y0 + h, x0:x0 + w].astype(np.float32)
+        across = xx + yy * 0.6
+        shine = np.exp(-(((across - 440) / 62) ** 2)) + 0.6 * np.exp(-(((across - 610) / 22) ** 2))
+        s.alpha[win] += 0.5 * shine * (0.35 + 0.65 * s.tooth[win]) * m[..., 0]
     s.line(inner, width=8, closed=True)
     return fit(s.image(), 460)
 
@@ -1543,6 +1550,7 @@ JOBS = {
     "scene/lilac": partial(ground, ((214, 206, 244), (184, 176, 228), (150, 146, 210)), (120, 116, 186)),
     "scene/ember": partial(ground, ((250, 196, 130), (238, 160, 96), (206, 116, 76)), (150, 80, 60)),
     **{f"scene/gate-{n}": partial(gate, c) for n, c in {"blue": SKY, "orange": ORANGE, "green": GREEN, "amber": (232, 164, 36), "purple": PURPLE, "red": RED}.items()},
+    **{f"scene/glass-{n}": partial(gate, c, True) for n, c in {"blue": SKY, "orange": ORANGE, "green": GREEN, "amber": (232, 164, 36), "purple": PURPLE, "red": RED}.items()},
 }
 
 
