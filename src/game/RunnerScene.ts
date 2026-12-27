@@ -170,23 +170,28 @@ interface ActiveGate {
   rewardAmount: number;
   fadeTimer: number;
   postVoiceRemaining: number;
+  cruiseElapsed: number;
 }
 
-/** Seconds a question gate takes, and the pause after its voice ends. The same at every speed: children read at one pace. */
-const GATE_SEC = 12.5;
-const POST_VOICE_SEC = 1.6;
-
 interface SpeedProfile {
+  /** Seconds a question gate takes, without the slow reading zone */
+  gateSec: number;
+  /** Pause after the voice ends, and the longest stay in the reading zone */
+  postVoice: number;
+  maxCruise: number;
   mathGateSec: number;
   worldSpeed: number;
+  audioRate: number;
 }
 
 const SPEED_PROFILES: Record<SpeedMultiplier, SpeedProfile> = {
-  1: { mathGateSec: 5.5, worldSpeed: 1.0 },
-  1.5: { mathGateSec: 4.5, worldSpeed: 1.3 },
-  2: { mathGateSec: 3.7, worldSpeed: 1.65 },
-  3: { mathGateSec: 2.8, worldSpeed: 2.1 },
+  1: { gateSec: 12.5, postVoice: 1.6, maxCruise: 6.5, mathGateSec: 5.5, worldSpeed: 1.0, audioRate: 1.0 },
+  1.5: { gateSec: 8.5, postVoice: 0.8, maxCruise: 3.8, mathGateSec: 4.5, worldSpeed: 1.3, audioRate: 1.08 },
+  2: { gateSec: 6.2, postVoice: 0.35, maxCruise: 2.2, mathGateSec: 3.7, worldSpeed: 1.65, audioRate: 1.2 },
+  3: { gateSec: 4.3, postVoice: 0.1, maxCruise: 1.1, mathGateSec: 2.8, worldSpeed: 2.1, audioRate: 1.32 },
 };
+/** Boss doors keep one pace at every speed, and wait until the voice is done */
+const BOSS_DOOR_PACE: SpeedProfile = { ...SPEED_PROFILES[1], maxCruise: Infinity };
 
 const INK = 0x2b2d42;
 /** A stage waits this long for its backdrop, then starts on the plain sky */
@@ -1123,6 +1128,12 @@ export class RunnerScene extends Phaser.Scene {
     }
     if (opts.speedMultiplier !== undefined) {
       this.speedMultiplier = opts.speedMultiplier;
+      if (this.activeGate && !this.activeGate.resolved && !this.activeGate.bossDoor) {
+        this.activeGate.postVoiceRemaining = Math.min(
+          this.activeGate.postVoiceRemaining,
+          this.getSpeedProfile().postVoice
+        );
+      }
       changedHud = true;
     } else if (typeof opts.slowPace === 'boolean') {
       this.speedMultiplier = opts.slowPace ? 1 : 1.5;
@@ -1353,6 +1364,7 @@ export class RunnerScene extends Phaser.Scene {
   private spawnKnowledgeGate(q: QuestionItem, index: number, bonus?: BonusKind): void {
     const reward = this.pickKnowledgeReward(bonus ? index + 1 : index);
     this.callbacks.onQuestionShown?.(q);
+    const sp = this.getSpeedProfile();
 
     this.activeGate = {
       isMathBonus: false,
@@ -1364,7 +1376,8 @@ export class RunnerScene extends Phaser.Scene {
       rewardKind: reward.kind,
       rewardAmount: reward.amount,
       fadeTimer: 0,
-      postVoiceRemaining: POST_VOICE_SEC,
+      postVoiceRemaining: sp.postVoice,
+      cruiseElapsed: 0,
     };
 
     this.leftEmojiTxt.setText(q.emojiLeft);
@@ -1385,17 +1398,17 @@ export class RunnerScene extends Phaser.Scene {
         left: q.left,
         right: q.right,
         muted: this.muted,
-        rateMultiplier: 1,
+        rateMultiplier: sp.audioRate,
         onDone: () => {
           if (this.activeGate === gateRef) {
-            gateRef.postVoiceRemaining = POST_VOICE_SEC;
+            gateRef.postVoiceRemaining = this.getSpeedProfile().postVoice;
           }
         },
       });
     }
   }
 
-  /** Two doors in front of a shield Boss, read at the same pace as a question gate */
+  /** Two doors in front of a shield Boss, read at the 1x pace at every speed */
   private spawnBossDoors(q: QuestionItem): void {
     const swaps = Boolean(this.chapterRun?.fight?.move.door?.swap);
     this.callbacks.onQuestionShown?.(q);
@@ -1409,7 +1422,8 @@ export class RunnerScene extends Phaser.Scene {
       rewardKind: 'power',
       rewardAmount: 0,
       fadeTimer: 0,
-      postVoiceRemaining: POST_VOICE_SEC,
+      postVoiceRemaining: BOSS_DOOR_PACE.postVoice,
+      cruiseElapsed: 0,
     };
     this.writeDoors(q);
     this.gateRewardTxt.setText('');
@@ -1440,7 +1454,7 @@ export class RunnerScene extends Phaser.Scene {
       return;
     }
     const before = gate.z;
-    this.advanceKnowledgeGate(gate, dt);
+    this.advanceKnowledgeGate(gate, dt, BOSS_DOOR_PACE);
     const swapAt = gate.bossDoor!.swapAt;
     if (swapAt !== null && before < swapAt - 0.09 && gate.z >= swapAt - 0.09) {
       this.gateRewardTxt.setText(`🔄 ${t('doorsSwapping')}`);
@@ -1499,6 +1513,7 @@ export class RunnerScene extends Phaser.Scene {
       rewardAmount: better.value,
       fadeTimer: 0,
       postVoiceRemaining: 0,
+      cruiseElapsed: 0,
     };
 
     // Rewards are ours to draw; the next question writes its own emoji again
@@ -1658,7 +1673,9 @@ export class RunnerScene extends Phaser.Scene {
     this.elapsed += dt;
 
     if (this.feedbackClearTimer > 0) {
-      this.feedbackClearTimer -= dt;
+      // The next question waits for an answer's message, so on the road it follows the chosen speed
+      const onRoad = this.phase === 'running' && !this.bossFriend;
+      this.feedbackClearTimer -= dt * (onRoad ? this.getSpeedProfile().worldSpeed : 1);
       if (this.feedbackClearTimer <= 0) {
         this.callbacks.onGateFeedback(null);
       }
@@ -1867,22 +1884,23 @@ export class RunnerScene extends Phaser.Scene {
     }
   }
 
-  /** A question gate comes closer; it waits in the reading zone while the voice is on. Same pace at every speed. */
-  private advanceKnowledgeGate(gate: ActiveGate, dt: number): void {
+  /** A question gate comes closer; it slows down in the reading zone while the voice is on, up to `maxCruise`. */
+  private advanceKnowledgeGate(gate: ActiveGate, dt: number, sp: SpeedProfile): void {
     let speedMult = 1;
     const inReadingZone = gate.z >= 0.48 && gate.z <= 0.62;
 
-    // The slow zone alone lasts up to 9.7 s, so even the longest clip (17.6 s) ends before the gate arrives
-    if (inReadingZone) {
+    if (inReadingZone && gate.cruiseElapsed < sp.maxCruise) {
       if (isVoiceSpeaking()) {
         speedMult = 0.18;
-        gate.postVoiceRemaining = POST_VOICE_SEC;
+        gate.postVoiceRemaining = sp.postVoice;
+        gate.cruiseElapsed += dt;
       } else if (gate.postVoiceRemaining > 0) {
         speedMult = 0.18;
         gate.postVoiceRemaining -= dt;
+        gate.cruiseElapsed += dt;
       }
     }
-    gate.z += (dt / GATE_SEC) * speedMult;
+    gate.z += (dt / sp.gateSec) * speedMult;
   }
 
   private updateGates(dt: number): void {
@@ -1911,8 +1929,7 @@ export class RunnerScene extends Phaser.Scene {
       }
     }
 
-    // Real time: gates last equally long at every speed, so faster waves would only farm XP
-    this.waveSpawnTimer -= dt;
+    this.waveSpawnTimer -= dt * sp.worldSpeed;
     if (
       this.waveSpawnTimer <= 0 &&
       this.activeGate &&
@@ -1932,7 +1949,7 @@ export class RunnerScene extends Phaser.Scene {
           const mathSec = this.age === 4 ? sp.mathGateSec * 1.12 : sp.mathGateSec;
           this.activeGate.z += dt / mathSec;
         } else {
-          this.advanceKnowledgeGate(this.activeGate, dt);
+          this.advanceKnowledgeGate(this.activeGate, dt, sp);
         }
 
         if (this.activeGate.z >= 0.96) {
