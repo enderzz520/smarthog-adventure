@@ -11,7 +11,7 @@ export interface ChapterHost {
   heroX(): number;
   heroZ(): number;
   steer(x: number): void;
-  /** Section speed at the chosen game speed */
+  /** Section speed at the chosen game speed; milder than the gates, because twists are steered */
   pace(): number;
   calm(): boolean;
   sfx(kind: SfxKind): void;
@@ -91,7 +91,9 @@ export class ChapterRun {
 
   private start(id: SectionId, extra: { near?: number; side?: -1 | 1; rows?: number } = {}): Section {
     const { host } = this;
-    this.section = new Section(id, { level: this.plan.level, pace: host.pace(), calm: host.calm(), ...extra });
+    // Nothing to do on the boards: they pass at the full game speed
+    const pace = id === 'bridge' ? host.pace() ** 2 : host.pace();
+    this.section = new Section(id, { level: this.plan.level, pace, calm: host.calm(), ...extra });
     this.approach = null;
     return this.section;
   }
