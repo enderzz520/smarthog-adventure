@@ -273,6 +273,7 @@
   "levelXpOf": "{into} / {need} XP",
   "levelUp": "LEVEL UP! You are now Level {level}! Bonus chest!",
   "postXp": "+{xp} XP",
+  "postSpeedBonus": "Speed bonus +{bonus}",
   "adventureDaysNamed": "{name}'s adventure days: {days}",
   "adventureDaysHint": "Every day you finish a run adds one. The number never goes down.",
   "adventureDaysDone": "Today is counted.",
