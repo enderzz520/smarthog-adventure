@@ -1,7 +1,7 @@
 import { cosmeticArtUrl } from '../avatarArt';
 import { careOf, stageOf } from '../pets/care';
 import { petFrame } from '../pets/frames';
-import { ITEM_BY_ID, SKIN_BY_ID, checkedInToday, itemArtUrl, levelFromXp, type StageAward } from '../rewards';
+import { ITEM_BY_ID, SKIN_BY_ID, checkedInToday, chestOffer, itemArtUrl, levelFromXp, type StageAward } from '../rewards';
 import { MATERIALS, type IslandPlatinumStatus } from '../economy/factory';
 import { bossCard, dockCard } from './menu';
 import { chestIcon, chestName } from './rewards';
@@ -1069,8 +1069,6 @@ export function renderPostStageScreen(opts: {
     opts.onExplainMissed
   );
 
-  const rewards = createRewards(opts.award, opts.save.chests, opts.onOpenChest);
-
   const statsSummary = el('div', {
     className: 'post-stats-grid',
     children: [
@@ -1117,6 +1115,7 @@ export function renderPostStageScreen(opts: {
     });
 
   if (!didWin) {
+    const rewards = createRewards(opts.award, opts.save.chests, opts.onOpenChest);
     const bossPct = Math.max(1, Math.min(100, Math.round(opts.result.bossHpLeftPct ?? 1)));
     const retryActions = el('div', {
       className: 'post-actions',
@@ -1205,11 +1204,26 @@ export function renderPostStageScreen(opts: {
     ),
   });
 
+  // The chest that opens next, the same one the card shows
+  const chest = chestOffer(opts.save)?.rarity;
+  const chestsLeft = opts.save.chests.length;
   const hasNext = !opts.result.isReview && opts.hasNextStage;
-  // Stays above the bottom bar, however long the page is
+  // Stays above the bottom bar, however long the page is. One bright button: the chest first, then the next stage
+  const nextBtn = hasNext ? mainBtn(`▶ ${t('nextStage')}`, opts.onNextStage) : mainBtn(`🗺️ ${t('backToIsland')}`, opts.onBackToIsland);
+  if (chest) nextBtn.className = 'btn btn-secondary';
   const nextBar = el('div', {
     className: 'post-next',
-    children: [hasNext ? mainBtn(`▶ ${t('nextStage')}`, opts.onNextStage) : mainBtn(`🗺️ ${t('backToIsland')}`, opts.onBackToIsland)],
+    children: [
+      chest
+        ? el('button', {
+            className: 'btn btn-primary btn-open-chest',
+            children: [artText(`🎁 ${t('postOpenThis', { chest: chestName(chest) })}`, '🎁', () => chestIcon(chest))],
+            attrs: { type: 'button' },
+            onClick: () => opts.onOpenChest(),
+          })
+        : null,
+      nextBtn,
+    ],
   });
   const actions = el('div', {
     className: 'post-actions',
@@ -1262,7 +1276,7 @@ export function renderPostStageScreen(opts: {
   const wishlistBtn =
     opts.wishlistReadyName && opts.onOpenRewards
       ? el('button', {
-          className: 'btn btn-accent post-wishlist-btn',
+          className: 'btn btn-secondary post-wishlist-btn',
           text: t('postWishlistReady', { name: opts.wishlistReadyName }),
           attrs: { type: 'button' },
           onClick: () => {
@@ -1278,8 +1292,8 @@ export function renderPostStageScreen(opts: {
     return src ? inlineArt(src) : el('span', { text: emoji });
   };
   const materialIcon = (id: MaterialId) => inlineArt(`./assets/pencil/food/mat_${id}.webp`);
-  const buddyPills: Node[] = [];
-  const extrasPills: Node[] = [];
+  const buddyPills: HTMLElement[] = [];
+  const extrasPills: HTMLElement[] = [];
   const ex = opts.stageExtras;
   if (ex) {
     for (const c of ex.capturedPets ?? []) {
@@ -1322,16 +1336,54 @@ export function renderPostStageScreen(opts: {
       extrasPills.push(el('span', { className: 'post-extra-pill is-news', text: `📰 ${ex.marketNews}` }));
     }
   }
-  const strip = (pills: Node[]) => (pills.length > 0 ? el('div', { className: 'post-extras-strip', children: pills }) : null);
+  const { award } = opts;
+  const pill = (className: string, child: HTMLElement | string) => el('span', { className: `post-extra-pill ${className}`, children: [child] });
+  const giftPills = [
+    award.chest ? pill('is-gift', artText(`🎁 ${t('postChest', { chest: chestName(award.chest) })}`, '🎁', () => chestIcon(award.chest!))) : null,
+    award.checkIn ? pill('is-gift', artText(`📅 ${t('checkInBanner', { days: award.checkIn.days, coins: award.checkIn.coins })}`)) : null,
+    award.checkIn?.chest
+      ? pill('is-gift', artText(`🎁 ${t('checkInChest', { days: award.checkIn.days, chest: chestName(award.checkIn.chest) })}`, '🎁', () => chestIcon(award.checkIn!.chest!)))
+      : null,
+  ].filter((p) => p !== null);
+
+  // Everything else that was won: a row of its pictures, and a tap opens the words
+  const treats = [...buddyPills, ...extrasPills, ...giftPills];
+  const treatRow = treats.length
+    ? el('details', {
+        className: 'post-treats',
+        children: [
+          el('summary', {
+            children: [
+              el('span', { className: 'post-treat-pics', children: treats.map((p) => p.querySelector('.inline-art, .icon')?.cloneNode(true)) }),
+              el('span', { className: 'post-treat-open', text: t('postTreatsOpen', { count: treats.length }) }),
+              el('span', { className: 'post-treat-close', text: t('postTreatsClose') }),
+            ],
+          }),
+          el('div', { className: 'post-extras-strip', children: treats }),
+        ],
+      })
+    : null;
+  treatRow?.addEventListener('toggle', () => treatRow.open && treatRow.lastElementChild?.scrollIntoView({ block: 'nearest' }));
 
   // One card after the other; a tap shows them all. They keep their place, so nothing jumps.
-  const cards = [
-    rewards.earned,
-    strip(buddyPills),
-    strip(extrasPills),
-    rewards.chest || wishlistBtn ? el('div', { className: 'post-reward-strip', children: [rewards.chest, wishlistBtn] }) : null,
-    el('div', { children: [statsSummary, missedSection] }),
-  ].filter((c) => c !== null);
+  const cardOf = (child: HTMLElement) => el('div', { className: 'post-slot', children: [child] });
+  const coinCard = cardOf(el('span', { className: 'coin-pill coin-pill-lg', children: [artText(`🪙 ${t('postCoins', { coins: award.coins })}`)] }));
+  const xpCard = cardOf(el('span', { className: 'xp-pill', children: [artText(`⚔️ ${t('postXp', { xp: award.xp })}`, '⚔️', () => inlineArt(uiArt('xp')))] }));
+  const treatCard = treatRow && cardOf(treatRow);
+  const wishCard = wishlistBtn && cardOf(wishlistBtn);
+  const statsCard = cardOf(statsSummary);
+  const cards = [coinCard, xpCard, treatCard, wishCard, statsCard].filter((c) => c !== null);
+  const star = chest
+    ? el('button', {
+        className: 'post-chest',
+        attrs: { type: 'button' },
+        children: [
+          el('img', { attrs: { src: `./assets/items/chest_${chest}_big.webp`, alt: t('postOpenThis', { chest: chestName(chest) }) } }),
+          el('span', { text: t('postChestsLeft', { count: chestsLeft }) }),
+        ],
+        onClick: () => opts.onOpenChest(),
+      })
+    : el('div', { className: 'post-hero', children: [createHeroAvatar(heroId, 236, 'marble-art-img', opts.save.equipped)] });
   const tapHint = el('p', { className: 'post-tap', text: `👆 ${t('postTapAll')}` });
   let timer = 0;
   const showCards = (count: number) => {
@@ -1348,28 +1400,33 @@ export function renderPostStageScreen(opts: {
       el('div', {
         className: 'post-head',
         children: [
-          createHeroAvatar(heroId, 108, 'marble-art-img', opts.save.equipped),
+          chest ? createHeroAvatar(heroId, 92, 'marble-art-img', opts.save.equipped) : null,
           el('div', {
             children: [
               el('h1', {
                 className: 'post-title',
                 text: opts.result.isReview ? t('reviewClearedAll') : t('stageCompleteTitle'),
               }),
-              opts.result.isReview ? null : starRow,
               tapHint,
             ],
           }),
+          opts.result.isReview ? null : starRow,
         ],
       }),
+      award.levelAfter > award.levelBefore ? el('p', { className: 'level-up-banner', text: `🎉 ${t('levelUp', { level: award.levelAfter })}` }) : null,
       ...(opts.result.bossFled
         ? [
             el('p', { className: 'post-sub', text: `🌈 ${t('bossFledMessage')} ${opts.result.isReview || opts.result.stars >= 3 ? '' : t('bossFledStarTip')}` }),
-            ...bossTips,
           ]
         : []),
-      ...cards,
-      actions,
+      el('div', { className: 'post-stage', children: [coinCard, star, xpCard] }),
+      treatCard,
       nextBar,
+      wishCard,
+      actions,
+      ...(opts.result.bossFled ? bossTips : []),
+      missedSection,
+      statsCard,
     ],
   });
   card.addEventListener('click', () => showCards(cards.length));

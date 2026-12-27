@@ -1647,17 +1647,52 @@ body {
 .post-tap.is-waiting, .is-waiting > * { visibility: hidden; }
 /* Rewards still to come have an empty place, so the page has no blank half and no button moves */
 .screen-win .is-waiting:not(.post-tap) { border-radius: 18px; background: #faf4e0; box-shadow: 0 0 0 2px #fffdf2, 0 0 0 4px #ece2c4; }
+.screen-win { min-height: calc(100dvh - var(--nav-h, 0px)); padding-bottom: 16px; }
 .screen-win .post-card { width: min(940px, 100%); padding: 4px 12px; }
-.screen-win .post-reward-strip { margin: 8px 0; }
-.screen-win .post-reward-strip .post-reward-strip { margin: 0; }
-.screen-win :is(.checkin-banner, .level-up-banner) { flex-basis: auto; }
-.screen-win .post-wishlist-btn { margin-top: 0; }
-.screen-win .post-stats-grid { margin-top: 10px; }
-.screen-win .celebration-stars { margin: 8px 0 4px; }
-.screen-win .post-actions { margin-top: 10px; }
+.screen-win .post-head { flex-wrap: wrap; gap: 4px 24px; }
+.screen-win .post-slot { width: fit-content; max-width: 100%; margin: 8px auto 0; }
+.screen-win .celebration-stars { margin: 0; }
+.screen-win .post-head > div { position: relative; }
+.screen-win .post-tap { position: absolute; top: 100%; left: 0; right: 0; white-space: nowrap; }
+.screen-win .level-up-banner { margin: 6px auto; padding: 4px 14px; width: fit-content; font-size: 1.15rem; }
+/* The chest, or the hero when no chest is waiting, with only coins and XP beside it */
+.post-stage { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; justify-items: center; gap: 28px; }
+.post-stage > .post-slot { margin: 0; }
+.post-stage > :first-child { justify-self: end; }
+.post-stage > :last-child { justify-self: start; }
+.post-stage :is(.coin-pill, .xp-pill) { padding: 10px 20px; font-size: 1.5rem; white-space: nowrap; }
+.post-chest { display: grid; justify-items: center; padding: 0 8px; border: 0; border-radius: 18px; background: none; font: inherit; font-size: 1.25rem; font-weight: 900; color: var(--ink); cursor: pointer; }
+.post-chest img { width: 290px; height: 250px; object-fit: contain; filter: drop-shadow(0 5px 5px rgba(15, 31, 58, 0.25)); }
+.post-chest:active img { transform: translateY(3px); }
+.post-chest:focus-visible, .post-treats summary:focus-visible { outline: 4px solid #f59e0b; outline-offset: 3px; }
+.post-hero { display: grid; place-items: center; min-width: 290px; height: 270px; }
+/* The other rewards: a row of pictures that opens */
+.post-treats summary { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 56px; margin: 0 auto; width: fit-content; max-width: 100%; padding: 4px 16px; border: 3px solid var(--ink); border-radius: 18px; background: #fef9c3; box-shadow: 0 4px 0 var(--ink); font-size: 1.1rem; font-weight: 900; list-style: none; cursor: pointer; }
+.post-treats summary::-webkit-details-marker { display: none; }
+.post-treat-pics { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; }
+.post-treats .post-treat-pics > * { width: 40px; height: 40px; margin: 0; }
+.post-treats .post-treat-pics .icon { font-size: 26.7px; }
+:is(.post-treat-open, .post-treat-close) { flex-shrink: 0; white-space: nowrap; }
+.post-treats[open] .post-treat-open, .post-treats:not([open]) .post-treat-close { display: none; }
+.post-treats .post-extras-strip { margin: 12px 0 4px; scroll-margin-bottom: calc(var(--nav-h, 0px) + 100px); }
+.post-extra-pill.is-gift { background: #ffedd5; }
+/* Small things under the main button */
+.screen-win .post-wishlist-btn { margin: 0; }
+.screen-win .post-actions { margin-top: 8px; gap: 10px; }
+.screen-win :is(.post-actions .btn, .post-wishlist-btn) { min-height: 48px; padding: 6px 14px; font-size: 1rem; }
+.screen-win .post-stats-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; max-width: none; margin: 0; }
+.screen-win .post-stat-tile { flex-direction: row; gap: 6px; padding: 0; border: 0; background: none; box-shadow: none; }
+.screen-win .post-stat-val { font-size: 1rem; }
 /* The page's main button is never under the bottom bar */
 .post-next { position: sticky; bottom: var(--nav-h, 0px); z-index: 2; margin-top: 4px; padding: 8px 0 10px; background: #fffdf2; }
 .post-next .btn { width: min(420px, 100%); min-height: 72px; font-size: 1.5rem; }
+.screen-win .post-next { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.screen-win .post-next .btn-secondary { width: auto; font-size: 1.2rem; }
+@media (max-width: 640px) {
+  .post-stage { grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+  .post-stage :is(.coin-pill, .xp-pill) { padding: 6px 12px; font-size: 1.15rem; }
+  .post-stage > :is(.post-chest, .post-hero) { grid-area: 1 / 1 / 2 / 3; }
+}
 
 .post-kicker {
   margin: 0 0 6px;
