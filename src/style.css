@@ -1985,7 +1985,7 @@ dialog.app-dialog[open] {
 }
 
 .teacher-notice.is-warn {
-  color: var(--amber);
+  color: #b45309;
 }
 
 .empty-state {
