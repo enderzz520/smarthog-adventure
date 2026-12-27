@@ -4,7 +4,7 @@ import type { QuestionItem } from '../types';
 import { BOSSES, doorQuestion, MINI_BOSSES, ShieldFight, type BossDef, type MoveDef } from './bosses';
 import type { BridgeRoad, RoadView } from './bridgeRoad';
 import type { StagePlan } from './chapters';
-import { GAP_LENGTH, Section, type Gap, type SectionId, type TwistId } from './sections';
+import { GAP_LENGTH, Section, speedUp, type Gap, type SectionId, type TwistId } from './sections';
 
 /** What a chapter run needs from the scene */
 export interface ChapterHost {
@@ -42,6 +42,8 @@ const TWIST_CUES: Record<TwistId, { icon: string; title: I18nKey; hint: I18nKey 
 };
 
 const TELL_SEC = 1.5;
+/** At any speed the words before a move stay at least this long */
+const READ_SEC = 1.05;
 /** An open Boss is beaten down after this long, whatever happened to the shots */
 const OPEN_MAX_SEC = 5;
 const BASE_SPEED = 0.34;
@@ -64,6 +66,8 @@ export class ChapterRun {
   private asked = new Set<string>();
   private missed: string[] = [];
   private doorOpen = false;
+  /** Number stones: drawn before the words are shown, so they name the real rule */
+  private big = false;
   private challenges = 0;
 
   constructor(
@@ -89,7 +93,7 @@ export class ChapterRun {
     return this.plan.slots[answered / 2 - 1] === 'math';
   }
 
-  private start(id: SectionId, extra: { near?: number; side?: -1 | 1; rows?: number } = {}): Section {
+  private start(id: SectionId, extra: { near?: number; side?: -1 | 1; rows?: number; big?: boolean } = {}): Section {
     const { host } = this;
     // Nothing to do on the boards: they pass at the full game speed
     const pace = id === 'bridge' ? host.pace() ** 2 : host.pace();
@@ -153,15 +157,30 @@ export class ChapterRun {
   }
 
   get speed(): number {
-    return this.section ? this.section.velocity : this.roadSpeed;
+    return this.section ? this.section.velocity * this.sectionRate : this.roadSpeed;
+  }
+
+  /** 1 at 1x. A big Boss follows the chosen speed all the way; on the road and at small Bosses this stays 1. */
+  private get bossPace(): number {
+    return this.fight && !this.fight.mini ? this.host.pace() ** 2 : 1;
+  }
+
+  private get sectionRate(): number {
+    return this.section?.rate(this.bossPace) ?? 1;
+  }
+
+  /** For the entrance of a Boss and the words before a move */
+  get tellRate(): number {
+    return speedUp(this.bossPace, TELL_SEC, READ_SEC);
   }
 
   /** Moves the road; true in the frame the current section ends */
   update(dt: number): boolean {
     if (this.road) this.road.scroll += this.speed * dt;
+    const rate = this.sectionRate;
     const s = this.section;
     if (!s) return false;
-    const event = s.update(dt, this.host.heroX(), this.host.heroZ());
+    const event = s.update(dt * rate, this.host.heroX(), this.host.heroZ());
     if (event === 'step') this.host.sfx('spark');
     else if (event) {
       this.host.stumble(event, s.id === 'detour');
@@ -208,9 +227,10 @@ export class ChapterRun {
   /** Announces the next move. Called after the entrance and after every round. */
   nextMove(): void {
     this.go('tell');
-    const { icon, title, hint } = this.fight!.move;
+    const { icon, title, hint, section } = this.fight!.move;
     this.host.sfx('bossWarn');
-    this.setCue(icon, title, hint);
+    this.big = Math.random() < 0.5;
+    this.setCue(icon, title, section?.id === 'compare' && this.big ? 'moveCompareBig' : hint);
   }
 
   private go(step: BossStep): void {
@@ -220,7 +240,8 @@ export class ChapterRun {
 
   /** Returns what the scene has to do: nothing, take HP down to the next shield, or end the fight */
   updateBoss(dt: number): 'flyHome' | 'spent' | null {
-    this.stepTime += dt;
+    this.stepTime += this.step === 'tell' ? dt * this.tellRate : dt;
+    if (!this.fight!.mini) this.roadSpeed = BASE_SPEED * this.host.pace();
     if (this.step === 'tell' && this.stepTime >= TELL_SEC) this.startMove(this.fight!.move);
     else if (this.step === 'move' && !this.doorOpen) {
       const slips = this.section?.slips ?? 0;
@@ -237,8 +258,7 @@ export class ChapterRun {
       this.doorOpen = true;
       this.host.openDoors(doorQuestion(this.questions, this.asked, this.missed, move.door.fake));
     } else if (move.section) {
-      const s = this.start(move.section.id, { rows: move.section.rows });
-      if (s.hint) this.setCue(move.icon, move.title, s.hint);
+      this.start(move.section.id, { rows: move.section.rows, big: this.big });
     }
     this.host.hud();
   }

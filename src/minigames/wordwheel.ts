@@ -139,7 +139,7 @@ export function renderWordWheel(ctx: GameCtx): GameView {
           onClick: () => select(w),
         });
       }),
-      bonus.size ? el('span', { className: 'mg-pill is-ready ww-bonus', text: `✨ Bonus: ${[...bonus].join(', ')}` }) : ''
+      bonus.size ? el('span', { className: 'mg-pill is-ready ww-bonus', text: `✨ Bonus: ${[...bonus].reverse().join(', ')}` }) : ''
     );
   }
 

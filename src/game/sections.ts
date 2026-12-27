@@ -1,5 +1,3 @@
-import type { I18nKey } from '../i18n';
-
 /**
  * The stretches of road between questions, as plain numbers: no drawing, no Phaser.
  * x is -1..1 across the road; z is 0 at the horizon and grows toward the hero, as in RunnerScene.project().
@@ -51,6 +49,16 @@ const LANES3 = [-0.58, 0, 0.58];
 const LANE2 = 0.46;
 const DETOUR = { x: 0.56, half: 0.42 };
 
+/** Least time to see a danger or a choice and act on it, and to look at what has to be remembered; each with a few frames to spare */
+const REACT_SEC = 1.25;
+const GLOW_SEC = 1.55;
+/** Lily pads light up one by one, this far apart; the last one glows for GLOW_HOLD */
+const GLOW_STEP = 0.6;
+const GLOW_HOLD = 1;
+
+/** How much faster than 1x a stretch of `sec` seconds may run and still last `least`. One that is shorter at 1x keeps its 1x time. */
+export const speedUp = (pace: number, sec: number, least: number): number => Math.max(1, Math.min(pace, sec / least));
+
 export interface SectionOptions {
   /** 0..1, how far into the island */
   level: number;
@@ -61,6 +69,8 @@ export interface SectionOptions {
   near?: number;
   side?: -1 | 1;
   rows?: number;
+  /** Number stones: the biggest one is right, not the smallest */
+  big?: boolean;
   random?: () => number;
 }
 
@@ -73,7 +83,6 @@ export class Section {
   done = false;
   /** Extra words for the cue, e.g. the counting step */
   vars: Record<string, string | number> = {};
-  hint?: I18nKey;
   private speed = 0.34;
   /** The section is over when this point has passed the hero */
   private end = 0;
@@ -181,8 +190,7 @@ export class Section {
 
       case 'compare': {
         const rows = 3;
-        const big = rnd() < 0.5;
-        this.hint = big ? 'moveCompareBig' : 'moveCompareSmall';
+        const big = opts.big ?? false;
         for (let i = 0; i < rows; i++) {
           const base = 10 + Math.floor(rnd() * 80);
           // Same digits the other way round, or close by: she has to look at the tens and the ones
@@ -230,7 +238,7 @@ export class Section {
         });
         this.gaps = [{ near: 0.1, far: -0.02 - (rows - 1) * 0.17 - 0.13, built: 0 }];
         this.speed = 0.42;
-        this.show = 0.7 + rows * 0.6 + 0.4;
+        this.show = 0.7 + rows * GLOW_STEP + 0.4;
         this.showing = true;
         this.end = this.gaps[0].far;
         break;
@@ -249,6 +257,21 @@ export class Section {
     // The first board has to land before she runs on
     if (this.id === 'bridge' && this.time < 0.4) return 0.08;
     return this.showing && this.atWater ? 0 : this.speed;
+  }
+
+  /** Big Bosses only: how fast time runs here when the game runs at `pace`, so there is still time to look and move */
+  rate(pace: number): number {
+    if (pace <= 1) return 1; // also the road, where nothing changes
+    const soon = pace * 0.05; // the longest frame: slow down just before, never just after
+    const strike = this.strikes.find((s) => this.time + soon >= s.warnAt && this.time < s.hitAt);
+    if (strike) return speedUp(pace, strike.hitAt - strike.warnAt, REACT_SEC);
+    if (this.showing) {
+      if (this.show <= GLOW_HOLD + soon) return 1;
+      return this.show <= GLOW_HOLD + GLOW_STEP + soon ? speedUp(pace, GLOW_STEP, GLOW_SEC - GLOW_HOLD) : pace;
+    }
+    if (!this.pieces.some((p) => p.row !== undefined && !p.done)) return pace;
+    const rowZ = (row: number) => this.pieces.find((p) => p.row === row)!.z;
+    return speedUp(pace, (rowZ(0) - rowZ(1)) / this.speed, REACT_SEC);
   }
 
   /** Lily pads wait here, right in front of the hero, until the glow has been shown */
@@ -287,8 +310,8 @@ export class Section {
     if (this.showing && this.atWater) {
       this.show -= dt;
       const rows = Math.max(...this.pieces.map((p) => p.row ?? 0)) + 1;
-      const shown = rows * 0.6 + 0.4 - this.show;
-      for (const p of this.pieces) p.lit = Boolean(p.good) && this.show > 0 && shown > (p.row ?? 0) * 0.6;
+      const shown = rows * GLOW_STEP + 0.4 - this.show;
+      for (const p of this.pieces) p.lit = Boolean(p.good) && this.show > 0 && shown > (p.row ?? 0) * GLOW_STEP;
       if (this.show <= 0) {
         this.showing = false;
         this.speed = 0.15;
