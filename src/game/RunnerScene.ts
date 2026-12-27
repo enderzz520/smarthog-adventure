@@ -3924,7 +3924,7 @@ export class RunnerScene extends Phaser.Scene {
     // monster and below the words.
     const padW = labelTxt.displayWidth + 8 * turn;
     const padH = labelTxt.displayHeight + 2;
-    this.barGfx.fillStyle(0xfffdf6, 0.42 * alpha);
+    this.barGfx.fillStyle(0xfffdf6, 0.5 * alpha);
     this.barGfx.fillRoundedRect(cx - padW * 0.5, labelTxt.y - padH * 0.5, padW, padH, Math.min(12, padW * 0.5));
   }
 }
