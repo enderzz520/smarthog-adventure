@@ -1044,9 +1044,9 @@ export class RunnerScene extends Phaser.Scene {
       calm: () => this.reducedMotion,
       sfx: (kind) => playSfx(kind, this.muted),
       say: (text) => speakPrompt(text, this.age, this.muted),
-      callout: (text, color) => {
+      callout: (text, color, seconds) => {
         const pos = this.getMarbleScreenPos();
-        this.showCallout(text, pos.x, pos.y - 90, color);
+        this.showCallout(text, pos.x, pos.y - 90, color, seconds);
       },
       stumble: (kind, free) => this.stumble(kind, free),
       reward: () => {
@@ -2530,7 +2530,7 @@ export class RunnerScene extends Phaser.Scene {
 
     // 1.5s Boss Warning Splash before combat begins
     if (this.bossWarning) {
-      this.bossWarningTimer -= dt;
+      this.bossWarningTimer -= dt * (this.chapterRun?.tellRate ?? 1);
       if (this.bossWarningTimer <= 0) {
         this.bossWarning = false;
         this.emitHud();

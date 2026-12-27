@@ -51,6 +51,15 @@ const LANES3 = [-0.58, 0, 0.58];
 const LANE2 = 0.46;
 const DETOUR = { x: 0.56, half: 0.42 };
 
+/** Least time to see a danger or a choice and act on it, and to look at what has to be remembered; each with a few frames to spare */
+const REACT_SEC = 1.25;
+const GLOW_SEC = 1.55;
+/** All lily pads glow together for the last part of the show */
+const GLOW_HOLD = 1;
+
+/** How much faster than 1x a stretch of `sec` seconds may run and still last `least`. 1x itself never changes. */
+export const speedUp = (pace: number, sec: number, least: number): number => (pace <= 1 ? 1 : Math.min(pace, sec / least));
+
 export interface SectionOptions {
   /** 0..1, how far into the island */
   level: number;
@@ -249,6 +258,18 @@ export class Section {
     // The first board has to land before she runs on
     if (this.id === 'bridge' && this.time < 0.4) return 0.08;
     return this.showing && this.atWater ? 0 : this.speed;
+  }
+
+  /** Big Bosses only: how fast time runs here when the game runs at `pace`, so there is still time to look and move */
+  rate(pace: number): number {
+    if (pace <= 1) return 1;
+    const soon = pace * 0.05; // the longest frame: slow down just before, never just after
+    const strike = this.strikes.find((s) => this.time + soon >= s.warnAt && this.time < s.hitAt);
+    if (strike) return speedUp(pace, strike.hitAt - strike.warnAt, REACT_SEC);
+    if (this.showing) return this.show <= GLOW_HOLD + soon ? speedUp(pace, GLOW_HOLD, GLOW_SEC) : pace;
+    if (!this.pieces.some((p) => p.row !== undefined && !p.done)) return pace;
+    const rowZ = (row: number) => this.pieces.find((p) => p.row === row)!.z;
+    return speedUp(pace, (rowZ(0) - rowZ(1)) / this.speed, REACT_SEC);
   }
 
   /** Lily pads wait here, right in front of the hero, until the glow has been shown */

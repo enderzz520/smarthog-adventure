@@ -4,7 +4,7 @@ import type { QuestionItem } from '../types';
 import { BOSSES, doorQuestion, MINI_BOSSES, ShieldFight, type BossDef, type MoveDef } from './bosses';
 import type { BridgeRoad, RoadView } from './bridgeRoad';
 import type { StagePlan } from './chapters';
-import { GAP_LENGTH, Section, type Gap, type SectionId, type TwistId } from './sections';
+import { GAP_LENGTH, Section, speedUp, type Gap, type SectionId, type TwistId } from './sections';
 
 /** What a chapter run needs from the scene */
 export interface ChapterHost {
@@ -16,7 +16,7 @@ export interface ChapterHost {
   calm(): boolean;
   sfx(kind: SfxKind): void;
   say(text: string): void;
-  callout(text: string, color: string): void;
+  callout(text: string, color: string, seconds?: number): void;
   /** A bump or a splash. `free` ones (on the way round) cost nothing. */
   stumble(kind: 'slip' | 'splash', free: boolean): void;
   /** Every step of a twist was right */
@@ -42,6 +42,8 @@ const TWIST_CUES: Record<TwistId, { icon: string; title: I18nKey; hint: I18nKey 
 };
 
 const TELL_SEC = 1.5;
+/** At any speed the words of a Boss stay at least this long */
+const READ_SEC = 1.05;
 /** An open Boss is beaten down after this long, whatever happened to the shots */
 const OPEN_MAX_SEC = 5;
 const BASE_SPEED = 0.34;
@@ -153,15 +155,30 @@ export class ChapterRun {
   }
 
   get speed(): number {
-    return this.section ? this.section.velocity : this.roadSpeed;
+    return this.section ? this.section.velocity * this.sectionRate : this.roadSpeed;
+  }
+
+  /** 1 at 1x. A big Boss follows the chosen speed all the way; on the road and at small Bosses this stays 1. */
+  private get bossPace(): number {
+    return this.fight && !this.fight.mini ? this.host.pace() ** 2 : 1;
+  }
+
+  private get sectionRate(): number {
+    return this.section?.rate(this.bossPace) ?? 1;
+  }
+
+  /** For the entrance of a Boss and the words before a move */
+  get tellRate(): number {
+    return speedUp(this.bossPace, TELL_SEC, READ_SEC);
   }
 
   /** Moves the road; true in the frame the current section ends */
   update(dt: number): boolean {
     if (this.road) this.road.scroll += this.speed * dt;
+    const rate = this.sectionRate;
     const s = this.section;
     if (!s) return false;
-    const event = s.update(dt, this.host.heroX(), this.host.heroZ());
+    const event = s.update(dt * rate, this.host.heroX(), this.host.heroZ());
     if (event === 'step') this.host.sfx('spark');
     else if (event) {
       this.host.stumble(event, s.id === 'detour');
@@ -220,7 +237,8 @@ export class ChapterRun {
 
   /** Returns what the scene has to do: nothing, take HP down to the next shield, or end the fight */
   updateBoss(dt: number): 'flyHome' | 'spent' | null {
-    this.stepTime += dt;
+    this.stepTime += this.step === 'tell' ? dt * this.tellRate : dt;
+    if (!this.fight!.mini) this.roadSpeed = BASE_SPEED * this.host.pace();
     if (this.step === 'tell' && this.stepTime >= TELL_SEC) this.startMove(this.fight!.move);
     else if (this.step === 'move' && !this.doorOpen) {
       const slips = this.section?.slips ?? 0;
@@ -251,18 +269,19 @@ export class ChapterRun {
 
   private moveDone(ok: boolean): 'flyHome' | null {
     const next = this.fight!.after(ok);
+    const readSec = this.bossPace > 1 ? READ_SEC : undefined;
     if (next === 'home') {
       this.go('over');
       return 'flyHome';
     }
     if (next === 'again') {
-      this.host.callout(t('bossAgain'), '#c084fc');
+      this.host.callout(t('bossAgain'), '#c084fc', readSec);
       this.nextMove();
       return null;
     }
     this.go('open');
     this.host.sfx('levelUp');
-    this.host.callout(t('shieldBroken'), '#fde047');
+    this.host.callout(t('shieldBroken'), '#fde047', readSec);
     this.host.hud();
     return null;
   }
