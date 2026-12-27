@@ -122,7 +122,7 @@ uv run --with pillow --with numpy python3 scripts/pencil-draw.py gear/hat_wizard
 
 `scripts/pencil-ui.py` 画底部五个按钮（`nav_*`）、经验（`xp`）和过关的星星（`star`、`star_empty`）。显示大小只有 24–70 px，所以：两三个大形状、颜色深、线条比别处粗一点，不画小细节。底部按钮要在米色和选中的黄色上都看得清。
 
-- **金币只有一枚**：`public/assets/items/coin.png`。宝箱用 `chest_<级别>_closed.png`，材料用 `food/mat_*.webp`，宠物用它现在这个阶段的图。不要再画第二套。
+- **金币只有一枚**：`public/assets/items/coin.png`。宝箱用 `chest_<级别>_closed.png`（过关页正中的大宝箱用 `chest_<级别>_big.webp`，同一张原图，宽 640），材料用 `food/mat_*.webp`，宠物用它现在这个阶段的图。不要再画第二套。
 - **字里带图标**：用 `src/ui/dom.ts` 的 `artText('🪙 90')`，它把 🪙 换成金币图；别的图标把 emoji 和图一起传进去。文字和数字不动。
 - 家长页面、股票页、题目和答案里的 emoji 保持原样。
 
