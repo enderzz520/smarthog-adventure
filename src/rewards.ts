@@ -229,14 +229,18 @@ export function coinsForResult(res: StageResult, prevStars = 0): number {
   return 0;
 }
 
-/** Extra coins, and as much extra XP, for each right stage question at the speed she had chosen. The only place these numbers live. */
-export const SPEED_BONUS: Record<SpeedMultiplier, number> = { 1: 0, 1.5: 0.5, 2: 1, 3: 1.5 };
+/** Extra coins for each right stage question, by the speed it was answered at. These two tables are the only place the numbers live. */
+export const SPEED_COINS: Record<SpeedMultiplier, number> = { 1: 0, 1.5: 0.5, 2: 1, 3: 1.5 };
+/** Extra XP, more than the coins: at a faster speed there is time for fewer monsters, and those are XP too */
+export const SPEED_XP: Record<SpeedMultiplier, number> = { 1: 0, 1.5: 1, 2: 2, 3: 3 };
 
-/** Added up over the stage, then rounded down. Only a first clear pays it; a Boss-only retry does not. */
-export function speedBonusForResult(res: StageResult, prevStars = 0): number {
-  if (!isFirstClear(res, prevStars) || res.bossOnly) return 0;
+/** A question counts at the slowest speed chosen while it was up. Added up over the stage, then rounded down. Only a first clear pays it; a Boss-only retry does not. */
+export function speedBonusForResult(res: StageResult, prevStars = 0): { coins: number; xp: number } {
+  if (!isFirstClear(res, prevStars) || res.bossOnly) return { coins: 0, xp: 0 };
+  const slowest = (res.rightAtSpeeds ?? []).map((speeds) => Math.min(...speeds) as SpeedMultiplier);
   // The tiny extra keeps ten times 0.3 at 3, should the numbers above ever change
-  return Math.floor((res.rightAtSpeed ?? []).reduce((sum, speed) => sum + SPEED_BONUS[speed], 0) + 1e-9);
+  const total = (table: Record<SpeedMultiplier, number>) => Math.floor(slowest.reduce((sum, speed) => sum + table[speed], 0) + 1e-9);
+  return { coins: total(SPEED_COINS), xp: total(SPEED_XP) };
 }
 
 export function chestForResult(res: StageResult, prevStars = 0): ChestRarity | null {
@@ -414,8 +418,8 @@ export interface CheckInAward {
 
 export interface StageAward {
   coins: number;
-  /** Paid on top of both `coins` and `xp` */
-  speedBonus: number;
+  /** Paid on top of `coins` and `xp` */
+  speedBonus: { coins: number; xp: number };
   chest: ChestRarity | null;
   xp: number;
   levelBefore: number;
@@ -476,14 +480,14 @@ export function awardStage(
   const coins = coinsForResult(res, prevStars);
   const speedBonus = speedBonusForResult(res, prevStars);
   const levelBefore = levelFromXp(save.xp).level;
-  const levelAfter = levelFromXp(save.xp + xp + speedBonus).level;
+  const levelAfter = levelFromXp(save.xp + xp + speedBonus.xp).level;
   const chest = chestForResult(res, prevStars);
   const chests = chest ? [...save.chests, chest] : [...save.chests];
   // Every level-up from real stage clears gives a chest: gold on levels 5, 10, 15…, silver otherwise.
   if (!res.isReview && xp > 0) {
     for (let lv = levelBefore + 1; lv <= levelAfter; lv++) chests.push(lv % 5 === 0 ? 'gold' : 'silver');
   }
-  const staged: SaveState = { ...save, coins: save.coins + coins + speedBonus, xp: save.xp + xp + speedBonus, chests };
+  const staged: SaveState = { ...save, coins: save.coins + coins + speedBonus.coins, xp: save.xp + xp + speedBonus.xp, chests };
   const checked = applyCheckIn(staged);
   const award: StageAward = {
     coins,

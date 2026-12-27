@@ -171,6 +171,8 @@ interface ActiveGate {
   fadeTimer: number;
   postVoiceRemaining: number;
   cruiseElapsed: number;
+  /** Every speed chosen since a stage question came up */
+  speeds?: SpeedMultiplier[];
 }
 
 interface SpeedProfile {
@@ -312,7 +314,7 @@ export class RunnerScene extends Phaser.Scene {
   private pendingMathBonus = false;
   private mathBonusCount = 0;
   private correctCount = 0;
-  private rightAtSpeed: SpeedMultiplier[] = [];
+  private rightAtSpeeds: SpeedMultiplier[][] = [];
   private wrongCount = 0;
   private missedTopicIds: string[] = [];
   private clearedTopicIds: string[] = [];
@@ -940,7 +942,7 @@ export class RunnerScene extends Phaser.Scene {
     this.pendingMathBonus = false;
     this.mathBonusCount = 0;
     this.correctCount = 0;
-    this.rightAtSpeed = [];
+    this.rightAtSpeeds = [];
     this.wrongCount = 0;
     this.missedTopicIds = [];
     this.clearedTopicIds = [];
@@ -1131,6 +1133,7 @@ export class RunnerScene extends Phaser.Scene {
     if (opts.speedMultiplier !== undefined) {
       this.speedMultiplier = opts.speedMultiplier;
       if (this.activeGate && !this.activeGate.resolved) {
+        this.activeGate.speeds?.push(this.speedMultiplier);
         this.activeGate.postVoiceRemaining = Math.min(
           this.activeGate.postVoiceRemaining,
           this.getSpeedProfile().postVoice
@@ -1373,6 +1376,7 @@ export class RunnerScene extends Phaser.Scene {
       bonus,
       index,
       question: q,
+      speeds: [this.speedMultiplier],
       z: 0.04,
       resolved: false,
       rewardKind: reward.kind,
@@ -2410,7 +2414,7 @@ export class RunnerScene extends Phaser.Scene {
     }
     const isCorrect = chosenSide === q.correct;
     this.adaptive.answer(q, isCorrect);
-    if (isCorrect) this.rightAtSpeed.push(this.speedMultiplier);
+    if (isCorrect) this.rightAtSpeeds.push(gate.speeds ?? [1]);
     const mPos = this.getMarbleScreenPos();
 
     if (this.age === 4) {
@@ -3106,7 +3110,7 @@ export class RunnerScene extends Phaser.Scene {
       won,
       correctCount: this.correctCount,
       totalCount: total,
-      rightAtSpeed: [...this.rightAtSpeed],
+      rightAtSpeeds: [...this.rightAtSpeeds],
       stars,
       missedTopicIds: [...this.missedTopicIds],
       clearedTopicIds: [...this.clearedTopicIds],

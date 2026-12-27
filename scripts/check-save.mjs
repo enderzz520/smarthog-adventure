@@ -50,35 +50,44 @@ assert.deepEqual(pay({ ...loss, won: true, stars: 3, bossOnly: true }), [50, 75]
 assert.equal(applyCheckIn(back.save, '2027-01-20').checkIn, null);
 
 const beforeSpeed = store.get(KEY);
-// 1d. Speed bonus: the same extra coins and XP for right answers at a faster speed, on a first clear only
-const rightAt = (...speeds) => ({ ...loss, won: true, stars: 3, correctCount: speeds.length, rightAtSpeed: speeds });
+// 1d. Speed bonus: extra coins and XP for right answers at a faster speed, on a first clear only.
+// Each question is one speed, or the list of all speeds chosen while it was up
+const rightAt = (...speeds) => ({ ...loss, won: true, stars: 3, correctCount: speeds.length, rightAtSpeeds: speeds.map((s) => [s].flat()) });
 const ten = (speed) => rightAt(...Array(10).fill(speed));
 const rich = { ...back.save, coins: 100, xp: 0, chests: [], lastCheckIn: localDateKey() };
-/** What the stage added to the save: [coins, XP], and the bonus the page shows */
+/** What the stage added to the save: [coins, XP], after checking that it is the usual pay plus the bonus the page shows */
 const paid = (res, prev = 0) => {
   const { save: after, award } = awardStage(rich, res, prev);
-  return [after.coins - rich.coins, after.xp - rich.xp, award.speedBonus];
+  const added = [after.coins - rich.coins, after.xp - rich.xp];
+  assert.deepEqual(added, [award.coins + award.speedBonus.coins, award.xp + award.speedBonus.xp]);
+  return added;
 };
-for (const [speed, bonus] of [[1, 0], [1.5, 5], [2, 10], [3, 15]]) assert.deepEqual(paid(ten(speed)), [50 + bonus, 75 + bonus, bonus], `all right at ${speed}x`);
-assert.deepEqual(paid(rightAt(1, 1, 1.5, 1.5, 1.5, 2, 2, 3, 3, 3)), [58, 83, 8], 'mixed speeds are added first, then rounded down');
-assert.deepEqual(paid(rightAt(1.5)), [50, 75, 0], 'half a coin rounds down');
-assert.deepEqual(paid({ ...rightAt(3, 3, 3, 3, 3, 3, 3), stars: 2 }), [50, 85, 10], 'three wrong answers at 3x add nothing');
-assert.deepEqual(paid({ ...ten(3), bossFled: true, stars: 2 }), [55, 90, 15], 'a Boss that flew home is still a first clear');
-assert.deepEqual(paid(ten(3), 3), [0, 0, 0], 'replay');
-assert.deepEqual(paid(ten(3), 1), [20, 60, 0], 'replay for more stars pays the stars only');
-assert.deepEqual(paid({ ...ten(3), won: false, stars: 0 }), [10, 5, 0], 'not cleared');
-assert.deepEqual(paid({ ...ten(3), bossOnly: true }), [50, 75, 0], 'Boss-only retry');
+for (const [speed, coins, xp] of [[1, 0, 0], [1.5, 5, 10], [2, 10, 20], [3, 15, 30]]) assert.deepEqual(paid(ten(speed)), [50 + coins, 75 + xp], `all right at ${speed}x`);
+assert.deepEqual(paid(rightAt(1, 1, 1.5, 1.5, 1.5, 2, 2, 3, 3, 3)), [58, 91], 'mixed speeds are added first, then rounded down');
+assert.deepEqual(paid(rightAt(1.5)), [50, 76], 'half a coin rounds down');
+// A speed changed while the question is up: the slowest one counts
+assert.deepEqual(paid(ten([1, 1.5, 2, 3])), [50, 75], '3x only just before the door is still 1x');
+assert.deepEqual(paid(ten([1.5, 2, 3])), [55, 85], 'from 1.5x up to 3x counts as 1.5x');
+assert.deepEqual(paid(ten([3, 1])), [50, 75], 'slowed down on the way');
+assert.deepEqual(paid(ten([3, 1, 1.5, 2, 3])), [50, 75], 'slowed down and back up again');
+assert.deepEqual(paid(rightAt([1, 1.5, 2, 3], 3, 3, [3, 1], 1)), [53, 81], 'only the questions it happened on');
+assert.deepEqual(paid({ ...rightAt(3, 3, 3, 3, 3, 3, 3), stars: 2 }), [50, 96], 'three wrong answers at 3x add nothing');
+assert.deepEqual(paid({ ...ten(3), bossFled: true, stars: 2 }), [55, 105], 'a Boss that flew home is still a first clear');
+assert.deepEqual(paid(ten(3), 3), [0, 0], 'replay');
+assert.deepEqual(paid(ten(3), 1), [20, 60], 'replay for more stars pays the stars only');
+assert.deepEqual(paid({ ...ten(3), won: false, stars: 0 }), [10, 5], 'not cleared');
+assert.deepEqual(paid({ ...ten(3), bossOnly: true }), [50, 75], 'Boss-only retry');
 // Review Cove runs come as isReview; main.ts marks practice and Today's Adventure the same way before paying
-assert.deepEqual(paid({ ...ten(3), isReview: true }), [0, 0, 0], "Review Cove and Today's Adventure");
+assert.deepEqual(paid({ ...ten(3), isReview: true }), [0, 0], "Review Cove and Today's Adventure");
 assert.match(readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8'), /currentIsSubjectPractice \|\| currentIsAdventure \? \{ \.\.\.res, isReview: true \} : res/);
-assert.equal(speedBonusForResult(loss), 0, 'a result without speeds');
+assert.deepEqual(speedBonusForResult({ ...loss, won: true }), { coins: 0, xp: 0 }, 'a result without speeds');
 // XP from the bonus can reach the next level, and that level gives its usual chest
-const near = Array.from({ length: 999 }, (_, xp) => xp).find((xp) => levelFromXp(xp + 75).level === levelFromXp(xp).level && levelFromXp(xp + 90).level > levelFromXp(xp).level);
+const near = Array.from({ length: 999 }, (_, xp) => xp).find((xp) => levelFromXp(xp + 75).level === levelFromXp(xp).level && levelFromXp(xp + 105).level > levelFromXp(xp).level);
 const chestsAt = (speed) => awardStage({ ...rich, xp: near }, ten(speed)).save.chests.length;
 assert.deepEqual([chestsAt(1), chestsAt(3)], [1, 2]);
 // Nothing about speed is written into the save
 S.saveState(S.recordStageResult({ ...ten(3), stageIndex: 9, clearedTopicIds: [], missedTopicIds: [], missedDetails: [] }, []));
-assert.ok(!store.get(KEY).includes('rightAtSpeed') && !store.get(KEY).includes('speedBonus'));
+assert.ok(!store.get(KEY).includes('rightAtSpeeds') && !store.get(KEY).includes('speedBonus'));
 store.set(KEY, beforeSpeed);
 
 // 2. One run by Mia (two right, one wrong, one never reached) touches only Mia
