@@ -41,6 +41,9 @@ const TWIST_CUES: Record<TwistId, { icon: string; title: I18nKey; hint: I18nKey 
   lilies: { icon: '🪷', title: 'twistLilies', hint: 'twistLiliesHint' },
 };
 
+/** Something to read, remember or wait for: these follow the chosen speed through `Section.rate`, with a least time */
+const TIMED = new Set<SectionId>(['stones', 'tide', 'lilies', 'thunder', 'compare']);
+
 const TELL_SEC = 1.5;
 /** At any speed the words before a move stay at least this long */
 const READ_SEC = 1.05;
@@ -160,18 +163,14 @@ export class ChapterRun {
     return this.section ? this.section.velocity * this.sectionRate : this.roadSpeed;
   }
 
-  /** 1 at 1x. A big Boss follows the chosen speed all the way; on the road and at small Bosses this stays 1. */
-  private get bossPace(): number {
-    return this.fight && !this.fight.mini ? this.host.pace() ** 2 : 1;
-  }
-
+  /** 1 at 1x, and always 1 for the stretches that got their speed when they were made */
   private get sectionRate(): number {
-    return this.section?.rate(this.bossPace) ?? 1;
+    return this.section && TIMED.has(this.section.id) ? this.section.rate(this.host.pace() ** 2) : 1;
   }
 
-  /** For the entrance of a Boss and the words before a move */
+  /** For the entrance of a big Boss and the words before a move; small Bosses keep one pace */
   get tellRate(): number {
-    return speedUp(this.bossPace, TELL_SEC, READ_SEC);
+    return this.fight && !this.fight.mini ? speedUp(this.host.pace() ** 2, TELL_SEC, READ_SEC) : 1;
   }
 
   /** Moves the road; true in the frame the current section ends */

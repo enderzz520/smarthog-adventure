@@ -62,7 +62,7 @@ export const speedUp = (pace: number, sec: number, least: number): number => Mat
 export interface SectionOptions {
   /** 0..1, how far into the island */
   level: number;
-  /** Worlds move faster at 1.5x, 2x and 3x; sections with something to read or remember ignore this */
+  /** Worlds move faster at 1.5x, 2x and 3x; sections with something to read or remember use `rate` instead */
   pace: number;
   calm: boolean;
   /** Where the gap in front of the hero is now (bridge and detour) */
@@ -259,9 +259,12 @@ export class Section {
     return this.showing && this.atWater ? 0 : this.speed;
   }
 
-  /** Big Bosses only: how fast time runs here when the game runs at `pace`, so there is still time to look and move */
+  /**
+   * How fast time runs here when the game runs at `pace`, so there is still time to look and move.
+   * Counting stones can be read from far away: at this rate each row is in sight for over 2.2 s, enough to count on.
+   */
   rate(pace: number): number {
-    if (pace <= 1) return 1; // also the road, where nothing changes
+    if (pace <= 1) return 1;
     const soon = pace * 0.05; // the longest frame: slow down just before, never just after
     const strike = this.strikes.find((s) => this.time + soon >= s.warnAt && this.time < s.hitAt);
     if (strike) return speedUp(pace, strike.hitAt - strike.warnAt, REACT_SEC);
