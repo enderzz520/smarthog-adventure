@@ -200,6 +200,8 @@ const PENCIL_ISLANDS = [4, 6, 8, 9];
 const HERO_TEX = 680;
 const HERO_TEX_H = 340;
 const HERO_TEX_FOOT = 0.88;
+/** Hero height with the tallest hat, mid-step; 1 = without */
+const HERO_WITH_HAT = 1.4;
 const MAX_SQUAD = 17; // Marble + 16 running Pebble Buddies
 const MAX_SHOWN_BUDDIES = 8; // two staggered rows; a ×N badge stands for the rest
 const MAX_WAND_LEVEL = 5;
@@ -3244,6 +3246,15 @@ export class RunnerScene extends Phaser.Scene {
     };
   }
 
+  /** Pixels the hero is drawn further back, so no hat covers the first lily pads while they glow. Only the picture moves. */
+  private lilyRoom(hero: { y: number; scale: number }): number {
+    const section = this.chapterRun?.section;
+    if (!section?.makeRoom) return 0;
+    const pad = this.project(0, section.pieces[0].z);
+    const hatTop = hero.y - 104 * hero.scale * HERO_WITH_HAT;
+    return section.makeRoom * Math.max(0, pad.y + pad.roadHalfW * 0.16 - hatTop);
+  }
+
   /** Picture of the Boss on stage: its usual height at scale 1, and where head and feet are */
   private bossLook(): { height: number; tall: number; foot: number } {
     const { tall, foot } = BOSS_ART.find((a) => a.key === this.bossSprite?.texture.key) ?? { tall: 1, foot: 0.99 };
@@ -3546,6 +3557,7 @@ export class RunnerScene extends Phaser.Scene {
 
     // Hero Marble + Dramatic Upgrade VFX + Giant/Power/HP/Lv.3/Lv.5 visual indicators
     const mPos = this.getMarbleScreenPos();
+    mPos.y += this.lilyRoom(mPos);
     const tilt = Phaser.Math.Clamp((this.targetX - this.marbleX) * 2.5, -1, 1);
     if (this.heroSprite && this.getHeroTextureKey()) {
       drawGroundRingAndShadow(
