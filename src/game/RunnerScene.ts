@@ -190,8 +190,6 @@ const SPEED_PROFILES: Record<SpeedMultiplier, SpeedProfile> = {
   2: { gateSec: 6.2, postVoice: 0.35, maxCruise: 2.2, mathGateSec: 3.7, worldSpeed: 1.65, audioRate: 1.2 },
   3: { gateSec: 4.3, postVoice: 0.1, maxCruise: 1.1, mathGateSec: 2.8, worldSpeed: 2.1, audioRate: 1.32 },
 };
-/** Boss doors keep one pace at every speed, and wait until the voice is done */
-const BOSS_DOOR_PACE: SpeedProfile = { ...SPEED_PROFILES[1], maxCruise: Infinity };
 
 const INK = 0x2b2d42;
 /** A stage waits this long for its backdrop, then starts on the plain sky */
@@ -1128,7 +1126,7 @@ export class RunnerScene extends Phaser.Scene {
     }
     if (opts.speedMultiplier !== undefined) {
       this.speedMultiplier = opts.speedMultiplier;
-      if (this.activeGate && !this.activeGate.resolved && !this.activeGate.bossDoor) {
+      if (this.activeGate && !this.activeGate.resolved) {
         this.activeGate.postVoiceRemaining = Math.min(
           this.activeGate.postVoiceRemaining,
           this.getSpeedProfile().postVoice
@@ -1408,9 +1406,10 @@ export class RunnerScene extends Phaser.Scene {
     }
   }
 
-  /** Two doors in front of a shield Boss, read at the 1x pace at every speed */
+  /** Two doors in front of a shield Boss, at the same pace as a question gate */
   private spawnBossDoors(q: QuestionItem): void {
     const swaps = Boolean(this.chapterRun?.fight?.move.door?.swap);
+    const sp = this.getSpeedProfile();
     this.callbacks.onQuestionShown?.(q);
     this.activeGate = {
       isMathBonus: false,
@@ -1422,12 +1421,23 @@ export class RunnerScene extends Phaser.Scene {
       rewardKind: 'power',
       rewardAmount: 0,
       fadeTimer: 0,
-      postVoiceRemaining: BOSS_DOOR_PACE.postVoice,
+      postVoiceRemaining: sp.postVoice,
       cruiseElapsed: 0,
     };
     this.writeDoors(q);
     this.gateRewardTxt.setText('');
-    speakQuestion({ age: q.age ?? this.age, prompt: q.prompt, left: q.left, right: q.right, muted: this.muted, rateMultiplier: 1 });
+    const gateRef = this.activeGate;
+    speakQuestion({
+      age: q.age ?? this.age,
+      prompt: q.prompt,
+      left: q.left,
+      right: q.right,
+      muted: this.muted,
+      rateMultiplier: sp.audioRate,
+      onDone: () => {
+        gateRef.postVoiceRemaining = this.getSpeedProfile().postVoice;
+      },
+    });
   }
 
   private writeDoors(q: QuestionItem): void {
@@ -1476,7 +1486,7 @@ export class RunnerScene extends Phaser.Scene {
       return;
     }
     const before = gate.z;
-    this.advanceKnowledgeGate(gate, dt, BOSS_DOOR_PACE);
+    this.advanceKnowledgeGate(gate, dt, this.getSpeedProfile());
     const swapAt = gate.bossDoor!.swapAt;
     if (swapAt !== null && before < swapAt - 0.09 && gate.z >= swapAt - 0.09) {
       this.gateRewardTxt.setText(`🔄 ${t('doorsSwapping')}`);
