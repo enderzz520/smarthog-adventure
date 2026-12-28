@@ -156,4 +156,35 @@ for (const [bossLevel, dmg] of [[1, 24], [4, 30], [7, 36], [18, 36]]) {
   assert.equal(100 - s.hp, dmg, `Boss orb at level ${bossLevel}`);
 }
 
+// Wordy questions glide a little longer at 1.5x, 2x and 3x; 1x, short questions and Boss doors stay as they were
+const { readingSec, wordCount } = await import('../src/game/readingTime.ts');
+/** Seconds from the question coming up to the door, with the sound off */
+const gateTime = (speedMultiplier, readingSec) => {
+  const s = Object.assign(new RunnerScene(), { speedMultiplier, waveSpawnTimer: 0 });
+  const sp = s.getSpeedProfile();
+  const gate = { z: 0.04, cruiseElapsed: 0, postVoiceRemaining: sp.postVoice, readingSec };
+  let sec = 0;
+  for (; gate.z < 0.96; sec += 1 / 240) s.advanceKnowledgeGate(gate, 1 / 240, sp);
+  return { sec, held: s.waveSpawnTimer / sp.worldSpeed };
+};
+const asked = (words) => ({ prompt: Array(words - 2).fill('word').join(' '), left: 'yes', right: 'no' });
+assert.equal(wordCount(asked(9)), 9);
+assert.deepEqual([9, 10, 12, 16, 30].map((n) => +readingSec(asked(n), [asked(n)]).toFixed(2)), [0, 0.3, 0.9, 2, 2]);
+for (const [speed, usual] of [[1, 12.81], [1.5, 8.48], [2, 5.99], [3, 4.04]]) {
+  assert.ok(Math.abs(gateTime(speed).sec - usual) < 0.02, `${speed}x: ${gateTime(speed).sec}`);
+  const long = gateTime(speed, 2);
+  assert.ok(Math.abs(long.sec - usual - (speed === 1 ? 0 : 2)) < 0.03, `${speed}x, long question: ${long.sec}`);
+  assert.ok(Math.abs(long.sec - gateTime(speed).sec - long.held) < 0.05, 'the next monsters wait just as long');
+}
+let mostExtra = 0;
+for (const age of [4, 6, 7, 8, 9, 10]) {
+  const island = JSON.parse(fs.readFileSync(new URL(`../src/data/islands/${age}.json`, import.meta.url), 'utf8'));
+  for (const { index, questions } of island.stages) {
+    const extra = questions.reduce((sum, q) => sum + readingSec(q, questions), 0);
+    assert.ok(extra <= 10.001, `island ${age}, stage ${index}: ${extra} s longer`);
+    mostExtra = Math.max(mostExtra, extra);
+  }
+}
+assert.ok(mostExtra > 9);
+
 console.log('adaptive check passed', count);
