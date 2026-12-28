@@ -1421,7 +1421,7 @@ async function showCoop(startWith?: CoopMode, returnTo: 'world' | 'play' = 'worl
       const prevStars = fresh.coop.sisterStars;
       const starsEarned = Math.max(0, Math.floor(payload.sisterStarsEarned));
       const nextStars = prevStars + starsEarned;
-      const canEarnChestToday = fresh.coop.lastTeamChestDate !== today;
+      const canEarnChestToday = !fresh.coop.teamChestDays.includes(today);
       const crossedMilestone = Math.floor(nextStars / 5) > Math.floor(prevStars / 5);
       const newChests = canEarnChestToday && crossedMilestone ? 1 : 0;
 
@@ -1457,6 +1457,7 @@ async function showCoop(startWith?: CoopMode, returnTo: 'world' | 'play' = 'worl
           teamChestCount: updated.coop.teamChestCount + newChests,
           daily: { ...updated.coop.daily, [payload.mode]: dailyLog },
           lastTeamChestDate: newChests > 0 ? today : updated.coop.lastTeamChestDate,
+          teamChestDays: newChests > 0 ? [...updated.coop.teamChestDays, today] : updated.coop.teamChestDays,
         },
         todaySummary: {
           ...log,

@@ -1,3 +1,4 @@
+import { markOf, setMark } from './dayMarks';
 import { petRunSkill, stageOf, type RunSkill } from './pets/care.ts';
 import { hasPetFrame, petFrame } from './pets/frames.ts';
 import { hash32, mulberry32, shuffled } from './random';
@@ -449,8 +450,8 @@ export function shiftDateKey(key: string, days: number): string {
   return localDateKey(dt);
 }
 
-export function checkedInToday(save: Pick<SaveState, 'lastCheckIn'>, today = localDateKey()): boolean {
-  return save.lastCheckIn === today;
+export function checkedInToday(save: Pick<SaveState, 'lastCheckIn' | 'dayMarks'>, today = localDateKey()): boolean {
+  return save.lastCheckIn === today || markOf(save.dayMarks, today, 'checkIn') > 0;
 }
 
 /** First finished run of the local day: add one adventure day (a total, gaps do not matter) and give a small gift. */
@@ -458,7 +459,7 @@ export function applyCheckIn(
   save: SaveState,
   today = localDateKey()
 ): { save: SaveState; checkIn: CheckInAward | null } {
-  if (save.lastCheckIn === today) return { save, checkIn: null };
+  if (checkedInToday(save, today)) return { save, checkIn: null };
   const days = save.streakDays + 1;
   let coins = 8;
   let chest: ChestRarity | null = null;
@@ -473,7 +474,7 @@ export function applyCheckIn(
   }
   const chests = chest ? [...save.chests, chest] : save.chests;
   return {
-    save: { ...save, lastCheckIn: today, streakDays: days, coins: save.coins + coins, chests },
+    save: { ...save, lastCheckIn: today, dayMarks: setMark(save.dayMarks, today, 'checkIn'), streakDays: days, coins: save.coins + coins, chests },
     checkIn: { days, coins, chest },
   };
 }

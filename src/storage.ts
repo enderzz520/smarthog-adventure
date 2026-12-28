@@ -8,6 +8,8 @@ import type {
   CoopMode,
   CoopProgress,
   CustomCouponDef,
+  DailyPuzzleLog,
+  DayMarks,
   Equipped,
   FactoryProgress,
   FusedPetDef,
@@ -45,8 +47,10 @@ import type {
   TopicRecord,
   TradeRecord,
 } from './types';
+import { keepDays, KEEP_DAYS, markOf } from './dayMarks';
 import { GUEST_IDS, isGuest, YEAR5_ISLAND } from './guests';
 import { rightOnTwoDays, trimOkDays } from './learning';
+import { allDays, logAt } from './minigames/award';
 import { defaultHome, withCare } from './pets/care.ts';
 import { localDateKey } from './rewards';
 import { defaultTown, readTown } from './town/town.ts';
@@ -79,6 +83,7 @@ type ProfileKey =
   | 'xp'
   | 'streakDays'
   | 'lastCheckIn'
+  | 'dayMarks'
   | 'chests'
   | 'owned'
   | 'equipped'
@@ -568,6 +573,29 @@ function normalizeDayLog<Step extends string | number>(raw: unknown, steps: Step
   return { date: raw.date, done: steps.filter((step) => done.includes(step)) };
 }
 
+/** Days from before the last one. The order is kept: the day used last is at the end. */
+function normalizePuzzleLog(raw: unknown): DailyPuzzleLog {
+  const { date, done } = normalizeDayLog(raw, DAILY_SLOTS);
+  const past = isRecord(raw) && isRecord(raw.past) ? raw.past : {};
+  const days = Object.keys(past).map((day) => normalizeDayLog({ date: day, done: past[day] }, DAILY_SLOTS));
+  return logAt(date, { ...Object.fromEntries(days.filter((d) => d.date).map((d) => [d.date, d.done])), [date]: done });
+}
+
+/** Older saves only know the last day of each gift; it goes in front, so it is the first to be forgotten. */
+function normalizeDayMarks(raw: unknown, lastDays: Array<[date: string, what: string, amount: number]>): DayMarks {
+  const marks: DayMarks = {};
+  for (const [date] of lastDays) if (date) marks[date] = {};
+  for (const [date, day] of Object.entries(isRecord(raw) ? raw : {})) {
+    if (!DATE_RE.test(date) || !isRecord(day)) continue;
+    delete marks[date];
+    marks[date] = Object.fromEntries(Object.entries(day).map(([what, n]) => [what, clampInt(n)]).filter(([, n]) => n));
+  }
+  for (const [date, what, amount] of lastDays) {
+    if (date && amount > markOf(marks, date, what)) marks[date][what] = amount;
+  }
+  return keepDays(marks);
+}
+
 function defaultFx(): FxSettings {
   return {
     currency: 'AUD',
@@ -723,6 +751,7 @@ function defaultCoop(): CoopProgress {
     lastDailyCoopDate: '',
     daily: {},
     lastTeamChestDate: '',
+    teamChestDays: [],
     cheers: [],
   };
 }
@@ -770,7 +799,7 @@ function normalizeMiniGames(raw: unknown): MiniGameProgress {
     const day = src.lastDailyCoins?.[id];
     if (typeof day === 'string' && DATE_RE.test(day)) base.lastDailyCoins[id] = day;
     const daily = src.daily?.[id];
-    if (daily) base.daily[id] = normalizeDayLog(daily, DAILY_SLOTS);
+    if (daily) base.daily[id] = normalizePuzzleLog(daily);
   }
   return base;
 }
@@ -834,12 +863,16 @@ function normalizeCoop(raw: unknown): CoopProgress {
         ? src.lastDailyCoopDate
         : '',
     daily: Object.fromEntries(
-      COOP_MODES.filter((mode) => src.daily?.[mode]).map((mode) => [mode, normalizeDayLog(src.daily?.[mode], DAILY_SLOTS)])
+      COOP_MODES.filter((mode) => src.daily?.[mode]).map((mode) => [mode, normalizePuzzleLog(src.daily?.[mode])])
     ),
     lastTeamChestDate:
       typeof src.lastTeamChestDate === 'string' && DATE_RE.test(src.lastTeamChestDate)
         ? src.lastTeamChestDate
         : '',
+    // A save from before the list only knows the last day
+    teamChestDays: (Array.isArray(src.teamChestDays) ? src.teamChestDays : [src.lastTeamChestDate])
+      .filter((d): d is string => typeof d === 'string' && DATE_RE.test(d))
+      .slice(-KEEP_DAYS),
     cheers,
   };
 }
@@ -869,6 +902,7 @@ function defaultProfile(): HeroProfile {
     xp: 0,
     streakDays: 0,
     lastCheckIn: '',
+    dayMarks: {},
     chests: [],
     owned: ['wand_star', 'skin_classic'],
     equipped: { wand: 'wand_star', skin: 'skin_classic' },
@@ -902,6 +936,9 @@ function normalizeProfile(raw: Partial<HeroProfile> | undefined): HeroProfile {
         .slice(0, 3)
         .map((p) => ({ name: p.name.trim().slice(0, 24) || 'Look', equipped: normalizeEquipped(p.equipped, ownedSet) }))
     : [];
+  const factory = normalizeFactory(raw.factory);
+  const pets = withCare(normalizePets(raw.pets), raw.pets, ownedSet);
+  const lastCheckIn = typeof raw.lastCheckIn === 'string' && DATE_RE.test(raw.lastCheckIn) ? raw.lastCheckIn : '';
   return {
     stageStars: raw.stageStars && typeof raw.stageStars === 'object' ? { ...raw.stageStars } : {},
     stickers: Array.isArray(raw.stickers) ? [...raw.stickers] : [],
@@ -914,10 +951,13 @@ function normalizeProfile(raw: Partial<HeroProfile> | undefined): HeroProfile {
     coins: Math.max(0, Math.floor(Number(raw.coins) || 0)),
     xp: Math.max(0, Math.floor(Number(raw.xp) || 0)),
     streakDays: Math.max(0, Math.floor(Number(raw.streakDays) || 0)),
-    lastCheckIn:
-      typeof raw.lastCheckIn === 'string' && DATE_RE.test(raw.lastCheckIn)
-        ? raw.lastCheckIn
-        : '',
+    lastCheckIn,
+    dayMarks: normalizeDayMarks(raw.dayMarks, [
+      [lastCheckIn, 'checkIn', 1],
+      [factory.lastDailyGatherDate, 'basket', 1],
+      [factory.dailyDropDate, 'drops', factory.dailyDropCount],
+      [pets.home.findDate, 'finds', pets.home.finds],
+    ]),
     chests: Array.isArray(raw.chests)
       ? raw.chests.filter((c): c is ChestRarity => CHEST_RARITIES.includes(c as ChestRarity))
       : [],
@@ -930,10 +970,10 @@ function normalizeProfile(raw: Partial<HeroProfile> | undefined): HeroProfile {
     presets,
     wishlistId: typeof raw.wishlistId === 'string' && raw.wishlistId ? raw.wishlistId : undefined,
     miniGames: normalizeMiniGames(raw.miniGames),
-    factory: normalizeFactory(raw.factory),
+    factory,
     portfolio: normalizePortfolio(raw.portfolio),
     contracts: normalizeContracts(raw.contracts),
-    pets: withCare(normalizePets(raw.pets), raw.pets, ownedSet),
+    pets,
     town: readTown(raw.town),
     learning: normalizeLearning(raw.learning),
     variantsShown: normalizeShown(raw.variantsShown),
@@ -1487,6 +1527,7 @@ function compactProfileForExport(p: HeroProfile): Partial<HeroProfile> {
   if (p.xp > 0) out.xp = p.xp;
   if (p.streakDays > 0) out.streakDays = p.streakDays;
   if (p.lastCheckIn) out.lastCheckIn = p.lastCheckIn;
+  if (Object.keys(p.dayMarks).length > 0) out.dayMarks = p.dayMarks;
   if (p.chests.length > 0) out.chests = p.chests;
   const extraOwned = p.owned.filter((id) => id !== 'wand_star' && id !== 'skin_classic');
   if (extraOwned.length > 0) out.owned = extraOwned;
@@ -1893,11 +1934,15 @@ function mergeMiniGames(a: MiniGameProgress, b: MiniGameProgress): MiniGameProgr
     const stars = Math.max(a.starsByGame[id] ?? 0, b.starsByGame[id] ?? 0);
     if (stars > 0) out.starsByGame[id] = stars;
     const [mine, theirs] = [a.daily[id], b.daily[id]];
-    if (mine && theirs && mine.date === theirs.date) {
-      out.daily[id] = normalizeDayLog({ date: mine.date, done: [...mine.done, ...theirs.done] }, DAILY_SLOTS);
-    } else if (theirs && (!mine || theirs.date > mine.date)) {
-      out.daily[id] = theirs;
-    }
+    if (!theirs) continue;
+    const [here, there] = [allDays(mine), allDays(theirs)];
+    const days = Object.fromEntries(
+      [...Object.keys(there).filter((day) => !here[day]), ...Object.keys(here)].map((day) => [
+        day,
+        DAILY_SLOTS.filter((slot) => here[day]?.includes(slot) || there[day]?.includes(slot)),
+      ])
+    );
+    out.daily[id] = logAt(mine && mine.date > theirs.date ? mine.date : theirs.date, days);
   }
   return out;
 }
