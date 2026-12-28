@@ -376,7 +376,7 @@ export function renderTown(opts: {
     const header = el('header', {
       className: 'pets-topbar crayon-frame',
       children: [
-        button('Back', () => {
+        button('← Back', () => {
           sfx('click');
           opts.onBack();
         }, 'pets-btn-back'),

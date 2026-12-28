@@ -114,7 +114,7 @@ import {
   questionToRecord,
   type DialogHandle,
 } from './ui/dialogs';
-import { GUEST_IDS, GUESTS, isGuest, islandsOf, YEAR5_ISLAND } from './guests';
+import { GUEST_IDS, isGuest, islandsOf, YEAR5_ISLAND } from './guests';
 import { ART_ASSETS, SPEED_STEPS, artText, createHeroAvatar, el, kidName, listenerNames, listenersOf, type SubjectFilterId } from './ui/dom';
 import { nextStage, takePlace, whenFree, withTimeout, type Place } from './ui/flow';
 import { createHudOverlay, type HudView } from './ui/hud';
@@ -1143,11 +1143,6 @@ function showPostStage(res: StageResult, award: StageAward, stageExtras?: StageP
   uiEl.append(element);
 }
 
-function heroName(heroId: HeroId): string {
-  if (isGuest(heroId)) return GUESTS[heroId].name;
-  return heroId === 'marble' ? 'Eggyman' : 'SmartHog';
-}
-
 /** Opens the best waiting chest from anywhere (post-stage screen). */
 function openNextChest() {
   const offer = chestOffer(save);
@@ -1183,7 +1178,7 @@ function showRewards() {
       saveState(save);
     },
     onRequestParentPin: requestParentPin,
-    heroName: heroName(save.heroId),
+    heroName: kidName(save.heroId),
     onBack: () => showWorld(),
   });
   activeCleanup = cleanup;
@@ -1212,7 +1207,7 @@ async function showFactory() {
       save = rememberWorks(advanceContractProgress(save, { kind: 'craft', targetId: recipeId, delta: 1 }), recipeId);
       saveState(save);
     },
-    heroName: heroName(save.heroId),
+    heroName: kidName(save.heroId),
     onBack: () => void showTown(),
   });
   activeCleanup = cleanup;
@@ -1234,7 +1229,7 @@ async function showPets() {
       save = next;
       saveState(save);
     },
-    heroName: heroName(save.heroId),
+    heroName: kidName(save.heroId),
     pickQuestions: async () => {
       const token = navToken;
       try {
@@ -1290,7 +1285,6 @@ async function showStocks() {
       saveState(save);
     },
     onRequestParentPin: requestParentPin,
-    heroName: heroName(save.heroId),
     onBack: () => void showTown(),
   });
   activeCleanup = cleanup;
@@ -1313,7 +1307,7 @@ async function showContracts() {
       saveState(save);
     },
     onRequestParentPin: requestParentPin,
-    heroName: heroName(save.heroId),
+    heroName: kidName(save.heroId),
     onBack: () => void showTown(),
   });
   activeCleanup = cleanup;
@@ -1335,7 +1329,7 @@ async function showMiniGames(initialGame?: MiniGameId, returnTo: 'world' | 'isla
   if (!mod) return;
   const { element, cleanup } = mod.renderMiniGameHub({
     save,
-    heroName: heroName(save.heroId),
+    heroName: kidName(save.heroId),
     initialGame,
     onAward: (award: MiniGameAward) => {
       const today = localDateKey();
@@ -1492,7 +1486,6 @@ async function showCoop(startWith?: CoopMode, returnTo: 'world' | 'play' = 'worl
       return { claimed: true, coop: save.coop };
     },
     onSendCheer: sendCheer,
-    backLabel: t(returnTo === 'play' ? 'navPlay' : 'backToMap'),
     onBack: () => (returnTo === 'play' ? showPlay() : showWorld()),
   });
   activeCleanup = cleanup;

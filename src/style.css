@@ -3680,8 +3680,8 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
 :is(.job-banner, .sister-cheer-banner).crayon-frame { padding: 0 4px; border-width: 10px; }
 .sister-cheer-banner.crayon-frame { background-image: linear-gradient(90deg, #fce7f3 0%, #fffdf6 55%, #dbeafe 100%); }
 
-/* Cards that open over a page are panels too; the grown-ups' ones keep their plain line */
-dialog.app-dialog:not(.dialog-teacher, .dialog-sync, .dialog-save-safety, .dialog-credits, [aria-labelledby='dialog-confirm-books']) {
+/* Cards that open over a page are panels too */
+dialog.app-dialog {
   border: 12px solid transparent;
   border-image: var(--frame-amber) 46 stretch;
   border-radius: 0;
