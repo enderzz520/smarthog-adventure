@@ -11,6 +11,8 @@ const PICTURES = ['water', 'plank', 'rock', 'puddle', 'raft', 'stone', 'lily', '
 const PATH_TILES = 5;
 const BOARDS = 4;
 const INK = '#34323a';
+/** Free space between two labels of a row, at the labels' own font size (64px): a bit more than half a digit */
+const LABEL_GAP = 22;
 /** Width on the road (1 = half the road) and where the picture touches it */
 const SIZE: Record<Piece['kind'], { w: number; foot: number }> = {
   rock: { w: 0.5, foot: 0.94 },
@@ -270,6 +272,7 @@ export class BridgeRoad {
 
   private drawPieces(view: RoadView, pieces: Piece[]): void {
     let li = 0;
+    const labelled: { p: Piece; txt: Phaser.GameObjects.Text }[] = [];
     const hero = view.project(0, view.heroZ);
     const headY = hero.y - 185 * hero.scale;
     this.pieces.forEach((img, i) => {
@@ -293,8 +296,9 @@ export class BridgeRoad {
         // Upright things that have passed the hero stand in front of them
         .setDepth(p.z > view.heroZ + 0.04 && (p.kind === 'rock' || p.kind === 'finish') ? 5.6 : 2 + p.z * 0.5)
         .setVisible(true);
-      if (p.label && !p.done && li < this.labels.length) {
+      if (p.label && li < this.labels.length) {
         const txt = this.labels[li++];
+        labelled.push({ p, txt });
         if (txt.text !== p.label) txt.setText(p.label);
         // Far numbers stay a little bigger than the road says, so they can be read early.
         // Close by they stay above the hero's head: the hero must never cover an answer.
@@ -302,9 +306,17 @@ export class BridgeRoad {
           .setPosition(at.x, Math.min(at.y - img.displayHeight * 0.12, headY))
           .setScale(Math.max(0.42, at.scale * 0.95))
           .setDepth(6 + p.z * 0.1)
-          .setVisible(true);
+          .setVisible(!p.done);
       }
     });
+    // Far away a row's numbers shrink until half a digit is free between them, or 2+8 and 3+8 read as one sum
+    for (const { p, txt } of labelled) {
+      for (const o of labelled) {
+        if (o.p.row !== p.row || o.p.x <= p.x) continue;
+        const room = (o.txt.x - txt.x) / ((o.txt.width + txt.width) / 2 + LABEL_GAP);
+        for (const l of labelled) if (l.p.row === p.row && l.txt.scale > room) l.txt.setScale(room);
+      }
+    }
     for (; li < this.labels.length; li++) this.labels[li].setVisible(false);
   }
 }
