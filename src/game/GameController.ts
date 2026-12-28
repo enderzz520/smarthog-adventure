@@ -93,6 +93,8 @@ export interface GameCallbacks {
   /** A question gate or Boss door came up */
   onQuestionShown?(q: QuestionItem): void;
   onGateFeedback(fb: GateFeedback | null): void;
+  /** The Boss is beaten (not when it flew home). `skip` ends the cheer, which else ends by itself. */
+  onBossBeaten?(boss: { name: string; art: string; correct: number; total: number }, skip: () => void): void;
   onStageComplete(res: StageResult): void;
 }
 

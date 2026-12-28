@@ -200,6 +200,8 @@ const SPEED_PROFILES: Record<SpeedMultiplier, SpeedProfile> = {
 };
 
 const INK = 0x2b2d42;
+/** A beaten Boss gets dizzy, laughs and gives a high five (ui/cheer.ts) */
+const BOSS_CHEER_SEC = 2.4;
 /** First question ever: each line of the hint stays this long */
 const COACH_SEC = 3;
 /** A stage waits this long for its backdrop, then starts on the plain sky */
@@ -3128,17 +3130,16 @@ export class RunnerScene extends Phaser.Scene {
           1.7
         );
       } else {
-        const total = this.stage?.questions.length ?? 0;
-        this.pushFeedback(
+        this.bossCelebrateTimer = BOSS_CHEER_SEC;
+        this.pushFeedback(null);
+        this.callbacks.onBossBeaten?.(
           {
-            kind: 'bossFriend',
-            badge: t('bossDefeated'),
-            message: t('stageCompleteScore', {
-              correct: this.correctCount,
-              total,
-            }),
+            name: this.bossName,
+            art: (BOSS_ART.find((a) => a.key === this.bossSprite?.texture.key) ?? BOSS_ART[0]).file,
+            correct: this.correctCount,
+            total: this.stage?.questions.length ?? 0,
           },
-          1.7
+          () => (this.bossCelebrateTimer = 0)
         );
       }
     }

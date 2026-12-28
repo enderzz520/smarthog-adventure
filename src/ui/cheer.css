@@ -1,0 +1,88 @@
+/* Big moments: a beaten Boss, a finished island (ui/cheer.ts) */
+.cheer-boss {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: auto;
+  touch-action: manipulation;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2vh;
+  text-align: center;
+  background: radial-gradient(circle at 50% 55%, #fffdf2 0 30%, rgba(254, 243, 199, 0.96) 62%, rgba(253, 230, 138, 0.92) 100%);
+}
+.cheer-boss > :not(.cheer-confetti) { position: relative; }
+.hud-overlay:has(~ .cheer-boss) { visibility: hidden; }
+.cheer-title { margin: 0; padding: 0 16px; font-size: clamp(2.2rem, 6.5vw, 4rem); line-height: 1.1; color: var(--ink); }
+.cheer-line { margin: 0; font-size: 1.25rem; font-weight: 800; color: var(--ink); text-align: center; }
+
+.cheer-duo { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 0; height: 46vh; max-width: 100vw; }
+.cheer-boss-body { position: relative; height: min(100%, 44vw); }
+.cheer-boss-art { display: block; height: 100%; max-width: 48vw; object-fit: contain; object-position: bottom; transform-origin: 50% 90%; }
+.cheer-dizzy { position: absolute; left: 0; right: 0; top: -4%; display: flex; justify-content: space-evenly; font-size: clamp(1.6rem, 5vw, 2.8rem); opacity: 0; }
+.cheer-duo .cheer-hero { position: relative; z-index: 1; }
+/* Two hands that meet, in front of a burst */
+.cheer-clap { position: relative; z-index: 2; display: flex; align-self: center; margin: 0 -1.2vw; font-size: clamp(2rem, 5.6vw, 3.6rem); }
+.cheer-clap > :nth-child(1) { position: absolute; left: 50%; top: 50%; z-index: -1; font-size: 2.3em; transform: translate(-50%, -56%); }
+.cheer-clap > :nth-child(2) { margin-right: -0.55em; transform: rotate(14deg); }
+.cheer-clap > :nth-child(3) { transform: scaleX(-1) rotate(14deg); filter: hue-rotate(190deg) saturate(1.6); }
+
+.cheer-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.cheer-confetti i { position: absolute; top: 0; width: 12px; height: 20px; border-radius: 2px; transform: translateY(var(--y)) rotate(var(--r)); }
+
+/* A finished island fills the screen */
+dialog.app-dialog.dialog-cheer { width: 100vw; max-width: none; height: 100dvh; max-height: none; border: 0; border-image: none; background: radial-gradient(circle at 50% 45%, #fffdf2 0 30%, #fef3c7 65%, #fde68a 100%); }
+.dialog-cheer .dialog-header { position: relative; z-index: 1; padding: max(14px, env(safe-area-inset-top)) 16px 0; border: 0; background: none; text-align: center; }
+.dialog-cheer .dialog-title { font-size: clamp(1.8rem, 5vw, 3rem); line-height: 1.1; }
+.dialog-cheer .dialog-body { flex: 1; padding: 10px 16px max(16px, env(safe-area-inset-bottom)); }
+.cheer-page { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(10px, 2.2vh, 26px); }
+.cheer-page > :not(.cheer-confetti) { position: relative; }
+.cheer-photo { flex: 0 1 auto; display: flex; align-items: flex-end; justify-content: center; width: min(960px, 100%); height: clamp(200px, 40vh, 420px); padding: 0 12px 10px; border: 14px solid #fff; border-radius: 6px; outline: 3px solid var(--ink); background: center 70% / cover; box-shadow: 0 8px 18px rgba(15, 31, 58, 0.3); }
+.cheer-friend { flex: 0 1 190px; min-width: 0; max-height: 62%; object-fit: contain; object-position: bottom; margin: 0 -8px; }
+.cheer-friend:nth-child(even) { margin-bottom: 4%; }
+.cheer-photo .cheer-hero { z-index: 1; margin: 0 -10px; }
+.cheer-prizes { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.cheer-prizes li { display: grid; justify-items: center; align-content: end; gap: 4px; width: 148px; padding: 10px 8px; border: 3px solid var(--ink); border-radius: 18px; background: #fff; font-size: 1.1rem; font-weight: 900; text-align: center; }
+.cheer-prizes :is(img, .inline-art) { width: 72px; height: 72px; object-fit: contain; }
+.cheer-prizes .cheer-icon { font-size: 48px; line-height: 1; }
+.cheer-go { min-width: min(420px, 80vw); min-height: 76px; font-size: 1.6rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.reduced-motion) .cheer-boss { animation: cheer-in 0.2s ease-out; }
+  :root:not(.reduced-motion) .cheer-title { animation: cheer-pop 0.45s 0.75s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+  /* 0 to 0.8 s dizzy, then happy, then the high five at 1.35 s */
+  :root:not(.reduced-motion) .cheer-boss-art { animation: cheer-dizzy 0.8s ease-in-out, cheer-happy 0.45s 0.8s ease-out; }
+  :root:not(.reduced-motion) .cheer-dizzy { animation: cheer-stars 0.85s linear; }
+  :root:not(.reduced-motion) .cheer-duo .cheer-hero { animation: cheer-five-right 0.6s 1.15s ease-in-out; }
+  :root:not(.reduced-motion) .cheer-boss-body { animation: cheer-five-left 0.6s 1.15s ease-in-out; }
+  :root:not(.reduced-motion) .cheer-clap { animation: cheer-pop 0.35s 1.38s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+  :root:not(.reduced-motion) .cheer-confetti i { animation: cheer-fall 1.9s var(--d) linear infinite both; }
+  :root:not(.reduced-motion) .cheer-boss .cheer-confetti i { animation-delay: calc(0.7s + var(--d) / 2); }
+  :root:not(.reduced-motion) .cheer-page:not(.is-all) :is(.cheer-prizes li, .cheer-go) { animation: cheer-pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+}
+@keyframes cheer-in { from { opacity: 0; } }
+@keyframes cheer-pop { from { visibility: hidden; opacity: 0; transform: scale(0.3); } to { visibility: visible; } }
+@keyframes cheer-dizzy {
+  0%, 100% { transform: none; filter: saturate(0.45); }
+  20%, 65% { transform: rotate(-11deg); filter: saturate(0.45); }
+  42%, 85% { transform: rotate(11deg); filter: saturate(0.45); }
+}
+@keyframes cheer-happy {
+  30% { transform: scale(1.08, 0.86); }
+  65% { transform: translateY(-9%) scale(0.96, 1.06); }
+}
+@keyframes cheer-stars {
+  0%, 90% { opacity: 1; }
+  0% { transform: translateX(-9%) rotate(-7deg); }
+  25%, 75% { transform: translateX(9%) rotate(7deg); }
+  50%, 100% { transform: translateX(-9%) rotate(-7deg); }
+}
+@keyframes cheer-five-right { 40%, 60% { transform: translate(16%, -14%) rotate(8deg); } }
+@keyframes cheer-five-left { 40%, 60% { transform: translate(-12%, -8%) rotate(-6deg); } }
+@keyframes cheer-fall {
+  from { transform: translateY(-30px) rotate(var(--r)); }
+  to { transform: translateY(105vh) rotate(calc(var(--r) + 540deg)); }
+}

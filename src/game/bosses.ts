@@ -2,6 +2,7 @@ import type { I18nKey } from '../i18n';
 import type { Loadout } from '../rewards';
 import type { QuestionItem } from '../types';
 import { nextVariant, swapSides } from './adaptive';
+import { chaptersOf } from './chapters';
 import { petPicture } from './monsterArt';
 import type { SectionId } from './sections';
 
@@ -142,6 +143,12 @@ export const MINI_BOSSES: BossDef[] = [
   { name: 'miniPuff', art: ART.crab, size: 0.6, moves: ['toss'] },
   { name: 'miniSnail', art: ART.snail, size: 0.6, moves: ['toss'] },
 ];
+
+/** Pictures of the big Bosses of an island, in the order she meets them */
+export function islandBosses(age: number): string[] {
+  const chapters = chaptersOf(age);
+  return (chapters.length ? chapters.map((c) => BOSSES[c.boss].art) : [ART.dragon, ART.storm]).map((a) => a.file);
+}
 
 /** Every picture the shield Bosses need, for preloading */
 export const BOSS_ART = Object.values(ART);
