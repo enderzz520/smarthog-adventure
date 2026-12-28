@@ -177,6 +177,8 @@ interface ActiveGate {
   cruiseElapsed: number;
   /** Extra seconds for a wordy question (readingTime.ts), not used at 1x */
   readingSec?: number;
+  /** A puzzle gate: the run waits here for the puzzle card, `solved` is what came of it */
+  puzzle?: { solved?: boolean };
   /** The speeds chosen since a stage question came up, in order */
   speeds?: SpeedStay[];
 }
@@ -1111,16 +1113,16 @@ export class RunnerScene extends Phaser.Scene {
   }
 
   /** Stops the run until the child closes the card, then continues with `then`. */
-  private showCard(card: RunCard, then?: () => void): void {
+  private showCard(card: RunCard, then?: (solved?: boolean) => void): void {
     this.card = card;
     this.releaseInputs();
     stopSpeech();
     this.renderFrame();
     if (card.kind !== 'missed') this.emitHud(); // takes the last question away from behind the card
-    this.callbacks.onCard(card, () => {
+    this.callbacks.onCard(card, (solved) => {
       if (this.card !== card) return; // the run was left or restarted meanwhile
       this.card = null;
-      then?.();
+      then?.(solved);
     });
   }
 
@@ -1221,7 +1223,8 @@ export class RunnerScene extends Phaser.Scene {
     const cue = this.bossWarning ? null : (run?.cue ?? null);
     // On chapter islands nothing is asked while boards, twists or the finish are on
     const idleRoad = (Boolean(run) || Boolean(this.card && this.card.kind !== 'missed')) && (!this.activeGate || this.activeGate.resolved);
-    const asking = !idleRoad && (this.phase === 'running' || Boolean(this.activeGate?.bossDoor)) && !isMathBonus;
+    const puzzle = Boolean(q?.puzzle) && !this.activeGate?.bonus && !this.activeGate?.bossDoor;
+    const asking = !idleRoad && !puzzle && (this.phase === 'running' || Boolean(this.activeGate?.bossDoor)) && !isMathBonus;
     const prompt = idleRoad
       ? cue?.hint ?? ''
       : this.phase === 'boss' && !this.activeGate?.bossDoor
@@ -1230,7 +1233,9 @@ export class RunnerScene extends Phaser.Scene {
           : t('bossTap')
         : isMathBonus
           ? 'Math Power-Up! Pick the bigger boost!'
-          : q?.prompt ?? '';
+          : puzzle
+            ? this.activeGate?.puzzle && !this.activeGate.resolved && !this.card ? t('puzzleAhead') : ''
+            : q?.prompt ?? '';
 
     this.callbacks.onHudUpdate({
       phase: this.phase,
@@ -1386,6 +1391,7 @@ export class RunnerScene extends Phaser.Scene {
       bonus,
       index,
       question: q,
+      puzzle: q.puzzle && !bonus ? {} : undefined,
       speeds: [{ speed: this.speedMultiplier, sec: 0 }],
       readingSec: readingSec(q, this.stage?.questions ?? []),
       z: 0.04,
@@ -1397,10 +1403,9 @@ export class RunnerScene extends Phaser.Scene {
       cruiseElapsed: 0,
     };
 
-    this.writeDoorPicture(this.leftEmojiTxt, q.emojiLeft);
-    this.fitGateLabel(this.leftLabelTxt, q.left);
-    this.writeDoorPicture(this.rightEmojiTxt, q.emojiRight);
-    this.fitGateLabel(this.rightLabelTxt, q.right);
+    const puzzle = this.activeGate.puzzle;
+    if (puzzle) this.writePuzzleGate();
+    else this.writeDoors(q);
 
     this.spawnMonsterWave(0.28);
     this.waveSpawnTimer = 4.6;
@@ -1411,9 +1416,9 @@ export class RunnerScene extends Phaser.Scene {
       speakQuestion({
         age: q.age ?? this.age,
         topicId: voiceClip(q),
-        prompt: q.prompt,
-        left: q.left,
-        right: q.right,
+        prompt: puzzle ? t('puzzleAhead') : q.prompt,
+        left: puzzle ? undefined : q.left,
+        right: puzzle ? undefined : q.right,
         muted: this.muted,
         rateMultiplier: sp.audioRate,
         onDone: () => {
@@ -1464,6 +1469,14 @@ export class RunnerScene extends Phaser.Scene {
     this.fitGateLabel(this.leftLabelTxt, q.left);
     this.writeDoorPicture(this.rightEmojiTxt, q.emojiRight);
     this.fitGateLabel(this.rightLabelTxt, q.right);
+  }
+
+  /** One wide board, the same whichever way she steers */
+  private writePuzzleGate(): void {
+    const undo = drawIconsOn(this.leftEmojiTxt.setText('').context);
+    this.writeDoorPicture(this.leftEmojiTxt, '🧩');
+    undo();
+    this.fitGateLabel(this.leftLabelTxt, t('puzzleGate'));
   }
 
   /** A white sticker edge round the picture, painted once per picture, keeps it clear of what walks behind the glass */
@@ -2428,9 +2441,18 @@ export class RunnerScene extends Phaser.Scene {
   }
 
   private resolveKnowledgeGate(gate: ActiveGate): void {
-    gate.resolved = true;
     const q = gate.question!;
-    const chosenSide: 'left' | 'right' = this.marbleX < 0 ? 'left' : 'right';
+    if (gate.puzzle && gate.puzzle.solved === undefined) {
+      this.showCard({ kind: 'puzzle', question: q }, (solved) => {
+        gate.puzzle = { solved: solved === true };
+        this.resolveKnowledgeGate(gate);
+      });
+      return;
+    }
+    gate.resolved = true;
+    // A solved puzzle counts as the right door, a missed one as the other
+    const steered: 'left' | 'right' = this.marbleX < 0 ? 'left' : 'right';
+    const chosenSide = !gate.puzzle ? steered : gate.puzzle.solved ? q.correct : q.correct === 'left' ? 'right' : 'left';
     gate.chosenSide = chosenSide;
     if (gate.bonus) {
       this.resolveBonusGate(gate, chosenSide);
@@ -2521,7 +2543,8 @@ export class RunnerScene extends Phaser.Scene {
       this.gateResults[gate.index] = 'wrong';
       this.wrongCount++;
       this.missedTopicIds.push(q.topicId);
-      const record = this.answerRecord(q, chosenSide);
+      // At a puzzle gate she picked no door, and the card has shown the answer already
+      const record = this.answerRecord(q, gate.puzzle ? undefined : chosenSide);
       this.missedDetails.push(record);
       this.combo = 0;
       const minSquad = 1 + (this.loadout?.bonusBuddies ?? 0);
@@ -2533,10 +2556,12 @@ export class RunnerScene extends Phaser.Scene {
       }
       this.marbleMood = 'oops';
       this.moodTimer = 1.1;
-      playSfx('wrong', this.muted);
-      this.spawnBurst(mPos.x, mPos.y - 16, 10, [0xfb923c, 0xfde047]);
-      this.showCallout('✕', mPos.x, mPos.y - 56, '#fb923c');
-      this.showCard({ kind: 'missed', record });
+      if (!gate.puzzle) {
+        playSfx('wrong', this.muted);
+        this.spawnBurst(mPos.x, mPos.y - 16, 10, [0xfb923c, 0xfde047]);
+        this.showCallout('✕', mPos.x, mPos.y - 56, '#fb923c');
+        this.showCard({ kind: 'missed', record });
+      }
     }
 
     this.leaveGate(gate, isCorrect);
@@ -3831,6 +3856,14 @@ export class RunnerScene extends Phaser.Scene {
         .setScale(Phaser.Math.Clamp(cardW / 240, 0.9, 1.0))
         .setAlpha(alpha)
         .setVisible(true);
+    }
+
+    if (gate.puzzle) {
+      this.drawSingleGate(g, cx, baseY, cardW * 1.3, cardH, 0xf97316, 0xffedd5, !gate.resolved, gate.outcome, false, alpha, this.leftEmojiTxt, this.leftLabelTxt);
+      this.gateSprites[1]?.setVisible(false);
+      this.rightEmojiTxt.setVisible(false);
+      this.rightLabelTxt.setVisible(false);
+      return;
     }
 
     const leftFrame = gate.isMathBonus

@@ -17,6 +17,7 @@ import { buildAdaptivePool, freshNumbers, noteShown, randomSides } from './game/
 import type { GameController, HudState } from './game/GameController';
 import { backdropFor } from './biomes';
 import { withChapterPlaces } from './game/chapters';
+import { withPuzzle } from './game/puzzleGate';
 import { islandName, t } from './i18n';
 import {
   addSticker,
@@ -120,6 +121,7 @@ import { ART_ASSETS, SPEED_STEPS, artText, createHeroAvatar, el, kidName, listen
 import { nextStage, takePlace, whenFree, withTimeout, type Place } from './ui/flow';
 import { createHudOverlay, type HudView } from './ui/hud';
 import { createLoadProblem } from './ui/loadProblem';
+import { openPuzzleCard } from './ui/puzzleCard';
 import { createNavBar, renderPlayScreen, townNotes, type NavTab } from './ui/menu';
 import {
   renderIslandScreen,
@@ -524,6 +526,10 @@ async function ensureController(): Promise<GameController> {
       const age = currentAge;
       if (card.kind === 'teach') {
         activeDialog = openTeachDialog(card.question.teach!, age, save.muted, onDone);
+        return;
+      }
+      if (card.kind === 'puzzle') {
+        openPuzzleCard(activeHud!.root, card.question, () => save.muted, onDone);
         return;
       }
       activeDialog = openExplainDialog(
@@ -932,6 +938,7 @@ async function startRun(
 ) {
   const isIslandStage = !isReview && !isSubjectPractice && !isAdventure;
   if (isIslandStage && currentIsland?.age === age) stage = fillShortStage(save, currentIsland, stage);
+  if (isIslandStage && !bossOnly) stage = withPuzzle(save, age, stage);
   // Other numbers than last time, on random sides. A Boss retry keeps the questions she has just answered.
   const fresh = (q: QuestionItem) => randomSides(freshNumbers(save, q));
   if (age !== 4 && !bossOnly) stage = { ...stage, questions: stage.questions.map(fresh) };

@@ -80,11 +80,12 @@ export interface GateFeedback {
 /** A card that stops the run until the child closes it. */
 export type RunCard =
   | { kind: 'teach'; question: QuestionItem }
+  | { kind: 'puzzle'; question: QuestionItem }
   | { kind: 'solution' | 'missed'; record: MissedAnswerRecord };
 
 export interface GameCallbacks {
-  /** Must call `onDone` once the card is closed */
-  onCard(card: RunCard, onDone: () => void): void;
+  /** Must call `onDone` once the card is closed; a puzzle card says whether it was solved */
+  onCard(card: RunCard, onDone: (solved?: boolean) => void): void;
   /** The backdrop and the road can be drawn: take the loading card down. Comes before the first card. */
   onStageReady(): void;
   onHudUpdate(hud: HudState): void;

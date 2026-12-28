@@ -1,3 +1,4 @@
+import { puzzleQuestion } from './game/puzzleGate';
 import { freshNumbers, lastShown, withVariant } from './game/adaptive';
 import { islandsOf, isYear5, YEAR5_ISLAND } from './guests';
 import { isRecallDue, isStuck, rightOnTwoDays, type TopicRef } from './learning';
@@ -81,7 +82,7 @@ export async function toQuestions(refs: TopicRef[], loadIsland: LoadIsland): Pro
       island.stages.flatMap((s) => s.questions.map((q) => [q.topicId, { ...q, age: island.age }] as const))
     )
   );
-  return refs.flatMap((r) => byId.get(r.id) ?? []);
+  return refs.flatMap((r) => byId.get(r.id) ?? puzzleQuestion(r.id) ?? []);
 }
 
 /** Every question of the island this hero is on, starting at the first stage without stars. */
