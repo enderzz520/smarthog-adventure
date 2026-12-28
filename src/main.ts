@@ -280,25 +280,17 @@ let navToken = 0;
 /** From a stage start until the runner can draw it; the loading card is up and the last stage stays hidden. */
 let stageLoading = false;
 
-function requestParentPin(title: string, onOk: () => void): void {
-  const fresh = loadSave();
-  if (!fresh.parentPin) {
-    activeDialog = openParentPinDialog({
-      mode: 'set',
-      title,
-      onOk: (pin) => {
-        save = { ...loadSave(), parentPin: pin };
-        saveState(save);
-        onOk();
-      },
-    });
-    return;
-  }
+/** Asks for the PIN; with none set yet it leads through setting one first. `start` goes straight to a new PIN. */
+function requestParentPin(title: string, onOk: () => void, start?: 'sum' | 'set'): void {
   activeDialog = openParentPinDialog({
-    mode: 'check',
-    pin: fresh.parentPin,
+    pin: loadSave().parentPin,
     title,
-    onOk: () => onOk(),
+    start,
+    onNewPin: (pin) => {
+      save = { ...loadSave(), parentPin: pin };
+      saveState(save);
+    },
+    onOk,
   });
 }
 
@@ -730,7 +722,7 @@ function showWorld() {
   uiEl.append(element);
 }
 
-function openParentMenu() {
+function openParentMenu(unlocked = false) {
   activeDialog = openTeacherDialog({
     onOpenWeekly: () => void showWeekly(),
     booksWaiting: bookReaders().map(({ heroId, library }) => ({
@@ -763,16 +755,8 @@ function openParentMenu() {
       save = { ...save, parentPin: '' };
       saveState(save);
     },
-    onSetPin: () => {
-      activeDialog = openParentPinDialog({
-        mode: 'set',
-        title: `🔑 ${t('pinTitleSet')}`,
-        onOk: (pin) => {
-          save = { ...save, parentPin: pin };
-          saveState(save);
-        },
-      });
-    },
+    unlocked,
+    onNewPin: (start) => requestParentPin(`🔑 ${t('pinTitleNew')}`, () => openParentMenu(true), start),
     sessionGoalMin: save.sessionGoalMin,
     onSetSessionGoal: (min) => {
       save = { ...save, sessionGoalMin: min };
@@ -1198,6 +1182,7 @@ function showRewards() {
       save = next;
       saveState(save);
     },
+    onRequestParentPin: requestParentPin,
     heroName: heroName(save.heroId),
     onBack: () => showWorld(),
   });

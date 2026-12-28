@@ -443,7 +443,10 @@ export function openTeacherDialog(opts: {
   undoLabel: string | null;
   onUndoReset: () => void;
   onResetPin: () => void;
-  onSetPin: () => void;
+  /** A new PIN: after the sum ('sum'), or at once for a grown-up who is already in ('set') */
+  onNewPin: (start: 'sum' | 'set') => void;
+  /** The PIN was typed a moment ago */
+  unlocked: boolean;
   sessionGoalMin?: number;
   onSetSessionGoal?: (min: number) => void;
   allBuiltInCoupons?: CouponDef[];
@@ -469,15 +472,30 @@ export function openTeacherDialog(opts: {
 
   const pinSection = el('form', {
     className: 'dialog-stack',
-    children: [
-      el('label', { className: 'dialog-copy', text: t('teacherPinPrompt') }),
-      pinInput,
-      el('button', {
-        className: 'btn btn-primary btn-block',
-        text: t('teacherPinSubmit'),
-        attrs: { type: 'submit' },
-      }),
-    ],
+    children: currentParentPin
+      ? [
+          el('label', { className: 'dialog-copy', text: t('teacherPinPrompt') }),
+          pinInput,
+          el('button', {
+            className: 'btn btn-primary btn-block',
+            text: t('teacherPinSubmit'),
+            attrs: { type: 'submit' },
+          }),
+          el('button', {
+            className: 'btn btn-ghost btn-block',
+            text: t('pinForgot'),
+            attrs: { type: 'button' },
+            onClick: () => opts.onNewPin('sum'),
+          }),
+        ]
+      : [
+          el('button', {
+            className: 'btn btn-primary btn-block',
+            text: `🔑 ${t('pinTitleFirst')}`,
+            attrs: { type: 'button' },
+            onClick: () => opts.onNewPin('sum'),
+          }),
+        ],
   });
 
   let goalMin = opts.sessionGoalMin ?? 25;
@@ -635,44 +653,6 @@ export function openTeacherDialog(opts: {
         })()
       : null;
 
-  const parentGateInput = el('input', {
-    className: 'pin-input',
-    attrs: {
-      type: 'password',
-      inputmode: 'numeric',
-      maxlength: '4',
-      autocomplete: 'off',
-      placeholder: t('teacherPinPlaceholder'),
-      'aria-label': t('teacherParentLocked'),
-    },
-  });
-
-  const parentGateForm = el('form', {
-    className: 'teacher-section is-hidden',
-    children: [
-      el('label', { className: 'teacher-section-title', text: `🔒 ${t('teacherParentLocked')}` }),
-      parentGateInput,
-      el('button', {
-        className: 'btn btn-accent btn-block',
-        text: t('teacherUnlockParentBtn'),
-        attrs: { type: 'submit' },
-      }),
-    ],
-  });
-
-  const parentFirstPinBtn = !currentParentPin
-    ? el('button', {
-        className: 'btn btn-secondary btn-block',
-        text: `🔑 ${t('teacherSetPin')}`,
-        attrs: { type: 'button' },
-        onClick: () => opts.onSetPin(),
-      })
-    : null;
-
-  const parentFirstPinNote = !currentParentPin
-    ? el('p', { className: 'teacher-notice', text: t('teacherSetPinFirst') })
-    : null;
-
   const teacherSection = el('div', {
     className: 'dialog-stack is-hidden',
     children: [
@@ -687,8 +667,6 @@ export function openTeacherDialog(opts: {
         },
       }),
       goalBlock,
-      parentFirstPinBtn,
-      parentFirstPinNote,
     ],
   });
 
@@ -713,7 +691,7 @@ export function openTeacherDialog(opts: {
         className: 'btn btn-secondary btn-block',
         text: `🔑 ${t('teacherSetPin')}`,
         attrs: { type: 'button' },
-        onClick: () => opts.onSetPin(),
+        onClick: () => opts.onNewPin('set'),
       }),
       el('button', {
         className: 'btn btn-secondary btn-block',
@@ -729,38 +707,20 @@ export function openTeacherDialog(opts: {
     ],
   });
 
-  parentGateForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    if (currentParentPin && parentGateInput.value.trim() === currentParentPin) {
-      parentGateForm.classList.add('is-hidden');
-      parentSection.classList.remove('is-hidden');
-      statusEl.textContent = t('teacherParentUnlocked');
-      statusEl.className = 'teacher-notice is-ok';
-    } else {
-      statusEl.textContent = t('teacherPinWrong');
-      statusEl.className = 'teacher-notice is-warn';
-      parentGateInput.value = '';
-      parentGateInput.focus();
-    }
-  });
+  const unlock = () => {
+    pinSection.classList.add('is-hidden');
+    teacherSection.classList.remove('is-hidden');
+    parentSection.classList.remove('is-hidden');
+    statusEl.textContent = t('teacherParentUnlocked');
+    statusEl.className = 'teacher-notice is-ok';
+  };
+
+  if (opts.unlocked) unlock();
 
   pinSection.addEventListener('submit', (e) => {
     e.preventDefault();
-    const entered = pinInput.value.trim();
-    if (currentParentPin && entered === currentParentPin) {
-      pinSection.classList.add('is-hidden');
-      teacherSection.classList.remove('is-hidden');
-      parentSection.classList.remove('is-hidden');
-      statusEl.textContent = t('teacherParentUnlocked');
-      statusEl.className = 'teacher-notice is-ok';
-    } else if (entered === '1234') {
-      pinSection.classList.add('is-hidden');
-      teacherSection.classList.remove('is-hidden');
-      if (currentParentPin) {
-        parentGateForm.classList.remove('is-hidden');
-      }
-      statusEl.textContent = opts.teacherUnlockAll ? t('teacherUnlocked') : '';
-      statusEl.className = 'teacher-notice is-ok';
+    if (currentParentPin && pinInput.value.trim() === currentParentPin) {
+      unlock();
     } else {
       statusEl.textContent = t('teacherPinWrong');
       statusEl.className = 'teacher-notice is-warn';
@@ -804,7 +764,6 @@ export function openTeacherDialog(opts: {
       }),
       pinSection,
       teacherSection,
-      parentGateForm,
       parentSection,
       statusEl,
       el('div', {
