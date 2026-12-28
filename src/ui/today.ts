@@ -2,7 +2,7 @@ import { playSfx } from '../audio';
 import { t } from '../i18n';
 import { adventureSteps } from '../today';
 import type { AdventureStep, HeroId, SaveState } from '../types';
-import { createHeroAvatar, drawnEl as el, el as plainEl, kidName, sisterOf } from './dom';
+import { createHeroAvatar, drawnEl as el, el as plainEl, kidName, listenerNames } from './dom';
 import { openNativeDialog, type DialogHandle } from './dialogs';
 import { createHeroPicker } from './screens';
 
@@ -53,7 +53,7 @@ export function renderTodayScreen(opts: {
   const { save } = opts;
   const done = adventureSteps(save);
   const next = STEPS.find((s) => !done[s.id])?.id;
-  const sister = kidName(sisterOf(save.heroId));
+  const sister = listenerNames(save.heroId);
   const button = (className: string, text: string, onClick: () => void) =>
     el('button', {
       className: `btn ${className}`,
@@ -135,7 +135,7 @@ export function renderTodayScreen(opts: {
   });
 }
 
-/** Pick one sentence; it goes to the other sister as a Sister Cheer. */
+/** Pick one sentence; it goes to the other sister, or from a guest to both, as a cheer. */
 export function openTellDialog(opts: {
   sister: string;
   sentences: string[];

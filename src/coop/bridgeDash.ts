@@ -4,7 +4,8 @@ import { backdropFor } from '../biomes';
 import { paintBackdrop } from '../game/backdropLayers';
 import { layBoards } from '../game/pencilWorld';
 import { drawHero as drawPuppet, poseAt, REST, type Pose } from '../heroPuppet';
-import { SKIN_BY_ID } from '../rewards';
+import { cosmeticArtUrl, HERO_ANCHORS } from '../avatarArt';
+import { itemArtUrl, SKIN_BY_ID } from '../rewards';
 import { ART_ASSETS, drawnEl as el, el as plainEl, heroArt, setDrawn } from '../ui/dom';
 import { drawIconsOn } from '../ui/icons';
 import type { BiomeId, QuestionItem } from '../types';
@@ -146,6 +147,12 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
     zoe: loadImg(heroArt(o.zoe.heroId)),
     boss: loadImg(ART_ASSETS.bossStormKing),
   };
+  const petImg = (who: Sister) => {
+    const id = o[who].petId;
+    const src = id && (itemArtUrl(id) ?? cosmeticArtUrl(id));
+    return src ? loadImg(src) : null;
+  };
+  const pets = { mia: petImg('mia'), zoe: petImg('zoe') };
   const place = PLACES[o.slot];
   const { file, horizon } = backdropFor(place);
   const scene = {
@@ -704,6 +711,19 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
   /** Standing at a gate: breathing, no steps */
   const waiting = (t: number): Pose => ({ ...REST, stretch: 1 + Math.sin(t * 2.2) * 0.012, head: Math.sin(t * 1.1) * 2.5, cape: Math.sin(t * 1.6) * 3 });
 
+  /** Trots beside its hero, in the same place as in the island runs */
+  function drawPet(who: Sister, x: number, footY: number, height: number): void {
+    const img = pets[who];
+    if (!img || !ready(img)) return;
+    const a = HERO_ANCHORS[o[who].heroId].pet;
+    const box = height / 100;
+    const k = Math.min((a.w * box) / img.naturalWidth, (a.h * box) / img.naturalHeight) * o[who].petScale;
+    const [w, h] = [img.naturalWidth * k, img.naturalHeight * k];
+    const moving = phase === 'walk' || phase === 'boss' || phase === 'bossIntro';
+    const hop = o.reducedMotion || !moving ? 0 : Math.abs(Math.sin(clock * 11 + 1)) * 6;
+    ctx.drawImage(img, x + (a.x - 50) * box - w / 2, footY + (a.y - 92) * box - h / 2 - hop, w, h);
+  }
+
   function drawHero(who: Sister): void {
     const p = proj(laneIdx(who, 0) + drawLane[who], 0);
     const { heroId, equipped } = o[who];
@@ -713,6 +733,7 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
     ctx.beginPath(); ctx.ellipse(p.x, p.y + 4, 44, 12, 0, 0, Math.PI * 2); ctx.fill();
     const at = { footX: p.x, footY: p.y, height: 118, skin: SKIN_BY_ID.get(equipped.skin) };
     if (!drawPuppet(ctx, heroId, equipped, pose, at)) drawShape(who, p.x, p.y - 50, 40);
+    drawPet(who, p.x, p.y, at.height);
     ctx.fillStyle = INK;
     ctx.font = '700 23px system-ui, sans-serif';
     ctx.textAlign = 'center';

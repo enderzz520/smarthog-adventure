@@ -1,5 +1,6 @@
 import { captureIdsForStage, getAllOwnedPets, NAMED_FUSIONS, petKindOf } from '../economy/pets.ts';
 import { CRAFT_RECIPES } from '../economy/factory.ts';
+import { isYear5 } from '../guests.ts';
 import { BOOKS } from '../library/books.ts';
 import { SPECIES } from '../pets/data.ts';
 import { ITEM_BY_ID } from '../rewards.ts';
@@ -53,7 +54,7 @@ export function collectionOf(save: SaveState): Record<SectionId, CollectionEntry
     ...NAMED_FUSIONS.map((f) => f.id),
   ].filter((id) => !petIds.has(id));
   return {
-    monsters: MONSTERS.map((m) => ({ id: m.id, name: met.has(m.id) ? ITEM_BY_ID.get(m.id)!.name : '?', found: met.has(m.id), how: m.how })),
+    monsters: MONSTERS.map((m) => ({ id: m.id, name: met.has(m.id) ? ITEM_BY_ID.get(m.id)!.name : '?', found: met.has(m.id), how: (isYear5(save.heroId) && m.year5) || m.how })),
     pets: [
       ...pets.map((p) => ({ id: p.id, name: p.name, found: true, how: '' })),
       ...missingPets.map((id) => ({

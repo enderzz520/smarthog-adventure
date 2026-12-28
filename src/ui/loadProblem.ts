@@ -1,3 +1,6 @@
+// Both are inside the script: without internet no picture can be fetched any more
+import frame from '../assets/frame-amber-small.webp?inline';
+import retryIcon from '../assets/icon-retry.webp?inline';
 import { playSfx } from '../audio';
 import { t, type I18nKey } from '../i18n';
 import { saveState } from '../storage';
@@ -19,6 +22,7 @@ export function createLoadProblem(opts: {
 }): HTMLElement {
   const secondTime = Date.now() - retriedAt < 60_000;
   const card = el('div', { className: 'loading-card crayon-frame load-problem', attrs: { role: 'alert' } });
+  card.style.borderImage = `url(${frame}) 23 stretch`;
   const button = (kind: string, text: string, onClick: () => void) =>
     el('button', {
       className: `btn ${kind} btn-block`,
@@ -32,11 +36,14 @@ export function createLoadProblem(opts: {
   const back = () => button('btn-secondary', `← ${opts.backLabel ?? t('backToMap')}`, opts.onBack);
   const paint = (title: I18nKey, body: I18nKey, main?: HTMLElement) =>
     card.replaceChildren(el('h2', { text: t(title) }), el('p', { text: t(body) }), ...(main ? [main] : []), back());
-  const retry = () =>
-    button('btn-primary', `🔄 ${t('loadRetry')}`, () => {
+  const retry = () => {
+    const btn = button('btn-primary', `🔄 ${t('loadRetry')}`, () => {
       retriedAt = Date.now();
       opts.onRetry();
     });
+    btn.querySelector<HTMLElement>('.icon')!.style.background = `url(${retryIcon}) center / contain no-repeat`;
+    return btn;
+  };
   const refresh = (label: I18nKey) =>
     button('btn-primary load-refresh', `✨ ${t(label)}`, () => {
       // When the save does not fit, watchSaveProblems opens its own card and this page stays

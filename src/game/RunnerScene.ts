@@ -1645,12 +1645,7 @@ export class RunnerScene extends Phaser.Scene {
       this.bossAttackTimer = 0.85;
       playSfx('bossWarn', this.muted);
 
-      const intro = {
-        kind: 'bossIntro' as const,
-        badge: `${this.bossName} Lv.${this.bossLevel}!`,
-        message: t('bossTap'),
-      };
-      this.pushFeedback(intro, 2.2);
+      this.pushFeedback(null); // the warning says it all, and a second box would cover the Boss
       if (this.age <= 10) {
         speakPrompt(`${this.bossName} ahead! Dodge and blast!`, this.age, this.muted);
       }

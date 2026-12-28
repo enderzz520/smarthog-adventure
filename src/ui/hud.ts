@@ -213,6 +213,13 @@ export function createHudOverlay(opts: {
     'position:relative;height:8px;margin:6px 8px 4px;border-radius:999px;background:rgba(15,23,42,.25)';
   const approachStrip = el('div', { children: [approachHead, approachTrack] });
   approachStrip.style.marginTop = '4px';
+  const bossWarnTitle = el('div', { className: 'boss-warning-title' });
+  const bossWarnName = el('div', { className: 'boss-warning-name' });
+  const bossWarningSplash = el('div', {
+    className: 'hud-boss-warning is-hidden',
+    attrs: { role: 'status', 'aria-live': 'assertive' },
+    children: [bossWarnTitle, bossWarnName],
+  });
   const bossWrap = el('div', {
     className: 'hud-boss-wrap is-hidden',
     children: [
@@ -229,16 +236,8 @@ export function createHudOverlay(opts: {
       el('div', { className: 'boss-bar-track', children: [bossFill] }),
       approachStrip,
       bossHint,
+      bossWarningSplash,
     ],
-  });
-
-  // --- Boss Warning Splash Overlay ---
-  const bossWarnTitle = el('div', { className: 'boss-warning-title' });
-  const bossWarnName = el('div', { className: 'boss-warning-name' });
-  const bossWarningSplash = el('div', {
-    className: 'hud-boss-warning is-hidden',
-    attrs: { role: 'status', 'aria-live': 'assertive' },
-    children: [bossWarnTitle, bossWarnName],
   });
 
   // --- Eye-Catching Upgrade Callout Banner (Before -> After) ---
@@ -323,7 +322,6 @@ export function createHudOverlay(opts: {
       bossWrap,
       upgradeBanner,
       feedbackBanner,
-      bossWarningSplash,
       loadoutCard,
       controlsHint,
     ],
@@ -546,11 +544,12 @@ export function createHudOverlay(opts: {
     if (showBossWarn) {
       const lv = Math.max(1, hud.bossLevel ?? 1);
       setDrawn(bossWarnTitle, `⚠️ ${t('bossWarningSplash', { level: lv })}`);
-      bossWarnName.textContent = hud.bossName || t('bossIntro');
+      bossWarnName.textContent = `${hud.bossName || t('bossIntro')}${hud.shieldBoss ? '' : ` · ${t('bossTap')}`}`;
     }
 
     const showBoss = hud.phase === 'boss' && hud.bossMaxHp > 0 && !hud.cue && feedbackKind !== 'bossFriend';
     bossWrap.classList.toggle('is-hidden', !showBoss);
+    bossWrap.classList.toggle('is-warning', showBossWarn);
     if (showBoss) {
       const ratio = Math.max(0, Math.min(1, hud.bossHp / hud.bossMaxHp));
       const fillPct = hud.isIsland4 ? Math.round((1 - ratio) * 100) : Math.round(ratio * 100);
@@ -569,7 +568,7 @@ export function createHudOverlay(opts: {
         bossLvPill.textContent = t('bossLevelBadge', { level: lv });
         bossLvPill.classList.remove('is-hidden');
         bossEnragePill.classList.toggle('is-hidden', !isEnraged);
-        setDrawn(bossHint, hud.bossWarning ? '' : t(hud.shieldBoss ? 'bossOpenHint' : 'bossDodgeHint'));
+        setDrawn(bossHint, t(hud.shieldBoss ? 'bossOpenHint' : 'bossDodgeHint'));
       }
       bossFill.style.width = `${fillPct}%`;
 

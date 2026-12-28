@@ -338,6 +338,7 @@
   "dockTeamChestReady": "🌈 Team Chest Ready!",
   "dockWishlistReady": "⭐ Goal ready to buy!",
   "cheerBannerFrom": "{from} sent you a Sister Cheer!",
+  "cheerBannerGuest": "{from} sent you a cheer!",
   "cheerBannerDismiss": "💖 Thanks!",
   "postMiniGameBreak": "Take a Mini-Game Break",
   "postWishlistReady": "⭐ Enough coins for {name}! Visit Style Studio",

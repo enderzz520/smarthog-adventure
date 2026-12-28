@@ -43,6 +43,7 @@ export const BOOKS: LibraryBook[] = [
     blurb: 'Bo the pelican has one last letter to deliver. But thick fog is rolling in from the sea!',
     emoji: '✉️',
     cover: true,
+    coverAt: 'center 500% / auto 101%', // 5% higher: on a narrow cover the maker's name takes two lines and hid Bo's feet
     colors: ['#cffafe', '#67e8f9'],
     stars: 1,
     load: () => import('./texts/bo-foggy-post.json'),
