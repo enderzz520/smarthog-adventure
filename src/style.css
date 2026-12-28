@@ -284,10 +284,9 @@ body {
   background: #e2e8f0;
 }
 
-/* 2-Button Hero Picker Pill Group (>=64px touch targets) */
+/* Hero Picker Pill Group (>=64px touch targets) */
 .hero-picker-group {
   display: inline-flex;
-  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -335,19 +334,11 @@ body {
   content: '▾';
 }
 
-.btn-guest-toggle[aria-expanded='true']::after {
-  content: '▴';
-}
-
 .guest-list {
   display: flex;
   flex-wrap: wrap;
-  flex-basis: 100%;
-  gap: 8px;
-}
-
-.guest-list[hidden] {
-  display: none;
+  justify-content: center;
+  gap: 14px;
 }
 
 .btn-hero-pick.is-guest.is-selected {

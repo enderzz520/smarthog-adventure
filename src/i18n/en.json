@@ -276,7 +276,7 @@
   "teacherResetPin": "Reset grown-up PIN",
   "teacherResetPinNotice": "PIN cleared. A grown-up can set a new one here.",
   "levelBoardTitle": "Our adventure levels",
-  "levelBoardTogether": "Mia & Zoe together: {levels} levels",
+  "levelBoardTogether": "Mia, Zoe & Rook together: {levels} levels",
   "levelShort": "Lv.{level}",
   "levelXpOf": "{into} / {need} XP",
   "levelUp": "LEVEL UP! You are now Level {level}! Bonus chest!",
