@@ -428,7 +428,7 @@ export class RunnerScene extends Phaser.Scene {
   /** The run as it stood when the Boss appeared, for a Boss-only retry */
   private bossStart?: { stage: StageData | null; run: object };
   private sparkShieldUsed = false;
-  private lossReason?: 'boss_contact' | 'hp_zero';
+  private lossReason?: StageResult['lossReason'];
   private bossCelebrateTimer = 0;
   private bossBubbleTimer = 0;
   private telegraphs: LaneTelegraph[] = [];
@@ -1295,6 +1295,10 @@ export class RunnerScene extends Phaser.Scene {
             ? this.activeGate?.puzzle && !this.activeGate.resolved && !this.card ? t('puzzleAhead') : ''
             : q?.prompt ?? '';
 
+    // The sign of the way round and the finish pass through the bottom corner of a tall screen. The card stays away
+    // until something else begins, or it would blink in front of the next question.
+    const signOnRoad = run?.section?.id === 'finish' || Boolean(run?.wayRound && this.phase === 'running' && (run.section || !this.activeGate));
+
     this.callbacks.onHudUpdate({
       phase: this.phase,
       age: this.age,
@@ -1309,6 +1313,7 @@ export class RunnerScene extends Phaser.Scene {
       topicId: asking && q ? voiceClip(q) : undefined,
       cue: cue ? { icon: cue.icon, title: cue.title } : undefined,
       shieldBoss: Boolean(run?.fight),
+      signOnRoad,
       questionAge: q?.age ?? this.age,
       bonusKind: this.phase === 'running' ? this.activeGate?.bonus : undefined,
       sparkPower: this.wandLevel,
@@ -1646,7 +1651,7 @@ export class RunnerScene extends Phaser.Scene {
   }
 
   private afterBossDoors(ok: boolean): void {
-    if (this.chapterRun?.doorAnswered(ok) === 'flyHome') this.loseBoss('boss_contact');
+    if (this.chapterRun?.doorAnswered(ok) === 'flyHome') this.loseBoss('flew_away');
     this.emitHud();
   }
 
@@ -1798,7 +1803,7 @@ export class RunnerScene extends Phaser.Scene {
     if (run.step === 'open') this.fireAtBoss(dt);
     else this.sparks = [];
     const todo = run.updateBoss(dt);
-    if (todo === 'flyHome') this.loseBoss('boss_contact');
+    if (todo === 'flyHome') this.loseBoss('flew_away');
     else if (todo === 'spent') this.hitBoss(this.bossHp, false);
   }
 
@@ -2192,7 +2197,7 @@ export class RunnerScene extends Phaser.Scene {
     }
   }
 
-  private loseBoss(reason: 'boss_contact' | 'hp_zero'): void {
+  private loseBoss(reason: NonNullable<StageResult['lossReason']>): void {
     if (this.bossFriend || this.bossLost) return;
     this.bossLost = true;
     this.bossEnraged = false;
@@ -2214,7 +2219,12 @@ export class RunnerScene extends Phaser.Scene {
     this.marbleMood = 'oops';
     this.moodTimer = 1.5;
     playSfx('wrong', this.muted);
-    if (reason === 'boss_contact') {
+    if (reason === 'flew_away') {
+      this.bossCelebrateTimer = 1.35;
+      const bPos = this.getBossScreenPos();
+      this.spawnBurst(bPos.x, bPos.y, 34, SPARK_COLORS);
+      this.pushFeedback({ kind: 'wrong', badge: `🛡️ ${t('retryTitle')}`, message: t('retryBossFlewTitle') }, 1.35);
+    } else if (reason === 'boss_contact') {
       this.bossCelebrateTimer = 1.35;
       const mPos = this.getMarbleScreenPos();
       this.spawnBurst(mPos.x, mPos.y - 20, 34, [0xf43f5e, 0x7c3aed, 0xfacc15]);
@@ -3248,6 +3258,7 @@ export class RunnerScene extends Phaser.Scene {
     const answerStars = pct >= 0.9 ? 3 : pct >= 0.7 ? 2 : 1;
     // A Boss that flew home unbeaten costs one star, but a cleared stage always keeps one. Small Bosses never cost one.
     const stars = !won ? 0 : this.age === 4 ? 1 : Math.max(1, answerStars - (this.bossFled && !this.chapterRun?.fight?.mini ? 1 : 0));
+    const fight = this.chapterRun?.fight;
     const bossHpLeftPct = won
       ? 0
       : Math.max(1, Math.round((this.bossHp / Math.max(1, this.bossMaxHp)) * 100));
@@ -3265,6 +3276,7 @@ export class RunnerScene extends Phaser.Scene {
       clearedTopicIds: [...this.clearedTopicIds],
       missedDetails: [...this.missedDetails],
       bossHpLeftPct,
+      ...(fight ? { bossShields: { broken: fight.broken, total: fight.def.moves.length } } : {}),
       maxCombo: this.maxCombo,
       monstersCleared: this.monstersCleared,
       petFinds: this.petSkillAmount('nose') || this.petSkillAmount('gather') ? this.petHelped : 0,

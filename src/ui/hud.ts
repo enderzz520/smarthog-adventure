@@ -456,7 +456,7 @@ export function createHudOverlay(opts: {
     const powerPct = Math.max(100, Math.round(hud.powerPercent ?? 100));
     const cleared = hud.monstersCleared ?? 0;
 
-    const showLoadout = (hud.phase === 'running' || hud.phase === 'boss') && !readingPrompt;
+    const showLoadout = (hud.phase === 'running' || hud.phase === 'boss') && !readingPrompt && !hud.signOnRoad;
     loadoutCard.classList.toggle('is-hidden', !showLoadout);
     if (showLoadout) {
       const lvText = t('hudWandLevel', { level: wandLv });
