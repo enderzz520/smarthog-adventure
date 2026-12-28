@@ -15,6 +15,7 @@ import { fillShortStage, pickPracticeSheet, replayMix, reviewCount } from './pra
 import { answerWaitingBook, moveBook, waitingBooks } from './library/progress';
 import { buildAdaptivePool, freshNumbers, noteShown, randomSides } from './game/adaptive';
 import type { GameController, HudState } from './game/GameController';
+import { dropHalfRun, findHalfRun, keepHalfRun, type HalfRun } from './halfRun';
 import { backdropFor } from './biomes';
 import { islandBosses } from './game/bosses';
 import { withChapterPlaces } from './game/chapters';
@@ -30,6 +31,7 @@ import {
   mergeImportedSave,
   parseSaveCode,
   perHero,
+  recordAnswer,
   recordStageResult,
   resetProgress,
   saveState,
@@ -120,6 +122,7 @@ import {
 } from './ui/dialogs';
 import { GUEST_IDS, isGuest, islandsOf, YEAR5_ISLAND } from './guests';
 import { ART_ASSETS, SPEED_STEPS, artText, createHeroAvatar, el, inlineArt, kidName, listenerNames, listenersOf, uiArt, type SubjectFilterId } from './ui/dom';
+import { keepOffline, startOffline } from './offline';
 import { nextStage, takePlace, whenFree, withTimeout, type Place } from './ui/flow';
 import { bossCheer, openIslandCheer, type Prize } from './ui/cheer';
 import { createHudOverlay, type HudView } from './ui/hud';
@@ -434,6 +437,7 @@ function replaceSave(
 ): boolean {
   if (next) {
     save = next;
+    dropHalfRun(); // it belongs to the save before
     syncDocumentPreferences();
     showWorld();
   }
@@ -450,6 +454,7 @@ function undoReset() {
     return;
   }
   save = back;
+  dropHalfRun();
   syncDocumentPreferences();
   showWorld();
   activeDialog = openSaveNotice(`✓ ${t('safetyTitle')}`, t('undoDone'));
@@ -474,6 +479,7 @@ function replaceDamaged(next: SaveState | null) {
     return;
   }
   save = next;
+  dropHalfRun();
   syncDocumentPreferences();
   showWorld();
 }
@@ -522,6 +528,13 @@ async function ensureController(): Promise<GameController> {
       save = next;
       saveState(save);
     },
+    onAnswer: (q, ok, isBonus, state) => {
+      dropHalfRun(); // first: whatever fails now, no answer can count twice
+      // Written down at once, so a refresh loses none. Island 4 keeps no answers.
+      if (currentAge !== 4) save = recordAnswer(currentAge, q, ok, isBonus);
+      if (currentIsReview || currentIsSubjectPractice || !currentStage) return;
+      keepHalfRun({ heroId: save.heroId, day: localDateKey(), age: currentAge, stage: currentStage, isAdventure: currentIsAdventure, state });
+    },
     onGateFeedback: (fb) => {
       activeHud?.updateFeedback(fb);
     },
@@ -548,6 +561,7 @@ async function ensureController(): Promise<GameController> {
     },
     onStageComplete: (res: StageResult) => {
       stopSpeech();
+      dropHalfRun(); // before anything is paid, so it cannot be paid twice
       // Practice and Today's Adventure track Review Cove topics without touching Adventure Mix stars
       const recorded = currentIsSubjectPractice || currentIsAdventure ? { ...res, isReview: true } : res;
       const prevStars = recorded.isReview
@@ -555,7 +569,8 @@ async function ensureController(): Promise<GameController> {
         : (loadSave().stageStars[`${recorded.age}-${recorded.stageIndex}`] ?? 0);
       const wasDone = recorded.isReview || islandDone(loadSave());
       const awarded = awardStage(
-        recordStageResult(recorded, currentStage?.questions ?? []),
+        // The answers are in the save since onAnswer; here only the stars
+        recordStageResult(res.age === 4 ? recorded : { ...recorded, clearedTopicIds: [], missedTopicIds: [], bonusAnswers: [] }, currentStage?.questions ?? []),
         recorded,
         prevStars
       );
@@ -739,6 +754,8 @@ function showWorld() {
     onSelectHero: selectHero,
     next: nextStage(save, DEFAULT_SUMMARIES),
     onContinue: () => void continueAdventure(),
+    halfRun: findHalfRun(save.heroId, today),
+    onContinueHalf: () => void continueHalfRun(),
     onOpenRewards: () => showRewards(),
     onOpenTown: () => void showTown(),
     onOpenBossBridge: () => void showCoop('bridgeDash'),
@@ -904,6 +921,23 @@ async function continueAdventure() {
   if (next) await playStage(next, () => void continueAdventure());
 }
 
+/** The run that was left in the middle, from the question after the last answer. */
+async function continueHalfRun() {
+  const run = findHalfRun(save.heroId, localDateKey());
+  if (!run) return showWorld(); // finished or left behind in another tab
+  if (!run.isAdventure) {
+    primeSpeech(save.muted); // still inside the tap; iPad blocks speech that starts later
+    clearCurrentScreen();
+    uiEl.append(createLoadingCard(t('loadingStage')));
+    const island = await loadOr(() => loadIslandData(run.age), ['island', run.age], showWorld, undefined, () => void continueHalfRun());
+    if (!island) return;
+    currentIsland = island;
+    currentFilter = 'mix';
+    keepPlaces(island);
+  }
+  void startRun(run.age, run.stage, false, false, null, run.isAdventure, false, run.state);
+}
+
 /** From a button straight into a stage. */
 async function playStage(next: { age: number; index: number }, retry: () => void) {
   primeSpeech(save.muted); // still inside the tap; iPad blocks speech that starts later
@@ -912,9 +946,13 @@ async function playStage(next: { age: number; index: number }, retry: () => void
   const island = await loadOr(() => loadIslandData(next.age), ['island', next.age], showWorld, undefined, retry);
   if (!island) return;
   currentIsland = island;
+  keepPlaces(island);
   currentFilter = 'mix';
   void startRun(island.age, island.stages[next.index], false);
 }
+
+/** An island she has opened can be played without internet, with the pictures of all its stages. */
+const keepPlaces = (island: IslandData) => keepOffline(island.stages.map((s) => `./assets/art/${backdropFor(s.biome).file}.webp`));
 
 function showIsland(island: IslandData) {
   stopSpeech();
@@ -923,6 +961,7 @@ function showIsland(island: IslandData) {
   clearCurrentScreen();
   setScreen('island');
   currentIsland = island;
+  keepPlaces(island);
 
   const platinum =
     island.age !== 4 ? getIslandPlatinumStatus(save, island.age, island.stages.length) : undefined;
@@ -975,16 +1014,18 @@ async function startRun(
   isSubjectPractice = false,
   practiceList: StageData[] | null = null,
   isAdventure = false,
-  bossOnly = false
+  bossOnly = false,
+  goOn?: HalfRun['state']
 ) {
-  const isIslandStage = !isReview && !isSubjectPractice && !isAdventure;
+  if (!goOn) dropHalfRun();
+  const isIslandStage = !isReview && !isSubjectPractice && !isAdventure && !goOn;
   // Always from the stage as built: after a replay, `stage` is the mix she has just played
   if (isIslandStage && !bossOnly && currentIsland?.age === age) {
     stage = fillShortStage(save, currentIsland, replayMix(save, currentIsland, currentIsland.stages[stage.index]));
   }
   // Other numbers than last time, on random sides. A Boss retry keeps the questions she has just answered.
   const fresh = (q: QuestionItem) => randomSides(freshNumbers(save, q));
-  if (age !== 4 && !bossOnly) stage = { ...stage, questions: stage.questions.map(fresh) };
+  if (age !== 4 && !bossOnly && !goOn) stage = { ...stage, questions: stage.questions.map(fresh) };
   stopSpeech();
   primeSpeech(save.muted);
   const hadCard = Boolean(uiEl.querySelector('.loading-card'));
@@ -1037,7 +1078,7 @@ async function startRun(
   const failed = () => {
     if (token !== navToken) return;
     controller?.stop();
-    showLoadError(isAdventure ? ['today'] : ['island', age], () => void startRun(age, stage, isReview, isSubjectPractice, practiceList, isAdventure, bossOnly));
+    showLoadError(isAdventure ? ['today'] : ['island', age], () => void startRun(age, stage, isReview, isSubjectPractice, practiceList, isAdventure, bossOnly, goOn));
   };
   const ctrl = await withTimeout(ensureController()).catch((err) => {
     console.error(err);
@@ -1053,6 +1094,7 @@ async function startRun(
     isReview,
     gentleBoss: isAdventure,
     bossOnly,
+    goOn,
     muted: save.muted,
     reducedMotion: save.reducedMotion,
     slowPace: save.speedMultiplier === 1,
@@ -1063,7 +1105,7 @@ async function startRun(
     // Today's Adventure and practice leave no stars, so there any answered question counts too
     firstRun: !isReview && !Object.keys(save.stageStars).length && (isIslandStage || !Object.keys(save.learning.topics).length),
     // Practice lists can hold many new topics; two cards per run is the limit
-    teachTopicIds: stage.questions.filter(isNew).slice(0, 2).map((q) => q.topicId),
+    teachTopicIds: goOn?.teachTopicIds ?? stage.questions.filter(isNew).slice(0, 2).map((q) => q.topicId),
   });
   // The pictures can hang too, and there is no menu on this screen
   if (stageLoading) window.setTimeout(() => stageLoading && failed(), 45_000);
@@ -1928,6 +1970,7 @@ if (comeBack) openPlace(comeBack);
 watchSaveProblems(handleSaveProblem);
 // Asks the browser not to clear the save by itself; it may say no
 void navigator.storage?.persist?.().catch(() => {});
+startOffline();
 
 function checkIncomingSaveHash() {
   const params = new URLSearchParams(window.location.search);

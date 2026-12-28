@@ -1,6 +1,7 @@
 import './library.css';
 import { isVoiceSpeaking, playSfx, speakSentences, stopSpeech } from '../audio';
 import { t } from '../i18n';
+import { keepOffline } from '../offline';
 import { localDateKey } from '../rewards';
 import type { LibraryProgress } from '../types';
 import { openNativeDialog, type DialogHandle } from '../ui/dialogs';
@@ -65,6 +66,9 @@ export function renderReader(opts: {
   const loadPicture = (at: number) => {
     if (at >= 0) new Image().src = pictureOf(pages[at]);
   };
+
+  // A book she has opened can be read without internet, to the last picture
+  keepOffline(text.chapters.flatMap((c) => c.art ?? []));
 
   const chapterTitle = el('h1', { className: 'library-reader-chapter' });
   const body = el('div', { className: 'library-page-text', attrs: { tabindex: '0' } });
