@@ -202,7 +202,7 @@
   ],
   [
    {"q": "What did Peter bring home for the boys?", "options": ["Some nuts", "Some cake", "Some eggs"], "answer": 0, "page": 14, "proof": "He had brought nuts for the boys as well as the correct time for Wendy."},
-   {"q": "What did John want to do while Peter was out?", "options": ["Sleep in Michael’s basket", "Do a trick for Wendy", "Sit in Peter’s chair"], "answer": 2, "page": 9, "proof": "“May I sit in Peter’s chair, as he is not here?”"}
+   {"q": "What did John ask to do at tea?", "options": ["Sleep in Michael’s basket", "Do a trick for Wendy", "Sit in Peter’s chair"], "answer": 2, "page": 9, "proof": "“May I sit in Peter’s chair, as he is not here?”"}
   ],
   [
    {"q": "Peter said he once flew home to his mother. What did he find?", "options": ["An empty house", "A sleeping dog", "A barred window"], "answer": 2, "page": 11, "proof": "but the window was barred, for mother had forgotten all about me"},
@@ -218,7 +218,7 @@
   ],
   [
    {"q": "What was Smee doing while Hook was sad?", "options": ["Sewing", "Cooking", "Fishing"], "answer": 0, "page": 12, "proof": "staring at Smee, who was hemming placidly"},
-   {"q": "What did Wendy write on the ship’s dirty windows?", "options": ["Dirty pig", "Bad men", "Help us"], "answer": 0, "page": 24, "proof": "“Dirty pig;” and she had already written it on several."}
+   {"q": "What did Wendy write on the ship’s windows?", "options": ["Dirty pig", "Bad men", "Help us"], "answer": 0, "page": 24, "proof": "“Dirty pig;” and she had already written it on several."}
   ],
   [
    {"q": "What did Slightly have in the fight?", "options": ["A whistle", "A long rope", "A lantern"], "answer": 2, "page": 28, "proof": "who did not fight, but ran about with a lantern"},
