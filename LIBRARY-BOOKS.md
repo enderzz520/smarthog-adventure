@@ -21,13 +21,19 @@
 | Peter and Wendy，即 Peter Pan（1911） | J. M. Barrie（1937） | F. D. Bedford（1954） | 无 | ✅ | [Standard Ebooks](https://standardebooks.org/ebooks/j-m-barrie/peter-and-wendy) | 17 / 663 |
 
 - **没有用任何原版插图**，封面是自己画的色块。插画师只是预先查好，方便以后加图。
-- Peter Rabbit 第 1 章和 Alice 各章（第 8、10 章还没有）的插图是 Rumi 用 Muse 画的，不是原版插图。
+- Peter Rabbit 第 1 章和 Alice 各章的插图是 Rumi 用 Muse 画的，不是原版插图。
 - 一页是孩子看的一小段（最多约 90 词），不是纸书的页。
 - **Standard Ebooks 的文本会统一旧拼写**，例如 to-night 改成 tonight；三本都用 CC0 发布。它的版本以 Gutenberg 转录为底本。
 - 斜体没有保留，文字没有动。Alice 卷首诗和 Oz 作者序不是故事正文，没有放。
 - Peter Rabbit 去掉了 Gutenberg 的许可证和所有字样。Standard Ebooks 没有收这一本。
 - Peter Pan 在英国另有一项给 Great Ormond Street Hospital 的版税权，只在英国有效。
 - "Peter Rabbit" 的名字和形象可能仍是商标。家里用问题不大，不要拿它做宣传或卖东西。这一条没有去查商标登记。
+
+**我们自己写的书**（不是公版书，版权是我们自己的）：
+
+| 书 | 作者名 | 正文 | 插图和封面 | 章 / 页 |
+|---|---|---|---|---|
+| Bo and the Foggy Post（2026） | SmartHog Stories | 我们自己写的，`src/library/texts/bo-foggy-post.json` | Rumi 用 Muse 画，6 页各一张，封面一张 | 1 / 6 |
 
 ## 只有书目卡的书（仍有版权）
 
@@ -52,11 +58,11 @@
 
 | 星 | 意思 | 书 |
 |---|---|---|
-| 1 | 一次读完 | Peter Rabbit、Billie B Brown |
+| 1 | 一次读完 | Bo and the Foggy Post、Peter Rabbit、Billie B Brown |
 | 2 | 短章节书，几天读完 | The 13-Storey Treehouse、Isadora Moon、Dinosaurs Before Dark |
 | 3 | 长书，慢慢读 | Oz、Alice、Peter Pan、Matilda、Charlotte’s Web、The Magic Faraway Tree、Winnie-the-Pooh |
 
-能在游戏里读的 4 本按正文长度分；8 本借阅书是凭常识估的长度，没有查证。
+能在游戏里读的 5 本按正文长度分；8 本借阅书是凭常识估的长度，没有查证。
 
 ## 没有查实的
 

@@ -118,8 +118,8 @@ assert.ok([i6[5].topicId, i7[4].topicId].includes(back.missed.topicId));
 assert.ok(back.learned.length === 3 && back.learned.every((s) => s.length > 10));
 assert.deepEqual(await T.pickLookBack(empty, load), { missed: null, learned: [] });
 const lib = (books) => ({ books, readDays: [], timer: { date: '', seconds: 0 } });
-assert.equal(T.pickAdventureBook(lib({})).id, 'peter-rabbit');
-assert.equal(T.pickAdventureBook(lib({ 'peter-rabbit': { shelf: 'done', at: 1 } })).id, 'wizard-of-oz');
+assert.equal(T.pickAdventureBook(lib({})).id, 'bo-foggy-post');
+assert.equal(T.pickAdventureBook(lib({ 'bo-foggy-post': { shelf: 'done', at: 1 }, 'peter-rabbit': { shelf: 'done', at: 1 } })).id, 'wizard-of-oz');
 assert.equal(T.pickAdventureBook(lib({ alice: { shelf: 'reading', page: 3, at: 1 } })).id, 'alice');
 
 // 9. Santa's challenge is over: no way in, on no date, and its questions, words and voice are gone (check:save covers the kept record)
@@ -165,7 +165,7 @@ assert.equal(readingStars(moveBook(shelf, 'alice', 'done')), 4);
 
 // Read to me: sentences give the page back exactly, and a position finds its word
 const { splitSentences, wordAt } = await import('../src/library/sentences.ts');
-for (const book of ['peter-rabbit', 'oz', 'alice', 'peter-pan']) {
+for (const book of ['bo-foggy-post', 'peter-rabbit', 'oz', 'alice', 'peter-pan']) {
   const text = JSON.parse(fs.readFileSync(new URL(`../src/library/texts/${book}.json`, import.meta.url)));
   for (const par of text.chapters.flatMap((c) => c.pages.flat())) {
     const parts = splitSentences(par);
