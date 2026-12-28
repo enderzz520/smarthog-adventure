@@ -232,14 +232,14 @@ export const WALKS: ReadonlyArray<{ x: number; y: number }> = [
 export const MAX_RESIDENTS_OUT = 3;
 export const PETS_OUT = 1;
 
-/** Where the monsters in the Collection live. Same rules as in economy/pets.ts (checked by check:town). */
-export const MONSTERS: ReadonlyArray<{ id: string; how: string }> = [
+/** Where the monsters in the Collection live. Same rules as in economy/pets.ts (checked by check:town). `year5` is for the player who sees that island. */
+export const MONSTERS: ReadonlyArray<{ id: string; how: string; year5?: string }> = [
   { id: 'pet_mon_puff', how: 'Win stage 1 on any island' },
   { id: 'pet_mon_sparkling', how: 'Win stage 2 on Island 6' },
   { id: 'pet_mon_ember', how: 'Win a stage on Island 7' },
-  { id: 'pet_mon_frost', how: 'Win a stage on Island 8 or 9' },
+  { id: 'pet_mon_frost', how: 'Win a stage on Island 8 or 9', year5: 'Win a stage on Year 5 Island, or Island 8 or 9' },
   { id: 'pet_boss_cloud_dragon', how: 'Win stage 1 on any island' },
   { id: 'pet_boss_storm_king', how: 'Win stage 3 on any island' },
   { id: 'pet_boss_reef_titan', how: 'Win stage 5 on Island 7' },
-  { id: 'pet_boss_star_emperor', how: 'Win a stage on Island 9' },
+  { id: 'pet_boss_star_emperor', how: 'Win a stage on Island 9', year5: 'Win a stage on Year 5 Island or Island 9' },
 ];
