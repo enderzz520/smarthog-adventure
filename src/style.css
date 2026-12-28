@@ -1681,6 +1681,8 @@ body {
 .post-hero { display: grid; place-items: center; min-width: 290px; height: 270px; }
 @media (min-width: 641px) { .post-stage .post-sub { white-space: nowrap; } }
 @media (max-width: 800px) { .post-stage { gap: 10px; } .post-chest { padding: 0; } }
+/* A low screen: a smaller chest, so the row of rewards stays above the button also after a new level or a Boss that flew home */
+@media (min-width: 641px) and (max-height: 740px) { .post-chest img { width: 210px; height: 180px; } .post-hero { height: 200px; } }
 /* The other rewards: a row of pictures that opens */
 .post-treats summary { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 56px; margin: 0 auto; width: fit-content; max-width: 100%; padding: 4px 16px; border: 3px solid var(--ink); border-radius: 18px; background: #fef9c3; box-shadow: 0 4px 0 var(--ink); font-size: 1.1rem; font-weight: 900; list-style: none; cursor: pointer; }
 .post-treats summary::-webkit-details-marker { display: none; }
