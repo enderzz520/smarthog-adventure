@@ -546,10 +546,11 @@ export function createHudOverlay(opts: {
     if (showBossWarn) {
       const lv = Math.max(1, hud.bossLevel ?? 1);
       setDrawn(bossWarnTitle, `⚠️ ${t('bossWarningSplash', { level: lv })}`);
-      bossWarnName.textContent = hud.bossName || t('bossIntro');
+      bossWarnName.textContent = `${hud.bossName || t('bossIntro')}${hud.shieldBoss ? '' : ` · ${t('bossTap')}`}`;
     }
 
-    const showBoss = hud.phase === 'boss' && hud.bossMaxHp > 0 && !hud.cue && feedbackKind !== 'bossFriend';
+    // The warning stands where the Boss's bar will be, so the Boss itself is never covered
+    const showBoss = hud.phase === 'boss' && hud.bossMaxHp > 0 && !hud.cue && feedbackKind !== 'bossFriend' && !showBossWarn;
     bossWrap.classList.toggle('is-hidden', !showBoss);
     if (showBoss) {
       const ratio = Math.max(0, Math.min(1, hud.bossHp / hud.bossMaxHp));
