@@ -6,6 +6,7 @@ import {
   adventureSteps,
   currentIslandAge,
   markStep,
+  neediest,
   pickAdventureBook,
   pickAdventureQuestions,
   pickLookBack,
@@ -1546,7 +1547,17 @@ async function showWeekly(initialHero = save.heroId) {
     ['weekly', initialHero]
   );
   if (!loaded) return;
-  const [{ renderWeeklyScreen }, islands] = loaded;
+  const [{ renderWeeklyScreen, reportKids }, islands] = loaded;
+  const practiseFirst = await loadOr(
+    async () =>
+      Object.fromEntries(
+        await Promise.all(
+          reportKids(profiles).map(async (id) => [id, neediest(await pickAdventureQuestions(profiles[id], loadIslandData))] as const)
+        )
+      ) as Partial<Record<HeroId, QuestionItem[]>>,
+    ['weekly', initialHero]
+  );
+  if (!practiseFirst) return;
   const questions = islands.flatMap((island) => island.stages.flatMap((stage) => stage.questions));
   const withVariants = new Set(questions.filter((q) => q.variants).map((q) => q.topicId));
   showMenuPage('weekly', () =>
@@ -1558,6 +1569,11 @@ async function showWeekly(initialHero = save.heroId) {
       initialHero,
       muted: save.muted,
       onOpenSheet: (heroId) => void showPracticeSheet(heroId, 'weekly'),
+      practiseFirst,
+      onPractise: (heroId) => {
+        if (save.heroId !== heroId) save = switchHero(save, heroId);
+        void startAdventureRun();
+      },
       onBack: () => showWorld(),
     })
   );

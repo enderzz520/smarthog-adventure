@@ -3600,6 +3600,10 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
 .weekly-kids .btn { flex: 1; }
 .weekly-card { padding: 16px 20px; }
 .weekly-card h2, .weekly-card p, .weekly-card dl, .weekly-card dd { margin: 0; }
+.weekly-first { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.weekly-first > div { flex: 1 1 380px; }
+.weekly-first ol { margin: 6px 0; padding-left: 1.4em; font-size: 1.1rem; font-weight: 800; line-height: 1.5; }
+.weekly-more { min-width: 64px; min-height: 44px; margin: -11px 0 -11px 6px; padding: 0 8px; border: 0; background: none; font: inherit; font-weight: 900; color: #1d4ed8; text-decoration: underline; cursor: pointer; touch-action: manipulation; }
 .weekly-row { display: grid; grid-template-columns: 260px 1fr; gap: 4px 18px; padding: 12px 0; }
 .weekly-row + .weekly-row { border-top: 2px solid #e2e8f0; }
 .weekly-row dt { display: flex; flex-direction: column; }
