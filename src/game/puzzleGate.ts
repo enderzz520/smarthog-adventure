@@ -46,10 +46,24 @@ interface Sum {
   lead?: string;
 }
 
+/** Close to the answer, on either side: `by` too many, or too few when `few` */
+const off = (answer: number, by: number, few: boolean) => (few && answer > by ? answer - by : answer + by);
+
+/**
+ * total − part, as children get it wrong: the bigger digit minus the smaller one without swapping, which leaves 10 (or 100, or 1,000)
+ * too many. With nothing to swap: one ten out, or one out while the numbers are small.
+ */
+const gapSlip = (total: number, part: number): number => {
+  const answer = total - part;
+  const swap = [10, 100, 1000].find((p) => total % p < part % p && answer >= p);
+  const by = swap ?? (answer >= 200 ? 100 : answer >= 20 || answer % 10 === 0 ? 10 : 1);
+  return off(answer, by, !swap && (total / by) % 2 < 1);
+};
+
 const plus = (a: number, b: number): Sum => ({
   text: `${n(a)} + □ = ${n(a + b)}`,
   answer: b,
-  slip: a + b + a,
+  slip: gapSlip(a + b, a),
   why: `${n(a)} + ${n(b)} = ${n(a + b)}. You can check it: ${n(a + b)} − ${n(a)} = ${n(b)}.`,
   hint: `Start at ${n(a)}. How far is it to ${n(a + b)}?`,
 });
@@ -57,7 +71,7 @@ const plus = (a: number, b: number): Sum => ({
 const minus = (a: number, b: number): Sum => ({
   text: `${n(a)} − □ = ${n(a - b)}`,
   answer: b,
-  slip: a + (a - b),
+  slip: gapSlip(a, a - b),
   why: `${n(a)} − ${n(b)} = ${n(a - b)}. You can check it: ${n(a - b)} + ${n(b)} = ${n(a)}.`,
   hint: `You start with ${n(a)} and ${n(a - b)} are left. How many went away?`,
 });
@@ -65,7 +79,7 @@ const minus = (a: number, b: number): Sum => ({
 const times = (a: number, b: number): Sum => ({
   text: `${n(a)} × □ = ${n(a * b)}`,
   answer: b,
-  slip: b + 1,
+  slip: off(b, 1, (a + b) % 2 === 1),
   why: `${n(a)} × ${n(b)} = ${n(a * b)}. You can check it: ${n(a * b)} ÷ ${n(a)} = ${n(b)}.`,
   hint: `How many groups of ${n(a)} make ${n(a * b)}?`,
 });
@@ -73,7 +87,7 @@ const times = (a: number, b: number): Sum => ({
 const over = (a: number, b: number): Sum => ({
   text: `${n(a * b)} ÷ □ = ${n(a)}`,
   answer: b,
-  slip: b + 1,
+  slip: off(b, 1, (a + b) % 2 === 1),
   why: `${n(a * b)} ÷ ${n(b)} = ${n(a)}, because ${n(a)} × ${n(b)} = ${n(a * b)}.`,
   hint: `Think of times: ${n(a)} × which number makes ${n(a * b)}?`,
 });
@@ -86,7 +100,7 @@ const countIn = (rand: Rand, steps: number[]): Sum => {
     lead: `Count in ${n(step)}s.`,
     text: `${row.map(n).join(', ')}, □`,
     answer: from + 3 * step,
-    slip: row[2] + 1,
+    slip: step >= 10 ? from + 4 * step : off(from + 3 * step, 1, (from / step) % 2 === 1),
     why: `Each number is ${n(step)} more: ${n(row[2])} + ${n(step)} = ${n(from + 3 * step)}.`,
     hint: `Add ${n(step)} to ${n(row[2])}.`,
   };
@@ -133,7 +147,8 @@ const SUMS: Record<number, Array<[slug: string, name: string, make: (rand: Rand)
         return {
           text: `${words} of □ = ${one}`,
           answer: one * part,
-          slip: one + part,
+          // A half taken for a quarter; for a half, two too many or too few
+          slip: part === 4 ? one * 2 : off(one * 2, 2, one % 2 === 1),
           why: `${part} equal parts of ${one} make ${one * part}.`,
           hint: `${one} is one part. There are ${part} equal parts.`,
         };
@@ -152,7 +167,7 @@ const SUMS: Record<number, Array<[slug: string, name: string, make: (rand: Rand)
         return {
           text: `${a} × □ + ${c} = ${a * b + c}`,
           answer: b,
-          slip: b + 1,
+          slip: off(b, 1, (a + b) % 2 === 1),
           why: `Take away ${c}: ${a * b + c} − ${c} = ${a * b}. Then ${a * b} ÷ ${a} = ${b}.`,
           hint: `First take the ${c} away from ${a * b + c}.`,
         };
@@ -167,8 +182,8 @@ const SUMS: Record<number, Array<[slug: string, name: string, make: (rand: Rand)
       return {
         text: `${a} × ${b} = □`,
         answer: a * b,
-        // Forgot that the tens digit stands for tens
-        slip: a * (tens / 10) + a * (b - tens),
+        // Lost or added a ten (or a hundred) while carrying
+        slip: off(a * b, a * b < 300 ? 10 : 100, a % 2 === 1),
         why: b === tens ? `${a} × ${tens / 10} = ${n(a * (tens / 10))}, and ten times that is ${n(a * b)}.` : `${a} × ${tens} = ${n(a * tens)} and ${a} × ${b - tens} = ${n(a * (b - tens))}. Together: ${n(a * b)}.`,
         hint: b === tens ? `Work out ${a} × ${tens / 10} first, then make it ten times bigger.` : `Split ${b} into ${tens} and ${b - tens}. Multiply each part, then add.`,
       };
@@ -181,7 +196,7 @@ const SUMS: Record<number, Array<[slug: string, name: string, make: (rand: Rand)
         return {
           text: `${b} × □ + ${a} = ${a + b * c}`,
           answer: c,
-          slip: c + 1,
+          slip: off(c, 1, (b + c) % 2 === 1),
           why: `Take away ${a}: ${a + b * c} − ${a} = ${b * c}. Then ${b * c} ÷ ${b} = ${c}.`,
           hint: `First take the ${a} away from ${a + b * c}.`,
         };
@@ -210,7 +225,8 @@ const SUMS: Record<number, Array<[slug: string, name: string, make: (rand: Rand)
         return {
           text: `${pct}% of ${one * part} = □`,
           answer: one,
-          slip: one * part - pct === one ? one + 1 : Math.abs(one * part - pct),
+          // The share of twice the percent; for a half, one ten or one out
+          slip: part === 2 ? off(one, one >= 20 ? 10 : 1, one % 2 === 1) : one * 2,
           why: `${pct}% is one of ${part} equal parts, and ${one * part} ÷ ${part} = ${one}.`,
           hint: `How many lots of ${pct}% make 100%? Share ${one * part} into that many parts.`,
         };
@@ -226,7 +242,8 @@ function equalFraction(rand: Rand, list: Array<[number, number]>, most: number):
   return {
     text: `${top}/${bottom} = □/${bottom * k}`,
     answer: top * k,
-    slip: top + bottom * k - bottom,
+    // Times one too many or one too few
+    slip: off(top * k, top, (top + k) % 2 === 1),
     why: `The bottom is ${k} times bigger, so the top is too: ${top} × ${k} = ${top * k}.`,
     hint: `${bottom} times what makes ${bottom * k}? Do the same to the top.`,
   };
