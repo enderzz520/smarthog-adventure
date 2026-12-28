@@ -855,6 +855,7 @@ function createLevelBoard(
               attrs: { title: t('levelXpOf', { into: l.into, need: l.need }) },
               children: [bar],
             }),
+            el('span', { className: 'level-xp', text: t('levelXpOf', { into: l.into, need: l.need }) }),
           ],
         });
       }),

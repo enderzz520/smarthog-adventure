@@ -2600,7 +2600,7 @@ dialog.app-dialog[open] {
 .level-board-together { margin: 0; font-weight: 900; }
 .level-row {
   display: grid;
-  grid-template-columns: 48px minmax(80px, auto) auto 1fr;
+  grid-template-columns: 48px minmax(80px, auto) auto 1fr minmax(118px, auto);
   align-items: center;
   gap: 10px;
   padding: 4px 8px;
@@ -2652,7 +2652,7 @@ dialog.app-dialog[open] {
 }
 @media (max-width: 560px) {
   .level-row { grid-template-columns: 48px 1fr auto; }
-  .level-bar { grid-column: 2 / -1; }
+  .level-bar, .level-xp { grid-column: 2 / -1; }
 }
 
 /* --- Activity Launch Dock (Style Studio / Workshop / Co-op) --- */
@@ -3577,7 +3577,7 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
   .island-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-.screen-menu .section-heading { margin-top: 8px; }
+.screen-menu .section-heading { margin-top: 8px; font-size: 2rem; }
 .screen-today, .screen-weekly { display: flex; flex-direction: column; gap: 14px; }
 .today-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px 18px; }
 .today-head > div:nth-child(2) { flex: 1 1 280px; }
@@ -3696,19 +3696,20 @@ dialog.app-dialog:not(.dialog-teacher, .dialog-sync, .dialog-save-safety, .dialo
   box-shadow: none;
 }
 
-/* Play: three big cards fill the page above the menu bar */
+/* Play: three big cards, as tall as what is on them, in the middle of the page */
 .screen-menu { display: flex; flex-direction: column; align-items: flex-start; min-height: calc(100dvh - var(--nav-h, 0px)); padding-bottom: 20px; }
-.screen-menu .activity-dock { flex: 1; width: 100%; grid-template-columns: 1fr; gap: 16px; margin: 0; }
+.screen-menu .activity-dock { flex: 1; width: 100%; grid-template-columns: 1fr; align-content: center; gap: 16px; margin: 0; }
 .screen-menu .dock-card { display: grid; grid-template-columns: auto minmax(0, 380px); align-content: center; justify-content: center; gap: 12px 28px; padding: 12px 24px; }
 .screen-menu :is(.dock-icon, .dock-art) { grid-row: span 2; }
 .screen-menu .dock-copy { align-self: end; }
 .screen-menu .dock-badges { align-self: start; margin-top: 0; }
-.screen-menu .dock-icon { font-size: 9rem; }
-.screen-menu :is(.dock-icon, .dock-art) { display: flex; align-items: center; justify-content: center; width: 230px; max-width: 100%; height: 210px; }
+.screen-menu .dock-icon { font-size: min(9rem, 13.5dvh); }
+.screen-menu :is(.dock-icon, .dock-art) { display: flex; align-items: center; justify-content: center; width: 230px; max-width: 100%; height: clamp(120px, 17dvh, 210px); }
 .screen-menu .dock-title { font-size: 2rem; }
 .screen-menu .dock-sub { font-size: 1.3rem; }
 .screen-menu .dock-pill { font-size: 1.1rem; }
 @media (orientation: landscape) {
+  .screen-menu :is(.dock-icon, .dock-art) { height: clamp(150px, 27dvh, 300px); }
   .screen-menu .activity-dock { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .screen-menu .dock-card { display: flex; gap: 20px; align-items: center; padding: 16px 12px; text-align: center; }
   .screen-menu .dock-copy { align-self: auto; align-items: center; gap: 10px; }

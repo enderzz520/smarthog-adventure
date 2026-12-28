@@ -133,7 +133,7 @@ export function renderWordWheel(ctx: GameCtx): GameView {
           className: `ww-pill${done ? ' is-solved' : ''}${w === selected ? ' is-active' : ''}`,
           children: [
             el('strong', { className: 'ww-pill-mark', text: done ? '✓' : w.dir === 'h' ? '→' : '↓', attrs: { 'aria-hidden': 'true' } }),
-            el('span', { children: [done ? `${w.word}: ${w.clue}` : w.clue, done ? null : el('small', { text: ` ${w.word.length} letters` })] }),
+            el('span', { children: [done ? `${w.word}: ${w.clue}` : `${w.clue} `, done ? null : el('small', { text: `${w.word.length} letters` })] }),
           ],
           attrs: { 'aria-label': `${done ? w.word : `${w.word.length} letter word ${w.dir === 'h' ? 'across' : 'down'}`}: ${w.clue}` },
           onClick: () => select(w),

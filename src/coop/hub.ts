@@ -1,5 +1,6 @@
 import './coop.css';
 import { playNote, playSfx, stopSpeech } from '../audio';
+import { t } from '../i18n';
 import { createHeroAvatar, drawnEl as el, setDrawn } from '../ui/dom';
 import type { CoopProgress, HeroId } from '../types';
 import { DAILY_COUNT, solveDaily, WIN_COINS, WIN_XP } from '../minigames/award';
@@ -88,7 +89,7 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
     playSfx('click', opts.muted);
     const done = solvedToday(mode);
     const card = (slot: number) => {
-      const { icon, title, desc } = mode === 'bridgeDash' ? { icon: '🌉', title: 'Bridge Dash', desc: slot ? 'The same bridge and Boss, with harder questions.' : BRIDGE } : PICNICS[picnicMode(todayKey(), slot)];
+      const { icon, title, desc } = mode === 'bridgeDash' ? { icon: '🌉', title: t('dockBossTitle'), desc: slot ? 'The same bridge and Boss, with harder questions.' : BRIDGE } : PICNICS[picnicMode(todayKey(), slot)];
       return el('button', {
         className: 'coop-mode-card crayon-frame',
         onClick: () => startGame(mode, slot),
@@ -107,8 +108,10 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
       el('header', {
         className: 'coop-topbar crayon-frame',
         children: [
-          el('button', { className: 'coop-btn coop-back', text: '← Team Hub', onClick: showHub }),
-          el('h1', { children: mode === 'bridgeDash' ? ['🌉 Twin-Hero Bridge Dash'] : [basketPicture(), ' Island Picnic Express'] }),
+          opts.startWith
+            ? el('button', { className: 'coop-btn coop-back', text: `← ${opts.backLabel}`, onClick: opts.onBack })
+            : el('button', { className: 'coop-btn coop-back', text: '← Team Hub', onClick: showHub }),
+          el('h1', { children: mode === 'bridgeDash' ? [`🌉 ${t('dockBossTitle')}`] : [basketPicture(), ' Island Picnic Express'] }),
         ],
       }),
       el('p', { className: 'coop-pill coop-hint', text: 'Sit on each side of the iPad. Left side is Mia’s, right side is Zoe’s.' }),
@@ -176,7 +179,7 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
       el('header', {
         className: 'coop-topbar crayon-frame',
         children: [
-          el('button', { className: 'coop-btn coop-back', text: '← Back to Islands', onClick: () => { stopGame(); opts.onBack(); } }),
+          el('button', { className: 'coop-btn coop-back', text: `← ${opts.backLabel}`, onClick: () => { stopGame(); opts.onBack(); } }),
           el('h1', { text: 'Mia & Zoe Team Hub' }),
           el('span', {
             className: `coop-pill${dailyReady ? ' is-ready' : ''}`,
@@ -191,7 +194,7 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
       el('div', {
         className: 'coop-modes',
         children: [
-          modeCard('bridgeDash', '🌉', 'Twin-Hero Bridge Dash', BRIDGE),
+          modeCard('bridgeDash', '🌉', t('dockBossTitle'), BRIDGE),
           modeCard('picnicExpress', basketPicture(), 'Island Picnic Express', 'Share your trays and fill picnic baskets as a team.'),
         ],
       }),
@@ -356,7 +359,7 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
               el('button', { className: 'coop-btn', text: '🔁 Play again', onClick: () => startGame(...last) }),
               el('button', { className: 'coop-btn', text: '🌟 Today’s games', onClick: () => showDaily(last[0]) }),
               el('button', { className: 'coop-btn', text: '🏠 Team Hub', onClick: showHub }),
-              el('button', { className: 'coop-btn coop-back', text: '← Back to Islands', onClick: () => opts.onBack() }),
+              el('button', { className: 'coop-btn coop-back', text: `← ${opts.backLabel}`, onClick: () => opts.onBack() }),
             ],
           }),
           el('p', { className: 'coop-muted', text: 'Great stopping point! Maybe tell a grown-up what you learned together. 🌞' }),

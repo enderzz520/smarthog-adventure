@@ -221,8 +221,8 @@ export function renderStarstruck(ctx: GameCtx): GameView {
     const n = sizeOf(p);
     const left = n - starsOf(board).length;
     shell.status.textContent = left
-      ? `${p.title}: plant ${left} more star${left === 1 ? '' : 's'}. ${RULE}`
-      : RULE;
+      ? `${p.title}: plant ${left} more star${left === 1 ? '' : 's'}.`
+      : 'All stars are planted. Check them against the rule!';
   }
 
   function tap(r: number, c: number): void {
@@ -281,7 +281,7 @@ export function renderStarstruck(ctx: GameCtx): GameView {
     playSfx('click', ctx.muted);
     paint();
     const conflict = findConflicts(puzzle(), board);
-    setDrawn(shell.status, conflict ? conflict.tip : RULE);
+    setDrawn(shell.status, conflict ? conflict.tip : 'Undid that step.');
   }
 
   function clearBoard(): void {
@@ -291,7 +291,7 @@ export function renderStarstruck(ctx: GameCtx): GameView {
     hintAt = null;
     playSfx('click', ctx.muted);
     paint();
-    shell.status.textContent = RULE;
+    shell.status.textContent = 'An empty garden. Tap a square to plant a star.';
   }
 
   function load(i: number): void {
@@ -306,7 +306,7 @@ export function renderStarstruck(ctx: GameCtx): GameView {
     hintAt = null;
     focusR = 0;
     focusC = 0;
-    setDrawn(shell.status, `${puzzle().title}: ${RULE}`);
+    setDrawn(shell.status, `${puzzle().title}: tap a square to plant a star.`);
     paint();
     drawChips();
   }
