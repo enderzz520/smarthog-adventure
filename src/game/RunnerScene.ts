@@ -200,6 +200,12 @@ const SPEED_PROFILES: Record<SpeedMultiplier, SpeedProfile> = {
 };
 
 const INK = 0x2b2d42;
+/** On a tall screen a shield Boss is this high while its doors are up, and stands on this much free road above them */
+const BOSS_OVER_DOORS = { height: 150, gap: 34 };
+/** A beaten Boss gets dizzy, laughs and gives a high five (ui/cheer.ts) */
+const BOSS_CHEER_SEC = 2.4;
+/** First question ever: each line of the hint stays this long */
+const COACH_SEC = 3;
 /** A stage waits this long for its backdrop, then starts on the plain sky */
 const BACKDROP_WAIT_MS = 8000;
 /** Islands with the coloured-pencil boardwalk, gates and monsters (docs/ART-STYLE.md); Island 7 gets its own road */
@@ -332,6 +338,8 @@ export class RunnerScene extends Phaser.Scene {
   private finalHelpers = 0;
   private nextBonus: ReturnType<AdaptiveTracker['take']> = null;
   private teachTopicIds = new Set<string>();
+  /** How to play, during the first question of a hero's first run; `time` is spent on this step */
+  private coach: { step: 'side' | 'answer'; moved: boolean; time: number } | null = null;
   /** The open card; the run stands still until it is closed */
   private card: RunCard | null = null;
 
@@ -380,6 +388,8 @@ export class RunnerScene extends Phaser.Scene {
   private bossZ = 0.28;
   /** 0..1: a shield Boss moves beside the road, so it never hides pads or numbers she has to read, nor hides behind wide doors */
   private bossAside = 0;
+  /** 0..1: on a tall screen there is no room beside the doors, so it goes above them */
+  private bossAbove = 0;
   /** Bottom edge of the question box or HP bar over the Boss, in pixels. Picture only: nothing in the fight reads it. */
   private bossClearY = 0;
   private bossClearGoal = 0;
@@ -811,6 +821,7 @@ export class RunnerScene extends Phaser.Scene {
           this.targetX = Phaser.Math.Clamp(this.roadX(px), -0.78, 0.78);
         }
         if (this.phase === 'running') {
+          this.coachMoved();
           this.targetX = px < this.viewW * 0.5 ? -0.56 : 0.56;
           if (this.chapterRun?.section) this.targetX = this.roadX(px);
         }
@@ -857,10 +868,12 @@ export class RunnerScene extends Phaser.Scene {
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
         e.preventDefault();
         this.keys.left = true;
+        this.coachMoved();
         if (this.phase === 'running' || this.chapterRun?.section) this.targetX = this.keyLane(-1);
       } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
         e.preventDefault();
         this.keys.right = true;
+        this.coachMoved();
         if (this.phase === 'running' || this.chapterRun?.section) this.targetX = this.keyLane(1);
       } else if (e.code === 'Space' || e.code === 'Enter') {
         if (this.phase === 'boss' && !this.bossFriend && !this.bossLost) {
@@ -961,6 +974,7 @@ export class RunnerScene extends Phaser.Scene {
     this.finalHelpers = 0;
     this.nextBonus = null;
     this.teachTopicIds = new Set(opts.teachTopicIds);
+    this.coach = opts.firstRun ? { step: 'side', moved: false, time: 0 } : null;
     this.card = null;
 
     const lo = this.loadout;
@@ -1260,6 +1274,7 @@ export class RunnerScene extends Phaser.Scene {
       nextRewardKind: this.phase === 'running' && !cue ? this.activeGate?.rewardKind : undefined,
       nextRewardAmount: this.phase === 'running' ? this.activeGate?.rewardAmount : undefined,
       isMathBonus,
+      coach: this.coach && asking ? { step: this.coach.step, moved: this.coach.moved } : undefined,
       bossHp: Math.max(0, Math.ceil(this.bossHp)),
       bossMaxHp: this.bossMaxHp,
       bossLevel: this.bossLevel,
@@ -1304,9 +1319,18 @@ export class RunnerScene extends Phaser.Scene {
     return { kind: 'power', amount: 25 };
   }
 
+  private waveSize(): number {
+    return Math.min(5, 3 + Math.floor(this.gateIndex / 3));
+  }
+
+  /** Monsters a classic Boss calls when half its power is gone */
+  private classicMinions(): number {
+    return this.bossLevel >= 3 ? 3 : 2;
+  }
+
   private spawnMonsterWave(startZ = 0.24, countOverride?: number, maxTierOverride?: 1 | 2 | 3): void {
     const stageProgress = this.gateIndex;
-    const count = countOverride ?? Math.min(5, 3 + Math.floor(stageProgress / 3));
+    const count = countOverride ?? this.waveSize();
     const lanes = [-0.56, -0.2, 0.2, 0.56, 0];
 
     for (let i = 0; i < count; i++) {
@@ -1408,21 +1432,41 @@ export class RunnerScene extends Phaser.Scene {
     this.emitHud();
     if (this.age <= 10) {
       const gateRef = this.activeGate;
-      speakQuestion({
-        age: q.age ?? this.age,
-        topicId: voiceClip(q),
-        prompt: q.prompt,
-        left: q.left,
-        right: q.right,
-        muted: this.muted,
-        rateMultiplier: sp.audioRate,
-        onDone: () => {
-          if (this.activeGate === gateRef) {
-            gateRef.postVoiceRemaining = this.getSpeedProfile().postVoice;
-          }
-        },
-      });
+      const ask = () =>
+        speakQuestion({
+          age: q.age ?? this.age,
+          topicId: voiceClip(q),
+          prompt: q.prompt,
+          left: q.left,
+          right: q.right,
+          muted: this.muted,
+          rateMultiplier: sp.audioRate,
+          onDone: () => {
+            if (this.activeGate === gateRef) {
+              gateRef.postVoiceRemaining = this.getSpeedProfile().postVoice;
+            }
+          },
+        });
+      if (this.coach) speakQuestion({ age: this.age, prompt: `${t('coachTap')}. ${t('coachRun')}.`, muted: this.muted, onDone: ask });
+      else ask();
     }
+  }
+
+  private coachMoved(): void {
+    if (!this.coach || this.coach.moved || !this.activeGate) return;
+    this.coach = { step: 'answer', moved: true, time: 0 };
+    this.emitHud();
+  }
+
+  /** The second line follows the first, or her first move. After a move it leaves; the first answer ends it all. */
+  private updateCoach(dt: number): void {
+    const c = this.coach;
+    if (!c || !this.activeGate) return;
+    c.time += dt;
+    if (this.activeGate.resolved || (c.moved && c.time >= COACH_SEC)) this.coach = null;
+    else if (c.step === 'side' && c.time >= COACH_SEC) c.step = 'answer';
+    else return;
+    this.emitHud();
   }
 
   /** Two doors in front of a shield Boss, at the same pace as a question gate */
@@ -1668,6 +1712,7 @@ export class RunnerScene extends Phaser.Scene {
     this.bossMaxHp = perShield * def.moves.length;
     this.bossHp = this.bossMaxHp;
     this.bossAside = 0;
+    this.bossAbove = 0;
     this.bossWarning = true;
     this.bossWarningTimer = 1.5;
     playSfx('bossWarn', this.muted);
@@ -1686,9 +1731,11 @@ export class RunnerScene extends Phaser.Scene {
     // Open: it comes a little closer. Otherwise it stays back, behind the doors and the road pieces
     const goal = run.step === 'open' ? 0.36 : BOSS_START_Z;
     this.bossZ += (goal - this.bossZ) * Math.min(1, dt * 5);
-    // On a wide screen the doors would hide all of it; on a tall one its head looks out above them
-    const doors = Boolean(this.activeGate?.bossDoor && !this.activeGate.resolved) && this.viewW > this.viewH;
-    const aside = doors || run.section?.id === 'lilies' || run.section?.id === 'compare';
+    const doors = Boolean(this.activeGate?.bossDoor && !this.activeGate.resolved);
+    this.bossAbove += (Number(doors && this.tallView()) - this.bossAbove) * Math.min(1, dt * 5);
+    const id = run.section?.id;
+    const stones = id === 'roll' || (id === 'rocks' && run.plan.known !== null); // they come from where it stands
+    const aside = (doors && !this.tallView()) || stones || id === 'lilies' || Boolean(run.section?.pieces[0]?.label);
     this.bossAside += (Number(aside) - this.bossAside) * Math.min(1, dt * 5);
     if (run.step === 'open') this.fireAtBoss(dt);
     else this.sparks = [];
@@ -1904,11 +1951,15 @@ export class RunnerScene extends Phaser.Scene {
     if (extraSlot || finalHelper) this.nextBonus = this.adaptive.take();
     if (run && this.nextBonus?.kind === 'harder' && !run.allowChallenge()) this.nextBonus = null;
     if (!hasMore && !this.nextBonus) {
+      if (run?.plan.known) this.monstersCleared += this.classicMinions() + 1;
       if (run?.plan.ending === 'finish') run.startFinish();
       else this.enterBossPhase();
       return;
     }
     this.pendingMathBonus = extraSlot && !this.nextBonus && (!run || run.mathAfter(nextIdx));
+    // XP counts monsters, so a twist in the place of a math gate pays for the ones that gate would have brought.
+    // The 1 more, here and before the Boss, is measured (tools/sim.html): with it the average XP is the classic run's at every speed.
+    if (run?.plan.known && extraSlot && !this.nextBonus && !this.pendingMathBonus) this.monstersCleared += this.waveSize() + 1;
     this.gateCooldown = 0.25;
     const twist = extraSlot ? run?.twistAfter(nextIdx) : null;
     if (twist) run!.startTwist(twist);
@@ -1927,6 +1978,7 @@ export class RunnerScene extends Phaser.Scene {
     }
     const gateBefore = this.activeGate?.z ?? 0;
     this.updateGates(dt);
+    this.updateCoach(dt);
     const gate = this.activeGate;
     if (!this.chapterRun?.section) {
       const open = gate && !gate.resolved && !gate.isMathBonus;
@@ -3041,7 +3093,7 @@ export class RunnerScene extends Phaser.Scene {
       this.spawnBurst(bossPos.x, bossPos.y, 26, [0xf43f5e, 0xfacc15, 0xc084fc]);
       this.showCallout('💢 ENRAGED!', bossPos.x, bossPos.y - 74, '#f43f5e');
       // Summon 2-3 mini road monsters!
-      this.spawnMonsterWave(Math.min(0.52, this.bossZ + 0.1), this.bossLevel >= 3 ? 3 : 2, 2);
+      this.spawnMonsterWave(Math.min(0.52, this.bossZ + 0.1), this.classicMinions(), 2);
     }
 
     if (this.age === 4) {
@@ -3098,17 +3150,16 @@ export class RunnerScene extends Phaser.Scene {
           1.7
         );
       } else {
-        const total = this.stage?.questions.length ?? 0;
-        this.pushFeedback(
+        this.bossCelebrateTimer = BOSS_CHEER_SEC;
+        this.pushFeedback(null);
+        this.callbacks.onBossBeaten?.(
           {
-            kind: 'bossFriend',
-            badge: t('bossDefeated'),
-            message: t('stageCompleteScore', {
-              correct: this.correctCount,
-              total,
-            }),
+            name: this.bossName,
+            art: (BOSS_ART.find((a) => a.key === this.bossSprite?.texture.key) ?? BOSS_ART[0]).file,
+            correct: this.correctCount,
+            total: this.stage?.questions.length ?? 0,
           },
-          1.7
+          () => (this.bossCelebrateTimer = 0)
         );
       }
     }
@@ -3334,7 +3385,15 @@ export class RunnerScene extends Phaser.Scene {
     const scale = baseScale * (0.85 + p.scale * 0.88) * (fit + (1 - fit) * danger) * (1 - 0.4 * aside);
     // Lift grows with the sprite so the Boss towers behind the hero instead of covering them
     const y = Math.max(p.y - (38 + 62 * danger) * p.scale, headY + (foot * tall - 0.41) * height * scale);
-    return { x: p.x + stomp + (this.viewW * 0.87 - p.x) * aside, y: y + bob, scale };
+    const at = { x: p.x + stomp + (this.viewW * 0.87 - p.x) * aside, y: y + bob, scale };
+    if (!this.chapterRun || this.bossAbove < 0.01) return at;
+    const small = BOSS_OVER_DOORS.height / (height * tall);
+    const above = headY + (foot * tall - 0.41) * height * small + bob * 0.4;
+    return { x: at.x, y: Phaser.Math.Linear(at.y, above, this.bossAbove), scale: Phaser.Math.Linear(scale, small, this.bossAbove) };
+  }
+
+  private tallView(): boolean {
+    return this.viewH > this.viewW;
   }
 
   /** 0 = far away, 1 = touching the hero; always 0 outside the Islands 6–9 Boss */
@@ -3805,7 +3864,8 @@ export class RunnerScene extends Phaser.Scene {
     const headY = this.getMarbleScreenPos().y - 122 * heroScale;
     // 250 = prompt banner plus ribbon: a full-grown hero on a short screen gets a shorter card
     const cardH = Math.max(108, Math.min(cardW * 0.84, maxCardH, headY - 250));
-    const minCy = this.getHorizonY() + cardH * 0.52 + 12;
+    const bossRoom = gate.bossDoor && this.tallView() ? this.bossClearY + 16 + BOSS_OVER_DOORS.height + BOSS_OVER_DOORS.gap + cardH * 0.5 : 0;
+    const minCy = Math.max(this.getHorizonY() + cardH * 0.52 + 12, bossRoom);
     const roadY = Math.max(minCy, p.y - cardH * 0.46);
     // The gate waits above the hero's head so the answers stay readable
     const baseY = Math.min(roadY, headY - cardH * 0.5);
