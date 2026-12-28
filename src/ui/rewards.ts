@@ -94,13 +94,13 @@ function grownupSum(): [number, number] {
 }
 
 /**
- * The one place that asks for the grown-up PIN. With no PIN yet, or a forgotten one, the sum comes first
- * and then a new PIN is typed twice. `start: 'set'` skips the sum for a grown-up who is already in.
+ * The one place that asks for the grown-up PIN. With no PIN yet, the sum comes first and then
+ * a new PIN is typed twice. A sum never replaces a PIN that is there. `start: 'set'` is for a grown-up who has just typed it.
  */
 export function openParentPinDialog(opts: {
   pin: string;
   title: string;
-  start?: 'sum' | 'set';
+  start?: 'set';
   onNewPin: (pin: string) => void;
   onOk: () => void;
 }): DialogHandle {
@@ -113,12 +113,6 @@ export function openParentPinDialog(opts: {
     attrs: { inputmode: 'numeric', autocomplete: 'off', 'aria-labelledby': 'dialog-pin-title' },
   });
   const status = el('p', { className: 'teacher-notice', attrs: { 'aria-live': 'polite' } });
-  const forgot = el('button', {
-    className: 'btn btn-ghost btn-block',
-    text: t('pinForgot'),
-    attrs: { type: 'button' },
-    onClick: () => go('sum'),
-  });
   const form = el('form', {
     className: 'dialog-stack',
     children: [
@@ -126,7 +120,6 @@ export function openParentPinDialog(opts: {
       input,
       el('button', { className: 'btn btn-primary btn-block', text: t('pinOk'), attrs: { type: 'submit' } }),
       status,
-      forgot,
     ],
   });
   const handle = openNativeDialog({
@@ -160,7 +153,6 @@ export function openParentPinDialog(opts: {
     input.placeholder = step === 'sum' ? '' : '••••';
     status.textContent = warning;
     status.className = 'teacher-notice is-warn';
-    forgot.classList.toggle('is-hidden', step !== 'check');
     input.focus();
   }
 

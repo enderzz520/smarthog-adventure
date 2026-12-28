@@ -282,7 +282,7 @@ let navToken = 0;
 let stageLoading = false;
 
 /** Asks for the PIN; with none set yet it leads through setting one first. `start` goes straight to a new PIN. */
-function requestParentPin(title: string, onOk: () => void, start?: 'sum' | 'set'): void {
+function requestParentPin(title: string, onOk: () => void, start?: 'set'): void {
   activeDialog = openParentPinDialog({
     pin: loadSave().parentPin,
     title,

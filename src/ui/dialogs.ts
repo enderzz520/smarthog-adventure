@@ -443,8 +443,8 @@ export function openTeacherDialog(opts: {
   undoLabel: string | null;
   onUndoReset: () => void;
   onResetPin: () => void;
-  /** A new PIN: after the sum ('sum'), or at once for a grown-up who is already in ('set') */
-  onNewPin: (start: 'sum' | 'set') => void;
+  /** The first PIN, after the sum; or another one ('set'), for a grown-up who is already in */
+  onNewPin: (start?: 'set') => void;
   /** The PIN was typed a moment ago */
   unlocked: boolean;
   sessionGoalMin?: number;
@@ -481,19 +481,13 @@ export function openTeacherDialog(opts: {
             text: t('teacherPinSubmit'),
             attrs: { type: 'submit' },
           }),
-          el('button', {
-            className: 'btn btn-ghost btn-block',
-            text: t('pinForgot'),
-            attrs: { type: 'button' },
-            onClick: () => opts.onNewPin('sum'),
-          }),
         ]
       : [
           el('button', {
             className: 'btn btn-primary btn-block',
             text: `🔑 ${t('pinTitleFirst')}`,
             attrs: { type: 'button' },
-            onClick: () => opts.onNewPin('sum'),
+            onClick: () => opts.onNewPin(),
           }),
         ],
   });

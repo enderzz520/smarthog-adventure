@@ -234,7 +234,6 @@
   "pinCheckPrompt": "Grown-up: type your 4-digit PIN to say yes.",
   "pinTitleFirst": "Grown-ups: set a PIN first",
   "pinTitleNew": "Set a new grown-up PIN",
-  "pinForgot": "Forgot the PIN? Set a new one",
   "pinSum": "Grown-ups only: what is {a} × {b}?",
   "pinSumWrong": "Not right. Here is a new one.",
   "pinTooEasy": "1234 is too easy to guess. Choose another.",
