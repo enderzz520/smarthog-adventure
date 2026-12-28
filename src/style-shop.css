@@ -234,6 +234,7 @@
 }
 
 @media (max-width: 540px) {
+  .screen-rewards { overflow-x: clip; }
   /* Back and coins on the first line, the hero and the title on the second */
   .rewards-header { justify-content: space-between; }
   .rewards-title { order: 1; flex: 1 0 100%; }
