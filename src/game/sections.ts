@@ -93,7 +93,7 @@ export function sumRows(id: SumId, target: number, random: () => number): string
   // Close by, so she has to know the fact and cannot go by size
   const wrong = mix(all.filter(([a, b]) => a * b !== target && Math.abs(a * b - target) <= Math.max(4, target * 0.2)));
   const write = ([a, b]: number[]) => `${a} × ${b}`;
-  return range(0, 2).map((i) => [right[i], wrong[i * 2], wrong[i * 2 + 1]].map(write));
+  return range(0, 2).map((i) => [right[i], wrong[i]].map(write));
 }
 
 /** How much faster than 1x a stretch of `sec` seconds may run and still last `least`. One that is shorter at 1x keeps its 1x time. */
@@ -245,11 +245,13 @@ export class Section {
           const swap = long
             ? Math.floor(base / 1000) * 1000 + (Math.floor(base / 10) % 10) * 100 + (Math.floor(base / 100) % 10) * 10 + (base % 10)
             : (base % 10) * 10 + Math.floor(base / 10);
-          const nums = [...new Set([base, swap, base + (long ? 1000 : 1 + Math.floor(rnd() * 9)), base + 21])].slice(0, 3);
+          const nums = [...new Set([base, swap, base + (long ? 1000 : 1 + Math.floor(rnd() * 9)), base + 21])].slice(0, long ? 2 : 3);
           const target = big ? Math.max(...nums) : Math.min(...nums);
           nums.sort(() => rnd() - 0.5);
+          // Four digits need more room than three stones in a row leave
+          const lanes = long ? [-LANE2, LANE2] : LANES3;
           nums.forEach((n, l) =>
-            this.pieces.push({ kind: 'stone', x: LANES3[l], z: 0.02 - i * 0.5, row: i, good: n === target, label: String(n) })
+            this.pieces.push({ kind: 'stone', x: lanes[l], z: 0.02 - i * 0.5, row: i, good: n === target, label: String(n) })
           );
         }
         this.speed = 0.25;

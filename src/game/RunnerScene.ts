@@ -1697,7 +1697,9 @@ export class RunnerScene extends Phaser.Scene {
     this.bossZ += (goal - this.bossZ) * Math.min(1, dt * 5);
     // On a wide screen the doors would hide all of it; on a tall one its head looks out above them
     const doors = Boolean(this.activeGate?.bossDoor && !this.activeGate.resolved) && this.viewW > this.viewH;
-    const aside = doors || run.section?.id === 'lilies' || Boolean(run.section?.pieces[0]?.label);
+    const id = run.section?.id;
+    const stones = id === 'roll' || (id === 'rocks' && run.plan.known !== null); // they come from where it stands
+    const aside = doors || stones || id === 'lilies' || Boolean(run.section?.pieces[0]?.label);
     this.bossAside += (Number(aside) - this.bossAside) * Math.min(1, dt * 5);
     if (run.step === 'open') this.fireAtBoss(dt);
     else this.sparks = [];
