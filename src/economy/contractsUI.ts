@@ -150,6 +150,8 @@ export function renderContractsScreen(opts: {
     className: 'ch-root',
     attrs: { 'aria-label': COPY.hall },
   });
+  // Full address: contracts.css reads it, and in the built site that file sits in another folder
+  root.style.setProperty('--ch-hall', `url(${new URL('./assets/art/bg-contract-hall.webp', document.baseURI).href})`);
 
   let signJobId: string | null = null;
   let breakId: string | null = null;
@@ -545,7 +547,7 @@ export function renderContractsScreen(opts: {
       }
     }
 
-    return plainEl('section', { className: 'ch-card', children: kids.filter((n): n is Node => n !== null) });
+    return plainEl('section', { className: 'ch-card crayon-frame', children: kids.filter((n): n is Node => n !== null) });
   }
 
   function parentForm(): HTMLElement {
