@@ -157,11 +157,12 @@ assert.equal(skillState(rec(7, 1, false, [day(-2), day(-1)], [day(0)])), 'again'
 
 // Reading stars: only finished books count, and reading one again adds nothing
 const { readingStars, moveBook, savePage } = await import('../src/library/progress.ts');
-let shelf = moveBook(savePage({ books: {}, readDays: [], timer: { date: '', seconds: 0 } }, 'alice', 3), 'peter-rabbit', 'done');
+let shelf = savePage({ books: {}, readDays: [], timer: { date: '', seconds: 0 } }, 'alice', 3);
+shelf = moveBook(savePage(shelf, 'peter-rabbit', 21), 'peter-rabbit', 'done');
 assert.equal(readingStars(shelf), 1);
 shelf = moveBook(moveBook(shelf, 'peter-rabbit', 'reading'), 'peter-rabbit', 'done');
 assert.equal(readingStars(shelf), 1);
-assert.equal(readingStars(moveBook(shelf, 'alice', 'done')), 4);
+assert.equal(readingStars(moveBook(savePage(shelf, 'alice', 372), 'alice', 'done')), 4);
 
 // Read to me: sentences give the page back exactly, and a position finds its word
 const { splitSentences, wordAt } = await import('../src/library/sentences.ts');

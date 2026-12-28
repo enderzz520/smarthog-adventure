@@ -211,3 +211,42 @@ body:has(.library-reader) { background: #f3ead6; }
 .confirm-kid li { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: #fff; border: var(--outline); border-radius: 18px; }
 .confirm-answer:empty { display: none; }
 .confirm-answer { font-weight: 800; }
+
+/* While she reads, the screen belongs to the book; the way back is at the top */
+body.has-nav:has(.library-reader) { --nav-h: 0px; }
+body.has-nav:has(.library-reader) .nav-bar { display: none; }
+.library-reader > [hidden], .library-reader-controls > [hidden] { display: none; }
+.library-reader-controls:has(> :nth-child(1)[hidden]) { grid-template-columns: 1fr 2fr; }
+.library-sizes { display: flex; gap: 6px; }
+.library-sizes .btn { width: 64px; padding: 0; }
+.library-sizes .is-small { font-size: 1.1rem; }
+.library-sizes .is-medium { font-size: 1.5rem; }
+.library-sizes .is-large { font-size: 2rem; }
+.library-sizes [aria-pressed='true'] { background: #fef08a; }
+.library-page-text[data-size='small'] { font-size: 1.25rem; }
+.library-page-text[data-size='large'] { font-size: 1.8rem; }
+.library-sentence.is-proof { background: #bbf7d0; border-radius: 6px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+/* Sideways there is little height: one line above the page, one below it */
+@media (orientation: landscape) and (min-width: 900px) {
+  .library-reader { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 640px; gap: 8px 12px; max-width: 960px; padding-block: 8px; }
+  .library-reader > .library-topbar, .library-reader > .library-page { grid-column: 1 / -1; }
+  .library-reader > .library-topbar { flex-wrap: nowrap; }
+  .library-reader > .library-page { gap: 6px; padding-block: 6px; max-height: 700px; align-self: center; width: 100%; height: 100%; box-sizing: border-box; }
+  .library-reader-controls { grid-area: 3 / 2; }
+  .library-reader-status { grid-area: 3 / 1; flex-direction: column; justify-content: center; padding: 0 4px; }
+  .library-page-text:has(.library-chapter-art) { grid-template-columns: 32% 1fr; }
+}
+
+/* Check what you read */
+.library-check { overflow-y: auto; gap: 14px; }
+.library-check-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.library-check-head h1 { font-size: 1.4rem; }
+.library-check-place { flex: 1; font-weight: 800; color: var(--ink-soft); }
+.library-check-question { font-size: 1.6rem; line-height: 1.3; font-weight: 800; outline: none; }
+.library-check-options { display: flex; flex-direction: column; gap: 12px; }
+.library-check-option { justify-content: flex-start; font-size: 1.35rem; text-align: left; }
+.library-check-question.is-reading, .library-check-option.is-reading { background: #fef3c7; }
+.library-screen .library-check-option.is-right:disabled { background: #bbf7d0; opacity: 1; }
+.library-check-answer:not(:empty) { display: flex; flex-direction: column; gap: 6px; font-size: 1.2rem; font-weight: 800; }
+.library-check-answer blockquote { margin: 0; padding: 10px 16px; font-weight: 400; line-height: 1.4; background: #f0fdf4; border-left: 6px solid #34d399; border-radius: 8px; }
+.library-check-next { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; }
