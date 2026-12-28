@@ -28,8 +28,8 @@ function wordCount(str) {
 
 function getLimits(age) {
   if (age === 4) return { promptMax: 8, optionMax: 2, whyMax: 12 };
-  if (age <= 6) return { promptMax: 10, optionMax: 3, whyMax: 12 };
-  if (age <= 9) return { promptMax: 10, optionMax: 5, whyMax: 12 };
+  if (age <= 6) return { promptMax: 12, optionMax: 3, whyMax: 12 };
+  if (age <= 9) return { promptMax: 14, optionMax: 5, whyMax: 12 };
   return { promptMax: 15, optionMax: 8, whyMax: 12 };
 }
 

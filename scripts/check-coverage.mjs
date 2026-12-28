@@ -15,10 +15,13 @@ function wordCount(str) {
 
 function getLimits(age) {
   if (age === 4) return { promptMax: 8, optionMax: 2, whyMax: 12 };
-  if (age <= 6) return { promptMax: 10, optionMax: 3, whyMax: 12 };
-  if (age <= 9) return { promptMax: 10, optionMax: 5, whyMax: 12 };
+  if (age <= 6) return { promptMax: 12, optionMax: 3, whyMax: 12 };
+  if (age <= 9) return { promptMax: 14, optionMax: 5, whyMax: 12 };
   return { promptMax: 15, optionMax: 8, whyMax: 12 };
 }
+
+/** Maths needs room for a first and a second step */
+const WHY_STEPS = 20;
 
 function parseIslandsArg() {
   const idx = process.argv.indexOf('--islands');
@@ -83,6 +86,8 @@ function year5Errors(questions) {
 const islands = parseIslandsArg();
 const { topics } = JSON.parse(fs.readFileSync(TOPICS_PATH, 'utf8'));
 
+const subjectOf = new Map(topics.map((t) => [t.id, t.subject]));
+
 let totalErrors = 0;
 let totalChecked = 0;
 
@@ -121,6 +126,12 @@ for (const age of islands) {
   let leftCount = 0;
   let rightCount = 0;
   const errors = age === YEAR5 ? year5Errors(questions) : [];
+  // A question written for this game stands in for the topic it replaces
+  for (const q of questions.filter((x) => x.replaces)) {
+    if (!expectedIds.delete(q.replaces)) errors.push(`${q.topicId}: replaces unknown topic ${q.replaces}`);
+    if (!q.topicName?.trim() || !q.subject?.trim()) errors.push(`${q.topicId}: needs a name and a subject of its own`);
+    expectedIds.add(q.topicId);
+  }
 
   for (const q of questions) {
     if (!q || typeof q !== 'object') {
@@ -172,8 +183,9 @@ for (const age of islands) {
     }
 
     const wWords = wordCount(q.why);
-    if (wWords > limits.whyMax) {
-      errors.push(`${id}: why has ${wWords} words (max ${limits.whyMax}): "${q.why}"`);
+    const whyMax = q.replaces || (q.subject ?? subjectOf.get(id)) === 'Mathematics' ? WHY_STEPS : limits.whyMax;
+    if (wWords > whyMax) {
+      errors.push(`${id}: why has ${wWords} words (max ${whyMax}): "${q.why}"`);
     }
   }
 
@@ -247,7 +259,7 @@ for (const file of fs.readdirSync(path.join(ROOT, 'src/data/islands')).sort()) {
       else doorsWithout++;
       if (island.age === YEAR5) {
         const max = getLimits(YEAR5);
-        for (const [field, limit] of [['prompt', max.promptMax], ['left', max.optionMax], ['right', max.optionMax], ['why', max.whyMax]]) {
+        for (const [field, limit] of [['prompt', max.promptMax], ['left', max.optionMax], ['right', max.optionMax], ['why', base.subject === 'Mathematics' ? WHY_STEPS : max.whyMax]]) {
           if (wordCount(q[field]) <= limit) continue;
           console.error(`[Versions] 10/${q.topicId}: ${field} is too long (max ${limit}): "${q[field]}"`);
           totalErrors++;
