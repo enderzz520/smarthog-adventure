@@ -1,0 +1,236 @@
+{
+ "bo-foggy-post": [
+  [
+   {"q": "What did Bo hear first on his walk?", "options": ["The crab", "The sea", "The bell"], "answer": 1, "page": 3, "proof": "Swish, swish. That was the sea."},
+   {"q": "Why did the letter go clink?", "options": ["A bell was in it", "A key was in it", "A coin was in it"], "answer": 1, "page": 5, "proof": "And out of the letter fell a small gold key."},
+   {"q": "Why did Bo talk with his mouth full?", "options": ["A fish was in his beak", "A bun was in his beak", "A crab was in his beak"], "answer": 2, "page": 4, "proof": "“Hop into my beak,” said Bo."},
+   {"q": "Where was the crab’s rock pool?", "options": ["Beside the jetty", "Near the post office", "Under the lamp"], "answer": 0, "page": 6, "proof": "The crab could see its rock pool, right beside the jetty."}
+  ]
+ ],
+ "peter-rabbit": [
+  [
+   {"q": "Which of these did Peter eat last?", "options": ["Radishes", "French beans", "Lettuces"], "answer": 0, "page": 5, "proof": "and then he ate some radishes;"},
+   {"q": "Why was the can a bad place to hide?", "options": ["It had holes in it", "It had worms in it", "It had water in it"], "answer": 2, "page": 10, "proof": "It would have been a beautiful thing to hide in, if it had not had so much water in it."},
+   {"q": "The sparrows “implored” Peter to try. What does implored mean?", "options": ["Teased", "Begged", "Chased"], "answer": 1, "page": 9, "proof": "but his sobs were overheard by some friendly sparrows, who flew to him in great excitement, and implored him to exert himself."},
+   {"q": "Why did the old mouse not answer Peter?", "options": ["Her mouth was full", "Her ears were bad", "Her baby was asleep"], "answer": 0, "page": 14, "proof": "she had such a large pea in her mouth that she could not answer."}
+  ]
+ ],
+ "wizard-of-oz": [
+  [
+   {"q": "Toto fell in the trap door. Why did he not drop out?", "options": ["His collar got stuck", "Dorothy had his tail", "The air held him up"], "answer": 2, "page": 15, "proof": "for the strong pressure of the air was keeping him up so that he could not fall."},
+   {"q": "What was Aunt Em doing just before the storm?", "options": ["Washing the dishes", "Baking some bread", "Feeding the hens"], "answer": 0, "page": 8, "proof": "Aunt Em was washing the dishes."}
+  ],
+  [
+   {"q": "What did the old woman’s cap turn into?", "options": ["A map with a road", "A slate with writing", "A bird with a letter"], "answer": 1, "page": 23, "proof": "At once the cap changed to a slate, on which was written in big, white chalk marks:"},
+   {"q": "Why did the dead Witch’s feet go away?", "options": ["They were washed away", "They dried up in the sun", "They sank in the mud"], "answer": 1, "page": 19, "proof": "“that she dried up quickly in the sun."}
+  ],
+  [
+   {"q": "Why did Dorothy put on the silver shoes?", "options": ["They were soft and warm", "They would keep her dry", "They would not wear out"], "answer": 2, "page": 5, "proof": "They would be just the thing to take a long walk in, for they could not wear out."},
+   {"q": "What did the Scarecrow do before he spoke?", "options": ["He winked an eye", "He sang a song", "He waved a hand"], "answer": 0, "page": 21, "proof": "she was surprised to see one of the eyes slowly wink at her."}
+  ],
+  [
+   {"q": "Which part of his face did the Scarecrow get first?", "options": ["His ears", "His mouth", "His eyes"], "answer": 0, "page": 7, "proof": "when the farmer made my head, one of the first things he did was to paint my ears"},
+   {"q": "How did Dorothy walk on in the dark?", "options": ["She followed a star", "She held on to an arm", "She carried a lamp"], "answer": 1, "page": 19, "proof": "So she took hold of his arm and managed to get along fairly well."}
+  ],
+  [
+   {"q": "Which part of the Tin Woodman got oil first?", "options": ["His neck", "His arms", "His legs"], "answer": 0, "page": 9, "proof": "“Oil my neck, first,” replied the Tin Woodman."},
+   {"q": "Why did the old woman want to stop the wedding?", "options": ["The man had no money", "The girl was too young", "The girl did all her work"], "answer": 2, "page": 19, "proof": "for she was so lazy she wished the girl to remain with her and do the cooking and the housework."}
+  ],
+  [
+   {"q": "Why did the Tin Woodman cry on the road?", "options": ["He stepped on a beetle", "He hurt the Lion’s paw", "He lost his oilcan"], "answer": 0, "page": 19, "proof": "the Tin Woodman stepped upon a beetle that was crawling along the road, and killed the poor little thing."},
+   {"q": "Why were the Lion’s claws nearly blunt?", "options": ["They scratched on tin", "They dug in the rocks", "They tore at a tree"], "answer": 0, "page": 10, "proof": "“When they scratched against the tin it made a cold shiver run down my back."}
+  ],
+  [
+   {"q": "Why did the Scarecrow go over the ditch first?", "options": ["He was the best jumper", "He wanted to look brave", "A fall would not hurt him"], "answer": 2, "page": 9, "proof": "for the fall would not hurt me at all.”"},
+   {"q": "How did the friends stop the Kalidahs?", "options": ["They threw sharp rocks", "They lit a big fire", "They cut the tree bridge"], "answer": 2, "page": 21, "proof": "the tree fell with a crash into the gulf, carrying the ugly, snarling brutes with it"}
+  ],
+  [
+   {"q": "Why was the Scarecrow left in the river?", "options": ["His hat fell in", "His pole got stuck", "His foot was tied up"], "answer": 1, "page": 6, "proof": "he pushed so hard on his long pole that it stuck fast in the mud at the bottom of the river."},
+   {"q": "What did the Woodman hold as the Lion swam?", "options": ["The Lion’s mane", "A piece of rope", "The Lion’s tail"], "answer": 2, "page": 10, "proof": "So he sprang into the water, and the Tin Woodman caught fast hold of his tail."}
+  ],
+  [
+   {"q": "What did each mouse bring?", "options": ["A lump of cheese", "A piece of string", "A blade of grass"], "answer": 1, "page": 14, "proof": "each one brought a piece of string in his mouth."},
+   {"q": "Why did the Queen tell the mice to hurry?", "options": ["They might get lost", "They might meet a cat", "They might fall asleep"], "answer": 2, "page": 17, "proof": "for she feared if the mice stayed among the poppies too long they also would fall asleep."}
+  ],
+  [
+   {"q": "What was wrong with the man at the farmhouse?", "options": ["He had lost his voice", "He had a bad cold", "He had a hurt leg"], "answer": 2, "page": 9, "proof": "The man had hurt his leg, and was lying on the couch in a corner."},
+   {"q": "Where was the Lion that night at the farmhouse?", "options": ["By the kitchen fire", "By Dorothy’s door", "Out in the barn"], "answer": 1, "page": 17, "proof": "the Lion guarded the door of her room so she might not be disturbed."}
+  ],
+  [
+   {"q": "What did the Scarecrow look at all night?", "options": ["A green candle", "A small spider", "A tiny fountain"], "answer": 1, "page": 13, "proof": "so he remained all night staring at a little spider which was weaving its web in a corner of the room"},
+   {"q": "What did Oz look like to the Tin Woodman?", "options": ["A terrible Beast", "A lovely Lady", "A great big Head"], "answer": 0, "page": 39, "proof": "for Oz had taken the shape of a most terrible Beast."}
+  ],
+  [
+   {"q": "How did the Lion get food in the castle yard?", "options": ["The Witch gave it to him", "Dorothy took it to him", "The Winkies threw it in"], "answer": 1, "page": 40, "proof": "every night, while the woman was asleep, Dorothy carried him food from the cupboard."},
+   {"q": "What job did the Witch want the Lion to do?", "options": ["Catch her dinner", "Guard her castle", "Pull her chariot"], "answer": 2, "page": 38, "proof": "to make him draw her chariot whenever she wished to go to drive."}
+  ],
+  [
+   {"q": "How did the Lion’s tail get wet?", "options": ["He sat in a wet yard", "He wiped his eyes on it", "He fell in a stream"], "answer": 1, "page": 9, "proof": "he wiped his eyes so often with the tip of his tail that it became quite wet"},
+   {"q": "What did the Winkies give the Scarecrow?", "options": ["A silver oilcan", "A walking stick", "A gold collar"], "answer": 1, "page": 15, "proof": "to the Scarecrow they gave a gold-headed walking stick, to keep him from stumbling;"}
+  ],
+  [
+   {"q": "The mice were asked the way. Where was the City?", "options": ["Over the next hill", "Behind the friends", "Across a wide river"], "answer": 1, "page": 7, "proof": "for you have had it at your backs all this time.”"},
+   {"q": "What trick did the Monkeys play on Quelala?", "options": ["They hid him in a tall tree", "They took his wedding clothes", "They dropped him in a river"], "answer": 2, "page": 20, "proof": "carried him in their arms until they were over the middle of the river, and then dropped him into the water."}
+  ],
+  [
+   {"q": "When did Oz tell the friends to come?", "options": ["Just after six", "Just before noon", "Just after nine"], "answer": 2, "page": 6, "proof": "he sent word for them to come to the Throne Room at four minutes after nine o’clock the next morning."},
+   {"q": "Why did the City look so green?", "options": ["The lamps were all green", "The walls had green paint", "People had green glasses"], "answer": 2, "page": 29, "proof": "when you wear green spectacles, why of course everything you see looks green to you."}
+  ],
+  [
+   {"q": "What did Oz use to make the Scarecrow’s brains?", "options": ["Wool, beads and buttons", "Bran, pins and needles", "Sand, nails and glue"], "answer": 1, "page": 4, "proof": "took up a measure of bran, which he mixed with a great many pins and needles."},
+   {"q": "What did Oz keep the Lion’s drink in?", "options": ["A round gold jar", "A square green bottle", "A tall silver cup"], "answer": 1, "page": 10, "proof": "He went to a cupboard and reaching up to a high shelf took down a square green bottle"}
+  ],
+  [
+   {"q": "Why did they use hot air in the balloon?", "options": ["There was no gas", "Gas smelled too bad", "Gas was too heavy"], "answer": 0, "page": 5, "proof": "But in all this country there is no gas to fill the balloon with, to make it float.”"},
+   {"q": "What did Toto do as the balloon got ready?", "options": ["He chased a butterfly", "He hid in the Palace", "He barked at a kitten"], "answer": 2, "page": 14, "proof": "Toto had run into the crowd to bark at a kitten, and Dorothy at last found him."}
+  ],
+  [
+   {"q": "What did hard thinking do to the Scarecrow?", "options": ["Pins poked out", "Straw fell off", "His hat flew off"], "answer": 0, "page": 7, "proof": "he thought so hard that the pins and needles began to stick out of his brains."},
+   {"q": "Why did the Lion want to leave the City?", "options": ["He was afraid there", "He was too hungry", "He missed the woods"], "answer": 2, "page": 15, "proof": "“for I am tired of your city and long for the woods and the country again."}
+  ],
+  [
+   {"q": "What did the tree do to the Scarecrow?", "options": ["It tossed him back", "It held him up high", "It tore his clothes"], "answer": 0, "page": 11, "proof": "but its branches immediately seized him and tossed him back again."},
+   {"q": "How did the Woodman get past the first tree?", "options": ["He cut its branch", "He crept by at night", "He dug under it"], "answer": 0, "page": 12, "proof": "When a big branch bent down to seize him the Woodman chopped at it so fiercely that he cut it in two."}
+  ],
+  [
+   {"q": "How did Mr. Joker get so many cracks?", "options": ["From fighting with clowns", "From standing on his head", "From jumping off the wall"], "answer": 1, "page": 15, "proof": "“who is always trying to stand upon his head."},
+   {"q": "How tall was the tallest china person?", "options": ["Up to Dorothy’s knee", "Up to Dorothy’s chin", "Up to Dorothy’s waist"], "answer": 0, "page": 9, "proof": "were so small that the tallest of them was no higher than Dorothy’s knee."}
+  ],
+  [
+   {"q": "What was the spider doing when the Lion came?", "options": ["It was sleeping", "It was spinning", "It was eating"], "answer": 0, "page": 11, "proof": "The great spider was lying asleep when the Lion found him"},
+   {"q": "“A neck as slender as a wasp’s waist.” What does slender mean?", "options": ["Very long", "Very thin", "Very hairy"], "answer": 1, "page": 11, "proof": "its head was joined to the pudgy body by a neck as slender as a wasp’s waist."}
+  ],
+  [
+   {"q": "What was odd about the man on the hill?", "options": ["He had no mouth", "He had no arms", "He had three legs"], "answer": 1, "page": 3, "proof": "But he had no arms at all"},
+   {"q": "What did the farmer’s wife give Toto?", "options": ["A bowl of milk", "A plate of meat", "A slice of cake"], "answer": 0, "page": 12, "proof": "and a bowl of milk for Toto."}
+  ],
+  [
+   {"q": "What did Glinda ask Dorothy to give her?", "options": ["The Golden Cap", "The Silver Shoes", "The little whistle"], "answer": 0, "page": 4, "proof": "“But, if I do, you must give me the Golden Cap.”"},
+   {"q": "The friends got “presentable” to meet Glinda. What does it mean?", "options": ["Brave and strong", "Clean and tidy", "Quiet and still"], "answer": 1, "page": 1, "proof": "When they were all quite presentable they followed the soldier girl into a big room"}
+  ],
+  [
+   {"q": "Why had Aunt Em just come out of the house?", "options": ["To feed the chickens", "To water the cabbages", "To hang up washing"], "answer": 1, "page": 1, "proof": "Aunt Em had just come out of the house to water the cabbages"},
+   {"q": "What did Aunt Em do first when she saw Dorothy?", "options": ["She sat down and cried", "She hugged and kissed her", "She called Uncle Henry"], "answer": 1, "page": 1, "proof": "“My darling child!” she cried, folding the little girl in her arms and covering her face with kisses."}
+  ]
+ ],
+ "alice": [
+  [
+   {"q": "Alice took a jar as she fell. What was wrong with it?", "options": ["It was sticky", "It was cracked", "It was empty"], "answer": 2, "page": 6, "proof": "but to her great disappointment it was empty:"},
+   {"q": "Why could Alice not climb up to the key?", "options": ["The table was falling", "The table was too hot", "The table was slippery"], "answer": 2, "page": 26, "proof": "she tried her best to climb up one of the legs of the table, but it was too slippery;"}
+  ],
+  [
+   {"q": "“The Rabbit started violently.” What does started mean?", "options": ["Jumped in fright", "Pushed hard", "Began to sing"], "answer": 0, "page": 7, "proof": "The Rabbit started violently, dropped the white kid gloves and the fan"},
+   {"q": "What made the Mouse jump out of the water?", "options": ["Alice shouted in its ear", "Alice spoke about a cat", "Alice swam into its tail"], "answer": 1, "page": 25, "proof": "“I quite forgot you didn’t like cats.”"}
+  ],
+  [
+   {"q": "When did the runners start the race?", "options": ["When the Dodo sang", "When a bell rang", "When they liked"], "answer": 2, "page": 10, "proof": "but they began running when they liked, and left off when they liked"},
+   {"q": "Why did the birds all go home?", "options": ["They were still too wet", "They feared Alice’s cat", "They did not get prizes"], "answer": 1, "page": 23, "proof": "Why, she’ll eat a little bird as soon as look at it!”"}
+  ],
+  [
+   {"q": "What did the pebbles turn into?", "options": ["Little coins", "Little mice", "Little cakes"], "answer": 2, "page": 29, "proof": "Alice noticed with some surprise that the pebbles were all turning into little cakes as they lay on the floor"},
+   {"q": "Alice grew too big. Where did she put one foot?", "options": ["Out of the window", "Up the chimney", "Under the table"], "answer": 1, "page": 11, "proof": "she put one arm out of the window, and one foot up the chimney"}
+  ],
+  [
+   {"q": "Why had the Pigeon not slept for three weeks?", "options": ["It watched for snakes", "It had a sore wing", "It had a noisy nest"], "answer": 0, "page": 23, "proof": "“but I must be on the lookout for serpents night and day!"},
+   {"q": "With her long neck, what could Alice not see?", "options": ["The blue sky", "The tree tops", "Her own hands"], "answer": 2, "page": 19, "proof": "And oh, my poor hands, how is it I can’t see you?”"}
+  ],
+  [
+   {"q": "What flew out of the door at the Footman?", "options": ["A large plate", "A pepper pot", "A soup spoon"], "answer": 0, "page": 7, "proof": "a large plate came skimming out, straight at the Footman’s head:"},
+   {"q": "Who did not sneeze in the kitchen?", "options": ["The baby and the cat", "The cook and the baby", "The cook and the cat"], "answer": 2, "page": 10, "proof": "The only things in the kitchen that did not sneeze, were the cook, and a large cat"}
+  ],
+  [
+   {"q": "What did the March Hare do with the watch?", "options": ["He dipped it in tea", "He dropped it in milk", "He hid it in a hat"], "answer": 0, "page": 8, "proof": "then he dipped it into his cup of tea, and looked at it again:"},
+   {"q": "They all moved one place. What was bad about Alice’s place?", "options": ["Milk was on the plate", "The cup was broken", "Tea was on the chair"], "answer": 0, "page": 24, "proof": "as the March Hare had just upset the milk-jug into his plate."}
+  ],
+  [
+   {"q": "What did the Knave of Hearts carry?", "options": ["The King’s sword", "The Queen’s fan", "The King’s crown"], "answer": 2, "page": 7, "proof": "Then followed the Knave of Hearts, carrying the King’s crown on a crimson velvet cushion;"},
+   {"q": "Why did Alice stop what she was saying about the Queen?", "options": ["The Cat told her to stop", "The King began to shout", "The Queen was behind her"], "answer": 2, "page": 24, "proof": "Just then she noticed that the Queen was close behind her, listening:"}
+  ],
+  [
+   {"q": "Why did the Duchess not put an arm round Alice?", "options": ["She feared the flamingo", "She was cross with her", "She had hurt her arm"], "answer": 0, "page": 7, "proof": "“the reason is, that I’m doubtful about the temper of your flamingo."},
+   {"q": "What extra lessons did Alice have at school?", "options": ["French and music", "Drawing and maths", "Dancing and sewing"], "answer": 0, "page": 27, "proof": "“we learned French and music.”"}
+  ],
+  [
+   {"q": "What did the dancers keep doing to Alice?", "options": ["Splashing her dress", "Pulling at her hair", "Stepping on her toes"], "answer": 2, "page": 6, "proof": "every now and then treading on her toes when they passed too close"},
+   {"q": "In the song, why did the snail say no?", "options": ["It was too far", "It was too late", "It was too cold"], "answer": 0, "page": 7, "proof": "But the snail replied ‘Too far, too far!’"}
+  ],
+  [
+   {"q": "What did the jurors write before the trial began?", "options": ["The tart recipe", "Their own names", "The Queen’s rules"], "answer": 1, "page": 5, "proof": "“They’re putting down their names,” the Gryphon whispered in reply"},
+   {"q": "A guinea-pig was “suppressed”. What did they do to it?", "options": ["Put it in a bag", "Gave it a prize", "Sent it outside"], "answer": 0, "page": 20, "proof": "into this they slipped the guinea-pig, head first, and then sat upon it."}
+  ],
+  [
+   {"q": "What did the Queen throw at the Lizard?", "options": ["A heavy book", "A plate of tarts", "A pot of ink"], "answer": 2, "page": 19, "proof": "“Never!” said the Queen furiously, throwing an inkstand at the Lizard as she spoke."},
+   {"q": "What was Alice’s sister doing as Alice woke up?", "options": ["Reading her a story", "Brushing off leaves", "Making a flower chain"], "answer": 1, "page": 22, "proof": "who was gently brushing away some dead leaves that had fluttered down from the trees upon her face."}
+  ]
+ ],
+ "peter-pan": [
+  [
+   {"q": "What was found on the nursery floor?", "options": ["Some leaves", "Some feathers", "Some sand"], "answer": 0, "page": 35, "proof": "Some leaves of a tree had been found on the nursery floor"},
+   {"q": "Why was the children’s nurse a dog?", "options": ["The house was too big", "The family was poor", "The nurse was ill"], "answer": 1, "page": 13, "proof": "As they were poor, owing to the amount of milk the children drank, this nurse was a prim Newfoundland dog, called Nana"}
+  ],
+  [
+   {"q": "“Nobody coddles me!” What did Mr. Darling want?", "options": ["Hugs and kind words", "Peace and quiet", "Food and hot tea"], "answer": 0, "page": 32, "proof": "“Coddle her! Nobody coddles me."},
+   {"q": "Where did Mr. Darling pour his medicine?", "options": ["In the bath water", "In Michael’s cup", "In Nana’s bowl"], "answer": 2, "page": 29, "proof": "I shall pour my medicine into Nana’s bowl, and she will drink it, thinking it is milk!”"}
+  ],
+  [
+   {"q": "What did Wendy think she should do to the shadow?", "options": ["Iron it", "Wash it", "Cut it"], "answer": 0, "page": 14, "proof": "“Perhaps I should have ironed it,” Wendy said thoughtfully;"},
+   {"q": "What did Peter ask Wendy to make for the boys?", "options": ["Some pockets", "Some pillows", "Some hats"], "answer": 0, "page": 41, "proof": "“And you could darn our clothes, and make pockets for us."}
+  ],
+  [
+   {"q": "What did Peter touch as he flew over the sea?", "options": ["The hair of mermaids", "The tails of sharks", "The sails of ships"], "answer": 1, "page": 7, "proof": "Peter would fly close to the water and touch each shark’s tail in passing"},
+   {"q": "What did Peter forget to teach the children?", "options": ["How to go up", "How to stop", "How to turn"], "answer": 1, "page": 8, "proof": "Peter had forgotten to show them how to stop."}
+  ],
+  [
+   {"q": "Who came along after the lost boys?", "options": ["The pirates", "The fairies", "The mermaids"], "answer": 0, "page": 10, "proof": "after a pause, but not a long pause, for things go briskly on the island, come the pirates on their track."},
+   {"q": "What did Hook sit on that was hot?", "options": ["A flat rock", "A mushroom", "A tree stump"], "answer": 1, "page": 36, "proof": "He sat down on a large mushroom, and now there was a quiver in his voice."}
+  ],
+  [
+   {"q": "What did Peter use to make the chimney?", "options": ["John’s hat", "An old boot", "A tin drum"], "answer": 0, "page": 25, "proof": "He snatched the hat off John’s head, knocked out the bottom, and put the hat on the roof."},
+   {"q": "Why did Tink cry up in the tree?", "options": ["She was all alone", "Wendy was alive", "Her wing was hurt"], "answer": 1, "page": 10, "proof": "“she is crying because the Wendy lives.”"}
+  ],
+  [
+   {"q": "What was the table made from?", "options": ["A door on a tree", "A rock on a log", "A sail on a box"], "answer": 0, "page": 6, "proof": "and then they put a door on top of it, the whole thus becoming a table;"},
+   {"q": "Why did Michael sleep in a basket?", "options": ["He liked to swing", "He fell out of bed", "Wendy wanted a baby"], "answer": 2, "page": 8, "proof": "but Wendy would have a baby, and he was the littlest"}
+  ],
+  [
+   {"q": "Why did Wendy not wake the boys on the rock?", "options": ["She was asleep too", "Their rest was not over", "She saw no danger"], "answer": 1, "page": 14, "proof": "she thought you simply must stick to your rule about half an hour after the midday meal."},
+   {"q": "How did Hook get Peter to say his name?", "options": ["With a bag of gold", "With a funny song", "With a guessing game"], "answer": 2, "page": 35, "proof": "Suddenly he tried the guessing game."}
+  ],
+  [
+   {"q": "Where did Peter put the bird’s eggs?", "options": ["In his own shirt", "In a pirate’s hat", "In a hole in the rock"], "answer": 1, "page": 12, "proof": "Peter put the eggs into this hat and set it on the lagoon."},
+   {"q": "Why did the bird and Peter get cross?", "options": ["They both wanted eggs", "They could not talk", "They both felt cold"], "answer": 1, "page": 6, "proof": "neither of them understood the other’s language."}
+  ],
+  [
+   {"q": "How did the children find out the time?", "options": ["From the crocodile", "From Wendy’s watch", "From the pirate ship"], "answer": 0, "page": 7, "proof": "The way you got the time on the island was to find the crocodile, and then stay near him till the clock struck."},
+   {"q": "What was the rule for telling on someone at meals?", "options": ["Stand on your chair", "Tell Peter first", "Put your arm up"], "answer": 2, "page": 8, "proof": "but should refer the matter of dispute to Wendy by raising the right arm politely"}
+  ],
+  [
+   {"q": "Peter once flew home to his mother. What did he find?", "options": ["An empty house", "A sleeping dog", "A barred window"], "answer": 2, "page": 11, "proof": "but the window was barred, for mother had forgotten all about me"},
+   {"q": "What was really in the medicine?", "options": ["Fruit juice", "Warm milk", "Just water"], "answer": 2, "page": 24, "proof": "Of course it was only water"}
+  ],
+  [
+   {"q": "How did the pirates trick Peter?", "options": ["They beat the tom-tom", "They waved a flag", "They blew a whistle"], "answer": 0, "page": 23, "proof": "“they will beat the tom-tom; it is always their sign of victory.”"},
+   {"q": "Which men did Hook want to send down the trees?", "options": ["The oldest men", "The bravest men", "The thinnest men"], "answer": 2, "page": 21, "proof": "He ran his greedy eyes over them, searching for the thinnest ones."}
+  ],
+  [
+   {"q": "How did Slightly fit in his tree?", "options": ["He took off his coat", "He ate much less", "He cut the tree wider"], "answer": 2, "page": 8, "proof": "he had, unknown to the others, whittled his tree to make it fit him."},
+   {"q": "What were the children carried away in?", "options": ["A long boat", "The little house", "An old sail"], "answer": 1, "page": 10, "proof": "He indicated that the little house must be used as a conveyance."}
+  ],
+  [
+   {"q": "What was Smee doing while Hook was sad?", "options": ["Sewing", "Cooking", "Fishing"], "answer": 0, "page": 12, "proof": "staring at Smee, who was hemming placidly"},
+   {"q": "What did Wendy see when she looked at the ship?", "options": ["It was very dirty", "It was very full", "It was very small"], "answer": 0, "page": 24, "proof": "all that she saw was that the ship had not been scrubbed for years."}
+  ],
+  [
+   {"q": "What did Slightly have in the fight?", "options": ["A whistle", "A long rope", "A lantern"], "answer": 2, "page": 28, "proof": "who did not fight, but ran about with a lantern"},
+   {"q": "Hook dropped his sword. What did Peter do?", "options": ["He gave it to John", "He let him pick it up", "He threw it in the sea"], "answer": 1, "page": 34, "proof": "but with a magnificent gesture Peter invited his opponent to pick up his sword."}
+  ],
+  [
+   {"q": "Why did Peter want the window barred?", "options": ["To hide from Nana", "To trick Wendy", "To keep warm"], "answer": 1, "page": 31, "proof": "when Wendy comes she will think her mother has barred her out;"},
+   {"q": "What did Peter see that made him unbar it?", "options": ["A toy on the floor", "A light in the street", "Tears in a lady’s eyes"], "answer": 2, "page": 33, "proof": "Mrs. Darling had laid her head on the box, and that two tears were sitting on her eyes."}
+  ],
+  [
+   {"q": "What could Wendy do for one week each year?", "options": ["Teach Peter to read", "Sail on Peter’s ship", "Clean Peter’s house"], "answer": 2, "page": 13, "proof": "to let Wendy go to him for a week every year to do his spring cleaning."},
+   {"q": "What was Wendy doing when Peter came back?", "options": ["Singing to Jane", "Reading in bed", "Mending by the fire"], "answer": 2, "page": 35, "proof": "and while she sat darning she heard a crow."}
+  ]
+ ]
+}
