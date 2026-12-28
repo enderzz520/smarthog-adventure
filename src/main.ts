@@ -114,7 +114,7 @@ import {
   questionToRecord,
   type DialogHandle,
 } from './ui/dialogs';
-import { GUESTS, isGuest, islandsOf, YEAR5_ISLAND } from './guests';
+import { GUEST_IDS, GUESTS, isGuest, islandsOf, YEAR5_ISLAND } from './guests';
 import { ART_ASSETS, SPEED_STEPS, artText, createHeroAvatar, el, kidName, listenerNames, listenersOf, type SubjectFilterId } from './ui/dom';
 import { nextStage, takePlace, whenFree, withTimeout, type Place } from './ui/flow';
 import { createHudOverlay, type HudView } from './ui/hud';
@@ -733,9 +733,9 @@ function showWorld() {
 function openParentMenu() {
   activeDialog = openTeacherDialog({
     onOpenWeekly: () => void showWeekly(),
-    booksWaiting: READERS.map((id) => ({
-      name: kidName(id),
-      count: waitingBooks(loadHeroProfile(id).library).length,
+    booksWaiting: bookReaders().map(({ heroId, library }) => ({
+      name: kidName(heroId),
+      count: waitingBooks(library).length,
     })),
     onConfirmBooks: () => confirmBooks(rerenderCurrentMenu),
     teacherUnlockAll: save.teacherUnlockAll,
@@ -1763,7 +1763,11 @@ function updateLibrary(change: (lib: LibraryProgress) => LibraryProgress) {
   saveState(save);
 }
 
-const READERS = ['marble', 'smarthog'] as const;
+/** The family, and any other guest with a book that waits for a grown-up */
+const bookReaders = () =>
+  (['marble', 'smarthog', ...GUEST_IDS] as const)
+    .map((heroId) => ({ heroId, library: loadHeroProfile(heroId).library }))
+    .filter(({ heroId, library }) => !isGuest(heroId) || heroId === 'rook' || waitingBooks(library).length > 0);
 
 /** PIN first. The answers go to each girl's own record; `onClose` redraws the screen underneath. */
 function confirmBooks(onClose: () => void) {
@@ -1775,7 +1779,7 @@ function confirmBooks(onClose: () => void) {
     void loadOr(() => import('./library/confirm'), ['world'], showWorld, undefined, again).then((mod) => {
       if (!mod) return;
       activeDialog = mod.openConfirmBooksDialog({
-        libraries: READERS.map((heroId) => ({ heroId, library: loadHeroProfile(heroId).library })),
+        libraries: bookReaders(),
         onAnswer: (heroId, bookId, finished) => {
           updateHeroProfile(heroId, (p) => ({ ...p, library: answerWaitingBook(p.library, bookId, finished) }));
           save = loadSave();
@@ -1786,23 +1790,24 @@ function confirmBooks(onClose: () => void) {
   });
 }
 
-async function showLibrary(bookId?: string) {
+async function showLibrary(bookId?: string, readerId?: string) {
   stopSpeech();
   controller?.stop();
   gameEl.classList.remove('is-active');
   clearCurrentScreen();
   setScreen('library');
-  const mod = await loadOr(() => import('./library'), ['library', bookId]);
+  const mod = await loadOr(() => import('./library'), ['library', bookId, readerId]);
   if (!mod) return;
   const { element, cleanup } = mod.renderLibrary({
     getSave: () => save,
     openBookId: bookId,
-    update: updateLibrary,
-    heroEquipped: getAllHeroEquipped(),
-    onPickReader: (heroId) => {
-      save = switchHero(save, heroId);
-      syncDocumentPreferences();
+    reader: readerId ? loadHeroProfile(readerId as HeroId).heroId : save.heroId,
+    getLibrary: (heroId) => (heroId === save.heroId ? save : loadHeroProfile(heroId)).library,
+    update: (heroId, change) => {
+      if (heroId === save.heroId) updateLibrary(change);
+      else updateHeroProfile(heroId, (p) => ({ ...p, library: change(p.library) }));
     },
+    heroEquipped: getAllHeroEquipped(),
     onRequestParentPin: requestParentPin,
     onConfirmBooks: confirmBooks,
     onBack: () => showWorld(),
