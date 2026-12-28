@@ -1,6 +1,7 @@
 import { playSfx, speakExplanation, stopSpeech } from '../audio';
 import { puzzleQuestion } from '../game/puzzleGate';
 import { t } from '../i18n';
+import { pinRequest } from '../parentPin';
 import { levelFromXp, localDateKey, type CouponDef } from '../rewards';
 import { NEWER_SAVE_CODE, type SaveTransferSummary } from '../storage';
 import type {
@@ -26,6 +27,7 @@ import {
   getSubjectVisual,
   setDrawn,
 } from './dom';
+import { siteTime } from './flow';
 
 export interface DialogHandle {
   close: () => void;
@@ -469,9 +471,23 @@ export function openCreditsDialog(heroId: HeroId = 'smarthog'): DialogHandle {
   return handle;
 }
 
+/** The quiet way out below a PIN field. Once the day of waiting is over it says so. */
+export function forgotPinButton(forgotAt: number, onTap: () => void): HTMLButtonElement {
+  const btn = el('button', { className: 'btn-forgot-pin', text: t('pinForgot'), attrs: { type: 'button' }, onClick: onTap });
+  if (forgotAt) {
+    void siteTime().then((now) => {
+      if (pinRequest(forgotAt, now) === 'ready') btn.textContent = t('pinForgotReady');
+    });
+  }
+  return btn;
+}
+
 export function openTeacherDialog(opts: {
   teacherUnlockAll: boolean;
   parentPin?: string;
+  pinForgotAt: number;
+  checkPin: (typed: string) => boolean;
+  onForgotPin: () => void;
   onUnlockAll: () => void;
   onOpenWeekly: () => void;
   /** Finished borrowed books waiting for a grown-up, per girl */
@@ -523,6 +539,7 @@ export function openTeacherDialog(opts: {
             text: t('teacherPinSubmit'),
             attrs: { type: 'submit' },
           }),
+          forgotPinButton(opts.pinForgotAt, opts.onForgotPin),
         ]
       : [
           el('button', {
@@ -755,7 +772,7 @@ export function openTeacherDialog(opts: {
 
   pinSection.addEventListener('submit', (e) => {
     e.preventDefault();
-    if (currentParentPin && pinInput.value.trim() === currentParentPin) {
+    if (currentParentPin && opts.checkPin(pinInput.value)) {
       unlock();
     } else {
       statusEl.textContent = t('teacherPinWrong');
@@ -1147,6 +1164,7 @@ export function openBreakReminderDialog(opts: {
 export function openSaveTransferDialog(opts: {
   currentSummary: SaveTransferSummary;
   existingParentPin: string;
+  checkPin: (typed: string) => boolean;
   initialCode?: string;
   onExportCode: () => Promise<string>;
   onParseCode: (raw: string) => Promise<SaveTransferSummary>;
@@ -1280,7 +1298,7 @@ export function openSaveTransferDialog(opts: {
     attrs: { type: 'button' },
     onClick: () => {
       if (!pendingParsed) return;
-      if (opts.existingParentPin && pinInput.value.trim() !== opts.existingParentPin) {
+      if (opts.existingParentPin && !opts.checkPin(pinInput.value)) {
         importStatus.textContent = t('syncSavePinWrong');
         importStatus.className = 'sync-save-status is-warn';
         pinInput.value = '';

@@ -11,7 +11,7 @@ globalThis.window = {
   sessionStorage: { getItem: (k) => tab.get(k) ?? null, removeItem: (k) => tab.delete(k), setItem: (k, v) => tab.set(k, v) },
   localStorage: { getItem: (k) => store.get(k) ?? null, removeItem: (k) => store.delete(k), setItem: (k, v) => store.set(k, v) },
 };
-const { nextStage, rememberPlace, siteState, takePlace, whenFree, withTimeout } = await import('../src/ui/flow.ts');
+const { nextStage, rememberPlace, siteState, siteTime, takePlace, whenFree, withTimeout } = await import('../src/ui/flow.ts');
 const S = await import('../src/storage.ts');
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
@@ -162,6 +162,49 @@ const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
   for (const name of ['buyWithPrice', 'train', 'buildPlace', 'buyForRoom', 'fusePets', 'buyStallListingAsSister']) assert.equal(calls(name), 1, `${name} is called in one place`);
   // Two quick taps buy once: the first tap on Buy closes the question, and it ignores the tap that opened it
   assert.match(read('ui/dialogs.ts'), /if \(!handle\.isOpen\(\) \|\| performance\.now\(\) - openedAt < 400\) return;\s*handle\.close\(\);\s*opts\.onBuy\(\);/);
+}
+
+// 9. A forgotten PIN: a sum, then a whole day by the clock of the site. The iPad's own clock never counts.
+{
+  const { PIN_WAIT_MS, askNewPin, checkPin, pinReadyDay, pinRequest } = await import('../src/parentPin.ts');
+  const page = 'https://game.test/app/';
+  const asked = Date.parse('Tue, 29 Dec 2026 05:15:30 GMT');
+  const answer = (date, ok = true) => async (url, method) => {
+    assert.deepEqual([url, method], [page, 'HEAD']);
+    return { ok, headers: new Headers(date ? { Date: date } : {}) };
+  };
+  const at = (ms) => siteTime(page, answer(new Date(ms).toUTCString()));
+  assert.equal(await at(asked), asked);
+  for (const get of [answer(''), answer('soon'), answer(new Date(asked).toUTCString(), false), async () => { throw new TypeError('Failed to fetch'); }]) {
+    assert.equal(await siteTime(page, get), null);
+  }
+  assert.equal(PIN_WAIT_MS, 86_400_000);
+  assert.equal(pinRequest(asked, await at(asked + PIN_WAIT_MS - 60_000)), 'waiting', 'one minute short');
+  assert.equal(pinRequest(asked, await at(asked + PIN_WAIT_MS)), 'ready');
+  assert.equal(pinRequest(asked, null), 'offline');
+  assert.equal(pinRequest(0, asked), 'none');
+  assert.equal(pinRequest(asked + 3_600_000, asked), 'none', 'a request from the future');
+  const clock = Date.now;
+  Date.now = () => asked + 3 * PIN_WAIT_MS;
+  assert.equal(pinRequest(asked, await at(asked + 3_600_000)), 'waiting', 'the iPad three days ahead');
+  assert.equal(pinRequest(asked, await siteTime(page, answer(''))), 'offline', 'and not its clock instead');
+  Date.now = clock;
+  assert.ok(!readFileSync(new URL('../src/parentPin.ts', import.meta.url), 'utf8').includes('Date.now'));
+
+  const save = { parentPin: '9876', pinForgotAt: 0, coins: 5 };
+  const waiting = askNewPin(save, asked);
+  assert.deepEqual(waiting, { ...save, pinForgotAt: asked });
+  assert.equal(askNewPin(waiting, asked + 3_600_000).pinForgotAt, asked, 'asking again does not start the day again');
+  assert.deepEqual(checkPin(waiting, ' 9876 '), { ok: true, save }, 'the old PIN cancels');
+  assert.deepEqual([checkPin(waiting, '1111'), checkPin(save, '9876'), checkPin({ ...save, parentPin: '' }, '')], [{ ok: false }, { ok: true }, { ok: false }]);
+  assert.match(pinReadyDay(asked), /day.*\d+:\d\d/, 'a weekday and a time');
+
+  // The PIN is compared in one place only, and all three cards ask there
+  const read = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8');
+  assert.equal(read('ui/dialogs.ts').match(/opts\.checkPin\(/g).length, 2);
+  assert.equal(read('ui/rewards.ts').match(/opts\.checkPin\(/g).length, 1);
+  assert.equal(read('main.ts').match(/checkPin: isParentPin,/g).length, 3);
+  for (const file of ['ui/dialogs.ts', 'ui/rewards.ts', 'main.ts']) assert.doesNotMatch(read(file), /[!=]== (opts\.pin|opts\.existingParentPin|currentParentPin|.*\.parentPin)\b/, file);
 }
 
 console.log('check:ui passed');
