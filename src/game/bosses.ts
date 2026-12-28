@@ -1,7 +1,7 @@
 import type { I18nKey } from '../i18n';
 import type { Loadout } from '../rewards';
 import type { QuestionItem } from '../types';
-import { nextVariant } from './adaptive';
+import { nextVariant, swapSides } from './adaptive';
 import { petPicture } from './monsterArt';
 import type { SectionId } from './sections';
 
@@ -70,14 +70,13 @@ export const classicBossSeconds = (misses: number): number =>
 
 /**
  * One move = one skill, announced before it starts.
- * Doors: two doors, one does not fit the question. Sections: a stretch of road to get through.
+ * Doors: two doors, one is the question's own wrong answer. Sections: a stretch of road to get through.
  */
 export interface MoveDef {
   icon: string;
   title: I18nKey;
   hint: I18nKey;
-  /** `other`: the fake door says something about another topic. `own`: it is the question's own wrong answer. */
-  door?: { fake: 'other' | 'own'; swap?: boolean };
+  door?: { swap?: boolean };
   section?: { id: SectionId; rows?: number };
 }
 
@@ -85,13 +84,13 @@ export type MoveId = 'copycat' | 'swap' | 'thunder' | 'twin' | 'compare' | 'echo
 
 export const BOSS_MOVES: Record<MoveId, MoveDef> = {
   /** Reading the question */
-  copycat: { icon: '🚪', title: 'moveCopycat', hint: 'moveDoorHint', door: { fake: 'other' } },
+  copycat: { icon: '🚪', title: 'moveCopycat', hint: 'moveDoorHint', door: {} },
   /** Staying alert: the doors trade places once */
-  swap: { icon: '🔄', title: 'moveSwap', hint: 'moveDoorHint', door: { fake: 'other', swap: true } },
+  swap: { icon: '🔄', title: 'moveSwap', hint: 'moveDoorHint', door: { swap: true } },
   /** Reacting in time */
   thunder: { icon: '⚡', title: 'moveThunder', hint: 'moveThunderHint', section: { id: 'thunder', rows: 4 } },
   /** Knowing the answer: both doors look right */
-  twin: { icon: '👯', title: 'moveTwin', hint: 'moveDoorHint', door: { fake: 'own' } },
+  twin: { icon: '👯', title: 'moveTwin', hint: 'moveDoorHint', door: {} },
   /** Comparing numbers */
   compare: { icon: '🔢', title: 'moveCompare', hint: 'moveCompareSmall', section: { id: 'compare' } },
   /** Remembering a pattern */
@@ -181,56 +180,23 @@ export class ShieldFight {
   }
 }
 
-/** Close subjects count as one: a science answer could happen to fit another science question */
-function subjectGroup(subject: string | undefined): string {
-  if (/math|abacus/i.test(subject ?? '')) return 'math';
-  if (/science|nature/i.test(subject ?? '')) return 'science';
-  if (/social|life|learning/i.test(subject ?? '')) return 'life';
-  return subject ?? '';
-}
-
-/** "No, ask an adult" would fit many questions, so it is never used as a fake */
-const FITS_ANYTHING = /^(yes|no|not)\b/i;
-
-/** The same words, or the same number with another unit ("4 more" and "4 sounds"): too close for a fake */
-function sameAnswer(a: string, b: string): boolean {
-  const number = (s: string) => s.match(/\d[\d,.:/]*/)?.[0].replaceAll(',', '');
-  return a.toLowerCase() === b.toLowerCase() || (number(a) !== undefined && number(a) === number(b));
-}
-
 /**
- * A question of this stage with one real and one fake door. A fake from another subject cannot be right
- * by accident; when no other subject is at hand, the question's own wrong answer is used.
- * She has just met it in the run, so a topic with variants comes back with other numbers.
- * `noClip` tells the voice that no recorded clip matches these doors.
+ * A question of this stage for two Boss doors. The fake door is the question's own wrong answer: an answer to another
+ * question can be told apart without knowing anything.
+ * She has just met it in the run, so a topic with variants comes back with other numbers, and the sides are mixed.
  */
 export function doorQuestion(
   questions: QuestionItem[],
   asked: Set<string>,
   missed: string[],
-  fake: 'other' | 'own',
   random: () => number = Math.random
 ): QuestionItem {
-  const pick = <T>(list: T[]): T => list[Math.floor(random() * list.length)];
   const fresh = questions.filter((q) => !asked.has(q.topicId));
   const pool = fresh.length > 0 ? fresh : questions;
   // Missed questions first: seeing them again helps most
   const again = pool.filter((q) => missed.includes(q.topicId));
-  const q = nextVariant(pick(again.length > 0 ? again : pool));
+  const list = again.length > 0 ? again : pool;
+  const q = nextVariant(list[Math.floor(random() * list.length)]);
   asked.add(q.topicId);
-
-  const right = q.correct === 'left' ? { text: q.left, emoji: q.emojiLeft } : { text: q.right, emoji: q.emojiRight };
-  let wrong = q.correct === 'left' ? { text: q.right, emoji: q.emojiRight } : { text: q.left, emoji: q.emojiLeft };
-  const others = questions.filter(
-    (o) => subjectGroup(o.subject) !== subjectGroup(q.subject) && !FITS_ANYTHING.test(o[o.correct]) && !sameAnswer(o[o.correct], right.text)
-  );
-  if (fake === 'other' && others.length > 0) {
-    const o = pick(others);
-    wrong = o.correct === 'left' ? { text: o.left, emoji: o.emojiLeft } : { text: o.right, emoji: o.emojiRight };
-  }
-  const correct = random() < 0.5 ? 'left' : 'right';
-  // A picture on one door only would point at it
-  if (!right.emoji || !wrong.emoji) right.emoji = wrong.emoji = '';
-  const [l, r] = correct === 'left' ? [right, wrong] : [wrong, right];
-  return { ...q, left: l.text, emojiLeft: l.emoji, right: r.text, emojiRight: r.emoji, correct, noClip: true };
+  return random() < 0.5 ? swapSides(q) : q;
 }
