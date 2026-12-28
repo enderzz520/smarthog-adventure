@@ -2,8 +2,8 @@
   {
     "topicId": "mt_XXpEz9tyu6",
     "prompt": "Two sprites both start 'when flag clicked'. What happens next?",
-    "left": "One goes, then other",
-    "right": "They move at once",
+    "left": "One goes, then the other",
+    "right": "They move together",
     "correct": "right",
     "why": "Scripts started by the same event run at the same time.",
     "emojiLeft": "",
@@ -749,7 +749,7 @@
   },
   {
     "topicId": "mt_CDa5AVakLE",
-    "prompt": "From 32 people, 9 leave and 14 join. How many?",
+    "prompt": "32 people are on a bus. 9 leave and 14 join. How many now?",
     "left": "37 people",
     "right": "55 people",
     "correct": "left",
@@ -826,7 +826,7 @@
   },
   {
     "topicId": "mt_r8XnXwRA6g",
-    "prompt": "Each square is 5 pets. Compare 6 squares with 4.",
+    "prompt": "Each square shows 5 pets. How many more do 6 squares show than 4?",
     "left": "2 more pets",
     "right": "10 more pets",
     "correct": "right",
@@ -947,11 +947,11 @@
   },
   {
     "topicId": "mt_3y7xKP9MjU",
-    "prompt": "Of 24 sweets, 3/8 are red. How many are red?",
-    "left": "9 sweets",
-    "right": "8 sweets",
+    "prompt": "Of 24 sweets, 1/8 are red. How many are red?",
+    "left": "3 sweets",
+    "right": "16 sweets",
     "correct": "left",
-    "why": "24 ÷ 8 = 3, then 3 × 3 = 9.",
+    "why": "1/8 means one of 8 equal shares. 24 ÷ 8 = 3, so 3 are red.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Divide by the bottom number, multiply by the top: that finds any fraction."
@@ -980,9 +980,9 @@
   },
   {
     "topicId": "mt_hR2Y7NhMSY",
-    "prompt": "Reflect a dot 2 squares left of a mirror. Where?",
-    "left": "4 squares right",
-    "right": "2 squares right",
+    "prompt": "A dot is 2 squares left of a mirror. Where is its reflection?",
+    "left": "4 right of the mirror",
+    "right": "2 right of the mirror",
     "correct": "right",
     "why": "A reflection is the same distance from the mirror line.",
     "emojiLeft": "",
@@ -1013,22 +1013,22 @@
   },
   {
     "topicId": "mt_i5_HnoFOYw",
-    "prompt": "Three rectangle corners are (1,1), (1,4), (5,4). Find the fourth.",
+    "prompt": "(5,4) means 5 across and 4 up. Which point is straight below it?",
     "left": "(4, 1)",
     "right": "(5, 1)",
     "correct": "right",
-    "why": "It's straight below (5,4) and level with (1,1).",
+    "why": "Straight below means the same number across, so 5 stays. Only the number up gets smaller.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Join plotted points in order to draw the shape's sides."
   },
   {
     "topicId": "mt_jBQS-CicNn",
-    "prompt": "How far along the x-axis is the point (4, 2)?",
+    "prompt": "(4, 2) means 4 across and 2 up. How far across?",
     "left": "2 squares",
     "right": "4 squares",
     "correct": "right",
-    "why": "The first number in a pair is always along the x-axis.",
+    "why": "The first number tells how far across. The second number tells how far up.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "The point (0, 0), where the axes meet, is called the origin."
@@ -1079,7 +1079,7 @@
   },
   {
     "topicId": "mt_NM5I3yN-Q6",
-    "prompt": "How often does an equilateral triangle match itself per turn?",
+    "prompt": "An equilateral triangle makes one full turn. How many times does it match itself?",
     "left": "3 times",
     "right": "4 times",
     "correct": "left",
@@ -1222,14 +1222,14 @@
   },
   {
     "topicId": "mt_eMtV6tBSJm",
-    "prompt": "Find the area: an L-shape, 3×5 m plus 2×4 m.",
-    "left": "14 m²",
-    "right": "23 m²",
+    "prompt": "Two rectangles join: 2×5 m and 2×3 m. What is the total area?",
+    "left": "12 m²",
+    "right": "16 m²",
     "correct": "right",
-    "why": "First room part: 3 × 5 = 15. Second part: 2 × 4 = 8. Add them: 23 m².",
+    "why": "First rectangle: 2 × 5 = 10. Second: 2 × 3 = 6. Add them: 16 m².",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Split an L-shape any way you like—the total area stays the same."
+    "fact": "Cutting a big shape into rectangles makes its area easier to find."
   },
   {
     "topicId": "mt_GzcJEVkNRn",
@@ -1255,7 +1255,7 @@
   },
   {
     "topicId": "mt_IL86kadLSS",
-    "prompt": "What time did a 45-minute show ending 10:05 am start?",
+    "prompt": "A 45-minute show ended at 10:05 am. When did it start?",
     "left": "10:50 am",
     "right": "9:20 am",
     "correct": "right",
@@ -1288,25 +1288,25 @@
   },
   {
     "topicId": "mt_WtcFrxGOgw",
-    "prompt": "What's left of a 30 cm perimeter after 24 cm?",
+    "prompt": "The perimeter is 30 cm. Four sides make 24 cm. Find the fifth side.",
     "left": "54 cm",
     "right": "6 cm",
     "correct": "right",
-    "why": "The perimeter is all the way around. Take away the part you know: 30 − 24 = 6 cm.",
+    "why": "The perimeter is all five sides. Take away the four you know: 30 − 24 = 6 cm.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "The perimeter is all the sides added together, so a missing side is what is left over."
   },
   {
     "topicId": "mt_eiB3-6pu6a",
-    "prompt": "A 48 m² room is 8 m long. How wide?",
-    "left": "40 m",
-    "right": "6 m",
+    "prompt": "A floor has 48 square tiles in 8 equal rows. How many per row?",
+    "left": "40 tiles",
+    "right": "6 tiles",
     "correct": "right",
-    "why": "Width times 8 must make 48, and 6 × 8 = 48.",
+    "why": "8 equal rows make 48. 8 × 6 = 48, so each row has 6 tiles.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "A 6 m by 8 m room has a perimeter of 28 m."
+    "fact": "Tiles in equal rows show an area: 6 × 8 = 48 squares."
   },
   {
     "topicId": "mt_K5jM7vlVhA",
@@ -1365,7 +1365,7 @@
   },
   {
     "topicId": "mt_AR-K72OIIO",
-    "prompt": "How many sandwiches can 3 breads and 4 fillings make?",
+    "prompt": "Choose one of 3 breads and one of 4 fillings. How many different sandwiches?",
     "left": "7",
     "right": "12",
     "correct": "right",
@@ -1442,7 +1442,7 @@
   },
   {
     "topicId": "mt_vXRzMbiPff",
-    "prompt": "From 2°C, the temperature drops 5 degrees. What is it?",
+    "prompt": "It is 2°C and drops 5 degrees. Count down past zero. What is it?",
     "left": "3°C",
     "right": "−3°C",
     "correct": "right",
@@ -1508,14 +1508,14 @@
   },
   {
     "topicId": "mt_J4j7d3iAfg",
-    "prompt": "You roll a die 60 times. About how many sixes?",
-    "left": "About 30",
-    "right": "About 10",
+    "prompt": "You roll a die. Which is more likely: a six or an even number?",
+    "left": "A six",
+    "right": "An even number",
     "correct": "right",
-    "why": "A die has 6 faces, so a six comes about 1 roll in 6. 60 ÷ 6 = 10.",
+    "why": "Even numbers are 2, 4 and 6. That is three faces, but a six is only one face.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Real results wobble—getting 8 or 13 sixes is normal too."
+    "fact": "Every face of a fair die has the same chance, so more faces means more likely."
   },
   {
     "topicId": "mt_xSgAgg9Ej_",
@@ -1684,7 +1684,7 @@
   },
   {
     "topicId": "mt_HoJGVsMO7H",
-    "prompt": "Where should your tablet be during homework?",
+    "prompt": "Homework needs no tablet. Where should it go so you can focus?",
     "left": "Beside you, on silent",
     "right": "In another room",
     "correct": "right",
@@ -1915,7 +1915,7 @@
   },
   {
     "topicId": "mt_k7GOtslF-x",
-    "prompt": "The left arrow is longer. Which way does it move?",
+    "prompt": "A box is pushed left and right. The left arrow is longer. It moves…",
     "left": "To the right",
     "right": "To the left",
     "correct": "right",
@@ -2047,7 +2047,7 @@
   },
   {
     "topicId": "mt_eoPcc4nrBE",
-    "prompt": "You test two paper boats. What must stay the same?",
+    "prompt": "You test which boat shape floats best. What must stay the same?",
     "left": "The boat shape",
     "right": "The load of coins",
     "correct": "right",

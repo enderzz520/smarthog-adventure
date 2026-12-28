@@ -782,11 +782,11 @@
   },
   {
     "topicId": "mt_OiDHqtLoln",
-    "prompt": "Who won the Battle of Hastings in 1066?",
-    "left": "William of Normandy",
-    "right": "Harold of Wessex",
+    "prompt": "Duke William of Normandy beat Harold in 1066. Who became king?",
+    "left": "William",
+    "right": "Harold",
     "correct": "left",
-    "why": "William of Normandy won and became king of England.",
+    "why": "William won the Battle of Hastings and became king of England.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "The Bayeux Tapestry tells the story in pictures, about 70 metres long."
@@ -1542,18 +1542,18 @@
   },
   {
     "topicId": "mt_6_O6THdEDK",
-    "prompt": "A toy costs $3.50. How much change from $5?",
-    "left": "$2.50",
-    "right": "$1.50",
+    "prompt": "A toy costs $4.50. How much change from $5?",
+    "left": "$1.50",
+    "right": "50c",
     "correct": "right",
-    "why": "First add 50c to make $4. Then add $1 to make $5. Change: $1.50.",
+    "why": "Count up from $4.50 to $5.00. That is 50c more, so your change is 50c.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Shopkeepers count up like this to check your change."
   },
   {
     "topicId": "mt_e4x3l2JeLI",
-    "prompt": "A bug reaches from 3 to 10 cm. How long?",
+    "prompt": "How long is a bug lying from 3 to 10 cm on a ruler?",
     "left": "7 cm",
     "right": "10 cm",
     "correct": "left",
@@ -1575,14 +1575,14 @@
   },
   {
     "topicId": "mt_mayItsxMUu",
-    "prompt": "What do 3 line-plot Xs above 12 cm mean?",
+    "prompt": "On a graph, 3 crosses sit above 12 cm. What does that mean?",
     "left": "3 things were 12 cm",
     "right": "12 things were 3 cm",
     "correct": "left",
-    "why": "Each X is one thing; the number below is its length.",
+    "why": "Each cross is one thing; the number below is its length.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Line plots make it easy to see the most common length."
+    "fact": "This kind of graph makes it easy to see the most common length."
   },
   {
     "topicId": "mt_5J2quSTspi",
@@ -1597,7 +1597,7 @@
   },
   {
     "topicId": "mt_e7tLi9SCIE",
-    "prompt": "Measure a book in clips, then pencils. Which gives more?",
+    "prompt": "Do you need more paperclips or pencils to measure a book?",
     "left": "Paperclips",
     "right": "Pencils",
     "correct": "left",
@@ -1699,7 +1699,7 @@
   },
   {
     "topicId": "mt_98c2qwEF7Q",
-    "prompt": "Add 3 $100 notes, 5 $10 notes, 2 $1 coins.",
+    "prompt": "How much is three $100 notes, five $10 notes and two $1 coins?",
     "left": "$352",
     "right": "$10",
     "correct": "left",
@@ -1809,7 +1809,7 @@
   },
   {
     "topicId": "mt_mDp-1vlL3R",
-    "prompt": "Kids of different heights watch over a fence. What's fair?",
+    "prompt": "Short and tall kids watch over a fence. What helps everyone see?",
     "left": "One box for every kid",
     "right": "The boxes each kid needs",
     "correct": "right",
@@ -2294,9 +2294,9 @@
   },
   {
     "topicId": "mt_lcf8lx-LkZ",
-    "prompt": "What force lets a magnet pull across a gap?",
-    "left": "Non-contact force",
-    "right": "Contact force",
+    "prompt": "Can a magnet pull a paperclip without touching it?",
+    "left": "Yes, it can",
+    "right": "No, it must touch",
     "correct": "left",
     "why": "Magnets pull iron things from a distance, without touching.",
     "emojiLeft": "",
@@ -2934,7 +2934,7 @@
   },
   {
     "topicId": "mt_qgb76wHN2X",
-    "prompt": "Which ball bounces highest? What must you keep the same?",
+    "prompt": "You test which ball bounces highest. What must stay the same?",
     "left": "The drop height",
     "right": "The type of ball",
     "correct": "left",
@@ -3218,7 +3218,7 @@
     "replaces": "mt_NYA50DFcOO",
     "topicName": "Comparing on a graph",
     "subject": "Mathematics",
-    "prompt": "In a graph, 12 chose soccer and 7 chose tennis. How many fewer chose tennis?",
+    "prompt": "In a graph, 12 chose soccer and 7 tennis. How many fewer chose tennis?",
     "left": "5 fewer",
     "right": "19 fewer",
     "correct": "left",

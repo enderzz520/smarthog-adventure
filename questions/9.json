@@ -562,9 +562,9 @@
   },
   {
     "topicId": "mt_LNYTNpJOGT",
-    "prompt": "How can you build on a friend's idea?",
-    "left": "Ask a follow-up question",
-    "right": "Share a new idea",
+    "prompt": "Which shows you listened to your friend's idea?",
+    "left": "You ask a follow-up question",
+    "right": "You share a new idea",
     "correct": "left",
     "why": "Follow-up questions show you listened and help the idea grow.",
     "emojiLeft": "",
@@ -1365,14 +1365,14 @@
   },
   {
     "topicId": "mt_sA2OvTiech",
-    "prompt": "How much is left when 1.5 litres loses 0.375 litres?",
-    "left": "1.125 litres",
-    "right": "1.275 litres",
+    "prompt": "A jug holds 1.5 litres. You pour out 0.8 litres. How much is left?",
+    "left": "0.7 litres",
+    "right": "1.3 litres",
     "correct": "left",
-    "why": "Write 1.5 as 1.500, then subtract: 1.500 − 0.375 = 1.125.",
+    "why": "Think in tenths: 15 tenths − 8 tenths = 7 tenths. That is 0.7 litres.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "A thousandth of a litre is one millilitre, so 0.375 L is 375 mL."
+    "fact": "A tenth of a litre is 100 millilitres, so 0.8 L is 800 mL."
   },
   {
     "topicId": "mt_ebPelt-qAl",
@@ -1398,14 +1398,14 @@
   },
   {
     "topicId": "mt_HJA2Oz-Zh1",
-    "prompt": "How many pizzas give 5 people 3/8 of one each?",
-    "left": "1 pizza",
-    "right": "2 pizzas",
+    "prompt": "5 people each eat 1/2 of a pizza. How many pizzas must they buy?",
+    "left": "2 pizzas",
+    "right": "3 pizzas",
     "correct": "right",
-    "why": "5 × 3/8 = 15/8, nearly 2 pizzas, so buy 2.",
+    "why": "Two halves make 1 pizza. 5 × 1/2 = 2 1/2, so they must buy 3.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "15/8 is the same as 1 7/8, just 1/8 short of 2."
+    "fact": "5/2 is the same as 2 1/2, just 1/2 short of 3."
   },
   {
     "topicId": "mt_o_p-3tCxiM",
@@ -1486,7 +1486,7 @@
   },
   {
     "topicId": "mt_oqziWKry-L",
-    "prompt": "Angles 65° and x make a straight line. Find x.",
+    "prompt": "A straight line is 180°. 65° and what make 180°?",
     "left": "115°",
     "right": "125°",
     "correct": "left",
@@ -1574,7 +1574,7 @@
   },
   {
     "topicId": "mt_KFKUR_gBg_",
-    "prompt": "Perimeter 28 cm, length 8 cm: what is the width?",
+    "prompt": "How wide is a rectangle with perimeter 28 cm and length 8 cm?",
     "left": "6 cm",
     "right": "12 cm",
     "correct": "left",
@@ -1585,7 +1585,7 @@
   },
   {
     "topicId": "mt_IwEOCN6bL1",
-    "prompt": "Which method is best for 25 × 40?",
+    "prompt": "Which method is quickest for 25 × 40?",
     "left": "Long multiplication",
     "right": "Mental maths",
     "correct": "right",
@@ -1684,7 +1684,7 @@
   },
   {
     "topicId": "mt_d7XktBQPxm",
-    "prompt": "What is the volume of 3×2×2 centimetre cubes?",
+    "prompt": "A box holds 3×2×2 centimetre cubes. What is its volume?",
     "left": "12 cm²",
     "right": "12 cm³",
     "correct": "right",
@@ -1915,11 +1915,11 @@
   },
   {
     "topicId": "mt_ePXg_XyCKU",
-    "prompt": "Share $20 in the ratio 3:2. What's the bigger share?",
-    "left": "$10",
+    "prompt": "Sam gets $3 of every $5. What is his share of $20?",
+    "left": "$8",
     "right": "$12",
     "correct": "right",
-    "why": "3 + 2 = 5 shares. $20 ÷ 5 = $4 each. The bigger part has 3 shares: $12.",
+    "why": "$20 is 4 lots of $5. Sam gets $3 each time: 4 × $3 = $12.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Draw the bar first: equal blocks make unequal sharing easy to see."
@@ -2179,11 +2179,11 @@
   },
   {
     "topicId": "mt_EiI2PPWPHJ",
-    "prompt": "Which glue is best for joining wood or card?",
+    "prompt": "Which glue is best for joining wood?",
     "left": "PVA glue",
     "right": "A glue stick",
     "correct": "left",
-    "why": "PVA soaks in and sets strong on wood and card.",
+    "why": "PVA soaks into the wood and sets strong.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Hold or clamp parts still until the glue sets, then test the joint."
@@ -2498,7 +2498,7 @@
   },
   {
     "topicId": "mt_e3-_toGuWf",
-    "prompt": "Which cup keeps drinks hotter? What must stay the same?",
+    "prompt": "You test which cup keeps drinks hot. What must stay the same?",
     "left": "The cup material",
     "right": "The amount of water",
     "correct": "right",
