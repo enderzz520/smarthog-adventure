@@ -152,7 +152,7 @@ export function renderSkillsScreen(opts: {
       el('header', {
         className: 'skills-head crayon-frame',
         children: [
-          button('btn-secondary', `← ${t('navToday')}`, opts.onBack),
+          button('btn-secondary', `← ${t('back')}`, opts.onBack),
           el('div', {
             children: [
               el('h1', { text: t('skillsTitle', { name }) }),

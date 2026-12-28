@@ -40,7 +40,7 @@ export function createBookTab(ctx: PetCtx) {
         el('div', {
           className: 'pet-page-top',
           children: [
-            el('button', { className: 'pets-btn pets-btn-back', text: 'All pets', attrs: { type: 'button' }, onClick: () => { ctx.sfx('click'); openId = ''; ctx.render(); } }),
+            el('button', { className: 'pets-btn pets-btn-back', text: '← Back', attrs: { type: 'button' }, onClick: () => { ctx.sfx('click'); openId = ''; ctx.render(); } }),
             el('h2', { text: pet.name === pet.species ? pet.name : `${pet.name} the ${pet.species}` }),
           ],
         }),

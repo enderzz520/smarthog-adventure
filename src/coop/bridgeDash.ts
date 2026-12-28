@@ -275,7 +275,7 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
       el('header', {
         className: 'coop-topbar crayon-frame',
         children: [
-          el('button', { className: 'coop-btn coop-back', text: '← Team Hub', onClick: () => o.onExit() }),
+          el('button', { className: 'coop-btn coop-back', text: '← Back', onClick: () => o.onExit() }),
           el('h1', { text: `🌉 ${t('dockBossTitle')}` }),
           progressEl,
         ],

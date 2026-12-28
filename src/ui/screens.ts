@@ -5,6 +5,7 @@ import { ITEM_BY_ID, SKIN_BY_ID, checkedInToday, chestOffer, itemArtUrl, levelFr
 import { MATERIALS, type IslandPlatinumStatus } from '../economy/factory';
 import { bossCard, dockCard } from './menu';
 import { chestIcon, chestName } from './rewards';
+import { openNativeDialog } from './dialogs';
 import { createTodayCard } from './today';
 import { playSfx } from '../audio';
 import { GUEST_IDS, GUESTS, isGuest, islandsOf, isYear5, YEAR5_ISLAND } from '../guests';
@@ -58,58 +59,59 @@ export function createHeroPicker(
   current: HeroId,
   onSelect: (heroId: HeroId) => void
 ): HTMLElement {
-  const guest = isGuest(current) ? GUESTS[current] : null;
-  const guestList = el('div', {
-    className: 'guest-list',
-    attrs: { role: 'group', 'aria-label': t('heroGuestList') },
-    children: GUEST_IDS.map((id) => {
-      const btn = el('button', {
-        className: `btn-hero-pick is-guest${current === id ? ' is-selected' : ''}`,
-        attrs: { type: 'button', 'aria-pressed': String(current === id) },
-        onClick: () => {
-          toggleGuests(false);
-          onSelect(id);
-        },
-      });
-      btn.append(createHeroAvatar(id, 72), GUESTS[id].name);
-      return btn;
-    }),
-  });
-  const guestBtn = el('button', {
-    className: `btn-hero-pick btn-guest-toggle is-guest${guest ? ' is-selected' : ''}`,
-    text: guest ? `${guest.emoji} ${isYear5(current) ? guest.name : t('heroGuestPicked', { name: guest.name })}` : `🎈 ${t('heroGuest')}`,
-    attrs: { type: 'button' },
-    onClick: () => toggleGuests(guestList.hidden === true),
-  });
-  const toggleGuests = (open: boolean) => {
-    guestList.hidden = !open;
-    guestBtn.setAttribute('aria-expanded', String(open));
+  const family = [
+    { id: 'smarthog', look: 'is-smarthog', text: `⚔️ ${t('heroSmartHog')}` },
+    { id: 'marble', look: 'is-eggyman', text: `🥚 ${t('heroMarble')}` },
+    { id: 'rook', look: 'is-guest', text: `${GUESTS.rook.emoji} ${GUESTS.rook.name}` },
+  ] as const;
+  const visitors = GUEST_IDS.filter((id) => !isYear5(id));
+  const visitor = visitors.find((id) => id === current);
+
+  const openGuests = () => {
+    const dialog = openNativeDialog({
+      titleId: 'dialog-guests-title',
+      titleText: `🎈 ${t('heroGuestList')}`,
+      body: [
+        el('div', {
+          className: 'guest-list',
+          children: visitors.map((id) => {
+            const btn = el('button', {
+              className: `btn-hero-pick is-guest${current === id ? ' is-selected' : ''}`,
+              attrs: { type: 'button', 'aria-pressed': String(current === id) },
+              onClick: () => {
+                dialog.close();
+                onSelect(id);
+              },
+            });
+            btn.append(createHeroAvatar(id, 96), GUESTS[id].name);
+            return btn;
+          }),
+        }),
+      ],
+      actions: [
+        el('button', { className: 'btn btn-secondary', text: t('close'), attrs: { type: 'button' }, onClick: () => dialog.close() }),
+      ],
+    });
   };
-  toggleGuests(false);
+
   return el('div', {
     className: 'hero-picker-group',
     attrs: { role: 'group', 'aria-label': t('heroSwitchLabel') },
     children: [
+      ...family.map(({ id, look, text }) =>
+        el('button', {
+          className: `btn-hero-pick ${look}${current === id ? ' is-selected' : ''}`,
+          text,
+          attrs: { type: 'button', 'aria-pressed': String(current === id) },
+          onClick: () => onSelect(id),
+        })
+      ),
       el('button', {
-        className: `btn-hero-pick is-smarthog${current === 'smarthog' ? ' is-selected' : ''}`,
-        text: `⚔️ ${t('heroSmartHog')}`,
-        attrs: {
-          type: 'button',
-          'aria-pressed': String(current === 'smarthog'),
-        },
-        onClick: () => onSelect('smarthog'),
+        className: `btn-hero-pick btn-guest-toggle is-guest${visitor ? ' is-selected' : ''}`,
+        text: visitor ? `${GUESTS[visitor].emoji} ${t('heroGuestPicked', { name: GUESTS[visitor].name })}` : `🎈 ${t('heroGuest')}`,
+        attrs: { type: 'button', 'aria-haspopup': 'dialog' },
+        onClick: openGuests,
       }),
-      el('button', {
-        className: `btn-hero-pick is-eggyman${current === 'marble' ? ' is-selected' : ''}`,
-        text: `🥚 ${t('heroMarble')}`,
-        attrs: {
-          type: 'button',
-          'aria-pressed': String(current === 'marble'),
-        },
-        onClick: () => onSelect('marble'),
-      }),
-      guestBtn,
-      guestList,
     ],
   });
 }
@@ -826,16 +828,17 @@ function createDaysCard(save: SaveState): HTMLElement {
   });
 }
 
-/** Home-screen levels: each sister's own progress plus their shared total, no ranking. */
+/** Home-screen levels: each child's own progress plus the family total, no ranking. Visitors show once they have played. */
 function createLevelBoard(
   heroXp: Record<HeroId, number>,
   heroEquipped: Record<HeroId, Equipped>,
   active: HeroId
 ): HTMLElement {
+  const inFamily = (id: HeroId) => !isGuest(id) || isYear5(id);
   const levels = BOARD_HEROES.map((h) => ({ ...h, ...levelFromXp(heroXp[h.id] ?? 0), xp: heroXp[h.id] ?? 0 })).filter(
-    (l) => !isGuest(l.id) || l.xp > 0
+    (l) => inFamily(l.id) || l.xp > 0
   );
-  const together = levels.filter((l) => !isGuest(l.id)).reduce((sum, l) => sum + l.level, 0);
+  const together = levels.filter((l) => inFamily(l.id)).reduce((sum, l) => sum + l.level, 0);
   return el('section', {
     className: 'level-board crayon-frame',
     attrs: { 'aria-label': t('levelBoardTitle') },

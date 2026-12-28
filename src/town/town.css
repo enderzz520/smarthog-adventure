@@ -53,6 +53,8 @@
 .town-note { position: absolute; top: 0; right: -4%; padding: 2px 7px; border: 2px solid var(--pets-ink); border-radius: 9px; background: #fffaf0; font-size: 16px; font-weight: 700; white-space: nowrap; }
 /* Clear of the factory's chimneys */
 [data-id='factory'] .town-note { top: -9%; }
+/* On the wall, clear of the Clock Tower's sign above */
+[data-id='contracts'] .town-note { top: 36%; }
 :is(.town-spot, .town-walker, .town-decor):focus-visible { outline: 4px solid #facc15; outline-offset: 2px; border-radius: 12px; }
 
 .town-walker { width: 7.6%; min-width: 64px; cursor: pointer; }

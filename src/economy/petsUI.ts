@@ -27,7 +27,7 @@ type PetsTab = 'care' | 'train' | 'room' | 'book' | 'fusion';
 
 const COPY = {
   title: 'Pet Sanctuary',
-  back: 'Back',
+  back: '← Back',
   emptyTitle: 'Your pet home is waiting!',
   emptyBody: 'Win Stage 1 and a new friend comes home with you.',
   mixTitle: 'Mix two friends',

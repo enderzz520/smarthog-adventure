@@ -1,8 +1,7 @@
 import './stocks.css';
 import { playSfx } from '../audio';
-import { GUESTS } from '../guests';
-import type { FxCurrency, HeroId, SaveState, SavingDeposit, SavingPlan } from '../types';
-import { el } from '../ui/dom';
+import type { FxCurrency, SaveState, SavingDeposit, SavingPlan } from '../types';
+import { el, kidName } from '../ui/dom';
 import { cashCents, marketTick, marketWaits, restartClock } from './market/broker';
 import { dayLabel, money, timeLabel } from './market/charts';
 import { dayOf, tickAt } from './market/engine';
@@ -43,7 +42,6 @@ interface PlanDraft {
 
 interface ScreenModel {
   save: SaveState;
-  heroName: string;
   parentOpen: boolean;
   bankOpen: boolean;
   draft: PlanDraft;
@@ -57,7 +55,6 @@ export function renderStocksScreen(opts: {
   getSave: () => SaveState;
   commit: (next: SaveState) => void;
   onRequestParentPin: (title: string, onOk: () => void) => void;
-  heroName: string;
   onBack: () => void;
 }): { element: HTMLElement; cleanup: () => void } {
   const ac = new AbortController();
@@ -114,7 +111,6 @@ export function renderStocksScreen(opts: {
     const quote = getFxQuote(save.market.fx);
     return {
       save,
-      heroName: opts.heroName,
       parentOpen,
       bankOpen,
       draft,
@@ -427,13 +423,6 @@ function fmtMoney(symbol: string, amount: number): string {
   return `${symbol}${amount.toFixed(2)}`;
 }
 
-function heroLabel(id: HeroId, currentId: HeroId, currentName: string): string {
-  if (id === currentId) return currentName;
-  if (id === 'smarthog') return 'SmartHog';
-  if (id === 'marble') return 'Eggyman';
-  return GUESTS[id].name;
-}
-
 function whole(value: string): number | null {
   return /^\d{1,6}$/.test(value.trim()) ? Number(value) : null;
 }
@@ -666,7 +655,7 @@ function renderBank(m: ScreenModel): HTMLElement {
                   const date = Number.isNaN(when.getTime()) ? '' : when.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
                   return el('p', {
                     className: 'stk-ledger-row',
-                    text: `${fmtMoney(symbol, row.realAmount)} · ${row.coinsSpent} coins · ${heroLabel(row.heroId, save.heroId, m.heroName)} · ${date}`,
+                    text: `${fmtMoney(symbol, row.realAmount)} · ${row.coinsSpent} coins · ${kidName(row.heroId)} · ${date}`,
                   });
                 }),
               }),

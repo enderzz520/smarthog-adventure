@@ -1,22 +1,35 @@
 import { playSfx } from '../audio';
-import { isYear5 } from '../guests';
+import { GUEST_IDS } from '../guests';
 import { t } from '../i18n';
 import { MIN_ANSWERS_FOR_PERCENT, weeklyReport, type TopicRef } from '../learning';
 import { localDateKey } from '../rewards';
-import type { AnswerTally, HeroId, LearningLog, LibraryProgress } from '../types';
+import type { AnswerTally, HeroId, LearningLog, LibraryProgress, QuestionItem } from '../types';
 import { el, getSubjectVisual, kidName } from './dom';
 
-const KIDS = ['marble', 'smarthog'] as const;
+const FAMILY: HeroId[] = ['marble', 'smarthog', 'rook'];
 const NAMES_SHOWN = 4;
+
+type Profiles = Record<HeroId, { learning: LearningLog; library: LibraryProgress }>;
 
 function showDay(day: string, format: Intl.DateTimeFormatOptions): string {
   const [y, m, d] = day.split('-').map(Number);
   return new Date(y, m - 1, d).toLocaleDateString('en-AU', format);
 }
 
-/** One girl at a time, so the report never puts the sisters side by side. */
+/** The family always, a visitor once there is something to report */
+export const reportKids = (profiles: Profiles): HeroId[] => [
+  ...FAMILY,
+  ...GUEST_IDS.filter((id) => {
+    const { learning, library } = profiles[id];
+    return !FAMILY.includes(id) && (Object.keys(learning.topics).length > 0 || library.readDays.length > 0);
+  }),
+];
+
+/** One child at a time, so the report never puts the sisters side by side. */
 export function renderWeeklyScreen(opts: {
-  profiles: Record<HeroId, { learning: LearningLog; library: LibraryProgress }>;
+  profiles: Profiles;
+  /** What each child should practise first */
+  practiseFirst: Partial<Record<HeroId, QuestionItem[]>>;
   /** topicId -> topic name */
   topicNames: Map<string, string>;
   hasVariants: (topicId: string) => boolean;
@@ -24,22 +37,31 @@ export function renderWeeklyScreen(opts: {
   initialHero: HeroId;
   muted: boolean;
   onOpenSheet: (heroId: HeroId) => void;
+  onPractise: (heroId: HeroId) => void;
   onBack: () => void;
 }): HTMLElement {
-  // Opened from the Year 5 player's own pages, that player is there too
-  const kids: HeroId[] = isYear5(opts.initialHero) ? [opts.initialHero, ...KIDS] : [...KIDS];
+  const kids = reportKids(opts.profiles);
   const root = el('main', { className: 'screen screen-weekly' });
 
   function topicRow(icon: string, label: string, hint: string, topics: TopicRef[]): HTMLElement {
-    const names = topics.slice(0, NAMES_SHOWN).map((r) => opts.topicNames.get(r.id) ?? r.id);
-    const more = topics.length - names.length;
+    const names = topics.map((r) => opts.topicNames.get(r.id) ?? r.id);
+    const more = names.length - NAMES_SHOWN;
+    const list = el('dd', { text: names.slice(0, NAMES_SHOWN).join(' · ') || t('weeklyNone') });
+    if (more > 0) {
+      list.append(
+        el('button', {
+          className: 'weekly-more',
+          text: t('weeklyMore', { count: more }),
+          attrs: { type: 'button', 'aria-label': `${label}: ${t('weeklyMore', { count: more })}` },
+          onClick: () => (list.textContent = names.join(' · ')),
+        })
+      );
+    }
     return el('div', {
       className: 'weekly-row',
       children: [
         el('dt', { children: [el('strong', { text: `${icon} ${label}: ${topics.length}` }), el('span', { text: hint })] }),
-        el('dd', {
-          text: names.length ? names.join(' · ') + (more > 0 ? ` · ${t('weeklyMore', { count: more })}` : '') : t('weeklyNone'),
-        }),
+        list,
       ],
     });
   }
@@ -120,6 +142,28 @@ export function renderWeeklyScreen(opts: {
             },
           })
         ),
+      }),
+      el('section', {
+        className: 'weekly-card weekly-first',
+        children: [
+          el('div', {
+            children: [
+              el('h2', { text: `🎯 ${t('weeklyFirst')}` }),
+              el('ol', {
+                children: (opts.practiseFirst[heroId] ?? []).map((q) =>
+                  el('li', { text: `${getSubjectVisual(q.subject).icon} ${q.topicName ?? q.prompt}` })
+                ),
+              }),
+              el('p', { text: t('weeklyFirstHint', { name: kidName(heroId) }) }),
+            ],
+          }),
+          el('button', {
+            className: 'btn btn-primary',
+            text: `▶ ${t('weeklyFirstGo', { name: kidName(heroId) })}`,
+            attrs: { type: 'button' },
+            onClick: () => opts.onPractise(heroId),
+          }),
+        ],
       }),
       el('section', {
         className: 'weekly-card',

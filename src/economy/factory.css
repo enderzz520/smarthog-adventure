@@ -135,10 +135,6 @@
   box-shadow: 0 2px 0 var(--fac-ink);
 }
 
-.fac-btn-back {
-  background: #e0f2fe;
-}
-
 .fac-btn-primary {
   background: #86efac;
 }
