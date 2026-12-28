@@ -507,6 +507,7 @@ async function ensureController(): Promise<GameController> {
       gameEl.classList.remove('is-loading');
       uiEl.querySelector('.loading-card')?.remove();
       activeHud?.root.classList.remove('is-hidden');
+      window.setTimeout(pauseWhenAway, 0); // it finished loading while she was away
     },
     onHudUpdate: (hud: HudState) => {
       activeHud?.updateHud(hud, getIslandRewardCount(hud.age));
@@ -1021,7 +1022,7 @@ function openInRunPause() {
   if (screenMode !== 'playing' || stageLoading) return;
   controller?.setPaused(true);
   stopSpeech();
-  playSfx('click', save.muted);
+  if (!document.hidden) playSfx('click', save.muted);
 
   activeDialog = openPauseDialog({
     muted: save.muted,
@@ -1833,6 +1834,14 @@ window.addEventListener('keydown', (e) => {
     openInRunPause();
   }
 });
+
+/** Another app or a locked screen: the run waits on its pause page until the child taps Resume. An open lesson card already holds it. */
+function pauseWhenAway() {
+  if (!document.hidden || screenMode !== 'playing') return;
+  stopSpeech();
+  if (!activeDialog?.isOpen()) openInRunPause();
+}
+document.addEventListener('visibilitychange', pauseWhenAway);
 
 // An iPad left open overnight still shows yesterday's home screen
 document.addEventListener('visibilitychange', () => {
