@@ -178,6 +178,9 @@ export const BIOME_VISUALS: Record<BiomeId, BiomeVisual> = {
   market: { icon: '🧺', accent: '#ec4899', tint: '#fce7f3' },
   grove: { icon: '🌳', accent: '#16a34a', tint: '#d1fae5' },
   lighthouse: { icon: '🗼', accent: '#6366f1', tint: '#e0e7ff' },
+  castle: { icon: '🏰', accent: '#2f7fc4', tint: '#e3f1d5' },
+  library: { icon: '📚', accent: '#8b5cb8', tint: '#f0e6f5' },
+  fire: { icon: '🔥', accent: '#b3382c', tint: '#ffe4cf' },
 };
 
 export const COMING_SOON_ISLANDS: readonly number[] = [];
