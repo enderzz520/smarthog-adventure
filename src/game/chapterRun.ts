@@ -255,7 +255,7 @@ export class ChapterRun {
     this.go('move');
     if (move.door) {
       this.doorOpen = true;
-      this.host.openDoors(doorQuestion(this.questions, this.asked, this.missed, move.door.fake));
+      this.host.openDoors(doorQuestion(this.questions, this.asked, this.missed));
     } else if (move.section) {
       this.start(move.section.id, { rows: move.section.rows, big: this.big });
     }

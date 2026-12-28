@@ -59,8 +59,7 @@ export function noteShown<T extends Pick<SaveState, 'variantsShown'>>(save: T, q
 }
 
 /** Name of the recorded clip with exactly these numbers and sides (scripts/generate-tts.py uses the same names). */
-export function voiceClip(q: QuestionItem): string | undefined {
-  if (q.noClip) return undefined;
+export function voiceClip(q: QuestionItem): string {
   return `${q.topicId}${q.variant ? `.v${q.variant}` : ''}${q.swapped ? '.s' : ''}`;
 }
 
