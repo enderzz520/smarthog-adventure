@@ -340,7 +340,7 @@ export function createHudOverlay(opts: {
 
   /** One message at a time at the top: an answer's result first, then the next question or a waiting reward. */
   function showInTurn() {
-    promptBanner.classList.toggle('is-hidden', !promptWanted || feedbackKind === 'correct');
+    promptBanner.classList.toggle('is-hidden', !promptWanted || feedbackKind === 'correct' || feedbackKind === 'math');
     if (feedbackKind) {
       upgradeBanner.classList.add('is-hidden');
     } else if (waitingUpgrade) {
@@ -632,11 +632,11 @@ export function createHudOverlay(opts: {
           : fb.targetSide === 'right'
             ? `${t('rightGateLabel')} ➡️`
             : '');
-    } else if (fb.kind === 'bossFriend') {
-      setDrawn(feedbackIcon, '🎉');
+    } else if (fb.kind === 'math') {
+      setDrawn(feedbackIcon, '💡');
       feedbackArrow.textContent = '';
     } else {
-      setDrawn(feedbackIcon, '⚡');
+      setDrawn(feedbackIcon, '🎉');
       feedbackArrow.textContent = '';
     }
   }

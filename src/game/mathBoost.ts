@@ -699,3 +699,24 @@ export function createMathBoostGate(islandAge: number, _bonusIndex: number): Mat
     ? { left: chosen.good, right: chosen.other, betterSide: 'left', opFamily: family }
     : { left: chosen.other, right: chosen.good, betterSide: 'right', opFamily: family };
 }
+
+/** What a side comes to, from left to right as the generators write it; `×2` and `+1` alone work on the buddies she has. */
+function sum(label: string, buddies: number): { text: string; value: number } {
+  const text = /^[+−×]\d+$/.test(label) ? `${buddies} ${label[0]} ${label.slice(1)}` : label;
+  const [first, ...rest] = text.split(' ');
+  let value = Number(first);
+  for (let i = 0; i < rest.length; i += 2) {
+    const n = Number(rest[i + 1]);
+    value = rest[i] === '+' ? value + n : rest[i] === '−' ? value - n : rest[i] === '×' ? value * n : value / n;
+  }
+  return { text: rest.length ? `${text} = ${value}` : text, value };
+}
+
+/** Both sides worked out: "9 + 13 = 22" and "7 + 7 = 14". With one buddy ×2 and +1 are the same. */
+export function compareSides(gate: MathBoostGate, buddies: number): { good: string; less: string; same: boolean } {
+  const [a, b] = gate.betterSide === 'left' ? [gate.left, gate.right] : [gate.right, gate.left];
+  // Plain "+3" and "−1" are compared as they are; only next to a × does it matter how many buddies there are
+  if (/^[+−]/.test(a.label)) return { good: a.label, less: b.label, same: false };
+  const [good, less] = [sum(a.label, buddies), sum(b.label, buddies)];
+  return { good: good.text, less: less.text, same: good.value === less.value };
+}

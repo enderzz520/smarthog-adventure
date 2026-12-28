@@ -74,7 +74,7 @@ export interface HudState {
 }
 
 export interface GateFeedback {
-  kind: 'correct' | 'wrong' | 'gentle' | 'bossIntro' | 'bossFriend';
+  kind: 'correct' | 'wrong' | 'gentle' | 'math' | 'bossFriend';
   badge: string;
   message: string;
   rewardText?: string;

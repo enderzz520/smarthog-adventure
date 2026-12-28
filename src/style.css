@@ -1477,7 +1477,15 @@ body {
   color: #881337;
 }
 
-.hud-feedback.is-bossIntro,
+.hud-feedback.is-math {
+  background: #e0f2fe;
+  color: #0c4a6e;
+}
+
+.hud-feedback.is-math .feedback-msg {
+  font-size: 1.3rem;
+}
+
 .hud-feedback.is-bossFriend {
   background: #f3e8ff;
   color: #4c1d95;

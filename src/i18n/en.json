@@ -157,6 +157,8 @@
   "rewardWandUp": "⚡ Spark Lv.{level}!",
   "mathBoostTitle": "Maths Power-Up!",
   "mathBoostPrompt": "Pick the bigger boost!",
+  "mathMore": "{good} is more than {less}",
+  "mathSame": "{less} is the same as {good}",
   "hudCombo": "Combo: {count} hits!",
   "hudHpLabel": "HP",
   "hudSizeLevel": "Size {level}",
