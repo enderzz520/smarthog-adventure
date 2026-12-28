@@ -1,3 +1,4 @@
+import { markOf, setMark } from '../dayMarks';
 import { hash32 } from '../random';
 import type {
   ActiveContract,
@@ -297,6 +298,8 @@ export function removeParentJob(save: SaveState, jobId: string): SaveState {
 /** A job can be finished once a day; a family job is open again the next day. */
 export function isJobDoneToday(save: SaveState, jobId: string, now: number = Date.now()): boolean {
   const today = localDateKey(new Date(now));
+  if (markOf(save.dayMarks, today, jobId) > 0) return true;
+  // Jobs finished before the save had day marks
   return contractsOf(save).history.some(
     (c) => c.jobId === jobId && c.status === 'completed' && localDateKey(new Date(c.resolvedAt ?? 0)) === today
   );
@@ -425,6 +428,8 @@ function finishCompleted(
     status: 'completed',
     resolvedAt: now,
   };
+  // The day it was signed is used up too, so one job never pays twice for the same date
+  const signedMarks = setMark(save.dayMarks, localDateKey(new Date(contract.signedAt)), contract.jobId);
   const next = withContracts(
     save,
     {
@@ -436,6 +441,7 @@ function finishCompleted(
     },
     {
       coins: save.coins + contract.depositCoins + contract.rewardCoins,
+      dayMarks: setMark(signedMarks, localDateKey(new Date(now)), contract.jobId),
       ...(factory ? { factory } : {}),
     }
   );
