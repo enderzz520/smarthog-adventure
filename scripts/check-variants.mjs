@@ -588,6 +588,33 @@ for (const q of all) {
     }
   }
 }
+/* ---------- 6. The words on the doors are the words on the answer card and in the voice ---------- */
+
+const words = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}.%$/+×÷=−-]+/gu, ' ').trim().replace(/\.$/, '');
+const quoted = (s) => [...s.matchAll(/[“"]([^”"]+)[”"]|(?<![\p{L}\p{N}])[‘']([^’']+?)[’'](?!\p{L})/gu)].map((m) => m[1] ?? m[2]);
+// Examples an explanation adds on purpose; every other quoted word must be in the question or on one of its doors
+const EXAMPLES = new Set(['-ing', '-less', 'cat', 'hopeless', 'Buy now!', 'I have done it', 'As a', 'I want', 'the ball is theirs', 'magma', 'terra nullius', 'as', 'pay now', 'because of this', 'no', 'De-', 'like', 'a rat', 'isle'].map((x) => words(x)));
+let doorTexts = 0;
+const strange = [];
+for (const q of [...(await load(4)).stages.flatMap((s) => s.questions.map((x) => ({ ...x, age: 4 }))), ...all]) {
+  for (const version of [q, ...(q.variants ?? []).map((_, i) => A.withVariant(q, i + 1))]) {
+    const seen = words([version.prompt, version.left, version.right].join(' | '));
+    for (const field of ['why', 'explain']) {
+      for (const x of quoted(version[field] ?? '')) {
+        if (!seen.includes(words(x)) && !EXAMPLES.has(words(x))) strange.push(`${q.age}/${version.topicId} ${field}: "${x}" | ${version.left} | ${version.right}`);
+      }
+    }
+    const turned = A.swapSides(version);
+    assert.deepEqual([right(turned), wrong(turned)], [right(version), wrong(version)], `${version.topicId}: the right door stays right when the sides swap`);
+    doorTexts += 2;
+  }
+}
+assert.deepEqual(strange, [], 'an explanation quotes words that are on no door');
+// "You picked" takes the two texts from the question on the doors, nowhere else
+const runner = fs.readFileSync(new URL('../src/game/RunnerScene.ts', import.meta.url), 'utf8');
+assert.match(runner, /pickedText: !chosenSide \? '' : chosenSide === 'left' \? q\.left : q\.right,/);
+assert.match(runner, /correctText: q\.correct === 'left' \? q\.left : q\.right,/);
+
 if (process.argv.includes('--sample')) {
   for (const age of [6, 7, 8, 9, 10]) {
     const list = varied.filter((q) => q.age === age);
@@ -599,4 +626,4 @@ if (process.argv.includes('--sample')) {
   }
 }
 if (process.argv.includes('--unchanged')) for (const q of math.filter((x) => !x.variants)) console.log(`${q.age} | ${q.topicName} | ${q.prompt}`);
-console.log('variant check passed', { ...total, equations, doors, clips, withoutClip: missing.length });
+console.log('variant check passed', { ...total, equations, doors, clips, doorTexts, withoutClip: missing.length });

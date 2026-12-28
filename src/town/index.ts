@@ -304,7 +304,7 @@ export function renderTown(opts: {
             return card(d.id, `Comes with the ${level.name} (${place.name})`, ' is-later', () => {
               tab = 'town';
               picked = place.id;
-              line = '';
+              line = `${d.name}: comes free with the ${level.name}.`;
             });
           }),
         ],

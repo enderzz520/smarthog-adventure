@@ -61,3 +61,28 @@ export async function siteState(
     return 'offline';
   }
 }
+
+/** A page of the game and what it was opened with; names are the keys of PAGES in main.ts */
+export type Place = [page: string, ...args: unknown[]];
+const PLACE_KEY = 'smarthog_come_back';
+
+/** Kept for one refresh, in this tab only; the save is not touched. */
+export function rememberPlace(place: Place): void {
+  try {
+    window.sessionStorage.setItem(PLACE_KEY, JSON.stringify(place));
+  } catch {
+    // No storage: the refresh ends on the home page
+  }
+}
+
+export function takePlace(): Place | null {
+  try {
+    const place: unknown = JSON.parse(window.sessionStorage.getItem(PLACE_KEY) ?? 'null');
+    window.sessionStorage.removeItem(PLACE_KEY);
+    if (!Array.isArray(place) || typeof place[0] !== 'string') return null;
+    // JSON writes a missing argument as null
+    return place.map((arg) => arg ?? undefined) as Place;
+  } catch {
+    return null;
+  }
+}

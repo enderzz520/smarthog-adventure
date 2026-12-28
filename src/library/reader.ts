@@ -38,6 +38,11 @@ export function renderReader(opts: {
   let sentences: Array<Sentence & { node: HTMLElement; words: HTMLElement[] }> = [];
   let wordTimer = 0;
 
+  const pictureOf = (p: { chapter: number; inChapter: number }) => [text.chapters[p.chapter].art ?? []].flat()[p.inChapter];
+  const loadPicture = (at: number) => {
+    if (at >= 0) new Image().src = pictureOf(pages[at]);
+  };
+
   const chapterTitle = el('h1', { className: 'library-reader-chapter' });
   const body = el('div', { className: 'library-page-text', attrs: { tabindex: '0' } });
   /** On the frame, under the words, while some of them are still below it */
@@ -163,10 +168,15 @@ export function renderReader(opts: {
     chapterTitle.textContent = `${page.chapter + 1}. ${chapter.title}`;
     sentences = [];
     body.replaceChildren(...page.pars.map(createParagraph));
-    const src = [chapter.art ?? []].flat()[page.inChapter];
+    const src = pictureOf(page);
     if (src) {
-      const art = el('img', { className: 'library-chapter-art', attrs: { src, alt: '' } });
-      art.addEventListener('load', paintMore);
+      const art = el('img', { className: 'library-chapter-art', attrs: { src, alt: '', width: '720', height: '720' } });
+      art.addEventListener('load', () => {
+        art.classList.add('is-here');
+        paintMore();
+        // The next picture is on its way while she reads this page
+        loadPicture(pages.findIndex((p, i) => i > index && pictureOf(p)));
+      });
       art.addEventListener('error', () => {
         art.remove();
         paintMore();
@@ -253,6 +263,8 @@ export function renderReader(opts: {
 
   opts.update((lib) => savePage(lib, book.id, index));
   paint();
+  // Opened in the middle of a chapter: no picture here to wait for
+  if (!pictureOf(pages[index])) loadPicture(pages.findIndex((p, i) => i > index && pictureOf(p)));
 
   const element = el('main', {
     className: 'library-screen library-reader',
