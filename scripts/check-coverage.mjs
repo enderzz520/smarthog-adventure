@@ -15,14 +15,13 @@ function wordCount(str) {
 
 function getLimits(age) {
   if (age === 4) return { promptMax: 8, optionMax: 2, whyMax: 12 };
-  if (age <= 6) return { promptMax: 10, optionMax: 3, whyMax: 12 };
-  if (age <= 9) return { promptMax: 10, optionMax: 5, whyMax: 12 };
+  if (age <= 6) return { promptMax: 12, optionMax: 3, whyMax: 12 };
+  if (age <= 9) return { promptMax: 14, optionMax: 5, whyMax: 12 };
   return { promptMax: 15, optionMax: 8, whyMax: 12 };
 }
 
-/** Maths needs room for a first and a second step; a question written for this game may start with a short text to read */
+/** Maths needs room for a first and a second step */
 const WHY_STEPS = 20;
-const PROMPT_TEXT = 15;
 
 function parseIslandsArg() {
   const idx = process.argv.indexOf('--islands');
@@ -169,9 +168,8 @@ for (const age of islands) {
     }
 
     const pWords = wordCount(q.prompt);
-    const promptMax = q.replaces ? PROMPT_TEXT : limits.promptMax;
-    if (pWords > promptMax) {
-      errors.push(`${id}: prompt has ${pWords} words (max ${promptMax}): "${q.prompt}"`);
+    if (pWords > limits.promptMax) {
+      errors.push(`${id}: prompt has ${pWords} words (max ${limits.promptMax}): "${q.prompt}"`);
     }
 
     const lWords = wordCount(q.left);

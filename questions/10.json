@@ -2495,7 +2495,7 @@
     "subject": "Mathematics",
     "standard": "AC9M5ST02",
     "topic": "mt_HlNSurPVDp",
-    "prompt": "A plant grows from 4 cm to 10 cm in 3 days. How much daily?",
+    "prompt": "A plant grows from 4 to 10 cm in 3 days. How much per day?",
     "left": "6 cm",
     "right": "2 cm",
     "correct": "right",
