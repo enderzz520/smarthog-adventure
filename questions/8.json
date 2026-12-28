@@ -268,7 +268,7 @@
   },
   {
     "topicId": "mt_w4wKFP3jud",
-    "prompt": "'It rained, so the river rose.' What link is this?",
+    "prompt": "'It rained, so the river rose.' How are the two ideas linked?",
     "left": "Cause and effect",
     "right": "Compare and contrast",
     "correct": "left",
@@ -703,7 +703,7 @@
   },
   {
     "topicId": "mt_V6SzjffDoE",
-    "prompt": "In the claw grip, where do your fingertips go?",
+    "prompt": "You hold a carrot to chop it. Where should your fingertips go?",
     "left": "Stretched out",
     "right": "Curled under",
     "correct": "right",
@@ -1695,7 +1695,7 @@
   },
   {
     "topicId": "mt_rpug2tkYhb",
-    "prompt": "Your joke upset a friend by accident. What matters?",
+    "prompt": "Your joke upset a friend by accident. What matters most now?",
     "left": "That you didn't mean it",
     "right": "How your friend felt",
     "correct": "right",
@@ -1882,11 +1882,11 @@
   },
   {
     "topicId": "mt_Hah24nbToi",
-    "prompt": "You switch off a lamp. What happens in its circuit?",
-    "left": "The electricity is used up",
-    "right": "The path is broken",
+    "prompt": "What does the switch do when you turn off a lamp?",
+    "left": "Uses the electricity up",
+    "right": "Stops the electricity flowing",
     "correct": "right",
-    "why": "Switching off makes a gap, so electricity cannot flow around.",
+    "why": "The switch makes a gap, so electricity cannot flow around.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Light switches at home open and close circuits inside the walls."
@@ -2006,11 +2006,11 @@
   },
   {
     "topicId": "mt_1wxwg782yX",
-    "prompt": "Kittens with the same parents look different. Why?",
+    "prompt": "Two kittens have the same parents. Why do they look different?",
     "left": "They eat different foods",
-    "right": "Each gets its own mix",
+    "right": "Each inherits different features",
     "correct": "right",
-    "why": "Each kitten gets a different mix of features from its parents.",
+    "why": "Inherit means to get from your parents. Each kitten's mix differs.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Traits like fur colour are passed from parents to offspring."
@@ -2187,7 +2187,8 @@
     "why": "The 0 keeps the tens place empty, so 3 means 300.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Mathematicians in India developed zero; ideas spread through Arabic-writing scholars."
+    "fact": "Mathematicians in India developed zero; ideas spread through Arabic-writing scholars.",
+    "subject": "Mathematics"
   },
   {
     "topicId": "mt_RIOhVDZZkG",

@@ -252,7 +252,7 @@ function pictureErrors(q) {
 /* The length of a door must not give the answer away (Islands 6 to 9; Year 5 has its own rule above) */
 
 /** Names and terms that cannot be made as long as the other one */
-const LENGTH_OK = new Set(['mt_PJZf6WGfzl']);
+const LENGTH_OK = new Set(['mt_PJZf6WGfzl', 'mt_DbI1kNg_0R']);
 const isNumber = (s) => /^[−$]?\d/.test(s);
 function lengthErrors(island) {
   const errors = [];

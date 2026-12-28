@@ -485,9 +485,9 @@
   },
   {
     "topicId": "mt_NTAc_EMeHZ",
-    "prompt": "How can you borrow from a book you love?",
+    "prompt": "How can a book you love help you write your own story?",
     "left": "Copy its best pages exactly",
-    "right": "Use its pattern, new characters",
+    "right": "Borrow only its story pattern",
     "correct": "right",
     "why": "Writers adapt a story's pattern but add their own ideas.",
     "emojiLeft": "",
@@ -782,11 +782,11 @@
   },
   {
     "topicId": "mt_OiDHqtLoln",
-    "prompt": "Two leaders fought for England's crown in 1066. Who won?",
+    "prompt": "Who won the Battle of Hastings in 1066?",
     "left": "William of Normandy",
     "right": "Harold of England",
     "correct": "left",
-    "why": "William won the Battle of Hastings and became king of England.",
+    "why": "William won the battle and became king of England.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "The Bayeux Tapestry tells the story in pictures, about 70 metres long."
@@ -803,15 +803,18 @@
     "fact": "Early castles were wooden towers on a mound, called motte-and-bailey."
   },
   {
-    "topicId": "mt_bjlY5TE1y-",
-    "prompt": "In return for land, what did knights give lords?",
-    "left": "Food from their farms",
-    "right": "Military service",
+    "topicId": "y2_ice_chest",
+    "replaces": "mt_bjlY5TE1y-",
+    "topicName": "Homes long ago",
+    "subject": "History",
+    "prompt": "Long ago, homes had no fridge. How did people keep food cold?",
+    "left": "With an electric fan",
+    "right": "With blocks of ice",
     "correct": "right",
-    "why": "Knights fought for lords. Peasants grew the food.",
-    "emojiLeft": "🌾",
-    "emojiRight": "🪖",
-    "fact": "Serfs couldn't leave their lord's land without permission."
+    "why": "People bought big blocks of ice and kept food beside them. Many homes had no electricity yet.",
+    "emojiLeft": "",
+    "emojiRight": "",
+    "fact": "The Coolgardie safe, an Australian invention, kept food cool with wet cloth and moving air."
   },
   {
     "topicId": "mt_CqzsM0BDFP",
@@ -836,15 +839,18 @@
     "fact": "Fleas living on rats helped spread the plague."
   },
   {
-    "topicId": "mt_Zy-CKUkq34",
-    "prompt": "Long ago, what did Europeans learn from the Islamic world?",
-    "left": "Potatoes and tomatoes",
-    "right": "New maths and medicine",
+    "topicId": "y2_old_photos",
+    "replaces": "mt_Zy-CKUkq34",
+    "topicName": "Finding out about the past",
+    "subject": "History",
+    "prompt": "How could you find out what your town looked like long ago?",
+    "left": "Look at a new map",
+    "right": "Look at old photos",
     "correct": "right",
-    "why": "Crusaders brought home ideas, spices and new numbers.",
-    "emojiLeft": "🥔🍅",
-    "emojiRight": "🧮",
-    "fact": "The numbers we use, like 1, 2 and 3, travelled through the Islamic world."
+    "why": "Old photos show the streets as they were back then. A new map shows the town today.",
+    "emojiLeft": "",
+    "emojiRight": "",
+    "fact": "Libraries and museums often keep old photos of towns."
   },
   {
     "topicId": "mt_LuwHnQItF_",
@@ -1886,11 +1892,11 @@
   },
   {
     "topicId": "mt_X7Tu94-a2m",
-    "prompt": "Your best friend plays with new kids. This means...",
-    "left": "We aren't friends anymore",
-    "right": "Friendships can change",
+    "prompt": "Your best friend plays with new kids today. What does it mean?",
+    "left": "Your friendship is now over",
+    "right": "Friends can have other friends",
     "correct": "right",
-    "why": "Friends drift and new friends form. That's a normal part of life.",
+    "why": "A friend can play with others and still be your friend.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Joining a club is a great way to make new friends."
@@ -2912,8 +2918,8 @@
   },
   {
     "topicId": "mt_7IFpDVNsmt",
-    "prompt": "Best way to compare how many pets each class has?",
-    "left": "Bar chart",
+    "prompt": "How can you best compare how many pets each class has?",
+    "left": "A bar chart",
     "right": "A name list",
     "correct": "left",
     "why": "Bar charts let you compare amounts quickly by bar height.",
@@ -3442,7 +3448,7 @@
   },
   {
     "topicId": "mt_vjMAN6sb7z",
-    "prompt": "Which machine is a flagpole rope over a wheel?",
+    "prompt": "A flagpole has a rope over a wheel. Which machine is that?",
     "left": "A lever",
     "right": "A pulley",
     "correct": "right",
