@@ -275,9 +275,9 @@ assert.deepEqual([lib.timer.seconds, lib.readDays], [15, []], 'yesterday’s min
 lib = addReadingSeconds(lib, 885, '2027-01-01');
 lib = stampDay(stampDay(lib, '2026-12-30', '2027-01-01'), '2026-12-29', '2027-01-01');
 assert.deepEqual(stampDay(lib, '2027-01-01', '2027-01-01').readDays, ['2026-12-30', '2027-01-01']);
-lib = moveBook(savePage(lib, 'rabbit', 21), 'rabbit', 'done', '2027-01-01');
-lib = moveBook(lib, 'rabbit', 'reading', '2027-01-05');
-assert.equal(lib.books.rabbit.finishedOn, '2027-01-01');
+lib = moveBook(savePage(lib, 'peter-rabbit', 21), 'peter-rabbit', 'done', '2027-01-01');
+lib = moveBook(lib, 'peter-rabbit', 'reading', '2027-01-05');
+assert.equal(lib.books['peter-rabbit'].finishedOn, '2027-01-01');
 assert.deepEqual(libraryBadges(lib).map((b) => b.earned), [true, true, false, false, false]);
 
 
@@ -302,7 +302,18 @@ assert.deepEqual(earned(again), earned(confirmed), 'reading it again needs no se
 const sentBack = answerWaitingBook(waiting, 'matilda', false);
 assert.deepEqual([sentBack.books.matilda.shelf, ...earned(sentBack)], ['reading', 0, [], []]);
 assert.deepEqual(earned(moveBook(sentBack, 'matilda', 'done')), earned(waiting), 'she can ask again');
-assert.deepEqual(earned(moveBook(noBooks, 'peter-rabbit', 'done')), [1, ['libraryBadgeBook'], []], 'books read here need no answer');
+assert.deepEqual(earned(moveBook(savePage(noBooks, 'peter-rabbit', 21), 'peter-rabbit', 'done')), [1, ['libraryBadgeBook'], []], 'a book read here to its last page needs no answer');
+
+// A book from the game that was not read to the end here waits too; one finished before stays finished
+const elsewhere = moveBook(savePage(noBooks, 'peter-rabbit', 20), 'peter-rabbit', 'done');
+assert.deepEqual([elsewhere.books['peter-rabbit'].page, ...earned(elsewhere)], [20, 0, [], ['peter-rabbit']]);
+elsewhere.books['peter-rabbit'].at -= 3 * 86_400;
+const looked = savePage(elsewhere, 'peter-rabbit', 5);
+assert.deepEqual([waitingSince(looked, 'peter-rabbit'), ...earned(looked)], [askedOn, ...earned(elsewhere)], 'a look inside keeps the day and the question');
+assert.deepEqual(earned(answerWaitingBook(looked, 'peter-rabbit', true)), [1, ['libraryBadgeBook'], []]);
+assert.deepEqual(earned(moveBook(savePage(looked, 'peter-rabbit', 21), 'peter-rabbit', 'done')), [1, ['libraryBadgeBook'], []], 'reading on to the end settles it');
+const before = { ...noBooks, books: { alice: { shelf: 'reading', page: 3, finishedOn: '2026-12-24', at: 100 } } };
+assert.deepEqual(earned(moveBook(before, 'alice', 'done')), [3, ['libraryBadgeBook'], []]);
 
 // An old save has finished borrowed books: they stay finished. A waiting book survives saving and export, for its own girl only
 const libOf = (book) => ({ library: { ...noBooks, books: { matilda: book } } });

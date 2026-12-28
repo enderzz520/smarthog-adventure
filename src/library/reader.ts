@@ -6,7 +6,9 @@ import type { LibraryProgress } from '../types';
 import { openNativeDialog, type DialogHandle } from '../ui/dialogs';
 import { drawnEl as el, setDrawn } from '../ui/dom';
 import type { BookText, LibraryBook } from './books';
+import { createCheck, type CheckQuestion } from './check';
 import { addReadingSeconds, savePage, secondsToday } from './progress';
+import questions from './questions.json';
 import { splitSentences, wordAt, type Sentence } from './sentences';
 
 /** Reading time stops counting this long after the last touch, so a forgotten iPad earns no stamp. */
@@ -14,6 +16,23 @@ const IDLE_LIMIT_MS = 3 * 60 * 1000;
 const SAVE_EVERY_SECONDS = 15;
 /** Without news of the next word for this long, only the sentence stays marked */
 const WORD_STALE_MS = 1500;
+
+const SIZES = [
+  { size: 'small', key: 'libraryTextSmall' },
+  { size: 'medium', key: 'libraryTextMedium' },
+  { size: 'large', key: 'libraryTextLarge' },
+] as const;
+/** One choice for this iPad, outside the save */
+const SIZE_KEY = 'smarthog_reader_text';
+
+function readSize(): string {
+  try {
+    const kept = window.localStorage.getItem(SIZE_KEY);
+    return SIZES.find((s) => s.size === kept)?.size ?? 'medium';
+  } catch {
+    return 'medium';
+  }
+}
 
 export function renderReader(opts: {
   book: LibraryBook;
@@ -37,6 +56,10 @@ export function renderReader(opts: {
   let unsaved = 0;
   let sentences: Array<Sentence & { node: HTMLElement; words: HTMLElement[] }> = [];
   let wordTimer = 0;
+  /** The questions after a chapter, while they are open */
+  let check: ReturnType<typeof createCheck> | null = null;
+  /** The page she looks back at from a question; her own place in the book stays where it was */
+  let lookingAt: number | null = null;
 
   const pictureOf = (p: { chapter: number; inChapter: number }) => [text.chapters[p.chapter].art ?? []].flat()[p.inChapter];
   const loadPicture = (at: number) => {
@@ -55,13 +78,35 @@ export function renderReader(opts: {
   const closeBtn = button('btn btn-secondary', '', opts.onClose);
   const prevBtn = button('btn btn-secondary', `◀ ${t('libraryPrevPage')}`, () => go(index - 1));
   const nextBtn = button('btn btn-primary', '', () => {
-    if (showMore()) return;
-    if (index < pages.length - 1) go(index + 1);
-    else {
-      flush();
-      opts.onFinish();
-    }
+    if (!showMore()) advance();
   });
+  const backToCheck = button('btn btn-primary', `◀ ${t('libraryCheckBack')}`, () => {
+    playSfx('click', opts.muted);
+    stopSpeech();
+    lookingAt = null;
+    check?.resume();
+    paint();
+    check?.element.querySelector<HTMLElement>('.library-check-question')?.focus();
+  });
+  const sizeBtns = SIZES.map(({ size, key }) => {
+    const btn = button(`btn btn-secondary library-size is-${size}`, 'A', () => {
+      playSfx('click', opts.muted);
+      try {
+        window.localStorage.setItem(SIZE_KEY, size);
+      } catch {
+        // No storage: the choice lasts until the book is closed
+      }
+      setSize(size);
+      paintMore();
+    });
+    btn.setAttribute('aria-label', t(key));
+    return btn;
+  });
+
+  function setSize(size: string) {
+    body.dataset.size = size;
+    sizeBtns.forEach((btn, i) => btn.setAttribute('aria-pressed', String(SIZES[i].size === size)));
+  }
   const listenBtn = button('btn btn-secondary', '', () => {
     if (isVoiceSpeaking()) stopSpeech();
     else readPage();
@@ -159,11 +204,19 @@ export function renderReader(opts: {
   function paintMore() {
     const hidden = below() > 0;
     more.hidden = !hidden;
-    setText(nextBtn, index === pages.length - 1 && !hidden ? `🎉 ${t('libraryFinishBook')}` : `${t('libraryNextPage')} ▶`);
+    const last = index === pages.length - 1 && !questionsOf(pages[index].chapter).length;
+    setText(nextBtn, last && !hidden ? `🎉 ${t('libraryFinishBook')}` : `${t('libraryNextPage')} ▶`);
   }
 
   function paint() {
-    const page = pages[index];
+    const asking = check !== null && lookingAt === null;
+    article.hidden = asking;
+    if (check) check.element.hidden = !asking;
+    controls.hidden = asking;
+    prevBtn.hidden = lookingAt !== null;
+    nextBtn.hidden = lookingAt !== null;
+    backToCheck.hidden = lookingAt === null;
+    const page = pages[lookingAt ?? index];
     const chapter = text.chapters[page.chapter];
     chapterTitle.textContent = `${page.chapter + 1}. ${chapter.title}`;
     sentences = [];
@@ -176,6 +229,7 @@ export function renderReader(opts: {
         paintMore();
         // The next picture is on its way while she reads this page
         loadPicture(pages.findIndex((p, i) => i > index && pictureOf(p)));
+        showProof();
       });
       art.addEventListener('error', () => {
         art.remove();
@@ -191,11 +245,59 @@ export function renderReader(opts: {
             page: page.inChapter + 1,
             total: chapter.pages.length,
           })
-        : t('libraryPagePlace', { page: index + 1, total: pages.length });
+        : t('libraryPagePlace', { page: page.inChapter + 1, total: pages.length });
     prevBtn.disabled = index === 0;
     paintMore();
     paintListen();
     paintMinutes();
+  }
+
+  const questionsOf = (chapter: number): CheckQuestion[] =>
+    (questions as Record<string, CheckQuestion[][]>)[book.id]?.[chapter] ?? [];
+
+  /** On from the last line of a page: the next page, the questions after a chapter, or the end of the book */
+  function advance() {
+    const { chapter } = pages[index];
+    if (pages[index + 1]?.chapter === chapter) return go(index + 1);
+    if (!questionsOf(chapter).length) return leaveChapter();
+    playSfx('click', opts.muted);
+    stopSpeech();
+    check = createCheck({
+      questions: questionsOf(chapter),
+      muted: opts.muted,
+      doneLabel: index === pages.length - 1 ? `🎉 ${t('libraryFinishBook')}` : `${t('libraryNextChapter')} ▶`,
+      onLookBack: (question) => {
+        lookingAt = chapterStart[chapter] + question.page - 1;
+        paint();
+        for (const s of sentences) {
+          const words = s.text.trim();
+          s.node.classList.toggle('is-proof', question.proof.includes(words) || words.includes(question.proof));
+        }
+        showProof();
+        backToCheck.focus();
+      },
+      onDone: leaveChapter,
+    });
+    article.after(check.element);
+    paint();
+    window.scrollTo(0, 0);
+  }
+
+  function showProof() {
+    body.querySelector('.is-proof')?.scrollIntoView({ block: 'nearest' });
+  }
+
+  function closeCheck() {
+    check?.element.remove();
+    check = null;
+    lookingAt = null;
+  }
+
+  function leaveChapter() {
+    if (index < pages.length - 1) return go(index + 1);
+    stopSpeech();
+    flush();
+    opts.onFinish();
   }
 
   function flush() {
@@ -208,6 +310,7 @@ export function renderReader(opts: {
     if (next < 0 || next >= pages.length) return;
     stopSpeech();
     playSfx('click', opts.muted);
+    closeCheck();
     index = next;
     flush();
     opts.update((lib) => savePage(lib, book.id, index));
@@ -236,7 +339,9 @@ export function renderReader(opts: {
   const onKey = (e: KeyboardEvent) => {
     touch();
     if (document.querySelector('dialog[open]')) return;
-    if (e.key === 'ArrowRight' && !showMore()) go(index + 1);
+    if (check) return;
+    // The end of the book needs a tap on its own button
+    if (e.key === 'ArrowRight' && !showMore() && index < pages.length - 1) advance();
     if (e.key === 'ArrowLeft') go(index - 1);
   };
   const onHide = () => {
@@ -254,6 +359,7 @@ export function renderReader(opts: {
   resized.observe(body);
   const timer = window.setInterval(() => {
     paintListen();
+    check?.paintListen();
     if (isVoiceSpeaking()) touch();
     if (document.hidden || Date.now() - lastTouch > IDLE_LIMIT_MS || document.querySelector('dialog[open]')) return;
     unsaved += 1;
@@ -261,6 +367,9 @@ export function renderReader(opts: {
     paintMinutes();
   }, 1000);
 
+  const article = el('article', { className: 'library-page crayon-frame', children: [text.chapters.length > 1 ? chapterTitle : null, body, more] });
+  const controls = el('footer', { className: 'library-reader-controls', children: [prevBtn, listenBtn, nextBtn, backToCheck] });
+  setSize(readSize());
   opts.update((lib) => savePage(lib, book.id, index));
   paint();
   // Opened in the middle of a chapter: no picture here to wait for
@@ -274,14 +383,12 @@ export function renderReader(opts: {
         children: [
           closeBtn,
           el(text.chapters.length > 1 ? 'p' : 'h1', { className: 'library-reader-book', text: book.title }),
+          el('div', { className: 'library-sizes', attrs: { role: 'group', 'aria-label': t('libraryTextSize') }, children: sizeBtns }),
           text.chapters.length > 1 ? button('btn btn-secondary', `📑 ${t('libraryContents')}`, openContents) : null,
         ],
       }),
-      el('article', { className: 'library-page crayon-frame', children: [text.chapters.length > 1 ? chapterTitle : null, body, more] }),
-      el('footer', {
-        className: 'library-reader-controls',
-        children: [prevBtn, listenBtn, nextBtn],
-      }),
+      article,
+      controls,
       el('div', { className: 'library-reader-status', children: [place, minutes] }),
     ],
   });

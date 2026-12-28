@@ -284,10 +284,9 @@ body {
   background: #e2e8f0;
 }
 
-/* 2-Button Hero Picker Pill Group (>=64px touch targets) */
+/* Hero Picker Pill Group (>=64px touch targets) */
 .hero-picker-group {
   display: inline-flex;
-  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -335,19 +334,11 @@ body {
   content: '▾';
 }
 
-.btn-guest-toggle[aria-expanded='true']::after {
-  content: '▴';
-}
-
 .guest-list {
   display: flex;
   flex-wrap: wrap;
-  flex-basis: 100%;
-  gap: 8px;
-}
-
-.guest-list[hidden] {
-  display: none;
+  justify-content: center;
+  gap: 14px;
 }
 
 .btn-hero-pick.is-guest.is-selected {
@@ -3543,7 +3534,11 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
 
 /* ---------- Home: one big button, then the islands, all on the first screen ---------- */
 .screen-world { padding-top: max(10px, env(safe-area-inset-top)); }
-.home-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.home-top { display: flex; align-items: center; gap: 12px; }
+.home-top :is(.marble-logo-wrap, .utility-bar) { flex: none; }
+/* Always one row: where it is tight the names go on two lines */
+.home-top .hero-picker-group { min-width: 0; }
+.btn-hero-pick { line-height: 1.15; }
 .home-top .brand-title { flex: 1; }
 .home-go { display: flex; gap: 12px; margin: 12px 0 18px; }
 .btn.home-continue { flex: 1.5 1 340px; flex-direction: column; gap: 6px; min-height: 112px; }
@@ -3583,6 +3578,7 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
 .screen-today, .screen-weekly { display: flex; flex-direction: column; gap: 14px; }
 .today-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px 18px; }
 .today-head > div:nth-child(2) { flex: 1 1 280px; }
+@media (min-width: 901px) { .today-head { flex-wrap: nowrap; } }
 .today-head h1 { font-size: 1.6rem; }
 .today-message { font-size: 1.1rem; font-weight: 800; }
 .today-steps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
@@ -3609,6 +3605,10 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
 .weekly-kids .btn { flex: 1; }
 .weekly-card { padding: 16px 20px; }
 .weekly-card h2, .weekly-card p, .weekly-card dl, .weekly-card dd { margin: 0; }
+.weekly-first { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.weekly-first > div { flex: 1 1 380px; }
+.weekly-first ol { margin: 6px 0; padding-left: 1.4em; font-size: 1.1rem; font-weight: 800; line-height: 1.5; }
+.weekly-more { min-width: 64px; min-height: 44px; margin: -11px 0 -11px 6px; padding: 0 8px; border: 0; background: none; font: inherit; font-weight: 900; color: #1d4ed8; text-decoration: underline; cursor: pointer; touch-action: manipulation; }
 .weekly-row { display: grid; grid-template-columns: 260px 1fr; gap: 4px 18px; padding: 12px 0; }
 .weekly-row + .weekly-row { border-top: 2px solid #e2e8f0; }
 .weekly-row dt { display: flex; flex-direction: column; }
@@ -3689,8 +3689,8 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
 :is(.job-banner, .sister-cheer-banner).crayon-frame { padding: 0 4px; border-width: 10px; }
 .sister-cheer-banner.crayon-frame { background-image: linear-gradient(90deg, #fce7f3 0%, #fffdf6 55%, #dbeafe 100%); }
 
-/* Cards that open over a page are panels too; the grown-ups' ones keep their plain line */
-dialog.app-dialog:not(.dialog-teacher, .dialog-sync, .dialog-save-safety, .dialog-credits, [aria-labelledby='dialog-confirm-books']) {
+/* Cards that open over a page are panels too */
+dialog.app-dialog {
   border: 12px solid transparent;
   border-image: var(--frame-amber) 46 stretch;
   border-radius: 0;
@@ -3698,7 +3698,7 @@ dialog.app-dialog:not(.dialog-teacher, .dialog-sync, .dialog-save-safety, .dialo
   box-shadow: none;
 }
 
-/* Play: three big cards, as tall as what is on them, in the middle of the page */
+/* Play: two big cards, as tall as what is on them, in the middle of the page */
 .screen-menu { display: flex; flex-direction: column; align-items: flex-start; min-height: calc(100dvh - var(--nav-h, 0px)); padding-bottom: 20px; }
 .screen-menu .activity-dock { flex: 1; width: 100%; grid-template-columns: 1fr; align-content: center; gap: 16px; margin: 0; }
 .screen-menu .dock-card { display: grid; grid-template-columns: auto minmax(0, 380px); align-content: center; justify-content: center; gap: 12px 28px; padding: 12px 24px; }
@@ -3712,10 +3712,10 @@ dialog.app-dialog:not(.dialog-teacher, .dialog-sync, .dialog-save-safety, .dialo
 .screen-menu .dock-pill { font-size: 1.1rem; }
 @media (orientation: landscape) {
   .screen-menu :is(.dock-icon, .dock-art) { height: clamp(150px, 27dvh, 300px); }
-  .screen-menu .activity-dock { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .screen-menu .activity-dock { grid-template-columns: repeat(2, minmax(0, 420px)); justify-content: center; }
   .screen-menu .dock-card { display: flex; gap: 20px; align-items: center; padding: 16px 12px; text-align: center; }
   .screen-menu .dock-copy { align-self: auto; align-items: center; gap: 10px; }
-  /* Room for two lines each, so the three pictures and names stand level */
+  /* Room for two lines each, so the pictures and names stand level */
   .screen-menu .dock-sub { min-height: 2.5em; line-height: 1.25; }
   .screen-menu .dock-badges { justify-content: center; align-self: auto; align-content: flex-start; min-height: 92px; }
 }

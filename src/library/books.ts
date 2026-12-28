@@ -26,6 +26,8 @@ export interface LibraryBook {
   grownUpNote?: string;
   /** Public-domain books and our own only: full text, loaded when opened. Books without it are cards. */
   load?: () => Promise<{ default: BookText }>;
+  /** All pages of `load`, so the shelf knows the last one without opening the book */
+  pages?: number;
 }
 
 /** Statewide library sites; both sign in with a Burnside card. */
@@ -47,6 +49,7 @@ export const BOOKS: LibraryBook[] = [
     colors: ['#cffafe', '#67e8f9'],
     stars: 1,
     load: () => import('./texts/bo-foggy-post.json'),
+    pages: 6,
   },
   {
     id: 'peter-rabbit',
@@ -58,6 +61,7 @@ export const BOOKS: LibraryBook[] = [
     colors: ['#bfdbfe', '#60a5fa'],
     stars: 1,
     load: () => import('./texts/peter-rabbit.json'),
+    pages: 22,
   },
   {
     id: 'wizard-of-oz',
@@ -69,6 +73,7 @@ export const BOOKS: LibraryBook[] = [
     colors: ['#bbf7d0', '#34d399'],
     stars: 3,
     load: () => import('./texts/oz.json'),
+    pages: 571,
   },
   {
     id: 'alice',
@@ -82,6 +87,7 @@ export const BOOKS: LibraryBook[] = [
     colors: ['#fbcfe8', '#f472b6'],
     stars: 3,
     load: () => import('./texts/alice.json'),
+    pages: 373,
   },
   {
     id: 'peter-pan',
@@ -96,6 +102,7 @@ export const BOOKS: LibraryBook[] = [
     grownUpNote:
       'Best shared with a grown-up. This book is over 100 years old and uses some hurtful old words for First Nations people. Talk about them together.',
     load: () => import('./texts/peter-pan.json'),
+    pages: 663,
   },
   {
     id: 'matilda',

@@ -1,8 +1,9 @@
 import './starstruck.css';
-import { playNote, playSfx } from '../audio';
+import { playNote, playSfx, speakExplanation, stopSpeech } from '../audio';
 import { drawnEl as el, setDrawn } from '../ui/dom';
 import { DAILY } from './award';
 import { dailyStars } from './daily';
+import { boardLines } from './pencil';
 import { celebrate, createScope, gameShell, levelChips, levelName, openingLevel, starText, tomorrowNote, type GameCtx, type GameView } from './types';
 
 export interface StarstruckPuzzle {
@@ -25,14 +26,32 @@ export const STARSTRUCK_PUZZLES: StarstruckPuzzle[] = [
 
 type Mark = 0 | 1 | 2;
 const PATCH = [
-  { fill: '#fbcfe8', icon: '🌸', name: 'blossom' },
-  { fill: '#bbf7d0', icon: '🍀', name: 'clover' },
-  { fill: '#bae6fd', icon: '🌊', name: 'wave' },
-  { fill: '#fef08a', icon: '☀️', name: 'sun' },
-  { fill: '#ddd6fe', icon: '🍄', name: 'mushroom' },
-  { fill: '#fed7aa', icon: '🍁', name: 'maple' },
+  { fill: '#f59ac6', icon: '🌸', name: 'blossom' },
+  { fill: '#8ed39a', icon: '🍀', name: 'clover' },
+  { fill: '#7fc3ea', icon: '🌊', name: 'wave' },
+  { fill: '#f9d64f', icon: '☀️', name: 'sun' },
+  { fill: '#b5a2ea', icon: '🍄', name: 'mushroom' },
+  { fill: '#f5a868', icon: '🍁', name: 'maple' },
 ] as const;
-const RULE = "1 ⭐ per row, column & patch — stars can't touch corners!";
+const RULES = ['1 ⭐ in every row', '1 ⭐ in every column', '1 ⭐ in every patch', 'Stars never touch'];
+
+/** A small garden to learn the rules in, solved together once. It gives no stars or coins. */
+const PRACTICE: StarstruckPuzzle = { title: 'Practice Garden', regions: ['1000', '1000', '1022', '3332'], sol: [2, 0, 3, 1] };
+/** `star`: the square to tap. `marks`: squares that can no longer have a star. */
+const GUIDE: ReadonlyArray<{ say: string; star?: string; marks?: string[] }> = [
+  { say: 'Let’s try a small garden together! Every patch needs one star. Tap the glowing square in the clover patch.', star: '1,0' },
+  { say: 'Every row has one star. This row has its star, so the other squares get a ✕.', marks: ['1,1', '1,2', '1,3'] },
+  { say: 'Every column has one star too. No more stars in this column.', marks: ['0,0', '2,0', '3,0'] },
+  { say: 'Stars never touch, not even at a corner. These two squares are too close.', marks: ['0,1', '2,1'] },
+  { say: 'Look down the second column. Only one square is left. Tap it!', star: '3,1' },
+  { say: 'That star fills its row and its patch. The square at its corner is too close.', marks: ['3,2', '3,3', '2,2'] },
+  { say: 'The wave patch has one square left. Tap it!', star: '2,3' },
+  { say: 'The last column has its star now.', marks: ['0,3'] },
+  { say: 'One row still needs a star. Tap its last square!', star: '0,2' },
+  { say: 'You did it! Every row, column and patch has one star. Now try your own garden.' },
+];
+/** Shown or skipped since the game was opened, so it never comes twice in one sitting */
+let guided = false;
 const NOTES = [523.25, 587.33, 659.25, 783.99, 880];
 
 const sizeOf = (p: StarstruckPuzzle) => p.regions.length;
@@ -116,13 +135,30 @@ export function renderStarstruck(ctx: GameCtx): GameView {
   let focusC = 0;
   let awarded = false;
   let hintAt: string | null = null;
+  /** Step of the practice garden, or -1 in a real one */
+  let step = -1;
 
-  const rule = el('p', { className: 'ss-rule', text: RULE });
+  const rules = el('ul', { className: 'ss-rules', children: RULES.map((text) => el('li', { text })) });
   const counter = el('span', { className: 'mg-pill ss-count' });
   const modeBtn = el('button', { className: 'btn btn-secondary ss-mode' });
   const grid = el('div', { className: 'ss-board', attrs: { role: 'grid', 'aria-label': 'Star Garden board' } });
+  const nextBtn = el('button', { className: 'btn btn-primary', onClick: () => (step < GUIDE.length - 1 ? showStep(step + 1) : load(level)) });
+  const skipBtn = el('button', { className: 'btn btn-secondary', text: 'Skip', onClick: () => load(level) });
+  const sayStep = () => {
+    setDrawn(shell.status, GUIDE[step].say);
+    speakExplanation(GUIDE[step].say.replace('✕', 'cross'), 7, ctx.muted);
+  };
+  const guideRow = el('div', {
+    className: 'ss-guide',
+    children: [
+      nextBtn,
+      el('button', { className: 'btn btn-ghost', text: '🔊 Listen', onClick: sayStep }),
+      skipBtn,
+    ],
+  });
   shell.body.append(
-    el('div', { className: 'ss-strip', children: [rule, counter] }),
+    el('div', { className: 'ss-strip', children: [rules, counter] }),
+    guideRow,
     modeBtn,
     grid
   );
@@ -153,22 +189,14 @@ export function renderStarstruck(ctx: GameCtx): GameView {
           const id = regionAt(p, r, c);
           const patch = PATCH[id] ?? PATCH[0];
           const [or, oc] = originOf(p, id);
-          const north = r === 0 || regionAt(p, r - 1, c) !== id;
-          const south = r === n - 1 || regionAt(p, r + 1, c) !== id;
-          const west = c === 0 || regionAt(p, r, c - 1) !== id;
-          const east = c === n - 1 || regionAt(p, r, c + 1) !== id;
           const key = `${r},${c}`;
           const shown = cell === 1 ? '⭐' : cell === 2 ? '✕' : '';
           const label = `Row ${r + 1}, column ${c + 1}, ${patch.name} patch, ${cell === 1 ? 'star' : cell === 2 ? 'grass mark' : 'empty'}`;
           return el('button', {
             className: [
               'ss-cell',
-              north ? 'edge-n' : '',
-              south ? 'edge-s' : '',
-              west ? 'edge-w' : '',
-              east ? 'edge-e' : '',
               conflict?.cells.has(key) ? 'is-conflict' : '',
-              hintAt === key ? 'is-hinted' : '',
+              hintAt === key || GUIDE[step]?.marks?.includes(key) ? 'is-hinted' : '',
               r === focusR && c === focusC ? 'is-focus' : '',
             ]
               .filter(Boolean)
@@ -186,7 +214,8 @@ export function renderStarstruck(ctx: GameCtx): GameView {
             ],
           });
         })
-      )
+      ),
+      boardLines(n, (r1, c1, r2, c2) => regionAt(p, r1, c1) !== regionAt(p, r2, c2))
     );
     const active = document.activeElement;
     if (!active || active === document.body || grid.contains(active)) {
@@ -225,7 +254,37 @@ export function renderStarstruck(ctx: GameCtx): GameView {
       : 'All stars are planted. Check them against the rule!';
   }
 
+  /** The practice garden, one step at a time: she taps the stars, the crosses come by themselves */
+  function showStep(i: number): void {
+    stopSpeech();
+    step = i;
+    const { say, star, marks = [] } = GUIDE[i];
+    hintAt = star ?? null;
+    [focusR, focusC] = star ? star.split(',').map(Number) : [-1, -1];
+    for (const key of marks) {
+      const [r, c] = key.split(',').map(Number);
+      board[r][c] = 2;
+    }
+    setDrawn(shell.status, say);
+    nextBtn.hidden = Boolean(star);
+    skipBtn.hidden = i === GUIDE.length - 1;
+    setDrawn(nextBtn, i < GUIDE.length - 1 ? 'Next ▶' : 'Start ▶');
+    paint();
+  }
+
+  function tapInGuide(key: string): void {
+    if (GUIDE[step].star !== key) {
+      playSfx('gentle', ctx.muted);
+      return;
+    }
+    const [r, c] = key.split(',').map(Number);
+    board[r][c] = 1;
+    playNote(NOTES[starsOf(board).length % NOTES.length], 0.14, 'triangle', ctx.muted);
+    showStep(step + 1);
+  }
+
   function tap(r: number, c: number): void {
+    if (step >= 0) return tapInGuide(`${r},${c}`);
     focusR = r;
     focusC = c;
     hintAt = null;
@@ -294,7 +353,17 @@ export function renderStarstruck(ctx: GameCtx): GameView {
     shell.status.textContent = 'An empty garden. Tap a square to plant a star.';
   }
 
+  function setGuide(on: boolean): void {
+    stopSpeech();
+    guided = true;
+    step = on ? 0 : -1;
+    guideRow.hidden = !on;
+    modeBtn.hidden = on;
+    shell.tools.hidden = on;
+  }
+
   function load(i: number): void {
+    setGuide(false);
     scope.clearTimers();
     shell.root.querySelector('.mg-celebrate')?.remove();
     level = i;
@@ -336,7 +405,12 @@ export function renderStarstruck(ctx: GameCtx): GameView {
     el('button', { className: 'btn btn-ghost', text: '↩ Undo', onClick: undo }),
     el('button', { className: 'btn btn-ghost', text: '🧹 Clear', onClick: clearBoard })
   );
-  load(level);
+  if (ctx.firstTime && !guided) {
+    current = PRACTICE;
+    drawChips();
+    setGuide(true);
+    showStep(0);
+  } else load(level);
 
   return { element: shell.root, cleanup: () => scope.dispose() };
 }

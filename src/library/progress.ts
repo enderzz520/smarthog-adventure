@@ -36,9 +36,14 @@ function withBook(lib: LibraryProgress, bookId: string, change: Partial<LibraryB
   return { ...lib, books: { ...lib.books, [bookId]: { ...prev, ...change, at: nowSec() } } };
 }
 
-/** Borrowed books on the Finished shelf that no grown-up has confirmed yet; they earn nothing so far. */
+/** Only books that are in the game: she has turned to the last page here */
+export function readToEnd(lib: LibraryProgress, book: LibraryBook): boolean {
+  return book.pages !== undefined && lib.books[book.id]?.page === book.pages - 1;
+}
+
+/** Books on the Finished shelf, read somewhere else, that no grown-up has confirmed yet; they earn nothing so far. */
 export function waitingBooks(lib: LibraryProgress): LibraryBook[] {
-  return BOOKS.filter((b) => !b.load && shelfOf(lib, b.id) === 'done' && !lib.books[b.id].finishedOn);
+  return BOOKS.filter((b) => shelfOf(lib, b.id) === 'done' && !lib.books[b.id].finishedOn);
 }
 
 /** The day a waiting book was marked as finished: nothing else touches its record while it waits. */
@@ -54,7 +59,7 @@ export function answerWaitingBook(lib: LibraryProgress, bookId: string, finished
 
 /**
  * The first finish date is kept for good, so rereading never takes a finished book away.
- * A borrowed book gets its date from answerWaitingBook().
+ * Only a book read to its last page here gets its date now; any other one gets it from answerWaitingBook().
  */
 export function moveBook(
   lib: LibraryProgress,
@@ -63,14 +68,17 @@ export function moveBook(
   today = localDateKey()
 ): LibraryProgress {
   if (shelf !== 'done') return withBook(lib, bookId, { shelf });
-  const borrowed = BOOKS.some((b) => b.id === bookId && !b.load);
-  const finishedOn = lib.books[bookId]?.finishedOn ?? (borrowed ? undefined : today);
-  return withBook(lib, bookId, { shelf, page: 0, ...(finishedOn ? { finishedOn } : {}) });
+  const readHere = BOOKS.some((b) => b.id === bookId && readToEnd(lib, b));
+  const finishedOn = lib.books[bookId]?.finishedOn ?? (readHere ? today : undefined);
+  return withBook(lib, bookId, { shelf, ...(finishedOn ? { page: 0, finishedOn } : {}) });
 }
 
 export function savePage(lib: LibraryProgress, bookId: string, page: number): LibraryProgress {
   const shelf = shelfOf(lib, bookId) === 'done' ? 'done' : 'reading';
-  return withBook(lib, bookId, { shelf, page });
+  const next = withBook(lib, bookId, { shelf, page });
+  // Looking into a waiting book does not change the day it was marked as finished
+  if (waitingBooks(lib).some((b) => b.id === bookId)) next.books[bookId].at = lib.books[bookId].at;
+  return next;
 }
 
 /** Worked out from the finished books, never stored; reading a book again adds nothing. */

@@ -9,6 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "check:phase1": "node scripts/check-coverage.mjs --islands 4,6",
+    "check:library": "node --experimental-strip-types --no-warnings scripts/check-library.mjs",
     "check:year5": "node scripts/check-coverage.mjs --islands 10",
     "check:save": "node --experimental-strip-types --no-warnings scripts/check-save.mjs && node --experimental-strip-types --no-warnings scripts/check-save-guard.mjs",
     "check:adaptive": "node --experimental-transform-types --no-warnings scripts/check-adaptive.mjs",

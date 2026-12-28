@@ -9,7 +9,7 @@ import { withTimeout } from '../ui/flow';
 import { createLoadProblem } from '../ui/loadProblem';
 import { BOOKS, BORROW_LINKS, type LibraryBook } from './books';
 import { renderCertificate } from './certificate';
-import { libraryBadges, moveBook, readingStars, secondsToday, shelfOf, stampDay, stampableDays, waitingBooks } from './progress';
+import { libraryBadges, moveBook, readingStars, readToEnd, secondsToday, shelfOf, stampDay, stampableDays, waitingBooks } from './progress';
 import { renderReader } from './reader';
 
 /** The family; another guest joins the list while that guest plays */
@@ -178,9 +178,9 @@ export function renderLibrary(opts: {
       className: 'library-book',
       children: [
         open,
-        button(`btn ${book.load ? 'btn-primary' : 'btn-secondary'} library-book-action`, actionText(book), () => {
+        button(`btn ${book.load && !isWaiting(book) ? 'btn-primary' : 'btn-secondary'} library-book-action`, actionText(book), () => {
           // A note for grown-ups is read first
-          if (!book.load || book.grownUpNote) openBook(book);
+          if (!book.load || book.grownUpNote || isWaiting(book)) openBook(book);
           else void openReader(book);
         }),
       ],
@@ -191,7 +191,7 @@ export function renderLibrary(opts: {
 
   /** The same words under the cover on the shelf and on the book's card */
   const actionText = (book: LibraryBook) =>
-    book.load ? `📖 ${t('libraryRead')}` : isWaiting(book) ? `⏳ ${t('libraryWaiting')}` : `🏛️ ${t('libraryBorrow')}`;
+    isWaiting(book) ? `⏳ ${t('libraryWaiting')}` : book.load ? `📖 ${t('libraryRead')}` : `🏛️ ${t('libraryBorrow')}`;
 
   function showCertificate(book: LibraryBook) {
     const { finishedOn } = lib().books[book.id];
@@ -356,8 +356,9 @@ export function renderLibrary(opts: {
               children: [
                 el('p', { className: 'library-blurb', text: book.blurb }),
                 book.grownUpNote ? el('p', { className: 'library-note', text: `👋 ${book.grownUpNote}` }) : null,
-                book.load
-                  ? button('btn btn-primary btn-block', actionText(book), () => void openReader(book))
+                book.load ? button('btn btn-primary btn-block', `📖 ${t('libraryRead')}`, () => void openReader(book)) : null,
+                book.load && !isWaiting(book)
+                  ? null
                   : el('div', {
                       className: 'library-note library-borrow',
                       children: [
@@ -418,7 +419,27 @@ export function renderLibrary(opts: {
     });
   }
 
+  /** Our own book, marked as finished before its last page */
+  function askReadElsewhere(book: LibraryBook) {
+    dialog = openNativeDialog({
+      titleId: 'dialog-library-elsewhere',
+      titleText: t('libraryElsewhere'),
+      className: 'dialog-library',
+      body: [el('p', { className: 'dialog-copy', text: t('libraryElsewhereNote', { title: book.title }) })],
+      actions: [
+        button('btn btn-secondary', `✅ ${t('libraryElsewhereYes')}`, () => putOn(book, 'done')),
+        button('btn btn-primary', `📖 ${t('libraryElsewhereNo')}`, () => void openReader(book)),
+      ],
+    });
+  }
+
   function moveTo(book: LibraryBook, shelf: LibraryShelf) {
+    dialog?.close();
+    if (shelf === 'done' && book.load && !lib().books[book.id]?.finishedOn && !readToEnd(lib(), book)) askReadElsewhere(book);
+    else putOn(book, shelf);
+  }
+
+  function putOn(book: LibraryBook, shelf: LibraryShelf) {
     dialog?.close();
     update((l) => moveBook(l, book.id, shelf));
     if (isWaiting(book)) {

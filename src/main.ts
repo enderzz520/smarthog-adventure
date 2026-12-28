@@ -6,6 +6,7 @@ import {
   adventureSteps,
   currentIslandAge,
   markStep,
+  neediest,
   pickAdventureBook,
   pickAdventureQuestions,
   pickLookBack,
@@ -114,7 +115,7 @@ import {
   questionToRecord,
   type DialogHandle,
 } from './ui/dialogs';
-import { GUEST_IDS, GUESTS, isGuest, islandsOf, YEAR5_ISLAND } from './guests';
+import { GUEST_IDS, isGuest, islandsOf, YEAR5_ISLAND } from './guests';
 import { ART_ASSETS, SPEED_STEPS, artText, createHeroAvatar, el, kidName, listenerNames, listenersOf, type SubjectFilterId } from './ui/dom';
 import { nextStage, takePlace, whenFree, withTimeout, type Place } from './ui/flow';
 import { createHudOverlay, type HudView } from './ui/hud';
@@ -280,25 +281,17 @@ let navToken = 0;
 /** From a stage start until the runner can draw it; the loading card is up and the last stage stays hidden. */
 let stageLoading = false;
 
-function requestParentPin(title: string, onOk: () => void): void {
-  const fresh = loadSave();
-  if (!fresh.parentPin) {
-    activeDialog = openParentPinDialog({
-      mode: 'set',
-      title,
-      onOk: (pin) => {
-        save = { ...loadSave(), parentPin: pin };
-        saveState(save);
-        onOk();
-      },
-    });
-    return;
-  }
+/** Asks for the PIN; with none set yet it leads through setting one first. `start` goes straight to a new PIN. */
+function requestParentPin(title: string, onOk: () => void, start?: 'set'): void {
   activeDialog = openParentPinDialog({
-    mode: 'check',
-    pin: fresh.parentPin,
+    pin: loadSave().parentPin,
     title,
-    onOk: () => onOk(),
+    start,
+    onNewPin: (pin) => {
+      save = { ...loadSave(), parentPin: pin };
+      saveState(save);
+    },
+    onOk,
   });
 }
 
@@ -730,7 +723,7 @@ function showWorld() {
   uiEl.append(element);
 }
 
-function openParentMenu() {
+function openParentMenu(unlocked = false) {
   activeDialog = openTeacherDialog({
     onOpenWeekly: () => void showWeekly(),
     booksWaiting: bookReaders().map(({ heroId, library }) => ({
@@ -763,16 +756,8 @@ function openParentMenu() {
       save = { ...save, parentPin: '' };
       saveState(save);
     },
-    onSetPin: () => {
-      activeDialog = openParentPinDialog({
-        mode: 'set',
-        title: `🔑 ${t('pinTitleSet')}`,
-        onOk: (pin) => {
-          save = { ...save, parentPin: pin };
-          saveState(save);
-        },
-      });
-    },
+    unlocked,
+    onNewPin: (start) => requestParentPin(`🔑 ${t('pinTitleNew')}`, () => openParentMenu(true), start),
     sessionGoalMin: save.sessionGoalMin,
     onSetSessionGoal: (min) => {
       save = { ...save, sessionGoalMin: min };
@@ -1159,11 +1144,6 @@ function showPostStage(res: StageResult, award: StageAward, stageExtras?: StageP
   uiEl.append(element);
 }
 
-function heroName(heroId: HeroId): string {
-  if (isGuest(heroId)) return GUESTS[heroId].name;
-  return heroId === 'marble' ? 'Eggyman' : 'SmartHog';
-}
-
 /** Opens the best waiting chest from anywhere (post-stage screen). */
 function openNextChest() {
   const offer = chestOffer(save);
@@ -1198,7 +1178,8 @@ function showRewards() {
       save = next;
       saveState(save);
     },
-    heroName: heroName(save.heroId),
+    onRequestParentPin: requestParentPin,
+    heroName: kidName(save.heroId),
     onBack: () => showWorld(),
   });
   activeCleanup = cleanup;
@@ -1227,7 +1208,7 @@ async function showFactory() {
       save = rememberWorks(advanceContractProgress(save, { kind: 'craft', targetId: recipeId, delta: 1 }), recipeId);
       saveState(save);
     },
-    heroName: heroName(save.heroId),
+    heroName: kidName(save.heroId),
     onBack: () => void showTown(),
   });
   activeCleanup = cleanup;
@@ -1249,7 +1230,7 @@ async function showPets() {
       save = next;
       saveState(save);
     },
-    heroName: heroName(save.heroId),
+    heroName: kidName(save.heroId),
     pickQuestions: async () => {
       const token = navToken;
       try {
@@ -1305,7 +1286,6 @@ async function showStocks() {
       saveState(save);
     },
     onRequestParentPin: requestParentPin,
-    heroName: heroName(save.heroId),
     onBack: () => void showTown(),
   });
   activeCleanup = cleanup;
@@ -1328,7 +1308,7 @@ async function showContracts() {
       saveState(save);
     },
     onRequestParentPin: requestParentPin,
-    heroName: heroName(save.heroId),
+    heroName: kidName(save.heroId),
     onBack: () => void showTown(),
   });
   activeCleanup = cleanup;
@@ -1350,7 +1330,7 @@ async function showMiniGames(initialGame?: MiniGameId, returnTo: 'world' | 'isla
   if (!mod) return;
   const { element, cleanup } = mod.renderMiniGameHub({
     save,
-    heroName: heroName(save.heroId),
+    heroName: kidName(save.heroId),
     initialGame,
     onAward: (award: MiniGameAward) => {
       const today = localDateKey();
@@ -1507,7 +1487,6 @@ async function showCoop(startWith?: CoopMode, returnTo: 'world' | 'play' = 'worl
       return { claimed: true, coop: save.coop };
     },
     onSendCheer: sendCheer,
-    backLabel: t(returnTo === 'play' ? 'navPlay' : 'backToMap'),
     onBack: () => (returnTo === 'play' ? showPlay() : showWorld()),
   });
   activeCleanup = cleanup;
@@ -1551,7 +1530,6 @@ function showPlay() {
       save,
       onOpenMiniGames: () => void showMiniGames(),
       onOpenCoop: () => void showCoop(undefined, 'play'),
-      onOpenBossBridge: () => void showCoop('bridgeDash', 'play'),
     })
   );
 }
@@ -1569,7 +1547,17 @@ async function showWeekly(initialHero = save.heroId) {
     ['weekly', initialHero]
   );
   if (!loaded) return;
-  const [{ renderWeeklyScreen }, islands] = loaded;
+  const [{ renderWeeklyScreen, reportKids }, islands] = loaded;
+  const practiseFirst = await loadOr(
+    async () =>
+      Object.fromEntries(
+        await Promise.all(
+          reportKids(profiles).map(async (id) => [id, neediest(await pickAdventureQuestions(profiles[id], loadIslandData))] as const)
+        )
+      ) as Partial<Record<HeroId, QuestionItem[]>>,
+    ['weekly', initialHero]
+  );
+  if (!practiseFirst) return;
   const questions = islands.flatMap((island) => island.stages.flatMap((stage) => stage.questions));
   const withVariants = new Set(questions.filter((q) => q.variants).map((q) => q.topicId));
   showMenuPage('weekly', () =>
@@ -1581,6 +1569,11 @@ async function showWeekly(initialHero = save.heroId) {
       initialHero,
       muted: save.muted,
       onOpenSheet: (heroId) => void showPracticeSheet(heroId, 'weekly'),
+      practiseFirst,
+      onPractise: (heroId) => {
+        if (save.heroId !== heroId) save = switchHero(save, heroId);
+        void startAdventureRun();
+      },
       onBack: () => showWorld(),
     })
   );
