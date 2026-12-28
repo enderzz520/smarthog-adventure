@@ -1024,11 +1024,11 @@
   },
   {
     "topicId": "mt_jBQS-CicNn",
-    "prompt": "(4, 2) means 4 across and 2 up. How far across?",
+    "prompt": "The first number tells how far across. How far across is (4, 2)?",
     "left": "2 squares",
     "right": "4 squares",
     "correct": "right",
-    "why": "The first number tells how far across. The second number tells how far up.",
+    "why": "In (4, 2), the first number is 4, so go 4 squares across. The 2 tells how far up.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "The point (0, 0), where the axes meet, is called the origin."
@@ -1079,14 +1079,14 @@
   },
   {
     "topicId": "mt_NM5I3yN-Q6",
-    "prompt": "An equilateral triangle makes one full turn. How many times does it match itself?",
-    "left": "3 times",
-    "right": "4 times",
+    "prompt": "Which shape looks the same after a quarter turn?",
+    "left": "A square",
+    "right": "An equilateral triangle",
     "correct": "left",
-    "why": "Each third of a turn, the triangle fits again: 3 times.",
-    "emojiLeft": "3️⃣",
-    "emojiRight": "4️⃣",
-    "fact": "A starfish shape fits onto itself 5 times in one full turn."
+    "why": "A quarter turn moves each corner of a square to the next corner. A triangle ends up pointing sideways.",
+    "emojiLeft": "",
+    "emojiRight": "",
+    "fact": "A square fits onto itself after every quarter turn, and a starfish shape after every fifth of a turn."
   },
   {
     "topicId": "mt_d-WZC2OyMB",
@@ -1684,7 +1684,7 @@
   },
   {
     "topicId": "mt_HoJGVsMO7H",
-    "prompt": "Homework needs no tablet. Where should it go so you can focus?",
+    "prompt": "Homework needs no tablet. Where should the tablet go so you can focus?",
     "left": "Beside you, on silent",
     "right": "In another room",
     "correct": "right",
@@ -1915,7 +1915,7 @@
   },
   {
     "topicId": "mt_k7GOtslF-x",
-    "prompt": "A box is pushed left and right. The left arrow is longer. It moves…",
+    "prompt": "The arrow pointing left is longer. Which way does the box move?",
     "left": "To the right",
     "right": "To the left",
     "correct": "right",
@@ -2047,13 +2047,13 @@
   },
   {
     "topicId": "mt_eoPcc4nrBE",
-    "prompt": "You test which boat shape floats best. What must stay the same?",
+    "prompt": "You test which foil boat shape floats best. What must stay the same?",
     "left": "The boat shape",
-    "right": "The load of coins",
+    "right": "The amount of foil",
     "correct": "right",
-    "why": "Change only the design; keep everything else the same.",
-    "emojiLeft": "⛵",
-    "emojiRight": "🪙",
+    "why": "Change only the shape. Use the same amount of foil each time.",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Finding where a prototype fails shows what to improve next."
   },
   {
