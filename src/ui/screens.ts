@@ -1192,11 +1192,17 @@ export function renderPostStageScreen(opts: {
         }),
         ...bossTips,
         stormArmorTip,
-        el('p', { className: 'post-sub', text: t('retryBossKeeps', { correct: opts.result.correctCount }) }),
         statsSummary,
         missedSection,
         retryActions,
-        el('div', { className: 'post-next', children: [mainBtn(`⚔️ ${t('retryBossBtn')}`, opts.onRetryBoss)] }),
+        // Part of the bar that always shows, so a low screen never cuts it off
+        el('div', {
+          className: 'post-next',
+          children: [
+            el('p', { className: 'post-sub', text: t('retryBossKeeps', { correct: opts.result.correctCount }) }),
+            mainBtn(`⚔️ ${t('retryBossBtn')}`, opts.onRetryBoss),
+          ],
+        }),
       ],
     });
 
