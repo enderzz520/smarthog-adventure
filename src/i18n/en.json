@@ -726,5 +726,15 @@
   "shieldBroken": "🛡️ Shield broken!",
   "bossAgain": "Try again!",
   "bossOpenHint": "👆 The shield is down! Hold to blast!",
-  "bossTipRead": "Read the question first. The fake door does not fit it!"
+  "bossTipRead": "Read the question first. The fake door does not fit it!",
+  "puzzleGate": "Puzzle gate",
+  "puzzleAhead": "A puzzle gate! Run up to it and open it with your fingers.",
+  "puzzleCheck": "Check",
+  "puzzleUndo": "Undo",
+  "puzzleSolved": "That is it! The gate opens.",
+  "puzzleKept": "The green ones are right. What comes next?",
+  "puzzleShow": "Look, this is how it goes.",
+  "puzzleAnswerLabel": "Your answer",
+  "puzzleTakeBack": "Take back {tile}",
+  "puzzleSpace": "Empty place {num}"
 }

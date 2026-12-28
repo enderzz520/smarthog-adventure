@@ -19,6 +19,7 @@ import { dropHalfRun, findHalfRun, keepHalfRun, type HalfRun } from './halfRun';
 import { backdropFor } from './biomes';
 import { islandBosses } from './game/bosses';
 import { withChapterPlaces } from './game/chapters';
+import { withPuzzle } from './game/puzzleGate';
 import { islandName, t } from './i18n';
 import {
   addSticker,
@@ -127,6 +128,7 @@ import { nextStage, takePlace, whenFree, withTimeout, type Place } from './ui/fl
 import { bossCheer, openIslandCheer, type Prize } from './ui/cheer';
 import { createHudOverlay, type HudView } from './ui/hud';
 import { createLoadProblem } from './ui/loadProblem';
+import { openPuzzleCard } from './ui/puzzleCard';
 import { createNavBar, renderPlayScreen, townNotes, type NavTab } from './ui/menu';
 import {
   renderIslandScreen,
@@ -542,6 +544,10 @@ async function ensureController(): Promise<GameController> {
       const age = currentAge;
       if (card.kind === 'teach') {
         activeDialog = openTeachDialog(card.question.teach!, age, save.muted, onDone);
+        return;
+      }
+      if (card.kind === 'puzzle') {
+        openPuzzleCard(activeHud!.root, card.question, () => save.muted, onDone);
         return;
       }
       activeDialog = openExplainDialog(
@@ -1019,10 +1025,12 @@ async function startRun(
 ) {
   if (!goOn) dropHalfRun();
   const isIslandStage = !isReview && !isSubjectPractice && !isAdventure && !goOn;
+  const lastPuzzle = stage.questions.find((q) => q.puzzle)?.puzzle?.kind;
   // Always from the stage as built: after a replay, `stage` is the mix she has just played
   if (isIslandStage && !bossOnly && currentIsland?.age === age) {
     stage = fillShortStage(save, currentIsland, replayMix(save, currentIsland, currentIsland.stages[stage.index]));
   }
+  if (isIslandStage && !bossOnly) stage = withPuzzle(save, age, stage, lastPuzzle);
   // Other numbers than last time, on random sides. A Boss retry keeps the questions she has just answered.
   const fresh = (q: QuestionItem) => randomSides(freshNumbers(save, q));
   if (age !== 4 && !bossOnly && !goOn) stage = { ...stage, questions: stage.questions.map(fresh) };

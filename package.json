@@ -21,6 +21,7 @@
     "check:ui": "node --experimental-strip-types --no-warnings scripts/check-ui.mjs",
     "check:halfrun": "node --experimental-transform-types --no-warnings scripts/check-halfrun.mjs",
     "check:offline": "node --no-warnings scripts/check-offline.mjs",
+    "check:puzzles": "node --experimental-strip-types --no-warnings scripts/check-puzzles.mjs",
     "check:town": "node --experimental-strip-types --no-warnings scripts/check-town.mjs",
     "check": "node scripts/check-coverage.mjs"
   },

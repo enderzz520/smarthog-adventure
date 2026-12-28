@@ -34,6 +34,26 @@ export interface QuestionItem {
   base?: QuestionItem;
   /** Version asked last in this run, when the topic came up a second time */
   lastAsked?: number;
+  /** Answered with the fingers at a puzzle gate (src/game/puzzleGate.ts) */
+  puzzle?: Puzzle;
+}
+
+export type PuzzleKind = 'fill' | 'order' | 'spell' | 'sentence';
+
+/** Tiles to tap into the answer, one after another */
+export interface Puzzle {
+  kind: PuzzleKind;
+  ask: string;
+  /** Read aloud when the card opens */
+  say: string;
+  /** `fill` only: the sum, with □ for the missing number */
+  sum?: string;
+  /** In the order they are shown. Each is used once; the digits of `fill` as often as she likes. */
+  tiles: string[];
+  /** Every order that is right */
+  answers: string[][];
+  /** After the first miss */
+  hint: string;
 }
 
 export type QuestionVariant = Partial<
