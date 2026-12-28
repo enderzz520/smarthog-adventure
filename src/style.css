@@ -1954,6 +1954,11 @@ dialog.app-dialog[open] {
   justify-content: flex-end;
   gap: 10px;
 }
+/* Far apart, so a finger never lands on the wrong one */
+.dialog-buy .dialog-actions { justify-content: space-between; gap: 32px; }
+.dialog-buy .dialog-actions .btn { min-width: 130px; min-height: 64px; }
+.dialog-buy .dialog-body { text-align: center; font-size: 1.15rem; font-weight: 700; }
+.buy-price { margin: 0 0 6px; font-size: 1.8rem; font-weight: 900; }
 
 .dialog-stack {
   display: flex;

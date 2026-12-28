@@ -9,6 +9,7 @@ import { helpText } from '../pets/data.ts';
 import { createRoomTab } from '../pets/roomTab.ts';
 import { createTrainingTab } from '../pets/trainingTab.ts';
 import type { QuestionItem, SaveState } from '../types';
+import { confirmBuy } from '../ui/dialogs';
 import { artText, drawnEl as el } from '../ui/dom';
 import {
   equipPet,
@@ -188,7 +189,7 @@ export function renderPetsScreen(opts: {
       attrs: { type: 'button' },
     });
     if (!preview || already || full || !canPay) fuseBtn.setAttribute('disabled', 'true');
-    on(fuseBtn, 'click', () => {
+    const fuse = () => {
       const res = fusePets(opts.getSave(), parentA, parentB, payWith);
       if (!res) {
         const cur = opts.getSave();
@@ -203,6 +204,10 @@ export function renderPetsScreen(opts: {
       hatchedId = res.fused.id;
       setNotice(COPY.fusedOk, 'good');
       render();
+    };
+    on(fuseBtn, 'click', () => {
+      if (payWith !== 'coins' || !preview) return fuse();
+      confirmBuy({ title: `Mix: ${preview.name}?`, price: FUSION_COIN_COST, coins: opts.getSave().coins, onBuy: fuse });
     });
 
     const previewCard = preview
