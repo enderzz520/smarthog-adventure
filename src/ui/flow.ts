@@ -1,12 +1,14 @@
+import { islandsOf, isYear5 } from '../guests';
 import { currentIslandAge, type AdventureSave } from '../today';
 
-/** The first stage without a star: on the island she plays most, then on the older ones, then on the younger ones. */
+/** The first stage without a star: on the island she plays most, then on the older ones, then on the younger ones. Year 5 is only sent to its own. */
 export function nextStage(
   save: AdventureSave,
   islands: Record<number, { stageCount: number }>
 ): { age: number; index: number } | null {
   const now = currentIslandAge(save);
-  const ages = Object.keys(islands).map(Number).sort((a, b) => a - b);
+  const own = islandsOf(save.heroId);
+  const ages = Object.keys(islands).map(Number).filter((a) => own.includes(a) && (!isYear5(save.heroId) || a === now)).sort((a, b) => a - b);
   for (const age of [...ages.filter((a) => a >= now), ...ages.filter((a) => a < now)]) {
     for (let index = 0; index < islands[age].stageCount; index++) {
       if (!save.stageStars[`${age}-${index}`]) return { age, index };

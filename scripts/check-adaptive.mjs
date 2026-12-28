@@ -91,7 +91,7 @@ const checkGates = (age, level) => {
     }
   }
 };
-for (const age of [4, 6, 7, 8, 9]) checkGates(age, age);
+for (const age of [4, 6, 7, 8, 9, 10]) checkGates(age, age);
 recordMathBoostAnswer(false);
 recordMathBoostAnswer(true);
 recordMathBoostAnswer(false);

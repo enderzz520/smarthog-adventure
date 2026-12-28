@@ -1,6 +1,6 @@
 import '../print.css';
 import { playSfx } from '../audio';
-import { t } from '../i18n';
+import { islandName, t } from '../i18n';
 import type { PracticeSheet } from '../practice';
 import { localDateKey } from '../rewards';
 import type { QuestionItem } from '../types';
@@ -18,7 +18,7 @@ export function renderWorksheet(opts: {
   const fresh = questions.length - missedCount;
   const mix = [
     missedCount > 0 ? t('sheetMissed', { count: missedCount }) : '',
-    fresh > 0 ? t('sheetFresh', { count: fresh, age }) : '',
+    fresh > 0 ? t('sheetFresh', { count: fresh, island: islandName(age) }) : '',
   ].filter(Boolean);
   const option = (emoji: string, text: string) =>
     el('span', {

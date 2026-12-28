@@ -11,6 +11,7 @@ import { drawIconsOn } from '../ui/icons';
 import { t } from '../i18n';
 import { cosmeticArtUrl, ensurePhaserCosmeticTexture, HERO_ANCHORS } from '../avatarArt';
 import { GUEST_IDS } from '../guests';
+import { throwsFireballs } from '../guests';
 import { HERO_RIGS } from '../heroRig';
 import { drawHero, mixPose, poseAt, REST, type Pose, type PoseName } from '../heroPuppet';
 import { ITEM_ART, ITEM_BY_ID, type Loadout } from '../rewards';
@@ -39,6 +40,7 @@ import {
   drawPerspectiveRoad,
   drawRoadMonster,
   drawSkyAndHorizon,
+  drawFireball,
   drawSparkBolt,
   drawSplashRing,
   drawUpgradeFx,
@@ -1397,7 +1399,7 @@ export class RunnerScene extends Phaser.Scene {
     this.waveSpawnTimer = 4.6;
 
     this.emitHud();
-    if (this.age <= 9) {
+    if (this.age <= 10) {
       const gateRef = this.activeGate;
       speakQuestion({
         age: q.age ?? this.age,
@@ -1646,7 +1648,7 @@ export class RunnerScene extends Phaser.Scene {
         message: t('bossTap'),
       };
       this.pushFeedback(intro, 2.2);
-      if (this.age <= 9) {
+      if (this.age <= 10) {
         speakPrompt(`${this.bossName} ahead! Dodge and blast!`, this.age, this.muted);
       }
     }
@@ -1689,7 +1691,7 @@ export class RunnerScene extends Phaser.Scene {
     if (run.step === 'open') this.fireAtBoss(dt);
     else this.sparks = [];
     const todo = run.updateBoss(dt);
-    if (todo === 'flyHome') this.loseBoss('hp_zero');
+    if (todo === 'flyHome') this.loseBoss('boss_contact');
     else if (todo === 'spent') this.hitBoss(this.bossHp, false);
   }
 
@@ -2077,8 +2079,8 @@ export class RunnerScene extends Phaser.Scene {
     this.bossEnraged = false;
     this.telegraphs = [];
     this.bossOrbs = [];
-    if (this.age <= 7) {
-      // Islands 6 and 7 have no defeat: the Boss flies home and the stage is cleared
+    if (this.age <= 7 || this.chapterRun?.fight?.mini) {
+      // Islands 6 and 7 and small Bosses have no defeat: the Boss flies home and the stage is cleared
       this.bossFled = true;
       this.monsters = [];
       this.bossCelebrateTimer = 1.65;
@@ -3559,12 +3561,14 @@ export class RunnerScene extends Phaser.Scene {
     }
 
     // Flying spark bolts (5 unmistakable weapon tiers!)
+    const fire = throwsFireballs(this.heroId);
     for (const s of this.sparks) {
       const p = this.project(s.x, s.z);
       const r = s.isBuddy
         ? Math.max(3.5, 5.5 * p.scale)
         : Math.max(5.5, (7.0 + s.tier * 1.0) * p.scale * s.sizeMult);
-      drawSparkBolt(shotGfx, p.x, p.y - 24 * p.scale, r, s.color, s.tier, s.isBuddy);
+      if (fire && !s.isBuddy) drawFireball(shotGfx, p.x, p.y - 24 * p.scale, r, this.loadout?.sparkColors ? s.color : 0xfff3b0, s.tier, this.reducedMotion ? 0 : this.elapsed * 14 + s.x * 9);
+      else drawSparkBolt(shotGfx, p.x, p.y - 24 * p.scale, r, s.color, s.tier, s.isBuddy);
     }
 
     // Hero Marble + Dramatic Upgrade VFX + Giant/Power/HP/Lv.3/Lv.5 visual indicators

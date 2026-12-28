@@ -7,9 +7,9 @@ import { bossCard, dockCard } from './menu';
 import { chestIcon, chestName } from './rewards';
 import { createTodayCard } from './today';
 import { playSfx } from '../audio';
-import { GUEST_IDS, GUESTS, isGuest } from '../guests';
+import { GUEST_IDS, GUESTS, isGuest, islandsOf, isYear5, YEAR5_ISLAND } from '../guests';
 import { stagePlan, STAGES_PER_CHAPTER } from '../game/chapters';
-import { t } from '../i18n';
+import { islandName, t } from '../i18n';
 import { isStageUnlocked } from '../storage';
 import type {
   ChestRarity,
@@ -26,7 +26,6 @@ import {
   BIOME_VISUALS,
   COMING_SOON_ISLANDS,
   ISLAND_STICKER_POOL,
-  PLAYABLE_ISLANDS,
   artText,
   bindLongPress,
   buildFilteredStages,
@@ -78,7 +77,7 @@ export function createHeroPicker(
   });
   const guestBtn = el('button', {
     className: `btn-hero-pick btn-guest-toggle is-guest${guest ? ' is-selected' : ''}`,
-    text: guest ? `${guest.emoji} ${t('heroGuestPicked', { name: guest.name })}` : `🎈 ${t('heroGuest')}`,
+    text: guest ? `${guest.emoji} ${isYear5(current) ? guest.name : t('heroGuestPicked', { name: guest.name })}` : `🎈 ${t('heroGuest')}`,
     attrs: { type: 'button' },
     onClick: () => toggleGuests(guestList.hidden === true),
   });
@@ -146,12 +145,15 @@ function countIslandStars(save: SaveState, age: number): number {
   return sum;
 }
 
+const ageBadge = (age: number): string => (age === YEAR5_ISLAND ? t('islandYear5Badge') : t('ageBadge', { age }));
+
 function getIslandTag(age: number): string {
   if (age === 4) return t('island4Tag');
   if (age === 6) return t('island6Tag');
   if (age === 7) return t('island7Tag');
   if (age === 8) return t('island8Tag');
   if (age === 9) return t('island9Tag');
+  if (age === YEAR5_ISLAND) return t('islandYear5Tag');
   return t('comingSoon');
 }
 
@@ -225,7 +227,7 @@ export function renderWorldScreen(opts: {
               el('strong', {
                 text: `▶ ${t(Object.keys(opts.save.stageStars).length > 0 ? 'continuePlay' : 'continueStart')}`,
               }),
-              el('span', { text: t('continueStage', { age: next.age, num: next.index + 1 }) }),
+              el('span', { text: t('continueStage', { island: islandName(next.age), num: next.index + 1 }) }),
             ],
             onClick: () => {
               playSfx('click', opts.save.muted);
@@ -334,9 +336,10 @@ export function renderWorldScreen(opts: {
     ],
   });
 
-  // Playable Islands 6, 7, 8, 9 — bright glossy cards
+  // Playable islands — bright glossy cards. The Year 5 player's own island gets a row to itself.
+  const ownIsland = el('div', { className: 'island-own' });
   const playableGrid = el('div', { className: 'island-grid' });
-  for (const age of PLAYABLE_ISLANDS) {
+  for (const age of islandsOf(opts.save.heroId)) {
     const info = opts.summaries[age];
     const isAge78 = age === 7 || age === 8;
     const earned = countIslandStars(opts.save, age);
@@ -352,7 +355,7 @@ export function renderWorldScreen(opts: {
             el('div', {
               className: 'island-card-top',
               children: [
-                el('span', { className: 'age-badge', text: t('ageBadge', { age }) }),
+                el('span', { className: 'age-badge', text: ageBadge(age) }),
               ],
             }),
             createIslandMascotBadge(age),
@@ -361,7 +364,7 @@ export function renderWorldScreen(opts: {
         el('div', {
           className: 'island-card-body',
           children: [
-            el('h2', { className: 'island-card-title', text: t('islandLabel', { age }) }),
+            el('h2', { className: 'island-card-title', text: islandName(age) }),
             el('p', { className: 'island-card-tag', text: getIslandTag(age) }),
             el('div', { className: 'island-card-progress', text: progressText }),
           ],
@@ -371,7 +374,7 @@ export function renderWorldScreen(opts: {
           children: [
             el('button', {
               className: 'btn btn-secondary btn-block island-play-btn',
-              text: `▶ ${t('play')} ${t('islandLabel', { age })}`,
+              text: `▶ ${t('play')} ${islandName(age)}`,
               attrs: { type: 'button' },
               onClick: () => {
                 playSfx('click', opts.save.muted);
@@ -382,7 +385,7 @@ export function renderWorldScreen(opts: {
         }),
       ],
     });
-    playableGrid.append(card);
+    (age === YEAR5_ISLAND ? ownIsland : playableGrid).append(card);
   }
 
   // Coming Soon islands (omitted cleanly when empty)
@@ -427,8 +430,11 @@ export function renderWorldScreen(opts: {
       topbar,
       goRow,
       cheerBanner || jobBanner ? el('div', { className: 'home-notes', children: [cheerBanner, jobBanner] }) : null,
-      el('section', { attrs: { 'aria-label': t('playableNow') }, children: [playableGrid] }),
+      el('section', { attrs: { 'aria-label': t('playableNow') }, children: [ownIsland.hasChildNodes() ? ownIsland : playableGrid] }),
       activityDock,
+      ownIsland.hasChildNodes()
+        ? el('section', { children: [el('h2', { className: 'section-heading', text: t('olderIslands') }), playableGrid] })
+        : null,
       story,
       soonSection,
       el('section', {
@@ -560,8 +566,8 @@ export function renderIslandScreen(opts: {
                   el('strong', {
                     className: 'platinum-banner-title',
                     text: p.claimed
-                      ? t('platinumClaimed', { age: p.age })
-                      : `💎 ${t('platinumProgress', { age: p.age, done: p.perfectCount, total: p.totalStages })}`,
+                      ? t('platinumClaimed', { island: islandName(p.age) })
+                      : `💎 ${t('platinumProgress', { island: islandName(p.age), done: p.perfectCount, total: p.totalStages })}`,
                   }),
                   el('span', { className: 'platinum-banner-hint', children: [artText(t('platinumHint'))] }),
                   p.claimed ? null : el('div', { className: 'platinum-bar', children: [fill] }),
@@ -570,7 +576,7 @@ export function renderIslandScreen(opts: {
               p.readyToClaim && opts.onClaimPlatinum
                 ? el('button', {
                     className: 'btn btn-accent',
-                    text: `💎 ${t('platinumReady', { age: p.age })}`,
+                    text: `💎 ${t('platinumReady', { island: islandName(p.age) })}`,
                     attrs: { type: 'button' },
                     onClick: () => {
                       playSfx('victory', opts.save.muted);
@@ -623,8 +629,8 @@ export function renderIslandScreen(opts: {
       el('div', {
         className: 'island-title-group',
         children: [
-          el('span', { className: 'age-badge', text: t('ageBadge', { age: opts.island.age }) }),
-          el('h1', { className: 'island-heading', text: t('islandLabel', { age: opts.island.age }) }),
+          el('span', { className: 'age-badge', text: ageBadge(opts.island.age) }),
+          el('h1', { className: 'island-heading', text: islandName(opts.island.age) }),
         ],
       }),
       createUtilityBar(opts.utilities),
@@ -1159,7 +1165,7 @@ export function renderPostStageScreen(opts: {
           ? `💔 ${t('retryHpZeroTitle')}`
           : `💪 ${t('retryTitle')}`;
     const stormArmorTip =
-      (opts.result.wrongCount ?? 0) >= 2
+      (opts.result.wrongCount ?? 0) >= 2 && !opts.result.bossTips?.includes('read') // shield Bosses have no armor
         ? el('p', {
             className: 'retry-tip-box post-storm-tip',
             text: `🛡️ ${t('retryStormArmorTip')}`,

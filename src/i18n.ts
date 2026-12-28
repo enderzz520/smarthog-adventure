@@ -1,3 +1,4 @@
+import { YEAR5_ISLAND } from './guests';
 import en from './i18n/en.json';
 
 export type I18nKey = keyof typeof en;
@@ -14,3 +15,6 @@ export function t(key: I18nKey, vars?: Record<string, string | number>): string 
   }
   return str;
 }
+
+/** "Island 7"; Year 5 Island (10) never shows its number. */
+export const islandName = (age: number): string => (age === YEAR5_ISLAND ? t('islandYear5') : t('islandLabel', { age }));

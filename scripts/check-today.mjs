@@ -49,6 +49,19 @@ assert.ok(ids(await T.pickAdventureQuestions(zoe, load)).includes(i7[9].topicId)
 assert.equal(T.currentIslandAge(mia), 7);
 assert.equal(T.currentIslandAge({ ...empty, stageStars: { '6-0': 1, '8-3': 2 } }), 8);
 
+// 2b. Year 5 Island is only for the hero marked for it.
+const { GUESTS, islandsOf } = await import('../src/guests.ts');
+assert.deepEqual([...Object.keys(GUESTS), 'marble', 'smarthog'].filter((id) => islandsOf(id).includes(10)), ['rook']);
+for (const age of [4, 6, 7, 8, 9]) {
+  const links = (await questionsOf(age)).flatMap((q) => [...(q.easier ?? []), ...(q.harder ?? [])]);
+  assert.ok(links.every(([to]) => to !== 10), `Island ${age} never leads to Year 5 questions`);
+}
+const year5 = { ...mia, heroId: 'rook' };
+const load10 = async (age) => (age === 10 ? { age: 10, stages: [{ index: 0, questions: i7.slice(100, 110).map((q) => ({ ...q, topicId: `y5-${q.topicId}` })) }] } : load(age));
+assert.equal(T.currentIslandAge(year5), 10, 'also after playing older islands');
+assert.ok((await T.pickAdventureQuestions({ ...empty, heroId: 'rook' }, load10)).every((q) => q.age === 10));
+for (const heroId of ['marble', 'smarthog', 'rosebud', 'lucy']) assert.deepEqual([T.currentIslandAge({ ...mia, heroId }), T.currentIslandAge({ ...empty, heroId })], [7, 7]);
+
 // 3. Everything answered already: still five different questions
 const all = Object.fromEntries(i7.map((q, i) => [q.topicId, rec(7, i, true, [day(-9), day(-8)], [])]));
 assert.equal(new Set(ids(await T.pickAdventureQuestions({ ...empty, learning: learningOf(all) }, load))).size, 5);

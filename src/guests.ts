@@ -7,12 +7,17 @@ interface Guest {
   anchors: Record<CosmeticSlot, SlotAnchor>;
   /** Where the picture bends and where gear sits, in picture pixels (src/heroRig.ts) */
   rig: HeroRig;
+  /** Plays Year 5 Island: it is on this hero's pages only, and the older islands stay open behind it */
+  year5?: true;
+  /** Shots look like fireballs. Looks only: power, speed and aim are the same for everyone. */
+  fireballs?: true;
 }
 
 /**
  * Guest heroes, in picker order. To add one: add an entry here and its picture at
  * public/assets/art/hero-<id>.png (scripts/cutout-photo.py cuts it out of a photo of the drawing).
  * `rig` is measured on that picture: docs/ART-STYLE.md, "Adding a hero".
+ * Add `year5: true` for the player of Year 5 Island.
  * The id is also the key of the guest's saved profile, so never rename it.
  */
 export const GUESTS = {
@@ -101,6 +106,49 @@ export const GUESTS = {
       },
     },
   },
+  rook: {
+    name: 'Rook',
+    emoji: '🔥',
+    year5: true,
+    fireballs: true,
+    anchors: {
+      hat: { x: 51, y: 22, w: 40, h: 24 },
+      hair: { x: 51, y: 32, w: 46, h: 34 },
+      glasses: { x: 53, y: 42, w: 30, h: 13 },
+      makeup: { x: 52, y: 47, w: 34, h: 14 },
+      cape: { x: 51, y: 70, w: 62, h: 56 },
+      wand: { x: 28, y: 66, w: 26, h: 42 },
+      shield: { x: 72, y: 70, w: 26, h: 26 },
+      pet: { x: 90, y: 86, w: 34, h: 34 },
+    },
+    rig: {
+      w: 222,
+      h: 384,
+      // One solid piece, like the chess rook: no neck, no legs
+      legs: [],
+      toes: [
+        { x: 70, y: 404, w: 60 },
+        { x: 146, y: 404, w: 60, flip: true },
+      ],
+      // Left side, the base, right side. The striped tummy stays as drawn.
+      clothes: [[47, 221], [57, 221], [64, 229], [58, 242], [55, 262], [53, 285], [55, 306], [80, 315], [110, 320], [140, 320], [161, 317], [165, 295], [166, 265], [161, 245], [152, 226], [154, 221], [168, 222], [181, 226], [185, 250], [191, 278], [197, 286], [200, 300], [204, 320], [205, 350], [199, 368], [187, 379], [100, 379], [76, 381], [38, 371], [8, 350], [2, 330], [2, 311], [28, 287], [33, 278], [36, 255], [42, 235]],
+      swap: {
+        // The flame above the forehead
+        hat: [[[74, 0], [168, 0], [168, 92], [160, 98], [76, 98], [73, 86]]],
+        hair: [[[74, 0], [168, 0], [168, 92], [160, 98], [76, 98], [73, 86]]],
+      },
+      mounts: {
+        hat: { x: 118, y: 109, w: 146, rot: 0 },
+        hair: { x: 118, y: 112, w: 160 },
+        eyes: [[86, 161], [160, 160]],
+        specs: 0.86,
+        cheeks: [[60, 184], [172, 180]],
+        back: { x: 116, y: 200, w: 132, len: 172, bow: [114, 214] },
+        shield: { x: 190, y: 268, w: 84 },
+        hand: { x: 34, y: 262, rot: -10, fingers: [] },
+      },
+    },
+  },
 } satisfies Record<string, Guest>;
 
 export type GuestId = keyof typeof GUESTS;
@@ -109,3 +157,17 @@ export const GUEST_IDS = Object.keys(GUESTS) as GuestId[];
 export function isGuest(heroId: string): heroId is GuestId {
   return (GUEST_IDS as string[]).includes(heroId);
 }
+
+/** Data file 10. Its number is never shown. */
+export const YEAR5_ISLAND = 10;
+
+export function isYear5(heroId: string | undefined): boolean {
+  return heroId !== undefined && isGuest(heroId) && (GUESTS[heroId] as Guest).year5 === true;
+}
+
+export function throwsFireballs(heroId: string): boolean {
+  return isGuest(heroId) && (GUESTS[heroId] as Guest).fireballs === true;
+}
+
+/** The islands this hero can see, youngest first. */
+export const islandsOf = (heroId: string | undefined): number[] => (isYear5(heroId) ? [6, 7, 8, 9, YEAR5_ISLAND] : [6, 7, 8, 9]);
