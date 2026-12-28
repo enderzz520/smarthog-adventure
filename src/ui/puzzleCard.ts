@@ -136,8 +136,9 @@ export function openPuzzleCard(host: HTMLElement, q: QuestionItem, muted: () => 
       given.length = kept;
       draw();
       note.className = 'puzzle-note is-hint';
-      setDrawn(note, `💡 ${t('wrongBadge')} ${puzzle.hint}`);
-      say(`${t('wrongBadge')} ${puzzle.hint}`);
+      const help = `${t('wrongBadge')} ${kept > 0 ? t('puzzleKept') : puzzle.hint}`;
+      setDrawn(note, `💡 ${help}`);
+      say(help);
       return;
     }
     show();

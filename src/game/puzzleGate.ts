@@ -361,7 +361,7 @@ function spellPuzzle(rand: Rand, line: string): Made {
     right: wrong,
     why: `It is spelled ${[...word].join(' - ')}.`,
     puzzle: {
-      ask: clue,
+      ask: `Spell the word. ${clue}`,
       say: `Spell the word: ${word}. ${clue.includes('___') ? said : clue}`,
       tiles: mixed(rand, [...word], [[...word]]),
       answers: [[...word]],

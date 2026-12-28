@@ -703,6 +703,7 @@
   "puzzleCheck": "Check",
   "puzzleUndo": "Undo",
   "puzzleSolved": "That is it! The gate opens.",
+  "puzzleKept": "The green ones are right. What comes next?",
   "puzzleShow": "Look, this is how it goes.",
   "puzzleAnswerLabel": "Your answer",
   "puzzleTakeBack": "Take back {tile}",
