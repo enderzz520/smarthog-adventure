@@ -174,6 +174,29 @@ export class BridgeRoad {
     }
 
     if (section) this.drawStrikes(ctx, view, section);
+    const x = section?.guideX(view.heroX, view.heroZ) ?? null;
+    if (x !== null) this.drawWay(ctx, view, x);
+  }
+
+  /** Arrows on the road: this is the way, the first time */
+  private drawWay(ctx: CanvasRenderingContext2D, view: RoadView, x: number): void {
+    const shift = view.calm ? 0 : (view.time * 0.5) % 1;
+    for (let i = 0; i < 4; i++) {
+      const at = view.project(x, view.heroZ - 0.03 - (i + shift) * 0.07);
+      const k = at.scale * 1.7;
+      ctx.save();
+      ctx.translate(at.x, at.y - view.horizonY);
+      ctx.scale(k, k);
+      ctx.beginPath();
+      [[0, -14], [30, 8], [30, 20], [0, -1], [-30, 20], [-30, 8]].forEach(([px, py], n) => (n ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+      ctx.closePath();
+      ctx.fillStyle = '#4ade80';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3;
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   private drawStrikes(ctx: CanvasRenderingContext2D, view: RoadView, section: Section): void {

@@ -21,6 +21,7 @@
   const cards = [];
   const scene = new RunnerScene({
     onHudUpdate: (h) => (hud = h),
+    onStageReady() {},
     onGateFeedback() {},
     onCard: (card, done) => cards.push(done),
     onStageComplete: (r) => (result = r),
@@ -38,8 +39,9 @@
     return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
   };
 
-  /** wrong: how many of the stage's questions are missed. hold: fire by holding. play: 'good' steers well, 'idle' never dodges. */
-  window.sim = async ({ age, index, wrong = 0, speed = 1.5, hold = false, play = 'good', mode = 'stage', seed = 1, calm = false, extra = {} }) => {
+  /** wrong: how many of the stage's questions are missed. hold: fire by holding. play: 'good' steers well, 'idle' never dodges.
+      know: chance to pick the right Boss door or number stone. move: chance to get out of the way in time. */
+  window.sim = async ({ age, index, wrong = 0, speed = 1.5, hold = false, play = 'good', know = 1, move = 1, mode = 'stage', seed = 1, calm = false, extra = {} }) => {
     await ready;
     const island = await load(age);
     const stage = mode === 'stage' ? fillShortStage(loadSave(), island, island.stages[index]) : island.stages[index];
@@ -58,12 +60,20 @@
       age, stage, isReview: mode === 'review', gentleBoss: mode === 'adventure', adaptive,
       muted: true, reducedMotion: calm, speedMultiplier: speed, heroId: 'smarthog', ...extra,
     });
+    scene.startBy = 0; // nothing is drawn, so do not wait for the backdrop
     const n = stage.questions.length;
     // Misses are spread evenly over the stage
     const miss = new Set(Array.from({ length: wrong }, (_, i) => Math.floor(((i + 0.5) * n) / wrong)));
     let t = 0;
     let bossAt = 0;
     const seen = {};
+    // One throw of the dice per door, row or strike, apart from the game's own random numbers
+    const dice = seeded(seed * 77 + index * 13 + wrong);
+    const thrown = new Map();
+    const lucky = (thing, chance) => {
+      if (!thrown.has(thing)) thrown.set(thing, dice() < chance);
+      return thrown.get(thing);
+    };
     try {
       while (!result && t < 900) {
         while (cards.length) cards.shift()();
@@ -74,14 +84,19 @@
         if (g && !g.resolved) {
           let side = g.isMathBonus ? g.mathGate.betterSide : g.question.correct;
           if (!g.isMathBonus && !g.bonus && scene.phase === 'running' && miss.has(g.index)) side = side === 'left' ? 'right' : 'left';
+          if (g.bossDoor && !lucky(g, know)) side = side === 'left' ? 'right' : 'left';
           if (play === 'idle' && scene.phase === 'boss') side = null;
           if (side) scene.targetX = side === 'left' ? -0.56 : 0.56;
         } else if (auto !== undefined) {
-          scene.targetX = auto;
+          const s = scene.chapterRun.section;
+          const next = s.pieces.filter((p) => !p.done && p.row !== undefined).sort((a, b) => b.z - a.z)[0];
+          const thing = s.strikes.find((x) => s.strikeState(x) !== 'none') ?? next ?? s.pieces.find((p) => !p.done) ?? s;
+          if (lucky(thing, next?.label ? know : move)) scene.targetX = auto;
+          else if (next?.label) scene.targetX = s.pieces.find((p) => p.row === next.row && !p.good).x;
         } else if (scene.phase === 'boss' && play === 'good') {
           const bad = [...scene.telegraphs.map((x) => x.laneCenter), ...scene.bossOrbs.filter((o) => o.z < 0.95).map((o) => o.lane)];
           const safe = [0, -0.58, 0.58].filter((x) => bad.every((b) => Math.abs(b - x) > 0.3));
-          if (bad.length && safe.length) scene.targetX = safe.sort((a, b) => Math.abs(a - scene.marbleX) - Math.abs(b - scene.marbleX))[0];
+          if (bad.length && safe.length && lucky(scene.telegraphs[0] ?? scene.bossOrbs[0], move)) scene.targetX = safe.sort((a, b) => Math.abs(a - scene.marbleX) - Math.abs(b - scene.marbleX))[0];
         }
         const step = scene.chapterRun?.label?.();
         if (step) seen[step] = (seen[step] ?? 0) + 1 / 60;

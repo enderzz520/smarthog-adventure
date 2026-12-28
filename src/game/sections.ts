@@ -2,9 +2,11 @@
  * The stretches of road between questions, as plain numbers: no drawing, no Phaser.
  * x is -1..1 across the road; z is 0 at the horizon and grows toward the hero, as in RunnerScene.project().
  */
-export type TwistId = 'rocks' | 'raft' | 'rope' | 'stones' | 'tide' | 'lilies';
+export type TwistId = 'rocks' | 'raft' | 'rope' | 'stones' | 'tide' | 'lilies' | 'compare' | 'roll' | 'sweep' | SumId;
+/** Stones with a sum on them: one of each row is right */
+export type SumId = 'makeTen' | 'times' | 'halves';
 /** Used by Bosses only */
-export type BossSectionId = 'thunder' | 'compare';
+export type BossSectionId = 'thunder';
 export type SectionId = TwistId | BossSectionId | 'bridge' | 'detour' | 'finish';
 
 export interface Piece {
@@ -19,6 +21,9 @@ export interface Piece {
   /** The hero stands on it */
   ridden?: boolean;
   done?: boolean;
+  /** A rolling stone: the place it starts from and the place it stops */
+  from?: number;
+  to?: number;
 }
 
 /** Water across the road, from z `far` to z `near` */
@@ -56,6 +61,41 @@ const GLOW_SEC = 1.55;
 const GLOW_STEP = 0.6;
 const GLOW_HOLD = 1;
 
+/** A row of sums or of long numbers takes longer to read */
+const SUM_SEC = 1.8;
+const SUM_GAP = 0.55;
+/** Rolling stones move between these two places on the road, and lie still long before the hero gets there */
+const ROLL_Z = [0.12, 0.34];
+const ROLL_GAP = 0.5;
+/** Seconds between two lanes when the lightning walks across the road */
+const SWEEP_STEP = 1.4;
+
+export const TIMES_TARGETS = [12, 20, 24, 30, 40];
+const SUMS = new Set<SectionId>(['makeTen', 'times', 'halves']);
+const HALVES = ['2/4', '3/6', '4/8', '5/10', '6/12'];
+const NOT_HALVES = ['2/3', '1/3', '3/4', '2/5', '3/5', '4/6', '3/8', '5/8', '4/10', '6/10', '5/12'];
+
+/** Three rows of sums: the first of each row is right, no sum comes twice */
+export function sumRows(id: SumId, target: number, random: () => number): string[][] {
+  const mix = <T>(list: T[]): T[] => list.map((v) => [random(), v] as const).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+  const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  if (id === 'makeTen') {
+    const near = mix(range(2, 8));
+    return mix(range(1, 9)).slice(0, 3).map((a, i) => [`${a} + ${10 - a}`, `${near[i]} + ${10 - near[i] + (random() < 0.5 ? 1 : -1)}`]);
+  }
+  if (id === 'halves') {
+    const wrong = mix(NOT_HALVES);
+    return mix(HALVES).slice(0, 3).map((h, i) => [h, wrong[i * 2], wrong[i * 2 + 1]]);
+  }
+  const tables = [2, 3, 4, 5, 10];
+  const all = range(2, 10).flatMap((a) => range(2, 10).map((b) => [a, b])).filter((f) => f.some((n) => tables.includes(n)));
+  const right = mix(all.filter(([a, b]) => a * b === target));
+  // Close by, so she has to know the fact and cannot go by size
+  const wrong = mix(all.filter(([a, b]) => a * b !== target && Math.abs(a * b - target) <= Math.max(4, target * 0.2)));
+  const write = ([a, b]: number[]) => `${a} × ${b}`;
+  return range(0, 2).map((i) => [right[i], wrong[i]].map(write));
+}
+
 /** How much faster than 1x a stretch of `sec` seconds may run and still last `least`. One that is shorter at 1x keeps its 1x time. */
 export const speedUp = (pace: number, sec: number, least: number): number => Math.max(1, Math.min(pace, sec / least));
 
@@ -71,6 +111,12 @@ export interface SectionOptions {
   rows?: number;
   /** Number stones: the biggest one is right, not the smallest */
   big?: boolean;
+  /** Times stones: what the right one makes */
+  target?: number;
+  /** Island, where the numbers depend on it */
+  age?: number;
+  /** Something new: arrows show the way through the first part */
+  guide?: boolean;
   random?: () => number;
 }
 
@@ -169,7 +215,7 @@ export class Section {
       }
 
       case 'stones': {
-        const step = pick(level < 0.62 ? [2, 5, 10] : [3, 4, 5, 20]);
+        const step = pick(opts.age === 9 ? [3, 4, 6, 8] : level < 0.62 ? [2, 5, 10] : [3, 4, 5, 20]);
         const start = step * Math.floor(rnd() * 3 + 1);
         const rows = level > 0.75 ? 4 : 3;
         for (let i = 0; i < rows; i++) {
@@ -193,18 +239,72 @@ export class Section {
         const rows = 3;
         const big = opts.big ?? false;
         for (let i = 0; i < rows; i++) {
-          const base = 10 + Math.floor(rnd() * 80);
+          const long = opts.age === 9;
+          const base = long ? 1000 + Math.floor(rnd() * 7000) : 10 + Math.floor(rnd() * 80);
           // Same digits the other way round, or close by: she has to look at the tens and the ones
-          const swap = (base % 10) * 10 + Math.floor(base / 10);
-          const nums = [...new Set([base, swap, base + 1 + Math.floor(rnd() * 9), base + 21])].slice(0, 3);
+          const swap = long
+            ? Math.floor(base / 1000) * 1000 + (Math.floor(base / 10) % 10) * 100 + (Math.floor(base / 100) % 10) * 10 + (base % 10)
+            : (base % 10) * 10 + Math.floor(base / 10);
+          const nums = [...new Set([base, swap, base + (long ? 1000 : 1 + Math.floor(rnd() * 9)), base + 21])].slice(0, long ? 2 : 3);
           const target = big ? Math.max(...nums) : Math.min(...nums);
           nums.sort(() => rnd() - 0.5);
+          // Four digits need more room than three stones in a row leave
+          const lanes = long ? [-LANE2, LANE2] : LANES3;
           nums.forEach((n, l) =>
-            this.pieces.push({ kind: 'stone', x: LANES3[l], z: 0.02 - i * 0.5, row: i, good: n === target, label: String(n) })
+            this.pieces.push({ kind: 'stone', x: lanes[l], z: 0.02 - i * 0.5, row: i, good: n === target, label: String(n) })
           );
         }
         this.speed = 0.25;
         this.end = 0.02 - (rows - 1) * 0.5 - 0.05;
+        break;
+      }
+
+      case 'makeTen':
+      case 'times':
+      case 'halves': {
+        const target = opts.target ?? pick(TIMES_TARGETS);
+        const rows = sumRows(id, target, rnd);
+        rows.forEach((sums, i) => {
+          const lanes = sums.length === 2 ? [-LANE2, LANE2] : [...LANES3];
+          for (const [n, label] of sums.entries()) {
+            const [x] = lanes.splice(Math.floor(rnd() * lanes.length), 1);
+            this.pieces.push({ kind: 'stone', x, z: 0.02 - i * SUM_GAP, row: i, good: n === 0, label });
+          }
+        });
+        this.vars = { target };
+        this.speed = 0.25;
+        this.end = 0.02 - (rows.length - 1) * SUM_GAP - 0.05;
+        break;
+      }
+
+      case 'roll': {
+        const rows = opts.rows ?? 3 + Math.round(level * 2);
+        for (let i = 0; i < rows; i++) {
+          // Two stones leave one side free, then roll over and leave the other
+          const way = rnd() < 0.5 ? -1 : 1;
+          for (const l of [0, 1]) {
+            const from = (l - (way > 0 ? 1 : 0)) * 0.58;
+            const to = from + way * 0.58;
+            this.pieces.push({ kind: 'rock', x: opts.calm ? to : from, from, to, z: -i * ROLL_GAP });
+          }
+        }
+        this.speed = 0.28;
+        this.end = -(rows - 1) * ROLL_GAP - 0.08;
+        break;
+      }
+
+      case 'sweep': {
+        const warn = 1.5 - level * 0.15;
+        let at = 0.7;
+        for (let i = 0; i < (opts.rows ?? 2); i++) {
+          const lanes = rnd() < 0.5 ? LANES3 : [...LANES3].reverse();
+          lanes.forEach((x, l) => {
+            const hitAt = at + warn + l * SWEEP_STEP;
+            this.strikes.push({ x, half: 0.27, warnAt: hitAt - warn, hitAt, endAt: hitAt + 0.5 });
+          });
+          at = this.strikes.at(-1)!.endAt + 0.4;
+        }
+        this.speed = 0.34;
         break;
       }
 
@@ -273,9 +373,11 @@ export class Section {
       if (this.show <= GLOW_HOLD + soon) return 1;
       return this.show <= GLOW_HOLD + GLOW_STEP + soon ? speedUp(pace, GLOW_STEP, GLOW_SEC - GLOW_HOLD) : pace;
     }
+    if (this.id === 'roll') return speedUp(pace, ROLL_GAP / this.speed, REACT_SEC);
     if (!this.pieces.some((p) => p.row !== undefined && !p.done)) return pace;
     const rowZ = (row: number) => this.pieces.find((p) => p.row === row)!.z;
-    return speedUp(pace, (rowZ(0) - rowZ(1)) / this.speed, REACT_SEC);
+    const long = SUMS.has(this.id) || (this.id === 'compare' && this.opts.age === 9);
+    return speedUp(pace, (rowZ(0) - rowZ(1)) / this.speed, long ? SUM_SEC : REACT_SEC);
   }
 
   /** Lily pads: rises to 1 as they float in, so the hero makes room to see the glow; back to 0 as the walk starts */
@@ -283,6 +385,14 @@ export class Section {
     if (this.id !== 'lilies') return 0;
     if (this.opts.calm) return this.showing ? 1 : 0;
     return this.showing ? Math.min(1, this.time / 0.5) : Math.max(0, 1 - (this.time - this.shownAt) / 0.5);
+  }
+
+  /** Where the arrows point while the first part of something new is on; null when she is on her own */
+  guideX(heroX: number, heroZ: number): number | null {
+    if (!this.opts.guide || this.showing) return null;
+    const first = this.id === 'sweep' ? this.strikes[2] : this.strikes[0];
+    const on = first ? this.time > first.warnAt - 0.2 - (this.id === 'sweep' ? 2 * SWEEP_STEP : 0) && this.time < first.endAt : this.id === 'rope' ? this.time < 3.5 : !this.pieces[0].done;
+    return on ? this.bestX(heroX, heroZ) : null;
   }
 
   /** Lily pads wait here, right in front of the hero, until the glow has been shown */
@@ -349,6 +459,10 @@ export class Section {
         if (p.ridden) continue;
       }
       p.z += dz;
+      if (p.to !== undefined && !this.opts.calm) {
+        const part = Math.min(1, Math.max(0, (p.z - ROLL_Z[0]) / (ROLL_Z[1] - ROLL_Z[0])));
+        p.x = p.from! + (p.to - p.from!) * part * part * (3 - 2 * part);
+      }
       if (p.done || p.z < heroZ - 0.02) continue;
       if (p.kind === 'raft') {
         p.done = true;
@@ -401,6 +515,11 @@ export class Section {
     if (this.strikes.length > 0) {
       const hot = this.strikes.filter((s) => this.strikeState(s) !== 'none');
       if (hot.length === 0) return heroX;
+      if (this.id === 'sweep') {
+        // Behind the lightning as soon as a lane has been hit; until then the far side
+        const pass = this.strikes.slice(Math.floor(this.strikes.indexOf(hot[0]) / 3) * 3).slice(0, 3);
+        return (pass.find((s) => this.time > s.endAt) ?? pass[2]).x;
+      }
       const lanes = this.id === 'tide' ? [-0.5, 0.5] : LANES3;
       const safe = lanes.filter((x) => hot.every((s) => Math.abs(s.x - x) > s.half));
       return safe.reduce((a, b) => (Math.abs(b - heroX) < Math.abs(a - heroX) ? b : a), safe[0] ?? heroX);
@@ -412,7 +531,7 @@ export class Section {
     if (row[0].row !== undefined) return row.find((p) => p.good)!.x;
     const side = this.opts.side ?? 1;
     const lanes = this.id === 'detour' ? [side * 0.34, side * 0.8] : LANES3;
-    const free = lanes.filter((x) => row.every((p) => Math.abs(p.x - x) > 0.3));
+    const free = lanes.filter((x) => row.every((p) => Math.abs((p.to ?? p.x) - x) > 0.3));
     return free.reduce((a, b) => (Math.abs(b - heroX) < Math.abs(a - heroX) ? b : a), free[0]);
   }
 }

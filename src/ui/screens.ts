@@ -9,7 +9,7 @@ import { openNativeDialog } from './dialogs';
 import { createTodayCard } from './today';
 import { playSfx } from '../audio';
 import { GUEST_IDS, GUESTS, isGuest, islandsOf, isYear5, YEAR5_ISLAND } from '../guests';
-import { stagePlan, STAGES_PER_CHAPTER } from '../game/chapters';
+import { stagePlan } from '../game/chapters';
 import { islandName, t } from '../i18n';
 import { isStageUnlocked } from '../storage';
 import type {
@@ -670,7 +670,7 @@ export function renderIslandScreen(opts: {
           });
 
     const plan = isPracticeFilter ? null : stagePlan(opts.island.age, stage.index);
-    const startsChapter = plan && stage.index % STAGES_PER_CHAPTER === 0;
+    const startsChapter = plan?.step === 0;
     if (startsChapter || !chapters.hasChildNodes()) {
       stageGrid = el('div', { className: 'stage-grid' });
       chapters.append(
@@ -680,7 +680,7 @@ export function renderIslandScreen(opts: {
             startsChapter
               ? el('h2', {
                   className: 'chapter-heading',
-                  text: `${plan.chapter.icon} ${t('chapterHeading', { num: stage.index / STAGES_PER_CHAPTER + 1, name: t(plan.chapter.name) })}`,
+                  text: `${plan.chapter.icon} ${t('chapterHeading', { num: plan.at + 1, name: t(plan.chapter.name) })}`,
                 })
               : null,
             stageGrid,
