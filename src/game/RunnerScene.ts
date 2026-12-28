@@ -423,6 +423,8 @@ export class RunnerScene extends Phaser.Scene {
   private props: PropEntity[] = [];
   private pylons: PylonEntity[] = [];
   private monsters: RoadMonster[] = [];
+  /** Only for show: monsters that bounced off the hero during a question and are flying off the road; `t` runs 0 to 1 */
+  private bouncing: Array<{ m: RoadMonster; side: number; t: number }> = [];
   private sparks: SparkEntity[] = [];
   private splashRings: SplashRing[] = [];
   private particles: Particle[] = [];
@@ -992,6 +994,7 @@ export class RunnerScene extends Phaser.Scene {
     this.splashRings = [];
     this.particles = [];
     this.monsters = [];
+    this.bouncing = [];
     this.telegraphs = [];
     this.bossOrbs = [];
     this.activeGate = null;
@@ -1727,6 +1730,9 @@ export class RunnerScene extends Phaser.Scene {
       }
     }
 
+    for (const b of this.bouncing) b.t += dt / 0.7;
+    this.bouncing = this.bouncing.filter((b) => b.t < 1);
+
     if (this.shieldFlash > 0) {
       this.shieldFlash = Math.max(0, this.shieldFlash - dt * 2.2);
     }
@@ -2185,6 +2191,17 @@ export class RunnerScene extends Phaser.Scene {
       playSfx('shield', this.muted);
       this.spawnSplashRing(mPos.x, mPos.y - 20, 0x7dd3fc, 110);
       this.petCallout('🐾 Blocked!');
+      return;
+    }
+
+    // A question on the screen: reading costs no HP. The monster leaves the road as after any bump, and is not popped (XP counts pops)
+    if (!inBossPhase && this.activeGate && !this.activeGate.resolved) {
+      this.combo = 0;
+      this.bouncing.push({ m, side: m.lane < this.marbleX ? -1 : 1, t: 0 });
+      playSfx('gentle', this.muted);
+      this.spawnBurst(mPos.x, mPos.y - 16, 10, [0x38bdf8, 0xffffff]);
+      this.spawnSplashRing(mPos.x, mPos.y - 20, 0x7dd3fc, 90);
+      this.emitHud();
       return;
     }
 
@@ -3472,6 +3489,24 @@ export class RunnerScene extends Phaser.Scene {
           this.age === 4
         );
       }
+    }
+
+    // Bounced off the hero: up in an arc and away over the side of the road
+    for (const { m, side, t } of this.bouncing) {
+      const art = (this.pencil && this.age !== 4) || m.tier > 1 ? pickMonster(m.tier, m.look) : MONSTERS[0];
+      const sp = this.monsterSprites[spriteIdx];
+      if (!sp || !this.hasTex(monsterKey(art))) break;
+      spriteIdx++;
+      const p = this.project(m.lane + side * t * 1.1, m.z - t * 0.12);
+      const height = art.height * p.scale;
+      const hop = this.reducedMotion ? 0 : Math.sin(Math.PI * t) * 90 * p.scale;
+      sp.setTexture(monsterKey(art));
+      sp.setPosition(p.x, p.y - hop + height * 0.31)
+        .setOrigin(0.5, art.foot)
+        .setScale(height / Math.max(1, sp.height))
+        .setRotation(this.reducedMotion ? 0 : side * t * 1.2)
+        .setDepth(4.45)
+        .setVisible(true);
     }
 
     // Until the child has answered, shots and sparks fly behind the answer cards

@@ -2,6 +2,7 @@
 // Run: npm run check:adaptive
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { registerHooks } from 'node:module';
 import { AdaptiveTracker, buildAdaptivePool, swapSides } from '../src/game/adaptive.ts';
 import { createMathBoostGate, recordMathBoostAnswer } from '../src/game/mathBoost.ts';
 
@@ -107,4 +108,52 @@ const read = (file) => fs.readFileSync(new URL(`../src/game/${file}.ts`, import.
 for (const badge of ["'⚡ Super Boost!'", "'⚡ Boost!'", "'Math Gate'"]) {
   for (const file of ['RunnerScene', 'GameController']) assert.ok(read(file).includes(badge), `${file}: ${badge}`);
 }
+
+// Monsters while a question is on the screen: they bounce off and cost no HP. Elsewhere, and in every Boss fight, all as before.
+// The real scene runs here, without a screen.
+registerHooks({
+  resolve: (spec, ctx, next) =>
+    spec === 'phaser'
+      ? { url: 'data:text/javascript,export default { Scene: class {}, Math: { Clamp: (v, a, b) => Math.min(b, Math.max(a, v)) } }', shortCircuit: true }
+      : next(/^\.\.?\/[\w/]+$/.test(spec) && ctx.parentURL?.endsWith('.ts') ? `${spec}.ts` : spec, ctx),
+  load: (url, ctx, next) =>
+    url.endsWith('.json') ? { format: 'module', source: `export default ${fs.readFileSync(new URL(url), 'utf8')}`, shortCircuit: true } : next(url, ctx),
+});
+globalThis.window ??= { localStorage: { getItem: () => null, setItem: () => {} } };
+const { RunnerScene } = await import('../src/game/RunnerScene.ts');
+const DAMAGE = { 1: 12, 2: 15, 3: 18 };
+/** One monster walks into the hero; what is left of her and of the counts that pay XP and coins */
+const bump = ({ age = 8, tier = 1, gate = null, boss = false, hp = 100, petSkill }) => {
+  const s = new RunnerScene();
+  Object.assign(s, { age, hp, maxHp: 100, muted: true, viewW: 1024, viewH: 690, activeGate: gate, phase: boss ? 'boss' : 'running', combo: 4, marbleX: 0, loadout: { petSkill } });
+  Object.assign(s, { showCallout() {}, emitHud() {} });
+  s.monsters = [{ lane: 0, z: 0.82, tier, hp: 20, maxHp: 20, hitFlash: 0, alive: true, look: 0 }];
+  for (let i = 0; i < 60; i++) s.advanceRoadMonsters(1 / 30, boss);
+  return { lost: hp - s.hp, left: s.monsters.length, popped: s.monstersCleared, combo: s.combo, shield: s.sparkShieldUsed, bounced: s.bouncing?.length ?? 0 };
+};
+const open = { isMathBonus: false, resolved: false, z: 0.5 };
+for (const age of [6, 7, 8, 9, 10]) {
+  for (const tier of [1, 2, 3]) {
+    for (const [name, gate] of Object.entries({ question: open, helper: { ...open, bonus: 'easier' }, sum: { ...open, isMathBonus: true } })) {
+      assert.deepEqual(bump({ age, tier, gate }), { lost: 0, left: 0, popped: 0, combo: 0, shield: false, bounced: 1 }, `island ${age}, ${name}: bounces once, costs nothing, is not popped`);
+    }
+    const hurt = { lost: DAMAGE[tier], left: 0, popped: 0, combo: 0, shield: false, bounced: 0 };
+    assert.deepEqual(bump({ age, tier }), hurt, `island ${age}: no question, as before`);
+    assert.deepEqual(bump({ age, tier, gate: { ...open, resolved: true } }), hurt, `island ${age}: answered, as before`);
+    assert.deepEqual(bump({ age, tier, boss: true }), hurt, `island ${age}: Boss fight, as before`);
+    assert.deepEqual(bump({ age, tier, boss: true, gate: { ...open, bossDoor: { swapAt: null } } }), hurt, `island ${age}: Boss doors, as before`);
+  }
+}
+assert.equal(bump({ gate: open, hp: 10 }).shield, false, 'nothing lost, so no rescue is used up');
+assert.deepEqual(bump({ gate: open, petSkill: { id: 'guard', amount: 1 } }), { lost: 0, left: 0, popped: 0, combo: 4, shield: false, bounced: 0 }, 'the guard pet blocks as before');
+assert.deepEqual([bump({ age: 4 }).lost, bump({ age: 4, gate: open }).lost], [0, 0]);
+// Boss orbs: same numbers, also with the doors of a question open
+for (const [bossLevel, dmg] of [[1, 24], [4, 30], [7, 36], [18, 36]]) {
+  const s = new RunnerScene();
+  Object.assign(s, { age: 8, hp: 100, maxHp: 100, muted: true, viewW: 1024, viewH: 690, phase: 'boss', bossLevel, bossHp: 1e6, bossMaxHp: 1e6, bossZ: 0.2, bossAttackTimer: 99, marbleX: 0 });
+  Object.assign(s, { showCallout() {}, emitHud() {}, fireAtBoss() {}, bossOrbs: [{ lane: 0, z: 0.82, dodged: false }] });
+  s.updateBoss(1 / 30);
+  assert.equal(100 - s.hp, dmg, `Boss orb at level ${bossLevel}`);
+}
+
 console.log('adaptive check passed', count);
