@@ -5,6 +5,8 @@ import { materialArt } from '../pets/art.ts';
 import { equip, ITEM_BY_ID, itemArtUrl, localDateKey } from '../rewards';
 import { MATERIAL_IDS } from '../storage';
 import type { HeroId, MaterialId, SaveState, StallListing } from '../types';
+import { t } from '../i18n';
+import { confirmBuy } from '../ui/dialogs';
 import { artText, drawnEl as el, kidName } from '../ui/dom';
 import {
   buyStallListingAsParent,
@@ -648,7 +650,7 @@ export function renderFactoryScreen(opts: {
                 children: [artText(`🛍️ Buy as ${opts.heroName} (🪙 ${listing.askPrice})`)],
                 attrs: { type: 'button', ...(canAfford ? {} : { disabled: 'true' }) },
               });
-              on(buyBtn, 'click', () => {
+              const buy = () => {
                 const current = opts.getSave();
                 const res = buyStallListingAsSister(current, listing.id, Date.now());
                 if (!res) return;
@@ -663,7 +665,15 @@ export function renderFactoryScreen(opts: {
                   'good'
                 );
                 render();
-              });
+              };
+              on(buyBtn, 'click', () =>
+                confirmBuy({
+                  title: t('confirmBuyTitle', { name: recipe?.name ?? listing.recipeId }),
+                  price: listing.askPrice,
+                  coins: opts.getSave().coins,
+                  onBuy: buy,
+                })
+              );
               btns.push(buyBtn);
             }
 

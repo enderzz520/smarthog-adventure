@@ -10,6 +10,7 @@ import { follow } from '../pets/context.ts';
 import { itemArtUrl, localDateKey } from '../rewards';
 import { adventureSteps } from '../today';
 import type { SaveState } from '../types';
+import { confirmBuy } from '../ui/dialogs';
 import { el, kidName } from '../ui/dom';
 import { picture, plotArt, townSrc } from './art.ts';
 import { collectionOf, rememberWorks, type CollectionEntry, type SectionId } from './collection.ts';
@@ -221,14 +222,20 @@ export function renderTown(opts: {
       next
         ? button(
             `${level ? 'Grow' : 'Build'} for ${next.price} coins`,
-            () => {
-              const built = buildPlace(opts.getSave(), id, level + 1);
-              if (!built) return;
-              opts.commit(built);
-              sfx('levelUp');
-              line = `${next.name}: done! ${next.brings}${next.decor ? ' Look under Decorate.' : ''}`;
-              render(id);
-            },
+            () =>
+              confirmBuy({
+                title: `${level ? 'Grow' : 'Build'}: ${next.name}?`,
+                price: next.price,
+                coins: opts.getSave().coins,
+                onBuy: () => {
+                  const built = buildPlace(opts.getSave(), id, level + 1);
+                  if (!built) return;
+                  opts.commit(built);
+                  sfx('levelUp');
+                  line = `${next.name}: done! ${next.brings}${next.decor ? ' Look under Decorate.' : ''}`;
+                  render(id);
+                },
+              }),
             'pets-btn-primary',
             save.coins < next.price
           )

@@ -13,6 +13,11 @@ const BOARDS = 4;
 const INK = '#34323a';
 /** Free space between two labels of a row, at the labels' own font size (64px): a bit more than half a digit */
 const LABEL_GAP = 22;
+/** Far away a label is never smaller than this (36px), and its stones are drawn apart until this much is free between them */
+const FAR_SCALE = 0.56;
+const FAR_GAP = 56;
+/** Outer stones are drawn no further out than this (1 = the edge of the road) */
+const FAR_EDGE = 1.05;
 /** Width on the road (1 = half the road) and where the picture touches it */
 const SIZE: Record<Piece['kind'], { w: number; foot: number }> = {
   rock: { w: 0.5, foot: 0.94 },
@@ -272,7 +277,7 @@ export class BridgeRoad {
 
   private drawPieces(view: RoadView, pieces: Piece[]): void {
     let li = 0;
-    const labelled: { p: Piece; txt: Phaser.GameObjects.Text }[] = [];
+    const labelled: { p: Piece; txt: Phaser.GameObjects.Text; img: Phaser.GameObjects.Image }[] = [];
     const hero = view.project(0, view.heroZ);
     const headY = hero.y - 185 * hero.scale;
     this.pieces.forEach((img, i) => {
@@ -298,23 +303,30 @@ export class BridgeRoad {
         .setVisible(true);
       if (p.label && li < this.labels.length) {
         const txt = this.labels[li++];
-        labelled.push({ p, txt });
+        labelled.push({ p, txt, img });
         if (txt.text !== p.label) txt.setText(p.label);
         // Far numbers stay a little bigger than the road says, so they can be read early.
         // Close by they stay above the hero's head: the hero must never cover an answer.
         txt
           .setPosition(at.x, Math.min(at.y - img.displayHeight * 0.12, headY))
-          .setScale(Math.max(0.42, at.scale * 0.95))
+          .setScale(Math.max(FAR_SCALE, at.scale * 0.95))
           .setDepth(6 + p.z * 0.1)
           .setVisible(!p.done);
       }
     });
-    // Far away a row's numbers shrink until half a digit is free between them, or 2+8 and 3+8 read as one sum
-    for (const { p, txt } of labelled) {
-      for (const o of labelled) {
-        if (o.p.row !== p.row || o.p.x <= p.x) continue;
-        const room = (o.txt.x - txt.x) / ((o.txt.width + txt.width) / 2 + LABEL_GAP);
-        for (const l of labelled) if (l.p.row === p.row && l.txt.scale > room) l.txt.setScale(room);
+    // Far away the road is too narrow for a row's numbers: its stones are drawn apart (only drawn: what counts is p.x).
+    // Where even that is not enough, the numbers shrink, or 2+8 and 3+8 read as one sum
+    for (const row of new Set(labelled.map((l) => l.p.row))) {
+      const set = labelled.filter((l) => l.p.row === row).sort((a, b) => a.p.x - b.p.x);
+      const pairs = set.slice(1).map((b, i) => ({ apart: b.txt.x - set[i].txt.x, wide: (b.txt.width + set[i].txt.width) / 2 }));
+      const scale = set[0].txt.scale;
+      const edge = FAR_EDGE / Math.max(...set.map((l) => Math.abs(l.p.x)));
+      const spread = Math.max(1, Math.min(edge, Math.max(...pairs.map((q) => ((q.wide + FAR_GAP) * scale) / q.apart))));
+      const fit = Math.min(scale, ...pairs.map((q) => (q.apart * spread) / (q.wide + LABEL_GAP)));
+      for (const { txt, img } of set) {
+        const x = view.w / 2 + (txt.x - view.w / 2) * spread;
+        txt.setX(x).setScale(fit);
+        img.setX(x);
       }
     }
     for (; li < this.labels.length; li++) this.labels[li].setVisible(false);

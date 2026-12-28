@@ -34,7 +34,7 @@ import {
 } from '../rewards';
 import type { ChestRarity, Equipped, ItemSlot, SaveState } from '../types';
 import { cheerPicture } from './cheer';
-import { openNativeDialog, type DialogHandle } from './dialogs';
+import { confirmBuy, openNativeDialog, type DialogHandle } from './dialogs';
 import { artText, createHeroAvatar, drawnEl as el, inlineArt } from './dom';
 
 type Tab = 'stuff' | 'shop' | 'training' | 'real';
@@ -360,12 +360,19 @@ export function renderRewardsScreen(opts: {
     };
   };
 
+  // Real rewards ask for the PIN instead
+  const askFirst = (name: string, price: number, onBuy: () => void) =>
+    confirmBuy({ title: t('confirmBuyTitle', { name }), price, coins: opts.getSave().coins, onBuy });
+
   const priceBtn = (price: number, onBuy: () => void) => {
     const coins = opts.getSave().coins;
     const short = price - coins;
     return el('button', {
       className: `btn ${short > 0 ? 'btn-secondary is-disabled' : 'btn-accent'} btn-price`,
-      children: [artText(short > 0 ? t('needMore', { coins: short }) : `🪙 ${price}`)],
+      children: [
+        artText(`🪙 ${price}`),
+        short > 0 ? el('span', { className: 'price-short', text: t('needMore', { coins: short }) }) : null,
+      ],
       attrs: short > 0 ? { type: 'button', disabled: 'true' } : { type: 'button' },
       onClick: () => {
         if (short > 0) return;
@@ -477,13 +484,15 @@ export function renderRewardsScreen(opts: {
             commit(setWishlist(opts.getSave(), pinned ? undefined : def.id));
           },
         }),
-        priceBtn(price, () => {
-          const next = buyWithPrice(opts.getSave(), def.id, price);
-          if (next) {
-            tryOn = null;
-            commit(equip(next, def.id), t(isBuddy(def.id) ? 'boughtBuddy' : 'bought', { name: def.name }));
-          }
-        }),
+        priceBtn(price, () =>
+          askFirst(def.name, price, () => {
+            const next = buyWithPrice(opts.getSave(), def.id, price);
+            if (next) {
+              tryOn = null;
+              commit(equip(next, def.id), t(isBuddy(def.id) ? 'boughtBuddy' : 'bought', { name: def.name }));
+            }
+          })
+        ),
       ],
     });
   };
@@ -556,10 +565,12 @@ export function renderRewardsScreen(opts: {
             pips,
             lvl >= TRAINING_MAX
               ? el('p', { className: 'shop-blurb', text: `🏆 ${t('trainMax')}` })
-              : priceBtn(TRAINING_COSTS[lvl], () => {
-                  const next = train(opts.getSave(), kind);
-                  if (next) commit(next, t('trained', { name: def.name, lvl: lvl + 1 }));
-                }),
+              : priceBtn(TRAINING_COSTS[lvl], () =>
+                  askFirst(def.name, TRAINING_COSTS[lvl], () => {
+                    const next = train(opts.getSave(), kind);
+                    if (next) commit(next, t('trained', { name: def.name, lvl: lvl + 1 }));
+                  })
+                ),
           ],
         })
       );

@@ -227,9 +227,8 @@ export function renderLibrary(opts: {
       children: [
         el('div', {
           children: [
-            el('h2', { text: `🗓️ ${t('libraryReadDays', { count: readDays.length })}` }),
+            el('h2', { text: [`🗓️ ${t('libraryReadDays', { count: readDays.length })}`, min > 0 ? t('libraryMinutesToday', { min }) : ''].filter(Boolean).join(' · ') }),
             el('p', { text: t('libraryStampHint') }),
-            min > 0 ? el('p', { text: `📖 ${t('libraryMinutesToday', { min })}` }) : null,
           ],
         }),
         el('div', {
@@ -239,13 +238,14 @@ export function renderLibrary(opts: {
             const done = readDays.includes(day);
             const btn = button(
               `btn ${done ? 'btn-ghost' : i === 0 ? 'btn-primary' : 'btn-secondary'}`,
-              done ? `✅ ${label}` : `${label}: ${t('libraryStampBtn')}`,
+              `${done ? '✅ ' : ''}${label}`,
               () => {
                 update((l) => stampDay(l, day));
                 showShelves(t('libraryStampDone', { day: label }));
               }
             );
             btn.disabled = done;
+            if (!done) btn.setAttribute('aria-label', `${label}: ${t('libraryStampBtn')}`);
             return btn;
           }),
         }),
@@ -289,6 +289,28 @@ export function renderLibrary(opts: {
     library = opts.getLibrary(reader);
     const at = (book: LibraryBook) => lib().books[book.id]?.at ?? 0;
     const stars = readingStars(lib());
+    // Books come first; a reading shelf with no book on it is left out
+    const [firstShelf, ...otherShelves] = SHELVES.map(({ shelf, emoji, key }) => {
+      const books = BOOKS.filter((b) => shelfOf(lib(), b.id) === shelf);
+      if (shelf === 'reading') books.sort((a, b) => at(b) - at(a));
+      if (shelf === 'reading' && !books.length) return null;
+      const place = el('span', { className: 'library-shelf-place' });
+      return el('section', {
+        className: 'library-shelf crayon-frame',
+        children: [
+          el('div', {
+            className: 'library-shelf-head',
+            children: [el('h2', { text: `${emoji} ${t(key)} (${books.length})` }), place],
+          }),
+          shelf === 'done' && stars > 0
+            ? el('p', { className: 'library-star-total', text: `⭐ ${t('libraryStarTotal', { count: stars })}` })
+            : null,
+          books.length
+            ? createRow(books, place)
+            : el('p', { className: 'library-shelf-empty', text: t('libraryShelfEmpty') }),
+        ],
+      });
+    }).filter((x) => x !== null);
     show(
       el('main', {
         className: 'library-screen',
@@ -312,27 +334,9 @@ export function renderLibrary(opts: {
             text: message,
             attrs: { role: 'status' },
           }),
+          firstShelf,
           createStampCard(),
-          ...SHELVES.map(({ shelf, emoji, key }) => {
-            const books = BOOKS.filter((b) => shelfOf(lib(), b.id) === shelf);
-            if (shelf === 'reading') books.sort((a, b) => at(b) - at(a));
-            const place = el('span', { className: 'library-shelf-place' });
-            return el('section', {
-              className: 'library-shelf crayon-frame',
-              children: [
-                el('div', {
-                  className: 'library-shelf-head',
-                  children: [el('h2', { text: `${emoji} ${t(key)} (${books.length})` }), place],
-                }),
-                shelf === 'done' && stars > 0
-                  ? el('p', { className: 'library-star-total', text: `⭐ ${t('libraryStarTotal', { count: stars })}` })
-                  : null,
-                books.length
-                  ? createRow(books, place)
-                  : el('p', { className: 'library-shelf-empty', text: t('libraryShelfEmpty') }),
-              ],
-            });
-          }),
+          ...otherShelves,
           createBadgeCard(),
         ],
       })
