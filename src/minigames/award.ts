@@ -1,3 +1,4 @@
+import { keepDays } from '../dayMarks';
 import type { DailyPuzzleLog, MiniGameId, MiniGameProgress } from '../types';
 
 /** Level numbers from here on are today's puzzles: DAILY is the main one, DAILY + 1 and DAILY + 2 the extras. */
@@ -12,11 +13,27 @@ export function startGrade(levelsDone: number, levelCount: number): number {
 export const WIN_COINS = 15;
 export const WIN_XP = 10;
 
+/** The puzzles solved on this date, also when another date came in between. */
+export function doneOn(log: DailyPuzzleLog | undefined, date: string): number[] {
+  return log?.date === date ? log.done : (log?.past?.[date] ?? []);
+}
+
+/** Every day in the log, the last used one at the end. */
+export function allDays(log: DailyPuzzleLog | undefined): Record<string, number[]> {
+  return { ...log?.past, ...(log?.date ? { [log.date]: log.done } : {}) };
+}
+
+/** A log that is open at this date and keeps the other days. */
+export function logAt(date: string, days: Record<string, number[]>): DailyPuzzleLog {
+  const { [date]: done = [], ...past } = days;
+  return { date, done, ...(Object.keys(past).length > 0 ? { past: keepDays(past) } : {}) };
+}
+
 /** Marks one of the day's three puzzles as solved. Only the main one, solved for the first time that day, pays. */
 export function solveDaily(log: DailyPuzzleLog | undefined, date: string, slot: number): { log: DailyPuzzleLog; isNew: boolean; coins: number } {
-  const done = log?.date === date ? log.done : [];
-  if (done.includes(slot)) return { log: { date, done }, isNew: false, coins: 0 };
-  return { log: { date, done: [...done, slot].sort((a, b) => a - b) }, isNew: true, coins: slot === 0 ? WIN_COINS : 0 };
+  const done = doneOn(log, date);
+  if (done.includes(slot)) return { log: logAt(date, allDays(log)), isNew: false, coins: 0 };
+  return { log: logAt(date, { ...allDays(log), [date]: [...done, slot].sort((a, b) => a - b) }), isNew: true, coins: slot === 0 ? WIN_COINS : 0 };
 }
 
 export interface MiniGameAward {

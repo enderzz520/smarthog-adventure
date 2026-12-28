@@ -1,4 +1,5 @@
 import { YEAR5_ISLAND } from '../guests';
+import { markOf, setMark } from '../dayMarks';
 import { localDateKey } from '../rewards';
 import type { HeroId, MaterialId, SaveState, StallListing } from '../types';
 
@@ -322,6 +323,15 @@ function pickFrom<T>(pool: readonly T[], seed: number): T {
   return pool[seed % pool.length];
 }
 
+export function basketTaken(save: SaveState, today = localDateKey()): boolean {
+  return save.factory.lastDailyGatherDate === today || markOf(save.dayMarks, today, 'basket') > 0;
+}
+
+/** Materials from stages and Workshop games on this date. */
+export function dropsOn(save: SaveState, today = localDateKey()): number {
+  return save.factory.dailyDropDate === today ? save.factory.dailyDropCount : markOf(save.dayMarks, today, 'drops');
+}
+
 /**
  * 1 free daily gather basket per hero per local day giving 3 varied materials.
  * Returns null if already claimed today.
@@ -330,7 +340,7 @@ export function claimDailyGatherBasket(
   save: SaveState,
   today = localDateKey()
 ): { save: SaveState; gained: Partial<Record<MaterialId, number>> } | null {
-  if (save.factory.lastDailyGatherDate === today) return null;
+  if (basketTaken(save, today)) return null;
   const seed = hashStr(`${today}:${save.heroId}:basket`);
   const commons: readonly MaterialId[] = ['wood', 'shell', 'silk'];
   const rares: readonly MaterialId[] = ['honey', 'crystal', 'spark'];
@@ -353,6 +363,7 @@ export function claimDailyGatherBasket(
         materials: addMaterials(save.factory.materials, gained),
         lastDailyGatherDate: today,
       },
+      dayMarks: setMark(save.dayMarks, today, 'basket'),
     },
     gained,
   };
@@ -366,7 +377,7 @@ export function grantStageMaterials(
   opts: { won: boolean; stars: number; monstersCleared?: number },
   today = localDateKey()
 ): { save: SaveState; gained: Partial<Record<MaterialId, number>> } {
-  const usedToday = save.factory.dailyDropDate === today ? save.factory.dailyDropCount : 0;
+  const usedToday = dropsOn(save, today);
   const remaining = Math.max(0, DAILY_DROP_CAP - usedToday);
   if (remaining <= 0) return { save, gained: {} };
 
@@ -409,6 +420,7 @@ export function grantStageMaterials(
         dailyDropDate: today,
         dailyDropCount: usedToday + count,
       },
+      dayMarks: setMark(save.dayMarks, today, 'drops', usedToday + count),
     },
     gained,
   };
@@ -421,7 +433,7 @@ export function grantMiniGameMaterials(
   save: SaveState,
   today = localDateKey()
 ): { save: SaveState; gained: Partial<Record<MaterialId, number>> } {
-  const usedToday = save.factory.dailyDropDate === today ? save.factory.dailyDropCount : 0;
+  const usedToday = dropsOn(save, today);
   if (usedToday >= DAILY_DROP_CAP) return { save, gained: {} };
 
   const pool: readonly MaterialId[] = ['silk', 'honey', 'wood', 'shell', 'crystal'];
@@ -438,6 +450,7 @@ export function grantMiniGameMaterials(
         dailyDropDate: today,
         dailyDropCount: usedToday + 1,
       },
+      dayMarks: setMark(save.dayMarks, today, 'drops', usedToday + 1),
     },
     gained,
   };

@@ -112,6 +112,8 @@ export interface SaveState {
   streakDays: number;
   /** Last check-in date as YYYY-MM-DD in local time; empty if never */
   lastCheckIn: string;
+  /** Check-in, basket, material drops, pet finds and finished jobs of the last days (src/dayMarks.ts) */
+  dayMarks: DayMarks;
   /** Unopened chests, by rarity */
   chests: ChestRarity[];
   /** Owned item / skin ids */
@@ -257,7 +259,12 @@ export type MiniGameId = 'wordwheel' | 'starstruck' | 'sudoku' | 'jigsaw' | 'tan
 export interface DailyPuzzleLog {
   date: string;
   done: number[];
+  /** The same for earlier days, the last used one at the end */
+  past?: Record<string, number[]>;
 }
+
+/** Date -> daily gift -> how much of it was given that day. The date used last is at the end. */
+export type DayMarks = Record<string, Record<string, number>>;
 
 export interface MiniGameProgress {
   starsByGame: Partial<Record<MiniGameId, number>>;
@@ -287,6 +294,8 @@ export interface CoopProgress {
   lastDailyCoopDate: string;
   daily: Partial<Record<CoopMode, DailyPuzzleLog>>;
   lastTeamChestDate: string;
+  /** Days with a team chest, the last used one at the end */
+  teamChestDays: string[];
   cheers: SisterCheer[];
 }
 
@@ -553,6 +562,13 @@ export type PetStage = 'baby' | 'young' | 'grown';
 export type PetTrait = 'foodie' | 'neat' | 'playful' | 'dreamy' | 'clever';
 export type PetSkillId = 'toss' | 'guard' | 'slow' | 'heal' | 'nose' | 'gather';
 
+export interface PetDay {
+  date: string;
+  counts: Record<CareKind, number>;
+  xp: number;
+  bond: number;
+}
+
 export interface PetCare {
   /** Epoch ms the four needs below were last worked out; 0 before the first visit */
   at: number;
@@ -573,7 +589,9 @@ export interface PetCare {
   tasted: string[];
   /** Scarf colour, once two hearts unlocked it */
   scarf: string;
-  today: { date: string; counts: Record<CareKind, number>; xp: number; bond: number };
+  today: PetDay;
+  /** Earlier days with some care, the last used one at the end */
+  past?: PetDay[];
 }
 
 export interface PetHome {

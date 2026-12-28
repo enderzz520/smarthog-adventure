@@ -10,12 +10,14 @@ import {
   buyStallListingAsParent,
   buyStallListingAsSister,
   canCraft,
+  basketTaken,
   cancelListing,
   claimDailyGatherBasket,
   CRAFT_RECIPES,
   craftRecipe,
   creditSaleToHero,
   DAILY_DROP_CAP,
+  dropsOn,
   getRecipeById,
   listCraftedItem,
   MATERIALS,
@@ -140,8 +142,8 @@ export function renderFactoryScreen(opts: {
 
   const renderGatherTab = (save: SaveState): HTMLElement => {
     const today = localDateKey();
-    const claimedToday = save.factory.lastDailyGatherDate === today;
-    const dropsUsed = save.factory.dailyDropDate === today ? save.factory.dailyDropCount : 0;
+    const claimedToday = basketTaken(save, today);
+    const dropsUsed = dropsOn(save, today);
     const dropPct = Math.max(0, Math.min(100, Math.round((dropsUsed / DAILY_DROP_CAP) * 100)));
 
     const basketBtn = el('button', {

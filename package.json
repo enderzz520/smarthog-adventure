@@ -11,7 +11,7 @@
     "check:phase1": "node scripts/check-coverage.mjs --islands 4,6",
     "check:library": "node --experimental-strip-types --no-warnings scripts/check-library.mjs",
     "check:year5": "node scripts/check-coverage.mjs --islands 10",
-    "check:save": "node --experimental-strip-types --no-warnings scripts/check-save.mjs && node --experimental-strip-types --no-warnings scripts/check-save-guard.mjs",
+    "check:save": "node --experimental-strip-types --no-warnings scripts/check-save.mjs && node --experimental-strip-types --no-warnings scripts/check-save-guard.mjs && node --experimental-strip-types --no-warnings scripts/check-days.mjs",
     "check:adaptive": "node --experimental-transform-types --no-warnings scripts/check-adaptive.mjs",
     "check:today": "node --experimental-strip-types --no-warnings scripts/check-today.mjs",
     "check:pets": "node --experimental-strip-types --no-warnings scripts/check-pets.mjs",
