@@ -12,10 +12,8 @@ import { renderCertificate } from './certificate';
 import { libraryBadges, moveBook, readingStars, secondsToday, shelfOf, stampDay, stampableDays, waitingBooks } from './progress';
 import { renderReader } from './reader';
 
-const READERS = [
-  { heroId: 'marble', name: 'Mia' },
-  { heroId: 'smarthog', name: 'Zoe' },
-] as const;
+/** The family; another guest joins the list while that guest plays */
+const READERS: HeroId[] = ['marble', 'smarthog', 'rook'];
 
 const SHELVES = [
   { shelf: 'reading', emoji: '📖', key: 'libraryShelfReading' },
@@ -29,9 +27,11 @@ export function renderLibrary(opts: {
   getSave: () => SaveState;
   /** Set after a refresh: this book opens at once */
   openBookId?: string;
-  update: (change: (lib: LibraryProgress) => LibraryProgress) => void;
+  /** Whose shelves show first */
+  reader: HeroId;
+  getLibrary: (heroId: HeroId) => LibraryProgress;
+  update: (heroId: HeroId, change: (lib: LibraryProgress) => LibraryProgress) => void;
   heroEquipped: Record<HeroId, Equipped>;
-  onPickReader: (heroId: HeroId) => void;
   onRequestParentPin: (title: string, onOk: () => void) => void;
   /** Asks for the PIN, then lists the books that wait for a grown-up */
   onConfirmBooks: (onClose: () => void) => void;
@@ -45,7 +45,14 @@ export function renderLibrary(opts: {
   const rowPaints = new WeakMap<Element, () => void>();
   const rowSizes = new ResizeObserver((entries) => entries.forEach((e) => rowPaints.get(e.target)?.()));
 
-  const lib = () => opts.getSave().library;
+  /** Only the shelves change with the reader. The player stays, so later answers go to the right child. */
+  let reader = opts.reader;
+  let library = opts.getLibrary(reader);
+  const lib = () => library;
+  const update = (change: (lib: LibraryProgress) => LibraryProgress) => {
+    opts.update(reader, change);
+    library = opts.getLibrary(reader);
+  };
   const click = () => playSfx('click', opts.getSave().muted);
   const button = (className: string, text: string, onClick: () => void) =>
     el('button', {
@@ -79,14 +86,14 @@ export function renderLibrary(opts: {
           el('h1', { className: 'library-heading crayon-frame', text: `📚 ${t('libraryWhoReads')}` }),
           el('div', {
             className: 'library-readers',
-            children: READERS.map((r) => {
-              const btn = button(`library-reader-pick crayon-frame is-${r.heroId}`, '', () => {
-                opts.onPickReader(r.heroId);
+            children: [...new Set([...READERS, opts.getSave().heroId])].map((heroId) => {
+              const btn = button(`library-reader-pick crayon-frame is-${heroId}`, '', () => {
+                reader = heroId;
                 showShelves();
               });
               btn.append(
-                createHeroAvatar(r.heroId, 120, 'marble-art-img', opts.heroEquipped[r.heroId]),
-                el('strong', { text: r.name })
+                createHeroAvatar(heroId, 120, 'marble-art-img', opts.heroEquipped[heroId]),
+                el('strong', { text: kidName(heroId) })
               );
               return btn;
             }),
@@ -189,11 +196,10 @@ export function renderLibrary(opts: {
   function showCertificate(book: LibraryBook) {
     const { finishedOn } = lib().books[book.id];
     if (!finishedOn) return;
-    const { heroId, equipped } = opts.getSave();
     show(
       renderCertificate({
-        name: kidName(heroId),
-        avatar: createHeroAvatar(heroId, 150, 'marble-art-img', equipped),
+        name: kidName(reader),
+        avatar: createHeroAvatar(reader, 150, 'marble-art-img', opts.heroEquipped[reader]),
         book,
         finishedOn,
         onPrint: () => {
@@ -235,7 +241,7 @@ export function renderLibrary(opts: {
               `btn ${done ? 'btn-ghost' : i === 0 ? 'btn-primary' : 'btn-secondary'}`,
               done ? `✅ ${label}` : `${label}: ${t('libraryStampBtn')}`,
               () => {
-                opts.update((l) => stampDay(l, day));
+                update((l) => stampDay(l, day));
                 showShelves(t('libraryStampDone', { day: label }));
               }
             );
@@ -279,8 +285,8 @@ export function renderLibrary(opts: {
   }
 
   function showShelves(message = '') {
-    const save = opts.getSave();
-    const name = READERS.find((r) => r.heroId === save.heroId)?.name ?? '';
+    // A grown-up may just have answered for a borrowed book
+    library = opts.getLibrary(reader);
     const at = (book: LibraryBook) => lib().books[book.id]?.at ?? 0;
     const stars = readingStars(lib());
     show(
@@ -294,8 +300,8 @@ export function renderLibrary(opts: {
               el('div', {
                 className: 'library-tag crayon-frame',
                 children: [
-                  createHeroAvatar(save.heroId, 56, 'marble-art-img', save.equipped),
-                  el('h1', { text: t('libraryLibrarian', { name }) }),
+                  createHeroAvatar(reader, 56, 'marble-art-img', opts.heroEquipped[reader]),
+                  el('h1', { text: t('libraryLibrarian', { name: kidName(reader) }) }),
                 ],
               }),
               button('btn btn-secondary', `🔄 ${t('librarySwitchReader')}`, showPicker),
@@ -414,7 +420,7 @@ export function renderLibrary(opts: {
 
   function moveTo(book: LibraryBook, shelf: LibraryShelf) {
     dialog?.close();
-    opts.update((l) => moveBook(l, book.id, shelf));
+    update((l) => moveBook(l, book.id, shelf));
     if (isWaiting(book)) {
       showShelves(`🎉 ${t('libraryWaitingDone', { title: book.title })}`);
       return;
@@ -435,11 +441,11 @@ export function renderLibrary(opts: {
     try {
       const { default: text } = await withTimeout(book.load());
       if (token !== view) return;
-      const reader = renderReader({
+      const page = renderReader({
         book,
         text,
         getLibrary: lib,
-        update: opts.update,
+        update,
         muted: opts.getSave().muted,
         onClose: () => {
           click();
@@ -447,14 +453,14 @@ export function renderLibrary(opts: {
         },
         onFinish: () => moveTo(book, 'done'),
       });
-      show(reader.element, reader.cleanup);
+      show(page.element, page.cleanup);
     } catch (err) {
       console.error(err);
       if (token !== view) return;
       show(
         createLoadProblem({
           getSave: opts.getSave,
-          place: ['library', book.id],
+          place: ['library', book.id, reader],
           onRetry: () => void openReader(book),
           onBack: () => showShelves(),
           backLabel: t('navLibrary'),
@@ -465,7 +471,7 @@ export function renderLibrary(opts: {
 
   const wanted = BOOKS.find((b) => b.id === opts.openBookId);
   if (wanted) void openReader(wanted);
-  else showPicker();
+  else showShelves();
   return {
     element: root,
     cleanup: () => {
