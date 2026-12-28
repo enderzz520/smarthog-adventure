@@ -3561,14 +3561,18 @@ export class RunnerScene extends Phaser.Scene {
     }
 
     // Flying spark bolts (5 unmistakable weapon tiers!)
-    const fire = throwsFireballs(this.heroId);
+    // Fireballs come out of the hero's flame: nothing is drawn until the shot has passed it
+    const hero = this.getMarbleScreenPos();
+    const flameY = throwsFireballs(this.heroId) ? hero.y + this.lilyRoom(hero) - 80 * hero.scale : null;
     for (const s of this.sparks) {
       const p = this.project(s.x, s.z);
       const r = s.isBuddy
         ? Math.max(3.5, 5.5 * p.scale)
         : Math.max(5.5, (7.0 + s.tier * 1.0) * p.scale * s.sizeMult);
-      if (fire && !s.isBuddy) drawFireball(shotGfx, p.x, p.y - 24 * p.scale, r, this.loadout?.sparkColors ? s.color : 0xfff3b0, s.tier, this.reducedMotion ? 0 : this.elapsed * 14 + s.x * 9);
-      else drawSparkBolt(shotGfx, p.x, p.y - 24 * p.scale, r, s.color, s.tier, s.isBuddy);
+      const y = p.y - 24 * p.scale;
+      if (flameY !== null && !s.isBuddy) {
+        if (y <= flameY) drawFireball(shotGfx, p.x, y, r, this.loadout?.sparkColors ? s.color : 0xfff3b0, s.tier, this.reducedMotion ? 0 : this.elapsed * 14 + s.x * 9);
+      } else drawSparkBolt(shotGfx, p.x, y, r, s.color, s.tier, s.isBuddy);
     }
 
     // Hero Marble + Dramatic Upgrade VFX + Giant/Power/HP/Lv.3/Lv.5 visual indicators
