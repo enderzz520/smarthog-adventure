@@ -3,6 +3,7 @@ import { playNote, playSfx } from '../audio';
 import { drawnEl as el, setDrawn } from '../ui/dom';
 import { DAILY } from './award';
 import { dailySudoku } from './daily';
+import { boardLines } from './pencil';
 import { celebrate, createScope, gameShell, levelChips, levelName, openingLevel, starText, tomorrowNote, type GameCtx, type GameView } from './types';
 
 /** 4×4 boxes are 2×2. 6×6 boxes are 2 rows × 3 columns. */
@@ -166,10 +167,6 @@ export function renderSudoku(ctx: GameCtx): GameView {
         const r = Math.floor(i / n);
         const c = i % n;
         const classes = ['mg-sudoku-cell', given[i] ? 'is-given' : 'is-edit'];
-        if ((c + 1) % boxC === 0) classes.push('is-box-r');
-        if ((r + 1) % boxR === 0) classes.push('is-box-b');
-        if (r === 0) classes.push('is-edge-t');
-        if (c === 0) classes.push('is-edge-l');
         if (selected != null && !given[selected]) {
           const sr = Math.floor(selected / n);
           const sc = selected % n;
@@ -198,7 +195,8 @@ export function renderSudoku(ctx: GameCtx): GameView {
             paint();
           },
         });
-      })
+      }),
+      boardLines(n, (r1, c1, r2, c2) => Math.floor(r1 / boxR) !== Math.floor(r2 / boxR) || Math.floor(c1 / boxC) !== Math.floor(c2 / boxC))
     );
     keysEl.style.setProperty('--k', String(n));
     keyBtns.forEach((btn, i) => {

@@ -2,10 +2,11 @@ import { playNote, playSfx } from '../audio';
 import { drawnEl as el, setDrawn } from '../ui/dom';
 import { DAILY } from './award';
 import { dailyTangram } from './daily';
+import { handLine, pencils } from './pencil';
 import { centroid, rotationFor, SET, shapeAt, shapeKey, TANGRAM_PUZZLES, type PieceType, type Pt, type TangramPuzzle } from './tangramShapes';
 import { celebrate, createScope, gameShell, levelChips, openingLevel, starText, svg, tomorrowNote, type GameCtx, type GameView } from './types';
 
-const COLORS = ['#f87171', '#60a5fa', '#facc15', '#a78bfa', '#4ade80', '#fb923c', '#2dd4bf'];
+const COLORS = ['#e8695f', '#62a5de', '#f8cf4c', '#a585d8', '#7cc168', '#f09a48', '#45b8ab'];
 const TRAY: Pt[] = [[10.4, 2], [13.6, 2], [16, 1.6], [10.6, 5.4], [13.4, 5.4], [15.9, 4.8], [15.9, 7.4]];
 const SNAP_DIST = 0.8;
 const pointsAttr = (pts: Pt[]) => pts.map((p) => p.join(',')).join(' ');
@@ -30,6 +31,7 @@ export function renderTangram(ctx: GameCtx): GameView {
   const hintLayer = svg('g');
   const pieceLayer = svg('g');
   const fx = svg('g', { class: 'mg-sparkles' });
+  board.innerHTML = pencils({ ...Object.fromEntries(COLORS.map((c, i) => [`piece${i}`, c])), shadow: '#b9c1d0', tray: '#d3e9f6' }, 4.4);
   board.append(
     svg('rect', { x: 9, y: 0.2, width: 8.4, height: 8.6, rx: 0.5, class: 'mg-tray' }),
     targetLayer, hintLayer, pieceLayer, fx
@@ -84,7 +86,9 @@ export function renderTangram(ctx: GameCtx): GameView {
     const g = svg('g', { class: 'mg-piece', tabindex: 0, 'aria-label': `${type} piece` });
     g.append(
       svg('circle', { r: 0.75, class: 'mg-piece-hit' }),
-      svg('polygon', { points: pointsAttr(shapeAt(type, 0)), fill: COLORS[i], class: 'mg-piece-shape' })
+      svg('polygon', { points: pointsAttr(shapeAt(type, 0)), class: 'mg-piece-rim' }),
+      svg('polygon', { points: pointsAttr(shapeAt(type, 0)), fill: `url(#pencil-piece${i})` }),
+      svg('path', { d: handLine(shapeAt(type, 0), 0.03), class: 'mg-piece-line' })
     );
     const piece: Piece = { type, rot, x, y, g, locked: false };
     let drag: { id: number; dx: number; dy: number; sx: number; sy: number; moved: boolean } | null = null;
@@ -176,9 +180,9 @@ export function renderTangram(ctx: GameCtx): GameView {
         const [x, y] = centroid(pts);
         return { type: p.type, rot: rotationFor(p.type, p.pts), x, y, pts, filled: false };
       });
-      // Union outline: thick ink strokes first, flat fills on top hide every inner seam.
+      // Union outline: thick pencil strokes first, one fill on top hides every inner seam.
       slots.forEach((s) => targetLayer.append(svg('polygon', { points: pointsAttr(s.pts), class: 'mg-target-edge' })));
-      slots.forEach((s) => targetLayer.append(svg('polygon', { points: pointsAttr(s.pts), class: 'mg-target-fill' })));
+      targetLayer.append(svg('path', { d: slots.map((s) => `M${s.pts.join('L')}Z`).join(''), class: 'mg-target-fill' }));
       setDrawn(shell.status, `${puzzle.icon} Build the ${puzzle.name}! Drag pieces onto the shadow. Tap a piece to spin it.`);
     } else {
       setDrawn(shell.status, '🌈 Free Build! Make anything you can imagine, then tap “I made it!”');

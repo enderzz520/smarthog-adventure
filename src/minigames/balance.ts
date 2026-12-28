@@ -2,6 +2,7 @@ import { playNote, playSfx } from '../audio';
 import { drawnEl as el, setDrawn } from '../ui/dom';
 import { DAILY } from './award';
 import { dailyBalance } from './daily';
+import { handLine, pencils, type XY } from './pencil';
 import { celebrate, createScope, gameShell, levelChips, levelName, nextFixedLevel, openingLevel, starText, svg, tomorrowNote, type GameCtx, type GameView } from './types';
 
 /**
@@ -32,29 +33,48 @@ export const answerOf = (p: BalancePuzzle) => (sum(p.other) - sum(p.kidConst)) /
 
 /** Colour + shape + number so every gem is readable without colour vision. */
 const GEM: Record<number, { color: string; shape: string; icon: string }> = {
-  1: { color: '#f472b6', shape: 'circle', icon: '●' },
-  2: { color: '#60a5fa', shape: 'square', icon: '■' },
-  3: { color: '#facc15', shape: 'triangle', icon: '▲' },
-  5: { color: '#4ade80', shape: 'pentagon', icon: '⬟' },
-  10: { color: '#a78bfa', shape: 'diamond', icon: '◆' },
+  1: { color: '#f287b5', shape: 'circle', icon: '●' },
+  2: { color: '#6fade6', shape: 'square', icon: '■' },
+  3: { color: '#f8cf4c', shape: 'triangle', icon: '▲' },
+  5: { color: '#86cb74', shape: 'pentagon', icon: '⬟' },
+  10: { color: '#b094e0', shape: 'diamond', icon: '◆' },
+};
+
+/** Standing on the pan at 0,0 */
+const CORNERS: Record<string, XY[]> = {
+  square: [[-15, -30], [15, -30], [15, 0], [-15, 0]],
+  triangle: [[0, -36], [19, 0], [-19, 0]],
+  pentagon: [[0, -34], [18, -21], [11, 0], [-11, 0], [-18, -21]],
+  diamond: [[0, -38], [19, -19], [0, 0], [-19, -19]],
 };
 
 function gemNode(value: number, kind: 'gem' | 'rock' | 'bag', label = String(value)): SVGGElement {
   const g = svg('g');
-  const spec = GEM[value];
+  const spec = kind === 'gem' ? GEM[value] : undefined;
   const r = 15;
-  let body: SVGElement;
-  if (kind === 'bag') body = svg('path', { d: 'M-16 -30 Q-22 -2 -12 0 L12 0 Q22 -2 16 -30 Q0 -40 -16 -30 Z', fill: '#d6a46a' });
-  else if (kind === 'rock' || !spec) body = svg('rect', { x: -18, y: -32, width: 36, height: 32, rx: 9, fill: '#cbd5e1' });
-  else if (spec.shape === 'circle') body = svg('circle', { cx: 0, cy: -r, r, fill: spec.color });
-  else if (spec.shape === 'square') body = svg('rect', { x: -r, y: -2 * r, width: 2 * r, height: 2 * r, rx: 4, fill: spec.color });
-  else if (spec.shape === 'triangle') body = svg('polygon', { points: `0,${-2 * r - 4} ${r + 3},0 ${-r - 3},0`, fill: spec.color });
-  else if (spec.shape === 'pentagon') body = svg('polygon', { points: `0,-34 17,-21 11,0 -11,0 -17,-21`, fill: spec.color });
-  else body = svg('polygon', { points: `0,-36 18,-18 0,0 -18,-18`, fill: spec.color });
-  body.setAttribute('class', 'mg-gem');
-  const text = svg('text', { x: 0, y: kind === 'bag' ? -10 : -11, class: 'mg-gem-num' });
+  const paint = `url(#pencil-${kind === 'gem' ? `gem${value}` : kind})`;
+  // The same outline three times: colour, light from the upper left, pencil line
+  if (kind === 'gem' && spec?.shape === 'circle') {
+    g.append(
+      ...[paint, 'url(#pencil-light)'].map((fill) => svg('circle', { cx: 0, cy: -r, r, fill })),
+      svg('ellipse', { cx: 0.4, cy: -r, rx: r, ry: r - 0.6, class: 'mg-gem-line' }),
+      svg('ellipse', { cx: -0.3, cy: -r - 0.3, rx: r - 0.7, ry: r, class: 'mg-gem-line' })
+    );
+  } else if (spec) {
+    const corners = CORNERS[spec.shape];
+    g.append(
+      ...[paint, 'url(#pencil-light)'].map((fill) => svg('polygon', { points: corners.join(' '), fill })),
+      svg('path', { d: handLine(corners, 0.7), class: 'mg-gem-line' })
+    );
+  } else {
+    const d = kind === 'bag'
+      ? 'M-9 -30 C-24 -20 -23 0 -12 0 L12 0 C23 0 24 -20 9 -30 L13 -38 Q0 -33 -13 -38 Z M-10 -30 Q0 -27 10 -30'
+      : 'M-18 -8 C-19 -26 -14 -32 -5 -32 L7 -31 C17 -30 19 -20 18 -9 C17 -1 13 0 8 0 L-9 0 C-15 0 -18 -3 -18 -8 Z';
+    g.append(...[paint, 'url(#pencil-light)'].map((fill) => svg('path', { d, fill })), svg('path', { d, class: 'mg-gem-line' }));
+  }
+  const text = svg('text', { x: 0, y: kind === 'bag' ? -12 : spec?.shape === 'pentagon' || !spec ? -15 : spec.shape === 'triangle' ? -10 : spec.shape === 'diamond' ? -17 : -14, class: 'mg-gem-num' });
   text.textContent = label;
-  g.append(body, text);
+  g.append(text);
   return g;
 }
 
@@ -79,20 +99,38 @@ export function renderBalance(ctx: GameCtx): GameView {
   const rightPan = svg('g');
   const leftItems = svg('g', { transform: 'translate(0 64)' });
   const rightItems = svg('g', { transform: 'translate(0 64)' });
+  /** Colour, light and pencil line of one part */
+  const part = (paint: string, d: string, lines = d) => [
+    svg('path', { d, fill: `url(#pencil-${paint})` }),
+    svg('path', { d, fill: 'url(#pencil-light)' }),
+    svg('path', { d: lines, class: 'mg-scale-line' }),
+  ];
+  const pan = 'M-88 64 C-60 66 60 66 88 64 C74 84 42 92 0 92 C-42 92 -74 84 -88 64 Z';
   const panShape = (items: SVGGElement) => [
-    svg('line', { x1: 0, y1: 0, x2: -70, y2: 66, class: 'mg-string' }),
-    svg('line', { x1: 0, y1: 0, x2: 70, y2: 66, class: 'mg-string' }),
-    svg('path', { d: 'M-88 64 Q0 96 88 64 Z', class: 'mg-pan' }),
+    svg('path', { d: handLine([[-72, 64], [0, 0], [72, 64]], 1, false), class: 'mg-string' }),
+    ...part('gold', pan, `${pan} M-70 74 C-40 82 40 82 70 74`),
     items,
   ];
   leftPan.append(...panShape(leftItems));
   rightPan.append(...panShape(rightItems));
-  beam.append(svg('rect', { x: -ARM - 10, y: -8, width: 2 * ARM + 20, height: 16, rx: 8, class: 'mg-beam' }));
+  // A plank, thicker in the middle, with some grain
+  const plank = `M${-ARM - 12} -5 C${-ARM} -8 -60 -11 0 -12 C60 -11 ${ARM} -8 ${ARM + 12} -5 C${ARM + 16} 0 ${ARM + 14} 5 ${ARM + 10} 7 C${ARM} 8 60 11 0 12 C-60 11 ${-ARM} 8 ${-ARM - 10} 7 C${-ARM - 14} 5 ${-ARM - 16} 0 ${-ARM - 12} -5 Z`;
+  beam.append(...part('wood', plank), svg('path', { d: 'M-190 -1 C-150 -4 -110 3 -60 -1 M-120 5 C-90 2 -70 6 -40 4 M40 -4 C80 0 120 -5 180 0 M70 5 C100 2 130 6 160 3', class: 'mg-grain' }));
   const scale = svg('svg', { viewBox: '0 0 600 300', class: 'mg-balance-svg', role: 'img', 'aria-label': 'Balance scale' });
+  scale.innerHTML = pencils(
+    { wood: '#d39a5c', post: '#b07a4a', gold: '#f6d06a', rock: '#c3c9d3', bag: '#d3a468', ...Object.fromEntries(WEIGHTS.map((v) => [`gem${v}`, GEM[v].color])) },
+    150
+  );
+  const [px] = PIVOT;
+  const post = `M${px - 9} 92 C${px - 12} 170 ${px - 18} 230 ${px - 44} 268 L${px + 44} 268 C${px + 18} 230 ${px + 12} 170 ${px + 9} 92 Z`;
+  const foot = `M${px - 74} 268 C${px - 40} 265 ${px + 40} 265 ${px + 74} 268 C${px + 80} 274 ${px + 79} 284 ${px + 74} 288 L${px - 74} 288 C${px - 79} 284 ${px - 80} 274 ${px - 74} 268 Z`;
   scale.append(
-    svg('polygon', { points: `${PIVOT[0]},${PIVOT[1]} ${PIVOT[0] - 50},285 ${PIVOT[0] + 50},285`, class: 'mg-fulcrum' }),
+    ...part('post', post),
+    svg('path', { d: `M${px - 3} 130 C${px - 6} 180 ${px - 8} 220 ${px - 20} 258 M${px + 4} 150 C${px + 5} 200 ${px + 10} 235 ${px + 20} 260`, class: 'mg-grain' }),
+    ...part('wood', foot),
     beam, leftPan, rightPan,
-    svg('circle', { cx: PIVOT[0], cy: PIVOT[1], r: 10, class: 'mg-pivot' })
+    ...[`url(#pencil-gold)`, 'url(#pencil-light)'].map((fill) => svg('circle', { cx: px, cy: PIVOT[1], r: 11, fill })),
+    svg('circle', { cx: px, cy: PIVOT[1], r: 11, class: 'mg-scale-line' })
   );
   const equation = el('div', { className: 'mg-equation' });
   const live = el('div', { className: 'mg-live' });
