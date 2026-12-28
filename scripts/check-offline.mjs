@@ -2,7 +2,8 @@
 // Run: npm run check:offline
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
+import { registerHooks } from 'node:module';
 
 const PAGE = 'https://game.test/app/';
 const code = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
@@ -131,4 +132,27 @@ assert.equal(stores.get('smarthog-voice').size, 400);
 const off = worker(code.replace('const OFF = false', 'const OFF = true'));
 await off.send('activate');
 assert.deepEqual([[...stores.keys()], off.self.gone, await off.get('')], [['someone-else'], true, null]);
+
+// 7. The pictures of the last pages of a run: all in the site, each chest look and star among them, and few enough to store
+registerHooks({
+  resolve: (spec, ctx, next) => next(/^\.\.?\/[\w/]+$/.test(spec) ? `${spec}.ts` : spec, ctx),
+  load: (url, ctx, next) =>
+    url.endsWith('.css') || url.endsWith('.json')
+      ? { format: 'module', shortCircuit: true, source: url.endsWith('.css') ? '' : `export default ${readFileSync(new URL(url), 'utf8')}` }
+      : next(url, ctx),
+});
+globalThis.window = { localStorage: { getItem: () => null, setItem: () => {} } };
+const { endPictures } = await import('../src/endPictures.ts');
+const { loadSave } = await import('../src/storage.ts');
+const { ITEMS } = await import('../src/rewards.ts');
+const fresh = loadSave();
+const isle = { age: 7, stages: [0, 1, 2].map((index) => ({ index, biome: 'reef' })) };
+const bytes = (list) => [...new Set(list)].reduce((sum, src) => sum + statSync(new URL(`../public/${src.slice(2)}`, import.meta.url)).size, 0);
+const first = endPictures(fresh, 7, 0, isle);
+assert.ok(bytes(first) < 5e6, `${bytes(first)} bytes`);
+for (const name of ['ui/star.webp', 'ui/star_empty.webp', 'items/coin.png', 'chest_gold_big.webp', 'chest_silver_closed.png', 'chest_wood_open.png']) assert.ok(first.some((src) => src.endsWith(name)), name);
+assert.ok(bytes(endPictures({ ...fresh, owned: ITEMS.map((i) => i.id) }, 7, 0, isle)) < 2.5e6, 'prizes she owns are not fetched');
+const last = endPictures({ ...fresh, stageStars: { '7-0': 1, '7-1': 1 } }, 7, 2, isle);
+assert.ok(!first.some((src) => src.includes('/bg-')) && last.some((src) => src.includes('/bg-')) && last.length > first.length, 'the photo of the island only before its last stage');
+bytes(last);
 console.log('Offline check PASSED.');

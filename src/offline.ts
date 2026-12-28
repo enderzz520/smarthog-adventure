@@ -1,8 +1,14 @@
+/** Asked for on the very first visit, before public/sw.js is there */
+let early: string[] = [];
+
 /** Asks public/sw.js to store files: those she is about to need (the places of an island, the pictures of a book). */
 export function keepOffline(paths: string[]): void {
+  const sw = navigator.serviceWorker?.controller;
+  if (!sw) return void early.push(...paths);
   const script = document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.src;
-  const urls = [...new Set(paths)].map((path) => new URL(path, document.baseURI).href);
-  navigator.serviceWorker?.controller?.postMessage({ script, urls });
+  const urls = [...new Set([...early, ...paths])].map((path) => new URL(path, document.baseURI).href);
+  early = [];
+  sw.postMessage({ script, urls });
 }
 
 /** Starts the offline copy once the home screen is up, so the first screen does not wait for it. */

@@ -17,6 +17,7 @@ import { buildAdaptivePool, freshNumbers, noteShown, randomSides } from './game/
 import type { GameController, HudState } from './game/GameController';
 import { dropHalfRun, findHalfRun, keepHalfRun, type HalfRun } from './halfRun';
 import { backdropFor } from './biomes';
+import { endPictures } from './endPictures';
 import { islandBosses } from './game/bosses';
 import { withChapterPlaces } from './game/chapters';
 import { withPuzzle } from './game/puzzleGate';
@@ -520,6 +521,8 @@ async function ensureController(): Promise<GameController> {
       uiEl.querySelector('.loading-card')?.remove();
       activeHud?.root.classList.remove('is-hidden');
       window.setTimeout(pauseWhenAway, 0); // it finished loading while she was away
+      // The internet may be gone by the end of the run
+      keepOffline(endPictures(save, currentAge, currentStage?.index ?? -1, currentIsAdventure ? null : currentIsland));
     },
     onHudUpdate: (hud: HudState) => {
       activeHud?.updateHud(hud, getIslandRewardCount(hud.age));
@@ -1165,6 +1168,7 @@ function openInRunPause() {
       else if (currentIsland) showIsland(currentIsland);
       else showWorld();
     },
+    onHome: () => showWorld(),
   });
 }
 
