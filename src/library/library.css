@@ -103,7 +103,7 @@
 /* Two thin strips along the edges: the drawing's main figure often sits low */
 .has-art .library-cover-title, .has-art .library-cover-author { align-self: stretch; padding: 4px 6px; background: rgba(255, 253, 246, 0.92); }
 .has-art .library-cover-title { padding-inline: 2px; }
-.has-art .library-cover-author { padding: 2px 4px; }
+.has-art .library-cover-author { padding: 0 4px; line-height: 1.05; }
 
 .library-stamps { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
 .library-stamp-days { display: flex; flex-wrap: wrap; gap: 10px; }
