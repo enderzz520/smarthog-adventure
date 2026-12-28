@@ -174,16 +174,16 @@ const SUMS: Record<number, Array<[slug: string, name: string, make: (rand: Rand)
       };
     }],
     [
-      'order',
-      'Which step comes first',
+      'steps',
+      'Missing number: two steps',
       (r) => {
         const [a, b, c] = [int(r, 5, 30), int(r, 3, 9), int(r, 3, 12)];
         return {
-          text: `${a} + ${b} × □ = ${a + b * c}`,
+          text: `${b} × □ + ${a} = ${a + b * c}`,
           answer: c,
           slip: c + 1,
           why: `Take away ${a}: ${a + b * c} − ${a} = ${b * c}. Then ${b * c} ÷ ${b} = ${c}.`,
-          hint: `Multiplying comes before adding. So first take ${a} away from ${a + b * c}.`,
+          hint: `First take the ${a} away from ${a + b * c}.`,
         };
       },
     ],
