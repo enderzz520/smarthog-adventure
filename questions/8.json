@@ -25,7 +25,7 @@
     "topicId": "mt_6XbAmdmjDb",
     "prompt": "Which block keeps a quiz asking until you're right?",
     "left": "repeat until",
-    "right": "forever",
+    "right": "repeat 10",
     "correct": "left",
     "why": "'Repeat until' stops as soon as its condition is true.",
     "emojiLeft": "",
@@ -36,22 +36,22 @@
     "topicId": "mt_EedcpioR0v",
     "prompt": "You only click cat videos. What gets suggested?",
     "left": "Mostly more cats",
-    "right": "A fair mix of everything",
+    "right": "A mix of everything",
     "correct": "left",
     "why": "Apps learn from your clicks and show more of the same.",
-    "emojiLeft": "🐱🐱🐱",
-    "emojiRight": "🐱🐶🐰",
+    "emojiLeft": "🐱",
+    "emojiRight": "🐶🐰",
     "fact": "Only ever seeing things you already like is called a filter bubble."
   },
   {
     "topicId": "mt_HopZomN12L",
     "prompt": "Why do apps collect data about you?",
     "left": "It's valuable to them",
-    "right": "Only to keep you safe",
+    "right": "It saves battery power",
     "correct": "left",
     "why": "Companies use your data to show ads and sell things.",
     "emojiLeft": "💰",
-    "emojiRight": "🔒",
+    "emojiRight": "🔋",
     "fact": "Smart speakers are always listening for their wake word."
   },
   {
@@ -69,7 +69,7 @@
     "topicId": "mt_Q57cnsiKsB",
     "prompt": "Checklist says 'big buttons'. Buttons are tiny. Criterion met?",
     "left": "No, not met",
-    "right": "Yes, buttons are there",
+    "right": "Yes, it's met",
     "correct": "left",
     "why": "The criterion asks for big buttons, so tiny ones fail it.",
     "emojiLeft": "",
@@ -123,18 +123,18 @@
   {
     "topicId": "mt_y8-x0P5P9R",
     "prompt": "Which password is hardest for others to guess?",
-    "left": "Koala123!",
+    "left": "Password-12345-Koala!",
     "right": "violin-cactus-ocean-ladder",
     "correct": "right",
     "why": "Long passphrases of random words are very hard to guess.",
-    "emojiLeft": "🐨",
-    "emojiRight": "🎻🌵🌊🪜",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Each extra random word makes a password far harder to crack."
   },
   {
     "topicId": "mt_qOv8OP8z2G",
     "prompt": "Who can see a public game profile?",
-    "left": "Only your friends",
+    "left": "Your friends",
     "right": "Anyone online",
     "correct": "right",
     "why": "Public means anyone, so keep full name and location off.",
@@ -217,7 +217,7 @@
     "why": "'Theirs' shows owning, like 'the ball is theirs'.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Words like 'the', 'a' and 'some' are determiners; they come before nouns."
+    "fact": "Mine, yours, his, hers and ours show owning too."
   },
   {
     "topicId": "mt_N9zffZxuu5",
@@ -316,13 +316,13 @@
     "why": "Plays are split into scenes; poems are split into stanzas.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Each new chapter in a novel builds on events from earlier ones."
+    "fact": "A long play groups its scenes into bigger parts called acts."
   },
   {
     "topicId": "mt_oVwNnjYPUY",
     "prompt": "'First', 'then', 'finally' signal which text structure?",
     "left": "Time order",
-    "right": "Compare and contrast",
+    "right": "Cause and effect",
     "correct": "left",
     "why": "'First', 'then' and 'finally' put events in time order.",
     "emojiLeft": "",
@@ -525,7 +525,7 @@
     "why": "Chatting with friends is relaxed, so it's informal.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Tone is the feeling in writing, like cheerful, serious or spooky."
+    "fact": "A letter to a principal uses a formal register."
   },
   {
     "topicId": "mt_Juxx4n-8mu",
@@ -663,22 +663,22 @@
     "topicId": "mt_QepALf3bin",
     "prompt": "A social enterprise makes money and also does what?",
     "left": "Helps people or planet",
-    "right": "Gives everything away free",
+    "right": "Sells things at half price",
     "correct": "left",
     "why": "It sells things like a business, then uses profits to help.",
     "emojiLeft": "🌏",
-    "emojiRight": "🎁",
+    "emojiRight": "🏷️",
     "fact": "Some social enterprise cafés train young people for jobs while selling coffee."
   },
   {
     "topicId": "mt_tqgZH11cP5",
     "prompt": "Why can a long supply chain cost more?",
-    "left": "Shops just like high prices",
+    "left": "The goods get much heavier",
     "right": "More transport and handling",
     "correct": "right",
     "why": "Every step, like shipping and storing, adds to the price.",
-    "emojiLeft": "💸",
-    "emojiRight": "🚚🚢",
+    "emojiLeft": "⚖️",
+    "emojiRight": "🚢",
     "fact": "Most cocoa beans for chocolate grow in West Africa, far from Australia."
   },
   {
@@ -707,7 +707,7 @@
     "topicId": "mt_k6_dUr_oH6",
     "prompt": "Recipe says 1 teaspoon of salt. What do you use?",
     "left": "Measuring teaspoon",
-    "right": "Any spoon from the drawer",
+    "right": "Ordinary soup spoon",
     "correct": "left",
     "why": "Measuring spoons hold exactly the amount the recipe means.",
     "emojiLeft": "",
@@ -731,7 +731,7 @@
     "left": "3,355",
     "right": "2,645",
     "correct": "right",
-    "why": "Exchange from the thousands across the zeros, then subtract each column.",
+    "why": "Ones: swap from the thousands, so 12 − 7 = 5. Tens and hundreds are now 9. Keep subtracting: 2,645.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Check subtraction by adding: 2,645 + 1,357 = 4,002."
@@ -742,7 +742,7 @@
     "left": "843",
     "right": "743",
     "correct": "left",
-    "why": "7+6=13, 8+5+1=14, 4+3+1=8: so 843.",
+    "why": "Ones make 13: carry 1. Tens make 14: carry 1. Hundreds make 8. So 843.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Estimate first: about 500 + 350 = 850, so 843 makes sense."
@@ -786,7 +786,7 @@
     "left": "54",
     "right": "56",
     "correct": "right",
-    "why": "49 plus 7 is 56, which is 7 × 8.",
+    "why": "Each jump adds 7. The last number is 49, so 49 + 7 = 56.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Trick: 56 = 7 × 8 uses digits 5, 6, 7, 8 in order."
@@ -794,13 +794,13 @@
   {
     "topicId": "mt_kxeuXm6EyC",
     "prompt": "Surveying classmates' favourite fruit. Best way to record answers?",
-    "left": "Remember them in your head",
+    "left": "Line graph",
     "right": "Tally chart",
     "correct": "right",
     "why": "Tally marks record each answer as you collect it.",
-    "emojiLeft": "🧠",
+    "emojiLeft": "📈",
     "emojiRight": "📝",
-    "fact": "A bar graph needs a title and labels on both axes."
+    "fact": "Tally marks come in bundles of five, so they are quick to count."
   },
   {
     "topicId": "mt_ChjMU2GDJa",
@@ -830,7 +830,7 @@
     "left": "2 more dogs",
     "right": "10 more dogs",
     "correct": "right",
-    "why": "2 more squares, and each square is 5 pets: 10.",
+    "why": "First 6 − 4 = 2 more squares. Each is 5 pets, so 2 × 5 = 10.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "A scale lets one graph show big numbers neatly."
@@ -841,7 +841,7 @@
     "left": "10/8",
     "right": "10/16",
     "correct": "left",
-    "why": "Eighths stay eighths: 7 + 3 = 10 eighths.",
+    "why": "The pieces are the same size, so only add the tops: 7 + 3 = 10. The bottom stays 8.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "10/8 is more than one whole: it equals 1 and 2/8."
@@ -852,7 +852,7 @@
     "left": "2/5",
     "right": "2/3",
     "correct": "right",
-    "why": "Thirds are bigger pieces than fifths, so 2/3 is more.",
+    "why": "Both have 2 pieces. Thirds are bigger pieces than fifths, so 2/3 is bigger.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Same numerator? The smaller denominator gives the bigger fraction."
@@ -863,7 +863,7 @@
     "left": "0.6",
     "right": "0.06",
     "correct": "right",
-    "why": "6 hundredths needs a 0 in the tenths place: 0.06.",
+    "why": "After the point come tenths, then hundredths. There are no tenths, so write 0 first: 0.06.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "0.6 is six tenths, which is ten times bigger than 0.06."
@@ -874,7 +874,7 @@
     "left": "7 hundredths",
     "right": "7 tenths",
     "correct": "left",
-    "why": "The 0 holds the tenths, so 7 sits in hundredths.",
+    "why": "After the point come tenths, then hundredths. The 0 is in the tenths, so 7 is 7 hundredths.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "The decimal point separates whole numbers from parts of a whole."
@@ -885,7 +885,7 @@
     "left": "9",
     "right": "8",
     "correct": "left",
-    "why": "Halfway (5 tenths) rounds up, so 8.5 becomes 9.",
+    "why": "8.5 is halfway between 8 and 9. The rule is that halfway goes up, so 9.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "3.2 rounds down to 3 because 2 tenths is less than half."
@@ -896,7 +896,7 @@
     "left": "6.19",
     "right": "6.91",
     "correct": "right",
-    "why": "Compare tenths first: 9 tenths beats 1 tenth.",
+    "why": "The ones are the same. Compare the tenths: 9 is more than 1, so 6.91 is larger.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Lining up decimal points helps you compare place by place."
@@ -918,7 +918,7 @@
     "left": "0.04",
     "right": "0.4",
     "correct": "left",
-    "why": "Dividing by 100 moves digits two places right: 0.04.",
+    "why": "4 ÷ 10 = 0.4. Divide by 10 again: 0.4 ÷ 10 = 0.04.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "37 ÷ 10 = 3.7: the 3 becomes ones, the 7 tenths."
@@ -962,7 +962,7 @@
     "left": "6/3",
     "right": "6/2",
     "correct": "right",
-    "why": "6 halves make 3 wholes, so 6/2 = 3.",
+    "why": "2 halves make 1 whole. So 6 halves make 3 wholes, and 6/2 = 3.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Any number over 1 is itself: 5/1 = 5."
@@ -1127,7 +1127,7 @@
     "left": "63 cm²",
     "right": "63 cm",
     "correct": "left",
-    "why": "Area is measured in square units, so write cm².",
+    "why": "Multiply the sides: 7 × 9 = 63. Area counts squares, so the unit is cm², not cm.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "cm² is read as 'square centimetres'—each one is a 1 cm square."
@@ -1138,7 +1138,7 @@
     "left": "6 + 8 = 14",
     "right": "6 × 8 = 48",
     "correct": "right",
-    "why": "Equal rows make an array, so multiply rows by tiles.",
+    "why": "6 rows with 8 in each row is 6 groups of 8. That is 6 × 8 = 48.",
     "emojiLeft": "➕",
     "emojiRight": "✖️",
     "fact": "Egg cartons are arrays too—2 rows of 6 makes 12 eggs."
@@ -1149,7 +1149,7 @@
     "left": "$12",
     "right": "$8",
     "correct": "right",
-    "why": "3 pies cost $12, and $20 take away $12 is $8.",
+    "why": "First the cost: 3 × $4 = $12. Then the change: $20 − $12 = $8.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Writing a plan before calculating helps you catch a missing step."
@@ -1160,7 +1160,7 @@
     "left": "6/10",
     "right": "6/12",
     "correct": "right",
-    "why": "6 is half of 12, so 6/12 is one half.",
+    "why": "One half means the top is half of the bottom. Half of 12 is 6, so 6/12 fits.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Any fraction whose top is half its bottom, like 50/100, equals a half."
@@ -1182,7 +1182,7 @@
     "left": "340",
     "right": "3,400",
     "correct": "left",
-    "why": "Times 10 moves each digit one place left: 340.",
+    "why": "30 × 10 = 300 and 4 × 10 = 40. Add them: 340.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Times 100 moves digits two places left: 34 × 100 = 3,400."
@@ -1193,7 +1193,7 @@
     "left": "500 mL",
     "right": "1 litre",
     "correct": "left",
-    "why": "Half of 1 litre (1,000 mL) is 500 mL.",
+    "why": "1 litre is 1,000 mL, so 1 litre is 1,000 mL. Half of that is 500 mL.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "A standard drink can holds 375 mL—a bit more than a third of a litre."
@@ -1215,7 +1215,7 @@
     "left": "5×7 + 5×3",
     "right": "5×7 + 3",
     "correct": "left",
-    "why": "Both parts get multiplied by 5: 35 + 15 = 50.",
+    "why": "The 5 multiplies both parts: 5 × 7 = 35 and 5 × 3 = 15. Together: 50.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Area models split big rectangles into easy pieces to multiply."
@@ -1226,7 +1226,7 @@
     "left": "14 m²",
     "right": "23 m²",
     "correct": "right",
-    "why": "15 m² plus 8 m² makes 23 m² altogether.",
+    "why": "First room part: 3 × 5 = 15. Second part: 2 × 4 = 8. Add them: 23 m².",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Split an L-shape any way you like—the total area stays the same."
@@ -1259,7 +1259,7 @@
     "left": "10:50 am",
     "right": "9:20 am",
     "correct": "right",
-    "why": "Count back 45 minutes from the finish to find the start.",
+    "why": "Count back 5 minutes to 10:00. Then go back 40 more to 9:20.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "To find a finish time, count forwards from the start instead."
@@ -1292,10 +1292,10 @@
     "left": "54 cm",
     "right": "6 cm",
     "correct": "right",
-    "why": "Take the known sides away: 30 − 24 = 6 cm.",
+    "why": "The perimeter is all five sides. Take away the four you know: 30 − 24 = 6 cm.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Rectangles with the same perimeter can have different areas!"
+    "fact": "The perimeter is all the sides added together, so a missing side is what is left over."
   },
   {
     "topicId": "mt_eiB3-6pu6a",
@@ -1314,10 +1314,10 @@
     "left": "56",
     "right": "54",
     "correct": "left",
-    "why": "Remember 5, 6, 7, 8: 56 = 7 × 8.",
+    "why": "8 × 5 = 40 and 8 × 2 = 16. Add them: 56.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "12 × 12 = 144, the biggest fact in the 12 times table."
+    "fact": "Sevens and eights are easier in two steps: fives first, then the rest."
   },
   {
     "topicId": "mt_GDG9_SZmsO",
@@ -1358,7 +1358,7 @@
     "left": "24 stickers",
     "right": "11 stickers",
     "correct": "left",
-    "why": "3 times as many means 8 × 3, which is 24.",
+    "why": "Sara has 3 groups of 8. Multiply: 3 × 8 = 24 stickers. Adding 3 would only be 3 more.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "'3 more' means add 3, but '3 times as many' means multiply."
@@ -1369,7 +1369,7 @@
     "left": "7",
     "right": "12",
     "correct": "right",
-    "why": "Each bread goes with 4 fillings: 3 × 4 = 12.",
+    "why": "One bread goes with 4 fillings. There are 3 breads, so 3 × 4 = 12 sandwiches.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Add 2 drink choices and there are 24 different lunch combos!"
@@ -1391,10 +1391,10 @@
     "left": "2",
     "right": "8 × 2",
     "correct": "right",
-    "why": "Split 7 into 5 and 2; both parts get times 8.",
+    "why": "Split 7 into 5 and 2. 8 × 5 is done, so 8 × 2 is still missing.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Order doesn't matter: 4 × 6 and 6 × 4 both make 24."
+    "fact": "The same split works for any number: 7 × 9 is 7 × 5 plus 7 × 4."
   },
   {
     "topicId": "mt_18fK9sQdIz",
@@ -1410,7 +1410,7 @@
   {
     "topicId": "mt_A-FyLLLLzy",
     "prompt": "Start at 1, add 3 each time. The pattern?",
-    "left": "Always odd",
+    "left": "Odd, odd, odd, odd",
     "right": "Odd, even, odd, even",
     "correct": "right",
     "why": "1, 4, 7, 10: adding 3 flips odd and even.",
@@ -1424,7 +1424,7 @@
     "left": "3,562",
     "right": "4,462",
     "correct": "left",
-    "why": "Only the thousands digit changes: 4 thousands becomes 3.",
+    "why": "4,562 has 4 thousands. Take one away and 3 are left. The rest stays: 3,562.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "1,000 more than 9,562 is 10,562—a five-digit number!"
@@ -1435,7 +1435,7 @@
     "left": "6,099",
     "right": "6,204",
     "correct": "right",
-    "why": "Same thousands, then 2 hundreds beats 0 hundreds.",
+    "why": "The thousands are the same. Compare the hundreds: 2 is more than 0, so 6,204 is greater.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "The < sign points to the smaller number: 6,099 < 6,204."
@@ -1457,10 +1457,10 @@
     "left": "3,405",
     "right": "3,450",
     "correct": "left",
-    "why": "There are no tens, so a zero holds the tens place.",
+    "why": "3,000 + 400 = 3,400. Add 5 ones. There are no tens, so keep a 0 there: 3,405.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Ten thousand is written 10,000—a one followed by four zeros."
+    "fact": "Each place can hold just one digit, from 0 to 9."
   },
   {
     "topicId": "mt_jY7uf0Cb7o",
@@ -1490,7 +1490,7 @@
     "left": "60",
     "right": "40",
     "correct": "right",
-    "why": "X before L means 10 less than 50, so it's 40.",
+    "why": "X is 10 and L is 50. X comes first, so take it away: 50 − 10 = 40.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Romans had no zero! M stands for 1,000."
@@ -1512,7 +1512,7 @@
     "left": "About 30",
     "right": "About 10",
     "correct": "right",
-    "why": "A six is 1 of 6 faces: about 1 roll in 6.",
+    "why": "A die has 6 faces, so a six comes about 1 roll in 6. 60 ÷ 6 = 10.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Real results wobble—getting 8 or 13 sixes is normal too."
@@ -1534,7 +1534,7 @@
     "left": "3 red, 1 blue",
     "right": "5 red, 5 blue",
     "correct": "left",
-    "why": "3 of 4 counters are red there; the other is half.",
+    "why": "First bag: 3 of 4 are red, more than half. Other bag: 5 of 10, exactly half.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "5 red and 5 blue is an even chance, like flipping a coin."
@@ -1597,7 +1597,7 @@
   {
     "topicId": "mt_x3DJWIEHBq",
     "prompt": "Can one person belong to many groups at once?",
-    "left": "Only one group",
+    "left": "No, one at most",
     "right": "Yes, many groups",
     "correct": "right",
     "why": "You can be in a family, team and school all together.",
@@ -1609,11 +1609,11 @@
     "topicId": "mt_z98J_Zg2L3",
     "prompt": "You always lead group work. Good goal to set?",
     "left": "Ask for others' ideas",
-    "right": "Never share your ideas",
+    "right": "Talk more than before",
     "correct": "left",
     "why": "Good teams share turns—ask first, then add yours.",
     "emojiLeft": "👂",
-    "emojiRight": "🤐",
+    "emojiRight": "📢",
     "fact": "Noticing your own habits is the first step to changing them."
   },
   {
@@ -1840,7 +1840,7 @@
     "topicId": "mt_X_aDUBh-HF",
     "prompt": "You hear a drum. Energy reaches you as…",
     "left": "Sound",
-    "right": "Electric current",
+    "right": "Electricity",
     "correct": "left",
     "why": "Drum vibrations carry sound energy through the air.",
     "emojiLeft": "🔊",
@@ -1906,7 +1906,7 @@
     "topicId": "mt_3WMADSy0mA",
     "prompt": "A book sits still on a table. Forces?",
     "left": "Balanced forces",
-    "right": "No forces at all",
+    "right": "Unbalanced forces",
     "correct": "left",
     "why": "Gravity pulls down, the table pushes up—equal and balanced.",
     "emojiLeft": "",
@@ -2093,7 +2093,7 @@
     "topicId": "mt_ydtcIBwHB9",
     "prompt": "Ear on desk, friend taps far end. Sound travels…",
     "left": "Through the wood",
-    "right": "Only through air",
+    "right": "Through the air",
     "correct": "left",
     "why": "Sound vibrations travel through solids, liquids and gases.",
     "emojiLeft": "🪵",
@@ -2192,7 +2192,7 @@
     "topicId": "mt_MX-ij5JAaO",
     "prompt": "What did the 1992 Mabo decision recognise?",
     "left": "Native title to land",
-    "right": "Land belonged to nobody",
+    "right": "Equal pay for workers",
     "correct": "left",
     "why": "Mabo rejected 'terra nullius' and recognised First Nations land rights.",
     "emojiLeft": "",

@@ -102,12 +102,12 @@
   {
     "topicId": "mt_cU3LcEVkBQ",
     "prompt": "Which is an expanded noun phrase?",
-    "left": "the cat",
+    "left": "the cat sleeps",
     "right": "fluffy black cat",
     "correct": "right",
-    "why": "Adding describing words like fluffy and black expands the noun!",
-    "emojiLeft": "🐱",
-    "emojiRight": "🐈‍⬛"
+    "why": "'Fluffy' and 'black' describe the cat. 'Sleeps' is a verb.",
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_u1-UfD0rTH",
@@ -292,7 +292,7 @@
   {
     "topicId": "mt_jIcgbCmziD",
     "prompt": "A bright cereal box shows cartoon lions. Who's it for?",
-    "left": "Grown-ups only",
+    "left": "Grown-ups",
     "right": "Young children",
     "correct": "right",
     "why": "Bright pictures and cartoon animals are clues it's made for kids!",
@@ -363,11 +363,11 @@
     "topicId": "mt_ds2TOtP8I1",
     "prompt": "When recounting your trip, how should you tell it?",
     "left": "In clear order",
-    "right": "Best part only",
+    "right": "Ending first",
     "correct": "left",
     "why": "Telling beginning, middle, and end helps listeners follow your recount!",
-    "emojiLeft": "1️⃣2️⃣3️⃣",
-    "emojiRight": "⭐"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_p_jxNLdus4",
@@ -625,7 +625,7 @@
     "left": "42",
     "right": "78",
     "correct": "right",
-    "why": "Adding 4 tens to 38 changes 3 tens to 7 tens.",
+    "why": "Add the tens: 3 tens + 4 tens = 7 tens. Keep the 8 ones: 78.",
     "emojiLeft": "",
     "emojiRight": ""
   },
@@ -645,7 +645,7 @@
     "left": "8 + 3",
     "right": "8 - 3",
     "correct": "left",
-    "why": "You can add numbers in any order and get 11.",
+    "why": "3 + 8 = 11 and 8 + 3 = 11. Adding in another order changes nothing.",
     "emojiLeft": "➕",
     "emojiRight": "➖"
   },
@@ -655,7 +655,7 @@
     "left": "4",
     "right": "2",
     "correct": "right",
-    "why": "8 + 2 = 10, just like 10 - 8 = 2.",
+    "why": "Start at 8 and count up to 10. That is 2 more, so 8 + 2 = 10.",
     "emojiLeft": "",
     "emojiRight": ""
   },
@@ -665,7 +665,7 @@
     "left": "15 - 7",
     "right": "22 - 7",
     "correct": "right",
-    "why": "Subtraction undoes addition: 22 - 7 brings you back to 15.",
+    "why": "First 15 + 7 = 22. Then 22 - 7 takes you back to 15.",
     "emojiLeft": "",
     "emojiRight": ""
   },
@@ -685,7 +685,7 @@
     "left": "4+1 = 5+2",
     "right": "4+2 = 5+1",
     "correct": "right",
-    "why": "Both sides equal 6, so the equals sign balances them.",
+    "why": "Left side: 4 + 2 = 6. Right side: 5 + 1 = 6. Both sides match.",
     "emojiLeft": "",
     "emojiRight": ""
   },
@@ -695,7 +695,7 @@
     "left": "7",
     "right": "9",
     "correct": "left",
-    "why": "8 + 7 = 15, so 15 - 8 = 7.",
+    "why": "First 15 - 5 = 10. Then take 3 more: 10 - 3 = 7.",
     "emojiLeft": "",
     "emojiRight": ""
   },
@@ -715,7 +715,7 @@
     "left": "16",
     "right": "17",
     "correct": "right",
-    "why": "The rule adds 3 each time, so 14 + 3 = 17.",
+    "why": "From 5 to 8 is a jump of 3. So the next one is 14 + 3 = 17.",
     "emojiLeft": "",
     "emojiRight": ""
   },
@@ -735,7 +735,7 @@
     "left": "15",
     "right": "14",
     "correct": "left",
-    "why": "Counting forward by 3s from 12 gives 15.",
+    "why": "Each jump adds 3. The last number is 12, so 12 + 3 = 15.",
     "emojiLeft": "",
     "emojiRight": ""
   },
@@ -745,7 +745,7 @@
     "left": "28",
     "right": "37",
     "correct": "right",
-    "why": "Adding 10 changes the tens digit, keeping 7 ones: 37.",
+    "why": "Each jump adds 10. So 27 + 10 = 37, and the 7 ones stay.",
     "emojiLeft": "",
     "emojiRight": ""
   },
@@ -762,8 +762,8 @@
   {
     "topicId": "mt_gTI7MuS-y8",
     "prompt": "Two classes vote on favourite fruit. Must totals match?",
-    "left": "Not always",
-    "right": "Yes, always",
+    "left": "No, may differ",
+    "right": "Yes, same totals",
     "correct": "left",
     "why": "Different groups of kids can like different fruits, giving different counts.",
     "emojiLeft": "",
@@ -785,7 +785,7 @@
     "left": "15 more",
     "right": "3 more",
     "correct": "right",
-    "why": "9 - 6 = 3, so cats got 3 more votes.",
+    "why": "Start at 6 and count up to 9. That is 3 steps, so cats got 3 more.",
     "emojiLeft": "",
     "emojiRight": ""
   },
@@ -795,14 +795,14 @@
     "left": "12 fruit",
     "right": "9 fruit",
     "correct": "left",
-    "why": "Add all categories together: 5 + 4 + 3 = 12.",
+    "why": "First 5 + 4 = 9. Then 9 + 3 = 12 fruit.",
     "emojiLeft": "",
     "emojiRight": ""
   },
   {
     "topicId": "mt_JEtvvsAQjQ",
     "prompt": "Venn: 'Stripes' and '4 legs'. Where does zebra go?",
-    "left": "Only in 'Stripes'",
+    "left": "'Stripes' side",
     "right": "Middle overlap",
     "correct": "right",
     "why": "A zebra has both stripes and four legs, so it overlaps.",
@@ -815,17 +815,20 @@
     "left": "One half",
     "right": "One quarter",
     "correct": "left",
-    "why": "Cutting into fewer equal shares makes each piece bigger.",
+    "why": "Cut one pizza into 2 and one into 4. Fewer pieces means each piece is bigger.",
     "emojiLeft": "",
     "emojiRight": ""
   },
   {
-    "topicId": "mt_vKcxX6iNOA",
-    "prompt": "In the fraction 3/4, what is the top number called?",
-    "left": "Numerator",
-    "right": "Denominator",
+    "topicId": "y1_half",
+    "replaces": "mt_vKcxX6iNOA",
+    "topicName": "One half",
+    "subject": "Mathematics",
+    "prompt": "Cut a sandwich into 2 equal parts. Each part is?",
+    "left": "One half",
+    "right": "One quarter",
     "correct": "left",
-    "why": "The numerator is the top number showing how many parts.",
+    "why": "First count the equal parts: there are 2. One of 2 equal parts is one half.",
     "emojiLeft": "",
     "emojiRight": ""
   },
@@ -835,7 +838,7 @@
     "left": "6 strawberries",
     "right": "4 strawberries",
     "correct": "right",
-    "why": "Sharing 12 into 3 equal groups gives 4 in each.",
+    "why": "Put 12 into 3 equal groups. 3 × 4 = 12, so each group has 4.",
     "emojiLeft": "",
     "emojiRight": ""
   },
@@ -940,14 +943,17 @@
     "emojiRight": ""
   },
   {
-    "topicId": "mt_B1lPmwJz0h",
-    "prompt": "Which pair of shapes is congruent?",
-    "left": "Same size, shape",
-    "right": "Different sizes",
-    "correct": "left",
-    "why": "Congruent shapes have the exact same size and shape.",
-    "emojiLeft": "🔷🔷",
-    "emojiRight": "🔹🔷"
+    "topicId": "y1_square",
+    "replaces": "mt_B1lPmwJz0h",
+    "topicName": "Sides of a square",
+    "subject": "Mathematics",
+    "prompt": "Which shape must have 4 sides of the same length?",
+    "left": "A rectangle",
+    "right": "A square",
+    "correct": "right",
+    "why": "Both have 4 sides. A rectangle can have 2 long sides and 2 short ones.",
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_f67qGDhyfi",
@@ -955,7 +961,7 @@
     "left": "15 ribbons",
     "right": "15 cm long",
     "correct": "right",
-    "why": "Match your number back to the story: 15 centimetres long.",
+    "why": "Add the two parts: 9 + 6 = 15. The question is about cm, so say 15 cm.",
     "emojiLeft": "",
     "emojiRight": ""
   },
@@ -965,7 +971,7 @@
     "left": "14 - 5",
     "right": "14 + 5",
     "correct": "right",
-    "why": "5 more joining means adding: 14 + 5 = 19.",
+    "why": "5 more join, so the group grows. That means add: 14 + 5 = 19.",
     "emojiLeft": "➖",
     "emojiRight": "➕"
   },
@@ -985,7 +991,7 @@
     "left": "14",
     "right": "13",
     "correct": "right",
-    "why": "6 + 7 is just one more than double 6: 13.",
+    "why": "Double 6 is 12. 7 is one more than 6, so add 1: 12 + 1 = 13.",
     "emojiLeft": "",
     "emojiRight": ""
   },
@@ -1012,7 +1018,7 @@
   {
     "topicId": "mt_TMoHjMhRS2",
     "prompt": "Which is the clearer way to tell a book's length?",
-    "left": "Just 20",
+    "left": "20 long",
     "right": "20 cm",
     "correct": "right",
     "why": "Always include units like cm so everyone knows the exact size.",
@@ -1025,7 +1031,7 @@
     "left": "3 + 9",
     "right": "9 + 3",
     "correct": "right",
-    "why": "Starting at the bigger number 9 means fewer steps to count.",
+    "why": "Start at 9, the bigger number. Then count on just 3: 10, 11, 12.",
     "emojiLeft": "",
     "emojiRight": ""
   },
@@ -1055,7 +1061,7 @@
     "left": ">",
     "right": "<",
     "correct": "left",
-    "why": "45 cm is greater than 32 cm, so use >.",
+    "why": "First find the bigger number: 45. The open side of the sign faces it: 45 > 32.",
     "emojiLeft": "",
     "emojiRight": ""
   },
@@ -1082,11 +1088,11 @@
   {
     "topicId": "mt_skYly2Qm01",
     "prompt": "How can you compare two tall trees far apart?",
-    "left": "Just by looking",
+    "left": "Count the branches",
     "right": "Use a string",
     "correct": "right",
     "why": "A piece of string lets you compare lengths without moving objects.",
-    "emojiLeft": "👀",
+    "emojiLeft": "🌿",
     "emojiRight": "🧶"
   },
   {
@@ -1095,7 +1101,7 @@
     "left": "15c",
     "right": "25c",
     "correct": "left",
-    "why": "35c + 15c = 50c, so you get 15c change.",
+    "why": "Start at 35c and count up to 50c. That is 15c, so that is your change.",
     "emojiLeft": "",
     "emojiRight": ""
   },
@@ -1105,7 +1111,7 @@
     "left": "150 cents",
     "right": "50 cents",
     "correct": "left",
-    "why": "100 cents make $1, so $1.50 equals 150 cents!",
+    "why": "$1 is 100 cents. Then add the other 50 cents: 100 + 50 = 150.",
     "emojiLeft": "",
     "emojiRight": ""
   },
@@ -1125,7 +1131,7 @@
     "left": "9:45",
     "right": "9:15",
     "correct": "right",
-    "why": "Quarter past means 15 minutes past, so it is 9:15!",
+    "why": "On the hour it is 9:00. A quarter of an hour is 15 minutes, so it is 9:15.",
     "emojiLeft": "",
     "emojiRight": ""
   },
@@ -1145,7 +1151,7 @@
     "left": "5 × 3",
     "right": "5 + 3",
     "correct": "left",
-    "why": "Swapping numbers in multiplication gives the same answer: 15!",
+    "why": "3 × 5 = 15 and 5 × 3 = 15. The order does not matter.",
     "emojiLeft": "✖️",
     "emojiRight": "➕"
   },
@@ -1155,7 +1161,7 @@
     "left": "7",
     "right": "8",
     "correct": "right",
-    "why": "8 splits into two equal groups of 4 with none left.",
+    "why": "Share 8 into two equal groups: 4 and 4. None is left over, so 8 is even.",
     "emojiLeft": "7️⃣",
     "emojiRight": "8️⃣"
   },
@@ -1175,7 +1181,7 @@
     "left": "10",
     "right": "15",
     "correct": "right",
-    "why": "Counting by fives three times gives 5, 10, 15!",
+    "why": "5 × 3 means 3 jumps of 5. Count them: 5, 10, 15.",
     "emojiLeft": "",
     "emojiRight": ""
   },
@@ -1185,7 +1191,7 @@
     "left": "57",
     "right": "66",
     "correct": "right",
-    "why": "Adding 10 makes the tens digit go up by 1.",
+    "why": "56 has 5 tens. One more ten makes 6 tens. The ones stay: 66.",
     "emojiLeft": "",
     "emojiRight": ""
   },
@@ -1215,7 +1221,7 @@
     "left": "43 < 34",
     "right": "98 < 104",
     "correct": "right",
-    "why": "104 has 1 hundred, so 98 is less than 104.",
+    "why": "Look at the hundreds first. 104 has 1 hundred and 98 has none, so 98 is less.",
     "emojiLeft": "",
     "emojiRight": ""
   },
@@ -1235,7 +1241,7 @@
     "left": "36",
     "right": "54",
     "correct": "right",
-    "why": "Add 2 tens to 3 tens: 34 + 20 equals 54.",
+    "why": "Add the tens: 3 tens + 2 tens = 5 tens. Keep the 4 ones: 54.",
     "emojiLeft": "",
     "emojiRight": ""
   },
@@ -1245,7 +1251,7 @@
     "left": "20 + 14",
     "right": "20 + 4",
     "correct": "left",
-    "why": "Trading 1 ten makes 2 tens and 14 ones: still 34!",
+    "why": "34 is 3 tens and 4 ones. Swap 1 ten for 10 ones: 20 + 14 = 34.",
     "emojiLeft": "",
     "emojiRight": ""
   },
@@ -1255,7 +1261,7 @@
     "left": "40",
     "right": "50",
     "correct": "right",
-    "why": "47 is only 3 away from 50, but 7 from 40.",
+    "why": "From 47 to 50 is 3. From 47 to 40 is 7. The smaller jump is closer.",
     "emojiLeft": "",
     "emojiRight": ""
   },
@@ -1292,11 +1298,11 @@
   {
     "topicId": "mt_1kdEZRLyaZ",
     "prompt": "Why do communities celebrate festivals like Diwali or Eid?",
-    "left": "Only for presents",
+    "left": "To win prizes",
     "right": "Share joyful traditions",
     "correct": "right",
     "why": "Festivals celebrate special stories, food, and joyful family traditions.",
-    "emojiLeft": "🎁",
+    "emojiLeft": "🏆",
     "emojiRight": "🏮"
   },
   {
@@ -1423,9 +1429,9 @@
     "topicId": "mt_rTn43s8RNX",
     "prompt": "Why is glass a great material for windows?",
     "left": "It is see-through",
-    "right": "It never breaks",
+    "right": "It bends easily",
     "correct": "left",
-    "why": "Glass is transparent, so light shines through. But glass can break!",
+    "why": "Glass is transparent, so light shines through. It cannot bend easily.",
     "emojiLeft": "",
     "emojiRight": ""
   },
@@ -1592,11 +1598,11 @@
   {
     "topicId": "mt_gSBJxNBQh3",
     "prompt": "How do First Nations Australians keep cultures strong today?",
-    "left": "Only in museums",
+    "left": "Moving to cities",
     "right": "Teaching their languages",
     "correct": "right",
     "why": "Languages, songs and stories are still taught to kids today.",
-    "emojiLeft": "🏛️",
+    "emojiLeft": "🏙️",
     "emojiRight": "🗣️"
   },
   {
@@ -1620,34 +1626,43 @@
     "emojiRight": ""
   },
   {
-    "topicId": "mt_wLroTdOoZh",
-    "prompt": "Which French word starts with a 'ch' sound?",
-    "left": "chat",
-    "right": "sac",
+    "topicId": "y1_fr_merci",
+    "replaces": "mt_wLroTdOoZh",
+    "topicName": "Thank you in French",
+    "subject": "Français",
+    "prompt": "In French, what does 'merci' mean?",
+    "left": "Thank you",
+    "right": "Please",
     "correct": "left",
-    "why": "'Chat' starts with the soft 'ch' sound; 'sac' starts with 's'.",
-    "emojiLeft": "🐱",
-    "emojiRight": "👜"
+    "why": "You say merci when someone gives you something or helps you.",
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
-    "topicId": "mt_mAschyjZAT",
-    "prompt": "Which French word has a nasal vowel sound?",
-    "left": "beau",
-    "right": "bon",
+    "topicId": "y1_fr_bonjour",
+    "replaces": "mt_mAschyjZAT",
+    "topicName": "Hello in French",
+    "subject": "Français",
+    "prompt": "In French, what does 'bonjour' mean?",
+    "left": "Goodbye",
+    "right": "Hello",
     "correct": "right",
-    "why": "'Bon' has a nasal 'on' sound; 'beau' uses an oral vowel.",
-    "emojiLeft": "",
-    "emojiRight": ""
+    "why": "Bonjour means hello. People say it when they meet.",
+    "emojiLeft": "🚪",
+    "emojiRight": "👋"
   },
   {
-    "topicId": "mt_sPd4fWeY9x",
-    "prompt": "Which is the right French spelling for 'school'?",
-    "left": "école",
-    "right": "ecoll",
-    "correct": "left",
-    "why": "'École' has an accent on the é and one l!",
-    "emojiLeft": "",
-    "emojiRight": ""
+    "topicId": "y1_fr_trois",
+    "replaces": "mt_sPd4fWeY9x",
+    "topicName": "Counting in French",
+    "subject": "Français",
+    "prompt": "Un, deux, trois. What number is trois?",
+    "left": "Two",
+    "right": "Three",
+    "correct": "right",
+    "why": "Un is one, deux is two and trois is three.",
+    "emojiLeft": "2️⃣",
+    "emojiRight": "3️⃣"
   },
   {
     "topicId": "mt_-STxLMqeqF",

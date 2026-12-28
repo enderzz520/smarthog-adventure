@@ -14,7 +14,7 @@
     "topicId": "mt_cVp_nop-5L",
     "prompt": "If AI makes an unfair decision, who is responsible?",
     "left": "The people behind it",
-    "right": "Nobody, the computer did",
+    "right": "The computer itself",
     "correct": "left",
     "why": "AI is a tool; people who build and use it are responsible.",
     "emojiLeft": "🧑‍💻",
@@ -47,7 +47,7 @@
     "topicId": "mt__BbOjiY5A5",
     "prompt": "An AI trained mostly on one group's faces will...?",
     "left": "Work worse for others",
-    "right": "Work equally for everyone",
+    "right": "Work better for others",
     "correct": "left",
     "why": "AI only learns from its data, so missing groups get more mistakes.",
     "emojiLeft": "",
@@ -57,7 +57,7 @@
   {
     "topicId": "mt_1z-gJBJFlM",
     "prompt": "When designing an AI, what must you also consider?",
-    "left": "Only who it helps",
+    "left": "How fast it runs",
     "right": "Who it might harm",
     "correct": "right",
     "why": "Good designers check who could be hurt, not just who benefits.",
@@ -68,12 +68,12 @@
   {
     "topicId": "mt__LiAEHt9nk",
     "prompt": "Who will shape how AI is used in future?",
-    "left": "Only tech companies",
+    "left": "The AI itself",
     "right": "Everyone, including kids",
     "correct": "right",
     "why": "Today's kids will become tomorrow's AI designers, users and voters.",
     "emojiLeft": "🏢",
-    "emojiRight": "👧👦",
+    "emojiRight": "👧",
     "fact": "In ten years, AI might help doctors spot illnesses much earlier."
   },
   {
@@ -107,7 +107,7 @@
     "why": "Prepositions show where or when, like under, over and beside.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Interjections like 'Wow!' and 'Oops!' show sudden feelings."
+    "fact": "A preposition usually comes before a noun, as in under the bed."
   },
   {
     "topicId": "mt_VVx0hPPSKi",
@@ -228,7 +228,7 @@
     "why": "Modal verbs like must and might show certainty or need.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "In 'the girl who sings', 'who' is a relative pronoun."
+    "fact": "Can, could, may, should and will are modal verbs too."
   },
   {
     "topicId": "mt_uvILgZq9HN",
@@ -316,7 +316,7 @@
     "why": "Onomatopoeia words sound like the noise they describe.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "'The Man from Snowy River' uses a galloping rhythm, like horses racing."
+    "fact": "Buzz, splash and hiss are sound words too."
   },
   {
     "topicId": "mt_8FwtdJzeDh",
@@ -388,9 +388,9 @@
     "topicId": "mt_A0htaNaK7b",
     "prompt": "Which is a theme, not just a topic?",
     "left": "True friends stick together",
-    "right": "Friendship",
+    "right": "Friendship at school",
     "correct": "left",
-    "why": "A theme is the story's message or lesson, not just one word.",
+    "why": "A theme is the story's message or lesson, not just its subject.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "A good summary leaves out your own opinions and tiny details."
@@ -437,12 +437,12 @@
     "why": "The middle builds the problem; the resolution comes near the end.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Poems build meaning stanza by stanza, like chapters build a novel."
+    "fact": "Many stories have three parts: a beginning, a problem and a resolution."
   },
   {
     "topicId": "mt_bzTJH3XBrx",
     "prompt": "'The old stairs groaned' is an example of...?",
-    "left": "Simile",
+    "left": "Alliteration",
     "right": "Personification",
     "correct": "right",
     "why": "Stairs can't really groan like a person, so it's personification.",
@@ -476,7 +476,7 @@
     "topicId": "mt_4IxR66uGLc",
     "prompt": "Which feature belongs in a play script?",
     "left": "Stage directions",
-    "right": "Stanzas",
+    "right": "Rhyming stanzas",
     "correct": "left",
     "why": "Stage directions tell actors how to move and speak.",
     "emojiLeft": "",
@@ -487,17 +487,17 @@
     "topicId": "mt_hvmqr1qcTU",
     "prompt": "Why is 'the bicycle was two-tired' a pun?",
     "left": "'Tired' sounds like 'tyred'",
-    "right": "It rode too far",
+    "right": "It has two wheels",
     "correct": "left",
     "why": "A pun plays on words that sound alike but mean different things.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "C. J. Dennis invented 'Triantiwontigongolope' for a nonsense poem."
+    "fact": "'Two-tired' sounds like 'too tired', so one phrase has two meanings."
   },
   {
     "topicId": "mt_0MfpLj0Uhb",
     "prompt": "Best reason to recommend a book to a friend?",
-    "left": "Everyone else is reading it",
+    "left": "Its cover is new",
     "right": "Its genre suits her",
     "correct": "right",
     "why": "Good recommendations match a book's genre and themes to the reader.",
@@ -519,7 +519,7 @@
   {
     "topicId": "mt_t06dHX2ZYw",
     "prompt": "Comparing a book and its film, what should you find?",
-    "left": "Only the matches",
+    "left": "Which one is longer",
     "right": "Matches and differences",
     "correct": "right",
     "why": "Adaptations follow some text details and change others; spot both.",
@@ -860,7 +860,7 @@
   {
     "topicId": "mt_N1744276Zu",
     "prompt": "Why is Pompeii such great evidence of Roman life?",
-    "left": "Romans wrote it all down",
+    "left": "Its people wrote diaries",
     "right": "Ash preserved a whole town",
     "correct": "right",
     "why": "Volcanic ash in AD 79 froze everyday life in place.",
@@ -1069,7 +1069,7 @@
   {
     "topicId": "mt_q7zxOloj_L",
     "prompt": "After studying, what should you do with your strategy?",
-    "left": "Always reuse it",
+    "left": "Use it again tomorrow",
     "right": "Check if it helped",
     "correct": "right",
     "why": "Reflecting shows whether your strategy worked or needs changing.",
@@ -1169,7 +1169,7 @@
     "topicId": "mt_cSz7XTxVAx",
     "prompt": "Public schools and roads are mostly paid for by…",
     "left": "Taxes",
-    "right": "Charity donations",
+    "right": "Donations",
     "correct": "left",
     "why": "Working adults pay tax, and the government spends it for everyone.",
     "emojiLeft": "💰",
@@ -1204,7 +1204,7 @@
     "left": "63,512",
     "right": "62,512",
     "correct": "left",
-    "why": "Carry 1 every time a column adds to 10 or more.",
+    "why": "Ones: 7 + 5 = 12, so write 2 and carry 1. Do the same in every column: 63,512.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Always line up the ones digits first so each column matches its place."
@@ -1215,10 +1215,10 @@
     "left": "7,800",
     "right": "6,800",
     "correct": "right",
-    "why": "Count up: 3,200 + 6,800 makes 10,000.",
+    "why": "Take away 3,000: 7,000. Then take away 200: 6,800.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Near doubles help too: 2,500 + 2,600 is double 2,500 plus 100."
+    "fact": "You can check by adding your answer back to the number you took away."
   },
   {
     "topicId": "mt_TiFjjvBMaY",
@@ -1251,7 +1251,7 @@
     "why": "10 of 20 is half; 12 of 30 is less than half.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "In a grouped bar graph, a key shows which colour belongs to which group."
+    "fact": "Comparing totals is unfair when the classes have different sizes."
   },
   {
     "topicId": "mt_fmm-P17Vka",
@@ -1325,7 +1325,7 @@
     "left": "0.45",
     "right": "0.405",
     "correct": "left",
-    "why": "0.45 is 0.450, which beats 0.405 in the hundredths place.",
+    "why": "The tenths are both 4. Compare the hundredths: 5 is more than 0, so 0.45 is greater.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "0.7, 0.70 and 0.700 are all the same amount."
@@ -1413,7 +1413,7 @@
     "left": "17/5",
     "right": "11/5",
     "correct": "left",
-    "why": "3 wholes are 15 fifths, plus 2 fifths makes 17/5.",
+    "why": "3 wholes are 3 × 5 = 15 fifths. Add the other 2: 17/5.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Improper fractions have a numerator bigger than the denominator, like 7/4."
@@ -1435,10 +1435,10 @@
     "left": "$30",
     "right": "$15",
     "correct": "left",
-    "why": "25% is a quarter. A quarter of $40 is $10 off.",
+    "why": "25% is a quarter. A quarter of $40 is $10. Then $40 − $10 = $30.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "1/5 is 20% or 0.2, so 20% of $60 is $12."
+    "fact": "25% off means you still pay 75% of the price."
   },
   {
     "topicId": "mt_kdWoAel3Zl",
@@ -1532,7 +1532,7 @@
     "topicId": "mt_QysgF57dxh",
     "prompt": "Which goes on forever in just one direction?",
     "left": "A ray",
-    "right": "A line segment",
+    "right": "A segment",
     "correct": "left",
     "why": "A ray starts at a point and goes on forever one way.",
     "emojiLeft": "",
@@ -1545,7 +1545,7 @@
     "left": "133°",
     "right": "47°",
     "correct": "left",
-    "why": "Obtuse angles are bigger than 90°, so read 133°.",
+    "why": "Obtuse means bigger than 90°. 47 is too small, so read the other scale: 133°.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Protractors have two scales; count from the 0 on your angle's arm."
@@ -1553,7 +1553,7 @@
   {
     "topicId": "mt_8H2kO4k2B9",
     "prompt": "Is a long rectangle a regular polygon?",
-    "left": "Yes, all angles match",
+    "left": "Yes, angles are equal",
     "right": "No, sides aren't equal",
     "correct": "right",
     "why": "Regular needs equal sides and equal angles; rectangles miss equal sides.",
@@ -1578,10 +1578,10 @@
     "left": "6 cm",
     "right": "12 cm",
     "correct": "left",
-    "why": "Half of 28 is 14, and 14 − 8 = 6.",
+    "why": "Half of 28 is 14. That is one long and one short side, so 14 − 8 = 6.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Every angle inside a rectangle is exactly 90°."
+    "fact": "Half the perimeter is one long side plus one short side."
   },
   {
     "topicId": "mt_IwEOCN6bL1",
@@ -1636,7 +1636,7 @@
     "why": "A factor divides 12 exactly; 24 is a multiple of 12.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "5² is read 'five squared' and means 5 × 5 = 25."
+    "fact": "Factors are never bigger than the number itself; multiples are never smaller."
   },
   {
     "topicId": "mt_8xVHooT4aI",
@@ -1644,7 +1644,7 @@
     "left": "12 m²",
     "right": "14 m",
     "correct": "left",
-    "why": "Carpet covers area: 4 × 3 = 12 square metres.",
+    "why": "Carpet covers the floor, so find the area: 4 × 3 = 12. Area is in m².",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Perimeter is the distance around; area is the space inside."
@@ -1655,7 +1655,7 @@
     "left": "4",
     "right": "16",
     "correct": "left",
-    "why": "5% is half of 10%, and half of 8 is 4.",
+    "why": "5% is half of 10%. 10% is 8, and half of 8 is 4.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "35% is just 10% + 10% + 10% + 5% added together."
@@ -1669,7 +1669,7 @@
     "why": "Use a common denominator: 3/4 = 9/12 and 2/3 = 8/12.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Tear the corners off a triangle and they always make a straight line: 180°."
+    "fact": "The fraction that is closer to one whole is the bigger one."
   },
   {
     "topicId": "mt_Qe2PsFmSAH",
@@ -1688,7 +1688,7 @@
     "left": "12 cm²",
     "right": "12 cm³",
     "correct": "right",
-    "why": "Volume counts cubes, so it uses cubic centimetres: 12 cm³.",
+    "why": "One layer is 3 × 2 = 6 cubes. Two layers make 12 cubes, so 12 cm³.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "When counting cubes in a drawing, remember the hidden ones at the back."
@@ -1699,10 +1699,10 @@
     "left": "0.625 kg",
     "right": "0.65 kg",
     "correct": "left",
-    "why": "2.5 ÷ 4 = 0.625, which is 625 grams each.",
+    "why": "Half of 2.5 is 1.25. Halve again: 0.625 kg. That is 625 grams each.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "A 1 hour 45 minute trip leaving at 9:20 arrives at 11:05."
+    "fact": "Dividing by 4 is the same as halving twice."
   },
   {
     "topicId": "mt_42QD6nYjiZ",
@@ -1721,7 +1721,7 @@
     "left": "64 km",
     "right": "25 km",
     "correct": "left",
-    "why": "5 miles ≈ 8 km, so 40 miles ≈ 64 km.",
+    "why": "5 miles is about 8 km. 40 miles is 8 lots of 5, so 8 × 8 = 64 km.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "One inch is about 2.5 centimetres."
@@ -1732,7 +1732,7 @@
     "left": "18 cm",
     "right": "20 cm",
     "correct": "right",
-    "why": "Add all six outside sides together to get 20 cm.",
+    "why": "First 6 + 2 + 4 = 12. Then add 2, 2 and 4: 20 cm.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "An L-shape's perimeter equals the rectangle around it: 6 by 4 gives 20."
@@ -1768,7 +1768,7 @@
     "why": "12 divides both 24 and 36; 72 is a common multiple.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "97 is prime: its only factors are 1 and 97."
+    "fact": "The biggest number that divides both is called the highest common factor."
   },
   {
     "topicId": "mt_0Wg5F97osg",
@@ -1779,7 +1779,7 @@
     "why": "36 and 64 are squares; 50 is not a square number.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "A number is a multiple of 6 if it's even and divisible by 3."
+    "fact": "A square number is a whole number times itself, like 7 × 7 = 49."
   },
   {
     "topicId": "mt_q9EaJc2FP8",
@@ -1787,7 +1787,7 @@
     "left": "918",
     "right": "306",
     "correct": "left",
-    "why": "Don't forget the zero: 34 × 20 is 680, not 68.",
+    "why": "34 × 20 = 680 and 34 × 7 = 238. Add them: 918.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "An area model splits 34 × 27 into four smaller rectangles to add."
@@ -1820,7 +1820,7 @@
     "left": "12",
     "right": "64",
     "correct": "right",
-    "why": "4³ means 4 × 4 × 4, which is 64.",
+    "why": "First 4 × 4 = 16. Then 16 × 4 = 64.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "The first square numbers are 1, 4, 9, 16, 25, 36, 49."
@@ -1842,7 +1842,7 @@
     "left": "543,801",
     "right": "548,301",
     "correct": "right",
-    "why": "Both start with 54; then 8 thousands beats 3 thousands.",
+    "why": "Both start with 54. Compare the thousands: 8 is more than 3, so 548,301 is greater.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "403,072 is read as four hundred and three thousand and seventy-two."
@@ -1919,7 +1919,7 @@
     "left": "$10",
     "right": "$12",
     "correct": "right",
-    "why": "5 blocks of $4: three blocks make $12.",
+    "why": "3 + 2 = 5 shares. $20 ÷ 5 = $4 each. The bigger part has 3 shares: $12.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Draw the bar first: equal blocks make unequal sharing easy to see."
@@ -1950,7 +1950,7 @@
     "topicId": "mt_dlm3NspUyy",
     "prompt": "Can you feel happy and sad at once?",
     "left": "Yes, it's normal",
-    "right": "No, never",
+    "right": "No, one at a time",
     "correct": "left",
     "why": "Mixed feelings are normal; we can hold two feelings together.",
     "emojiLeft": "",
@@ -1983,18 +1983,18 @@
     "topicId": "mt_AbnwmKD8oe",
     "prompt": "Two friends argue. As a helper, what first?",
     "left": "Listen to both sides",
-    "right": "Pick a side",
+    "right": "Side with your best friend",
     "correct": "left",
     "why": "A fair helper hears everyone before suggesting a solution.",
     "emojiLeft": "👂",
-    "emojiRight": "👉",
+    "emojiRight": "🧑‍🤝‍🧑",
     "fact": "A compromise means each person gives a little so both can agree."
   },
   {
     "topicId": "mt_6xj94tmpi-",
     "prompt": "Do hard ethical choices always have one perfect answer?",
-    "left": "Yes, always",
-    "right": "Not always",
+    "left": "Yes, one right answer",
+    "right": "No, some have several",
     "correct": "right",
     "why": "Some dilemmas have good points on both sides, so we weigh values.",
     "emojiLeft": "",
@@ -2521,7 +2521,7 @@
   {
     "topicId": "mt_Mf-T-fYRLX",
     "prompt": "How can you get salt back from salty water?",
-    "left": "Filter it",
+    "left": "Filter the water",
     "right": "Evaporate the water",
     "correct": "right",
     "why": "Dissolved salt slips through filters but stays behind when water evaporates.",
@@ -2610,7 +2610,7 @@
     "topicId": "mt_w4OYcWJs6H",
     "prompt": "Which is a non-living part of an ocean ecosystem?",
     "left": "Water temperature",
-    "right": "Seaweed",
+    "right": "Floating green seaweed",
     "correct": "left",
     "why": "Temperature isn't alive, but it affects every living thing there.",
     "emojiLeft": "🌡️",
@@ -2709,7 +2709,7 @@
     "topicId": "mt_itldWmVItr",
     "prompt": "What does the Antarctic Treaty ban?",
     "left": "Mining",
-    "right": "Science research",
+    "right": "Research",
     "correct": "left",
     "why": "The treaty keeps Antarctica for peace and science, with no mining.",
     "emojiLeft": "⛏️",
@@ -2752,11 +2752,11 @@
   {
     "topicId": "mt_7QeiS95TRC",
     "prompt": "What stops mining in Antarctica?",
-    "left": "Australia owns it all",
+    "left": "Thick winter sea ice",
     "right": "An international treaty",
     "correct": "right",
     "why": "The Antarctic Treaty system bans mining to protect Antarctica.",
-    "emojiLeft": "🇦🇺",
+    "emojiLeft": "🧊",
     "emojiRight": "📜",
     "fact": "The Australian Antarctic Territory covers about 42% of Antarctica."
   },
@@ -2885,7 +2885,7 @@
     "topicId": "mt_Psun-u_lPf",
     "prompt": "Why take three readings, not just one?",
     "left": "More reliable results",
-    "right": "The first is always wrong",
+    "right": "The first is a practice",
     "correct": "left",
     "why": "Repeats show if one reading was a mistake, so we trust results.",
     "emojiLeft": "",
@@ -3115,7 +3115,7 @@
   {
     "topicId": "mt_4JpMXUIxeD",
     "prompt": "How does a vaccine protect you?",
-    "left": "Kills all germs instantly",
+    "left": "Kills germs on your skin",
     "right": "Trains your immune system",
     "correct": "right",
     "why": "Vaccines teach white blood cells to recognise a germ early.",
@@ -3358,11 +3358,11 @@
     "topicId": "mt_wGoYDxnk6_",
     "prompt": "In First Nations cultures, what does 'Country' mean?",
     "left": "Land, waters, sky, people",
-    "right": "Just a nation's borders",
+    "right": "A nation and its capital",
     "correct": "left",
     "why": "Country means land, waters and sky, and people's connection to them.",
-    "emojiLeft": "🏞🌊",
-    "emojiRight": "🗺",
+    "emojiLeft": "🏞️",
+    "emojiRight": "🏛️",
     "fact": "An Acknowledgement of Country shows respect for the Traditional Owners."
   },
   {
@@ -3445,7 +3445,7 @@
   {
     "topicId": "mt_w3_pangaea1",
     "prompt": "Which evidence shows continents were once joined?",
-    "left": "All have mountains",
+    "left": "Both have tall mountains",
     "right": "Coastlines fit like puzzles",
     "correct": "right",
     "why": "South America and Africa fit together, with matching fossils too.",
