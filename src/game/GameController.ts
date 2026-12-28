@@ -54,6 +54,8 @@ export interface HudState {
   nextRewardKind?: RewardKind;
   nextRewardAmount?: number;
   isMathBonus: boolean;
+  /** Her very first question: `side` = where to tap, `answer` = what to run through. `moved`: she has done it once */
+  coach?: { step: 'side' | 'answer'; moved: boolean };
   bossHp: number;
   bossMaxHp: number;
   bossLevel: number;
@@ -110,6 +112,8 @@ export interface StartStageOptions {
   bossOnly?: boolean;
   /** Helper / Challenge questions; null keeps plain Math Boost gates */
   adaptive?: AdaptivePool | null;
+  /** This hero has never cleared a stage: the first question shows how to move */
+  firstRun?: boolean;
   /** Topics whose teach card is shown before their gate */
   teachTopicIds?: string[];
 }

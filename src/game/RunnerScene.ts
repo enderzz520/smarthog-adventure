@@ -200,6 +200,8 @@ const SPEED_PROFILES: Record<SpeedMultiplier, SpeedProfile> = {
 };
 
 const INK = 0x2b2d42;
+/** First question ever: each line of the hint stays this long */
+const COACH_SEC = 3;
 /** A stage waits this long for its backdrop, then starts on the plain sky */
 const BACKDROP_WAIT_MS = 8000;
 /** Islands with the coloured-pencil boardwalk, gates and monsters (docs/ART-STYLE.md); Island 7 gets its own road */
@@ -332,6 +334,8 @@ export class RunnerScene extends Phaser.Scene {
   private finalHelpers = 0;
   private nextBonus: ReturnType<AdaptiveTracker['take']> = null;
   private teachTopicIds = new Set<string>();
+  /** How to play, during the first question of a hero's first run; `time` is spent on this step */
+  private coach: { step: 'side' | 'answer'; moved: boolean; time: number } | null = null;
   /** The open card; the run stands still until it is closed */
   private card: RunCard | null = null;
 
@@ -811,6 +815,7 @@ export class RunnerScene extends Phaser.Scene {
           this.targetX = Phaser.Math.Clamp(this.roadX(px), -0.78, 0.78);
         }
         if (this.phase === 'running') {
+          this.coachMoved();
           this.targetX = px < this.viewW * 0.5 ? -0.56 : 0.56;
           if (this.chapterRun?.section) this.targetX = this.roadX(px);
         }
@@ -857,10 +862,12 @@ export class RunnerScene extends Phaser.Scene {
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
         e.preventDefault();
         this.keys.left = true;
+        this.coachMoved();
         if (this.phase === 'running' || this.chapterRun?.section) this.targetX = this.keyLane(-1);
       } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
         e.preventDefault();
         this.keys.right = true;
+        this.coachMoved();
         if (this.phase === 'running' || this.chapterRun?.section) this.targetX = this.keyLane(1);
       } else if (e.code === 'Space' || e.code === 'Enter') {
         if (this.phase === 'boss' && !this.bossFriend && !this.bossLost) {
@@ -961,6 +968,7 @@ export class RunnerScene extends Phaser.Scene {
     this.finalHelpers = 0;
     this.nextBonus = null;
     this.teachTopicIds = new Set(opts.teachTopicIds);
+    this.coach = opts.firstRun ? { step: 'side', moved: false, time: 0 } : null;
     this.card = null;
 
     const lo = this.loadout;
@@ -1260,6 +1268,7 @@ export class RunnerScene extends Phaser.Scene {
       nextRewardKind: this.phase === 'running' && !cue ? this.activeGate?.rewardKind : undefined,
       nextRewardAmount: this.phase === 'running' ? this.activeGate?.rewardAmount : undefined,
       isMathBonus,
+      coach: this.coach && asking ? { step: this.coach.step, moved: this.coach.moved } : undefined,
       bossHp: Math.max(0, Math.ceil(this.bossHp)),
       bossMaxHp: this.bossMaxHp,
       bossLevel: this.bossLevel,
@@ -1408,21 +1417,41 @@ export class RunnerScene extends Phaser.Scene {
     this.emitHud();
     if (this.age <= 10) {
       const gateRef = this.activeGate;
-      speakQuestion({
-        age: q.age ?? this.age,
-        topicId: voiceClip(q),
-        prompt: q.prompt,
-        left: q.left,
-        right: q.right,
-        muted: this.muted,
-        rateMultiplier: sp.audioRate,
-        onDone: () => {
-          if (this.activeGate === gateRef) {
-            gateRef.postVoiceRemaining = this.getSpeedProfile().postVoice;
-          }
-        },
-      });
+      const ask = () =>
+        speakQuestion({
+          age: q.age ?? this.age,
+          topicId: voiceClip(q),
+          prompt: q.prompt,
+          left: q.left,
+          right: q.right,
+          muted: this.muted,
+          rateMultiplier: sp.audioRate,
+          onDone: () => {
+            if (this.activeGate === gateRef) {
+              gateRef.postVoiceRemaining = this.getSpeedProfile().postVoice;
+            }
+          },
+        });
+      if (this.coach) speakQuestion({ age: this.age, prompt: `${t('coachTap')}. ${t('coachRun')}.`, muted: this.muted, onDone: ask });
+      else ask();
     }
+  }
+
+  private coachMoved(): void {
+    if (!this.coach || this.coach.moved || !this.activeGate) return;
+    this.coach = { step: 'answer', moved: true, time: 0 };
+    this.emitHud();
+  }
+
+  /** The second line follows the first, or her first move. After a move it leaves; the first answer ends it all. */
+  private updateCoach(dt: number): void {
+    const c = this.coach;
+    if (!c || !this.activeGate) return;
+    c.time += dt;
+    if (this.activeGate.resolved || (c.moved && c.time >= COACH_SEC)) this.coach = null;
+    else if (c.step === 'side' && c.time >= COACH_SEC) c.step = 'answer';
+    else return;
+    this.emitHud();
   }
 
   /** Two doors in front of a shield Boss, at the same pace as a question gate */
@@ -1927,6 +1956,7 @@ export class RunnerScene extends Phaser.Scene {
     }
     const gateBefore = this.activeGate?.z ?? 0;
     this.updateGates(dt);
+    this.updateCoach(dt);
     const gate = this.activeGate;
     if (!this.chapterRun?.section) {
       const open = gate && !gate.resolved && !gate.isMathBonus;

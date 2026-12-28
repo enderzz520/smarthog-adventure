@@ -1011,6 +1011,8 @@ async function startRun(
     heroId: save.heroId,
     loadout: computeLoadout(save),
     adaptive,
+    // Today's Adventure and practice leave no stars, so there any answered question counts too
+    firstRun: !isReview && !Object.keys(save.stageStars).length && (isIslandStage || !Object.keys(save.learning.topics).length),
     // Practice lists can hold many new topics; two cards per run is the limit
     teachTopicIds: stage.questions.filter(isNew).slice(0, 2).map((q) => q.topicId),
   });
