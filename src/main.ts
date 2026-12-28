@@ -115,7 +115,7 @@ import {
   type DialogHandle,
 } from './ui/dialogs';
 import { GUESTS, isGuest, islandsOf, YEAR5_ISLAND } from './guests';
-import { ART_ASSETS, SPEED_STEPS, artText, createHeroAvatar, el, kidName, sisterOf, type SubjectFilterId } from './ui/dom';
+import { ART_ASSETS, SPEED_STEPS, artText, createHeroAvatar, el, kidName, listenerNames, listenersOf, type SubjectFilterId } from './ui/dom';
 import { nextStage, takePlace, whenFree, withTimeout, type Place } from './ui/flow';
 import { createHudOverlay, type HudView } from './ui/hud';
 import { createLoadProblem } from './ui/loadProblem';
@@ -1409,18 +1409,24 @@ async function showCoop(startWith?: CoopMode, returnTo: 'world' | 'play' = 'worl
 
   const miaSnap = loadHeroProfile('marble');
   const zoeSnap = loadHeroProfile('smarthog');
+  const petOf = (profile: typeof miaSnap) => {
+    const { petId, petScale } = computeLoadout({ ...save, ...profile });
+    return { petId, petScale };
+  };
   const { element, cleanup } = renderCoopHub({
     startWith,
     mia: {
       heroId: 'marble',
       name: 'Mia',
       equipped: miaSnap.equipped,
+      ...petOf(miaSnap),
       level: levelFromXp(miaSnap.xp).level,
     },
     zoe: {
       heroId: 'smarthog',
       name: 'Zoe',
       equipped: zoeSnap.equipped,
+      ...petOf(zoeSnap),
       level: levelFromXp(zoeSnap.xp).level,
     },
     coop: save.coop,
@@ -1703,7 +1709,7 @@ async function openAdventureReader() {
 async function lookBack(kind: 'see' | 'tell') {
   const token = navToken;
   const heroId = save.heroId;
-  const sister = kidName(sisterOf(heroId));
+  const sister = listenerNames(heroId);
   const found = await loadOr(
     () => pickLookBack(save, loadIslandData),
     ['today'],
@@ -1728,7 +1734,7 @@ async function lookBack(kind: 'see' | 'tell') {
       sister,
       sentences: learned,
       onPick: (sentence) => {
-        sendCheer(heroId, sisterOf(heroId), '💡', sentence);
+        for (const to of listenersOf(heroId)) sendCheer(heroId, to, '💡', sentence);
         finishStep('share', [`💌 ${t('todayTold', { sister })}`]);
       },
     });

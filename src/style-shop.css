@@ -234,6 +234,10 @@
 }
 
 @media (max-width: 540px) {
+  .screen-rewards { overflow-x: clip; }
+  /* Back and coins on the first line, the hero and the title on the second */
+  .rewards-header { justify-content: space-between; }
+  .rewards-title { order: 1; flex: 1 0 100%; }
   .screen-rewards .chest-bar, .screen-rewards .wish-bar { grid-column: 1 / -1; }
   .screen-rewards > .style-mirror { grid-template-columns: minmax(0, 1fr); }
   .style-podium { grid-row: auto; }

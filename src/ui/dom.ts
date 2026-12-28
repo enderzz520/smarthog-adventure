@@ -252,10 +252,13 @@ export function kidName(heroId: HeroId): string {
   return heroId === 'marble' ? 'Mia' : 'Zoe';
 }
 
-/** Who gets this hero's messages. Guests write to Mia. */
-export function sisterOf(heroId: HeroId): HeroId {
-  return heroId === 'marble' ? 'smarthog' : 'marble';
+/** Who gets this hero's messages: the other sister, or both when a guest writes. */
+export function listenersOf(heroId: HeroId): HeroId[] {
+  return isGuest(heroId) ? ['marble', 'smarthog'] : [heroId === 'marble' ? 'smarthog' : 'marble'];
 }
+
+/** Their names as they stand in a sentence: "Zoe", or "Mia & Zoe" */
+export const listenerNames = (heroId: HeroId): string => listenersOf(heroId).map(kidName).join(' & ');
 
 /**
  * Fallback inline SVG explorer illustration if studio PNG is unavailable.
