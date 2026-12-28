@@ -10,6 +10,7 @@ import { createTodayCard } from './today';
 import { playSfx } from '../audio';
 import { GUEST_IDS, GUESTS, isGuest, islandsOf, isYear5, YEAR5_ISLAND } from '../guests';
 import { stagePlan } from '../game/chapters';
+import type { HalfRun } from '../halfRun';
 import { islandName, t } from '../i18n';
 import { reviewCount } from '../practice';
 import { isStageUnlocked } from '../storage';
@@ -178,6 +179,9 @@ export function renderWorldScreen(opts: {
   /** The stage behind the big button; null when every stage has a star */
   next: { age: number; index: number } | null;
   onContinue: () => void;
+  /** A run left in the middle: it takes the place of the big button's stage */
+  halfRun: HalfRun | null;
+  onContinueHalf: () => void;
   onOpenTeacherMenu: () => void;
   onOpenRewards: () => void;
   onOpenTown: () => void;
@@ -218,26 +222,33 @@ export function renderWorldScreen(opts: {
     ],
   });
 
-  const { next } = opts;
+  const { next, halfRun: half } = opts;
+  const bigButton = (title: string, sub: string, onTap: () => void) =>
+    el('button', {
+      className: 'btn btn-primary home-continue',
+      attrs: { type: 'button' },
+      children: [el('strong', { text: `▶ ${title}` }), el('span', { text: sub })],
+      onClick: () => {
+        playSfx('click', opts.save.muted);
+        onTap();
+      },
+    });
   const goRow = el('section', {
     className: 'home-go',
     children: [
-      next
-        ? el('button', {
-            className: 'btn btn-primary home-continue',
-            attrs: { type: 'button' },
-            children: [
-              el('strong', {
-                text: `▶ ${t(Object.keys(opts.save.stageStars).length > 0 ? 'continuePlay' : 'continueStart')}`,
-              }),
-              el('span', { text: t('continueStage', { island: islandName(next.age), num: next.index + 1 }) }),
-            ],
-            onClick: () => {
-              playSfx('click', opts.save.muted);
-              opts.onContinue();
-            },
-          })
-        : null,
+      half
+        ? bigButton(
+            half.state.index + 1 < half.stage.questions.length ? t('halfRunFrom', { num: half.state.index + 2 }) : t('halfRunEnd'),
+            half.isAdventure ? half.stage.title : t('continueStage', { island: islandName(half.age), num: half.stage.index + 1 }),
+            opts.onContinueHalf
+          )
+        : next
+          ? bigButton(
+              t(Object.keys(opts.save.stageStars).length > 0 ? 'continuePlay' : 'continueStart'),
+              t('continueStage', { island: islandName(next.age), num: next.index + 1 }),
+              opts.onContinue
+            )
+          : null,
       createTodayCard(opts.save, opts.onStartToday),
     ],
   });

@@ -247,6 +247,17 @@ const MAX_FINAL_HELPERS = 2;
 /** Canvas pixels per CSS pixel. 1.5 is the sharpness/speed trade-off for 2x iPads; the scene itself works in CSS pixels. */
 export const RENDER_SCALE = typeof window === 'undefined' ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
 
+/** A run right after an answered question, as plain data. */
+export interface RunState {
+  /** The answered question, and whether it was a Helper or Challenge */
+  index: number;
+  wasExtra: boolean;
+  run: object;
+  adaptive: ReturnType<AdaptiveTracker['toState']>;
+  challenges: number;
+  teachTopicIds: string[];
+}
+
 export class RunnerScene extends Phaser.Scene {
   private callbacks: GameCallbacks;
 
@@ -1050,12 +1061,45 @@ export class RunnerScene extends Phaser.Scene {
       this.enterBossPhase();
     } else if (total === 0) {
       this.enterBossPhase();
+    } else if (opts.goOn) {
+      this.goOn(opts.goOn, opts.stage.questions);
     } else {
       this.phase = 'running';
       this.startKnowledgeGate(0);
     }
 
     this.emitHud();
+  }
+
+  /** Everything the result and the Boss are worked out from. What happens after the answer happens again. */
+  private runState(gate: ActiveGate): RunState {
+    const { gateResults, correctCount, rightAtSpeeds, wrongCount, forgivenCount, finalHelpers, mathBonusCount } = this;
+    const { missedTopicIds, clearedTopicIds, missedDetails, bonusAnswers, combo, maxCombo, monstersCleared, petHelped } = this;
+    const { squadCount, wandLevel, sizeLevel, hp, maxHp, powerPercent, waveSpawnTimer } = this;
+    // On islands with chapters they hop off the road after each answer (leaveGate)
+    const monsters = this.chapterRun ? [] : this.monsters;
+    return {
+      index: gate.index,
+      wasExtra: Boolean(gate.bonus),
+      run: {
+        gateResults, correctCount, rightAtSpeeds, wrongCount, forgivenCount, finalHelpers, mathBonusCount,
+        missedTopicIds, clearedTopicIds, missedDetails, bonusAnswers, combo, maxCombo, monstersCleared, petHelped,
+        squadCount, wandLevel, sizeLevel, hp, maxHp, powerPercent, waveSpawnTimer, monsters,
+      },
+      adaptive: this.adaptive.toState(this.stage?.questions ?? []),
+      challenges: this.chapterRun?.challenges ?? 0,
+      teachTopicIds: [...this.teachTopicIds],
+    };
+  }
+
+  private goOn(state: RunState, questions: QuestionItem[]): void {
+    Object.assign(this, structuredClone(state.run));
+    this.adaptive.goOn(state.adaptive, questions);
+    if (this.chapterRun) this.chapterRun.challenges = state.challenges;
+    this.sectionGate = null;
+    this.gateIndex = state.index;
+    this.phase = 'running';
+    this.afterGate(state.wasExtra, state.index);
   }
 
   /** Review Cove and Today's Adventure keep the classic run, on every island */
@@ -2509,6 +2553,7 @@ export class RunnerScene extends Phaser.Scene {
     gate.chosenSide = chosenSide;
     if (gate.bonus) {
       this.resolveBonusGate(gate, chosenSide);
+      this.callbacks.onAnswer?.(q, chosenSide === q.correct, true, this.runState(gate));
       this.leaveGate(gate, chosenSide === q.correct);
       this.emitHud();
       return;
@@ -2617,6 +2662,7 @@ export class RunnerScene extends Phaser.Scene {
       }
     }
 
+    this.callbacks.onAnswer?.(q, isCorrect, false, this.runState(gate));
     this.leaveGate(gate, isCorrect);
     this.emitHud();
   }
