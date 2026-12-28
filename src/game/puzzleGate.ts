@@ -468,18 +468,17 @@ const lowest = <T>(list: T[], rank: (x: T) => number, rand: Rand): T | undefined
 
 /**
  * Puts one puzzle in place of one question. Not in a hero's very first stage, not first and not last before the Boss.
- * The kind she has not had for longest comes next; inside it a missed one first, then a new one.
+ * The kind she has not had for longest comes next, and never `last`, the kind of the run she restarts;
+ * inside it a missed one first, then a new one.
  */
-export function withPuzzle(save: PuzzleSave, age: number, stage: StageData, rand: Rand = Math.random): StageData {
-  // "Restart" hands in the stage she was playing: its puzzle goes, and the question it stood for is back
-  const old = stage.questions.find((q) => q.puzzle);
-  const questions = old ? stage.questions.map((q) => q.insteadOf ?? q) : stage.questions;
+export function withPuzzle(save: PuzzleSave, age: number, stage: StageData, last?: PuzzleKind, rand: Rand = Math.random): StageData {
+  const { questions } = stage;
   if (!PUZZLE_AGES.includes(age) || questions.length < 4 || Object.keys(save.stageStars).length === 0) return stage;
 
   const { topics } = save.learning;
   const pool = TOPICS.filter((x) => x.age === age);
   const lastOf = (kind: PuzzleKind) =>
-    kind === old?.puzzle?.kind ? Infinity : Math.max(0, ...TOPICS.filter((x) => x.kind === kind).map((x) => topics[x.id]?.at ?? 0));
+    kind === last ? Infinity : Math.max(0, ...TOPICS.filter((x) => x.kind === kind).map((x) => topics[x.id]?.at ?? 0));
   const kind = lowest([...new Set(pool.map((x) => x.kind))], lastOf, rand);
   const topic = lowest(
     pool.filter((x) => x.kind === kind),
@@ -499,7 +498,7 @@ export function withPuzzle(save: PuzzleSave, age: number, stage: StageData, rand
     },
     rand
   )!;
-  const puzzle = { ...makePuzzle(topic.id, rand)!, insteadOf: questions[place] };
+  const puzzle = makePuzzle(topic.id, rand)!;
   return { ...stage, questions: questions.map((q, i) => (i === place ? puzzle : q)) };
 }
 

@@ -1246,7 +1246,7 @@ export class RunnerScene extends Phaser.Scene {
           ? t('island4BossTap')
           : t('bossTap')
         : isMathBonus
-          ? 'Math Power-Up! Pick the bigger boost!'
+          ? 'Maths Power-Up! Pick the bigger boost!'
           : puzzle
             ? this.activeGate?.puzzle && !this.activeGate.resolved && !this.card ? t('puzzleAhead') : ''
             : q?.prompt ?? '';
@@ -2432,7 +2432,7 @@ export class RunnerScene extends Phaser.Scene {
       this.pushFeedback(
         {
           kind: 'gentle',
-          badge: 'Math Gate',
+          badge: 'Maths Gate',
           message: rewardText,
           targetSide: mg.betterSide,
         },

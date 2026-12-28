@@ -36,8 +36,6 @@ export interface QuestionItem {
   lastAsked?: number;
   /** Answered with the fingers at a puzzle gate (src/game/puzzleGate.ts) */
   puzzle?: Puzzle;
-  /** The stage's own question this puzzle stands in for */
-  insteadOf?: QuestionItem;
 }
 
 export type PuzzleKind = 'fill' | 'order' | 'spell' | 'sentence';

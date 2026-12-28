@@ -11,7 +11,7 @@ import {
   pickAdventureQuestions,
   pickLookBack,
 } from './today';
-import { fillShortStage, pickPracticeSheet } from './practice';
+import { fillShortStage, pickPracticeSheet, replayMix, reviewCount } from './practice';
 import { answerWaitingBook, moveBook, waitingBooks } from './library/progress';
 import { buildAdaptivePool, freshNumbers, noteShown, randomSides } from './game/adaptive';
 import type { GameController, HudState } from './game/GameController';
@@ -984,8 +984,12 @@ async function startRun(
   bossOnly = false
 ) {
   const isIslandStage = !isReview && !isSubjectPractice && !isAdventure;
-  if (isIslandStage && currentIsland?.age === age) stage = fillShortStage(save, currentIsland, stage);
-  if (isIslandStage && !bossOnly) stage = withPuzzle(save, age, stage);
+  const lastPuzzle = stage.questions.find((q) => q.puzzle)?.puzzle?.kind;
+  // Always from the stage as built: after a replay, `stage` is the mix she has just played
+  if (isIslandStage && !bossOnly && currentIsland?.age === age) {
+    stage = fillShortStage(save, currentIsland, replayMix(save, currentIsland, currentIsland.stages[stage.index]));
+  }
+  if (isIslandStage && !bossOnly) stage = withPuzzle(save, age, stage, lastPuzzle);
   // Other numbers than last time, on random sides. A Boss retry keeps the questions she has just answered.
   const fresh = (q: QuestionItem) => randomSides(freshNumbers(save, q));
   if (age !== 4 && !bossOnly) stage = { ...stage, questions: stage.questions.map(fresh) };
@@ -1148,6 +1152,7 @@ function showPostStage(res: StageResult, award: StageAward, stageExtras?: StageP
     award,
     onOpenChest: () => openNextChest(),
     hasNextStage: Boolean(nextStage),
+    reviewCount: reviewCount(save, islandCache.get(res.age)),
     onPickSticker: (sticker) => {
       save = addSticker(sticker);
     },
@@ -1617,6 +1622,11 @@ async function showWeekly(initialHero = save.heroId) {
   if (!practiseFirst) return;
   const questions = islands.flatMap((island) => island.stages.flatMap((stage) => stage.questions));
   const withVariants = new Set(questions.filter((q) => q.variants).map((q) => q.topicId));
+  // Questions that have left the game have no name to show
+  const inGame = new Set(questions.map((q) => q.topicId));
+  for (const p of Object.values(profiles)) {
+    p.learning = { ...p.learning, topics: Object.fromEntries(Object.entries(p.learning.topics).filter(([id]) => inGame.has(id))) };
+  }
   showMenuPage('weekly', () =>
     renderWeeklyScreen({
       profiles,

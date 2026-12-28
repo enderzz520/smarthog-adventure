@@ -263,7 +263,7 @@ export const SENTENCES: Record<number, string[]> = {
     'Few people have climbed that mountain .',
     'Neither answer is correct .',
     'Honestly , I prefer the original .',
-    'Its engine is far too noisy .',
+    'Its engine would not start .',
     'Have the judges reached a decision ?',
     'There were fewer cars than usual .',
     'Before sunrise , we packed our tent .',

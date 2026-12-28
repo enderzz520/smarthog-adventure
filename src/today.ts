@@ -107,9 +107,9 @@ export async function pickAdventureQuestions(
     // Topics that wait for their right answer a week later come first
     .sort(([, a], [, b]) => Number(isRecallDue(b, today)) - Number(isRecallDue(a, today)) || a.at - b.at)
     .map(([id, r]) => ({ id, age: r.age }));
-  // A few spare in case a topic has left the game
-  const weak = await toQuestions(weakRefs.slice(0, 10), loadIsland);
-  const known = await toQuestions(knownRefs.slice(0, 10), loadIsland);
+  // Topics that have left the game drop out first, so they never take a place
+  const weak = (await toQuestions(weakRefs, loadIsland)).slice(0, 10);
+  const known = (await toQuestions(knownRefs, loadIsland)).slice(0, 10);
 
   const own = await questionsFromCurrentStage(save, loadIsland);
 
@@ -143,7 +143,7 @@ export async function pickLookBack(
   const missedToday = answeredToday.filter(([, r]) => !r.ok).map(([id, r]) => ({ id, age: r.age }));
   const recent = (answeredToday.length > 0 ? answeredToday : latest).slice(0, 10).map(([id, r]) => ({ id, age: r.age }));
 
-  const [missed = null] = await toQuestions([...missedToday, ...weakTopics(save, today)].slice(0, 5), loadIsland);
+  const [missed = null] = await toQuestions([...missedToday, ...weakTopics(save, today)], loadIsland);
   const questions = await toQuestions(recent, loadIsland);
   const learned = [
     ...questions.flatMap((q) => q.fact?.trim() || []),

@@ -40,6 +40,48 @@ export async function pickPracticeSheet(save: AdventureSave, loadIsland: LoadIsl
   };
 }
 
+/** Missed questions waiting in the Review Cove of this island. Ids of questions that have left the game stay in a save, but do not count. */
+export function reviewCount(save: Pick<AdventureSave, 'missedByIsland'>, island: IslandData | undefined): number {
+  const ids = new Set(island?.stages.flatMap((s) => s.questions.map((q) => q.topicId)));
+  return (save.missedByIsland[String(island?.age)] ?? []).filter((id) => ids.has(id)).length;
+}
+
+/** Another question of the same difficulty: at most this many stages away */
+const NEAR_STAGES = 6;
+
+/**
+ * A stage she plays again: about half of the questions she already got right make room for others of the same subject
+ * from stages close by. Missed ones stay, and so do questions with versions, because those get other numbers.
+ */
+export function replayMix(save: AdventureSave, island: IslandData, stage: StageData): StageData {
+  const { topics } = save.learning;
+  const at = (q: QuestionItem) => topics[q.topicId]?.at ?? 0;
+  const played = save.stageStars[`${island.age}-${stage.index}`] || stage.questions.every((q) => topics[q.topicId]);
+  if (island.age === 4 || !played) return stage;
+  const missedIds = new Set(save.missedByIsland[String(island.age)] ?? []);
+  const isKnown = (q: QuestionItem) => {
+    const rec = topics[q.topicId];
+    return !q.variants && rec?.ok && !missedIds.has(q.topicId) && (rec.badDays.length === 0 || rightOnTwoDays(rec));
+  };
+  // The latest ones go first, so the next time the other half goes
+  const known = stage.questions.filter(isKnown).sort((a, b) => at(b) - at(a));
+  const own = new Set(stage.questions.map((q) => q.topicId));
+  const away = (s: StageData) => Math.abs(s.index - stage.index);
+  const others = island.stages
+    .filter((s) => away(s) <= NEAR_STAGES)
+    .sort((a, b) => away(a) - away(b))
+    .flatMap((s) => s.questions)
+    // A new question with a teach card keeps its place in its own stage
+    .filter((q) => !q.variants && !own.has(q.topicId) && !(q.teach && !topics[q.topicId]))
+    .sort((a, b) => at(a) - at(b));
+  const swaps = new Map<string, QuestionItem>();
+  for (const q of known.slice(0, Math.ceil(known.length / 2))) {
+    const i = others.findIndex((o) => o.subject === q.subject);
+    if (i >= 0) swaps.set(q.topicId, others.splice(i, 1)[0]);
+  }
+  return { ...stage, questions: stage.questions.map((q) => swaps.get(q.topicId) ?? q) };
+}
+
 /**
  * Fills a stage of fewer than ten questions with review questions from earlier stages of the same island:
  * missed ones first, then the ones she has not seen for longest.

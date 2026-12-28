@@ -12,6 +12,7 @@ const B = await import('../src/game/puzzleBank.ts');
 const { mulberry32 } = await import('../src/random.ts');
 const S = await import('../src/storage.ts');
 const { toQuestions } = await import('../src/today.ts');
+const { fillShortStage, replayMix } = await import('../src/practice.ts');
 const { voiceClip } = await import('../src/game/adaptive.ts');
 const island = (age) => JSON.parse(readFileSync(new URL(`../src/data/islands/${age}.json`, import.meta.url), 'utf8'));
 
@@ -103,16 +104,27 @@ for (const age of P.PUZZLE_AGES) {
 const blank = () => ({ learning: { daily: {}, topics: {} }, missedByIsland: {}, stageStars: { '7-0': 2 } });
 for (const age of P.PUZZLE_AGES) {
   for (const stage of island(age).stages.filter((s) => s.questions.length >= 4)) {
-    const out = P.withPuzzle(blank(), age, stage, rand);
+    const out = P.withPuzzle(blank(), age, stage, undefined, rand);
     const at = out.questions.flatMap((q, i) => (q.puzzle ? [i] : []));
     assert.equal(at.length, 1);
     assert.ok(at[0] > 0 && at[0] < stage.questions.length - 1, 'not first, not last before the Boss');
     assert.equal(out.questions.length, stage.questions.length);
-    assert.equal(out.questions[at[0]].insteadOf, stage.questions[at[0]]);
-    const again = P.withPuzzle(blank(), age, out, rand);
-    assert.equal(again.questions.filter((q) => q.puzzle).length, 1, 'restart: still one');
-    assert.deepEqual(again.questions.map((q) => (q.insteadOf ?? q).topicId), stage.questions.map((q) => q.topicId), 'and no question is lost');
-    assert.notEqual(again.questions.find((q) => q.puzzle).puzzle.kind, out.questions[at[0]].puzzle.kind);
+    assert.deepEqual(out.questions.filter((_, i) => i !== at[0]), stage.questions.filter((_, i) => i !== at[0]), 'the others stay');
+    const again = P.withPuzzle(blank(), age, stage, out.questions[at[0]].puzzle.kind, rand);
+    assert.notEqual(again.questions.find((q) => q.puzzle).puzzle.kind, out.questions[at[0]].puzzle.kind, 'restart: another kind');
+  }
+}
+// Playing a stage again, put together as in startRun (src/main.ts): still one puzzle, in a good place, nothing twice
+for (const age of P.PUZZLE_AGES) {
+  const isle = island(age);
+  for (const stage of isle.stages) {
+    const topics = Object.fromEntries(stage.questions.map((q, i) => [q.topicId, { age, at: i + 1, ok: true, okDays: ['2026-12-28'], badDays: [] }]));
+    const save = { ...blank(), stageStars: { [`${age}-${stage.index}`]: 2 }, learning: { daily: {}, topics } };
+    const mix = fillShortStage(save, isle, replayMix(save, isle, stage));
+    const { questions } = P.withPuzzle(save, age, mix, undefined, rand);
+    const at = questions.flatMap((q, i) => (q.puzzle ? [i] : []));
+    assert.ok(at.length === 1 && at[0] > 0 && at[0] < questions.length - 1, `replay ${age}-${stage.index}`);
+    assert.equal(new Set(questions.map((q) => q.topicId)).size, mix.questions.length);
   }
 }
 const first = island(7).stages[0];
@@ -122,7 +134,7 @@ assert.equal(P.withPuzzle(blank(), 4, island(4).stages[0]).questions.some((q) =>
   const save = blank();
   const kinds = [];
   for (let i = 0; i < 12; i++) {
-    const { questions } = P.withPuzzle(save, 7, first, rand);
+    const { questions } = P.withPuzzle(save, 7, first, undefined, rand);
     const { topicId, puzzle } = questions.find((q) => q.puzzle);
     kinds.push(puzzle.kind);
     save.learning.topics[topicId] = { age: 7, at: 1000 + i, ok: true, okDays: ['2026-12-29'], badDays: [] };
@@ -131,15 +143,15 @@ assert.equal(P.withPuzzle(blank(), 4, island(4).stages[0]).questions.some((q) =>
   // The one she missed is the next of its kind
   save.learning.topics['pz_spell_7_because'] = { age: 7, at: 5, ok: false, okDays: [], badDays: ['2026-12-28'] };
   for (const id of Object.keys(save.learning.topics)) if (kindOf(id) !== 'spell') save.learning.topics[id].at += 1e6;
-  assert.equal(P.withPuzzle(save, 7, first, rand).questions.find((q) => q.puzzle).topicId, 'pz_spell_7_because');
+  assert.equal(P.withPuzzle(save, 7, first, undefined, rand).questions.find((q) => q.puzzle).topicId, 'pz_spell_7_because');
   // Questions that wait in the Review Cove keep their place while there is another one
   const wait = { ...blank(), missedByIsland: { 7: first.questions.slice(1, 8).map((q) => q.topicId) } };
-  assert.equal(P.withPuzzle(wait, 7, first, rand).questions[8].insteadOf, first.questions[8]);
+  assert.ok(P.withPuzzle(wait, 7, first, undefined, rand).questions[8].puzzle);
 }
 
 // ---------- 3. Recorded like any question, and a missed one comes back with two doors. The save keeps its shape. ----------
 {
-  const stage = P.withPuzzle(blank(), 7, first, rand);
+  const stage = P.withPuzzle(blank(), 7, first, undefined, rand);
   const puzzle = stage.questions.find((q) => q.puzzle);
   const run = { age: 7, stageIndex: 0, isReview: false, won: true, stars: 2, missedDetails: [] };
   const before = Object.keys(S.loadSave());
@@ -147,7 +159,7 @@ assert.equal(P.withPuzzle(blank(), 4, island(4).stages[0]).questions.some((q) =>
   assert.deepEqual(save.missedByIsland['7'], [puzzle.topicId]);
   assert.equal(save.learning.topics[puzzle.topicId].ok, false);
   assert.deepEqual(Object.keys(save), before);
-  assert.ok(![...store.values()].join('').includes('insteadOf'), 'nothing of the puzzle itself is saved');
+  assert.ok(![...store.values()].join('').includes('"tiles"'), 'nothing of the puzzle itself is saved');
   const [back] = await toQuestions([{ id: puzzle.topicId, age: 7 }], async (age) => island(age));
   assert.ok(back.topicId === puzzle.topicId && !back.puzzle && back.left && back.right);
   assert.equal(voiceClip(back), '', 'no recorded clip is asked for');

@@ -148,7 +148,7 @@ export function renderPicnicExpress(o: CoopGameOptions): CoopView {
             ? `${o.mia.name} & ${o.zoe.name} packed ${rounds.length} yummy picnic baskets for their animal friends!`
             : mode === 'facts'
               ? `${o.mia.name} & ${o.zoe.name} matched ${rounds.length * mia.length} island fact pairs together!`
-              : `${o.mia.name} & ${o.zoe.name} matched ${rounds.length * mia.length} math pairs for the island picnic!`,
+              : `${o.mia.name} & ${o.zoe.name} matched ${rounds.length * mia.length} maths pairs for the island picnic!`,
       });
     }, 1700);
   }
