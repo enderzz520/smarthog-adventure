@@ -22,6 +22,7 @@
 
 - **没有用任何原版插图**，封面是自己画的色块。插画师只是预先查好，方便以后加图。
 - Peter Rabbit 第 1 章和 Alice 各章的插图是 Rumi 用 Muse 画的，不是原版插图。
+- The Wonderful Wizard of Oz 第 1–12 章的插图也是 Rumi 用 Muse 画的（`wizard-of-oz-<章>.webp`）。第 13–24 章还没有图，只有字；第 9、11、12 章之后会有重画版，到时只换文件。
 - 一页是孩子看的一小段（最多约 90 词），不是纸书的页。
 - **Standard Ebooks 的文本会统一旧拼写**，例如 to-night 改成 tonight；三本都用 CC0 发布。它的版本以 Gutenberg 转录为底本。
 - 斜体没有保留，文字没有动。Alice 卷首诗和 Oz 作者序不是故事正文，没有放。
