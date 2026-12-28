@@ -1,7 +1,7 @@
 [
   {
     "topicId": "mt_XXpEz9tyu6",
-    "prompt": "Two sprites both start on 'when flag clicked'. Then?",
+    "prompt": "Two sprites both start 'when flag clicked'. What happens next?",
     "left": "One goes, then other",
     "right": "They move at once",
     "correct": "right",
@@ -12,7 +12,7 @@
   },
   {
     "topicId": "mt_nfGAtwqSvP",
-    "prompt": "'if score > 5 then say Win'. Score is 5?",
+    "prompt": "'if score > 5 say Win'. What happens at 5?",
     "left": "Nothing is said",
     "right": "It says Win",
     "correct": "left",
@@ -23,7 +23,7 @@
   },
   {
     "topicId": "mt_6XbAmdmjDb",
-    "prompt": "Which block keeps a quiz asking until you're right?",
+    "prompt": "Which block keeps asking but stops when you're right?",
     "left": "repeat until",
     "right": "repeat 10",
     "correct": "left",
@@ -67,11 +67,11 @@
   },
   {
     "topicId": "mt_Q57cnsiKsB",
-    "prompt": "Checklist says 'big buttons'. Buttons are tiny. Criterion met?",
-    "left": "No, not met",
-    "right": "Yes, it's met",
+    "prompt": "The checklist wants big buttons. Do tiny ones meet it?",
+    "left": "No, they are too small",
+    "right": "Yes, any button is fine",
     "correct": "left",
-    "why": "The criterion asks for big buttons, so tiny ones fail it.",
+    "why": "The checklist asks for big buttons, so tiny ones do not pass.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Designers test with real users to find needs they missed."
@@ -134,7 +134,7 @@
   {
     "topicId": "mt_qOv8OP8z2G",
     "prompt": "Who can see a public game profile?",
-    "left": "Your friends",
+    "left": "Only your friends",
     "right": "Anyone online",
     "correct": "right",
     "why": "Public means anyone, so keep full name and location off.",
@@ -144,9 +144,9 @@
   },
   {
     "topicId": "mt_LH714Riydn",
-    "prompt": "You recognise a word but can't explain it. Know it?",
-    "left": "Only half-know it",
-    "right": "Yes, I know it",
+    "prompt": "You recognise a word but can't explain it. What's true?",
+    "left": "You only half-know it",
+    "right": "You know it well",
     "correct": "left",
     "why": "Truly knowing a word means you can explain or use it.",
     "emojiLeft": "🌗",
@@ -155,7 +155,7 @@
   },
   {
     "topicId": "mt_U_8iVFZuHH",
-    "prompt": "Your funny story gets no laughs, but spelling's perfect. Done?",
+    "prompt": "Nobody laughs at your funny story. Is good spelling enough?",
     "left": "Yes, it's correct",
     "right": "No, rework the jokes",
     "correct": "right",
@@ -254,7 +254,7 @@
   },
   {
     "topicId": "mt_KmPZ5diLEP",
-    "prompt": "Leo keeps trying the puzzle after failing. His trait?",
+    "prompt": "Leo fails but keeps trying. What trait does this show?",
     "left": "Determined",
     "right": "Clever",
     "correct": "left",
@@ -353,7 +353,7 @@
   },
   {
     "topicId": "mt_gBK8uXQlQW",
-    "prompt": "Talking about tadpoles changing into frogs. Most precise word?",
+    "prompt": "Which precise word means tadpoles changing into frogs?",
     "left": "metamorphosis",
     "right": "growing up",
     "correct": "left",
@@ -474,7 +474,7 @@
   },
   {
     "topicId": "mt_v5DyOEpbbr",
-    "prompt": "Writing instructions for a younger child. Which sentences?",
+    "prompt": "Which sentences suit instructions for a younger child?",
     "left": "Long and detailed",
     "right": "Short and simple",
     "correct": "right",
@@ -518,14 +518,14 @@
   },
   {
     "topicId": "mt_82KKv0Fca3",
-    "prompt": "A text message to your best friend uses which register?",
+    "prompt": "What kind of language fits a text to a friend?",
     "left": "Informal",
     "right": "Formal",
     "correct": "left",
     "why": "Chatting with friends is relaxed, so it's informal.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "A letter to a principal uses a formal register."
+    "fact": "A letter to a principal uses formal language."
   },
   {
     "topicId": "mt_Juxx4n-8mu",
@@ -573,7 +573,7 @@
   },
   {
     "topicId": "mt_wlhg-ivMh6",
-    "prompt": "A big factory in town closes. Likely effect?",
+    "prompt": "A big factory in town closes. What will likely happen?",
     "left": "More shops open",
     "right": "Some people lose jobs",
     "correct": "right",
@@ -606,7 +606,7 @@
   },
   {
     "topicId": "mt_mRU4H9-fgb",
-    "prompt": "Timeline scale: 1 cm = 10 years. 50 years spans?",
+    "prompt": "If 1 cm shows 10 years, what shows 50 years?",
     "left": "5 cm",
     "right": "50 cm",
     "correct": "left",
@@ -617,7 +617,7 @@
   },
   {
     "topicId": "mt_TTzJTF-OkG",
-    "prompt": "An old ad says a soap 'cures everything'. Trust it?",
+    "prompt": "Should you trust an old ad saying soap 'cures everything'?",
     "left": "Not without checking",
     "right": "Yes, it's old",
     "correct": "left",
@@ -705,9 +705,9 @@
   },
   {
     "topicId": "mt_k6_dUr_oH6",
-    "prompt": "Recipe says 1 teaspoon of salt. What do you use?",
-    "left": "Measuring teaspoon",
-    "right": "Ordinary soup spoon",
+    "prompt": "What should you use for 1 teaspoon of salt?",
+    "left": "A level measuring spoon",
+    "right": "Any small spoon",
     "correct": "left",
     "why": "Measuring spoons hold exactly the amount the recipe means.",
     "emojiLeft": "",
@@ -731,7 +731,7 @@
     "left": "3,355",
     "right": "2,645",
     "correct": "right",
-    "why": "Ones: swap from the thousands, so 12 − 7 = 5. Tens and hundreds are now 9. Keep subtracting: 2,645.",
+    "why": "Swap a thousand: 4,002 is 3 thousands, 9 hundreds, 9 tens and 12 ones. Take 1,357 away: 2,645.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Check subtraction by adding: 2,645 + 1,357 = 4,002."
@@ -749,7 +749,7 @@
   },
   {
     "topicId": "mt_CDa5AVakLE",
-    "prompt": "32 on a bus. 9 off, 14 on. How many?",
+    "prompt": "From 32 people, 9 leave and 14 join. How many?",
     "left": "37 people",
     "right": "55 people",
     "correct": "left",
@@ -771,7 +771,7 @@
   },
   {
     "topicId": "mt_zQfWqImxva",
-    "prompt": "Even? Halve it. Odd? Add 1. After 5, 6, 3?",
+    "prompt": "Halve evens and add 1 to odds. What follows 3?",
     "left": "4",
     "right": "1.5",
     "correct": "left",
@@ -793,9 +793,9 @@
   },
   {
     "topicId": "mt_kxeuXm6EyC",
-    "prompt": "Surveying classmates' favourite fruit. Best way to record answers?",
-    "left": "Line graph",
-    "right": "Tally chart",
+    "prompt": "How should you record classmates' favourite fruit as they answer?",
+    "left": "In a line graph",
+    "right": "In a tally chart",
     "correct": "right",
     "why": "Tally marks record each answer as you collect it.",
     "emojiLeft": "📈",
@@ -804,7 +804,7 @@
   },
   {
     "topicId": "mt_ChjMU2GDJa",
-    "prompt": "Plant height measured each week. Best graph?",
+    "prompt": "Which graph best shows a plant's height each week?",
     "left": "A pictogram",
     "right": "A line graph",
     "correct": "right",
@@ -815,7 +815,7 @@
   },
   {
     "topicId": "mt_Cqm8iy48UI",
-    "prompt": "Bus leaves 9:45, arrives 10:20. How long?",
+    "prompt": "How long is a bus trip from 9:45 to 10:20?",
     "left": "35 minutes",
     "right": "75 minutes",
     "correct": "left",
@@ -826,9 +826,9 @@
   },
   {
     "topicId": "mt_r8XnXwRA6g",
-    "prompt": "Each square = 5 pets. Dogs 6, cats 4. Difference?",
-    "left": "2 more dogs",
-    "right": "10 more dogs",
+    "prompt": "Each square is 5 pets. Compare 6 squares with 4.",
+    "left": "2 more pets",
+    "right": "10 more pets",
     "correct": "right",
     "why": "First 6 − 4 = 2 more squares. Each is 5 pets, so 2 × 5 = 10.",
     "emojiLeft": "",
@@ -874,7 +874,7 @@
     "left": "7 hundredths",
     "right": "7 tenths",
     "correct": "left",
-    "why": "After the point come tenths, then hundredths. The 0 is in the tenths, so 7 is 7 hundredths.",
+    "why": "After the point come tenths, then hundredths. The 0 is in the tenths, so the 7 is worth 7 hundredths.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "The decimal point separates whole numbers from parts of a whole."
@@ -947,7 +947,7 @@
   },
   {
     "topicId": "mt_3y7xKP9MjU",
-    "prompt": "24 sweets, 3/8 are red. How many red?",
+    "prompt": "Of 24 sweets, 3/8 are red. How many are red?",
     "left": "9 sweets",
     "right": "8 sweets",
     "correct": "left",
@@ -980,7 +980,7 @@
   },
   {
     "topicId": "mt_hR2Y7NhMSY",
-    "prompt": "Dot is 2 squares left of mirror. Reflection goes?",
+    "prompt": "Reflect a dot 2 squares left of a mirror. Where?",
     "left": "4 squares right",
     "right": "2 squares right",
     "correct": "right",
@@ -1013,7 +1013,7 @@
   },
   {
     "topicId": "mt_i5_HnoFOYw",
-    "prompt": "Rectangle corners: (1,1), (1,4), (5,4). Fourth corner?",
+    "prompt": "Three rectangle corners are (1,1), (1,4), (5,4). Find the fourth.",
     "left": "(4, 1)",
     "right": "(5, 1)",
     "correct": "right",
@@ -1024,7 +1024,7 @@
   },
   {
     "topicId": "mt_jBQS-CicNn",
-    "prompt": "Point (4, 2): how far along the x-axis?",
+    "prompt": "How far along the x-axis is the point (4, 2)?",
     "left": "2 squares",
     "right": "4 squares",
     "correct": "right",
@@ -1035,9 +1035,9 @@
   },
   {
     "topicId": "mt_SH7QgFl8-v",
-    "prompt": "Slide a shape 3 right, 2 up. Its size?",
-    "left": "Gets bigger",
-    "right": "Stays the same",
+    "prompt": "What happens to a shape's size when you slide it?",
+    "left": "It gets bigger",
+    "right": "It stays the same",
     "correct": "right",
     "why": "Translations move shapes without changing size or shape.",
     "emojiLeft": "",
@@ -1079,7 +1079,7 @@
   },
   {
     "topicId": "mt_NM5I3yN-Q6",
-    "prompt": "Equilateral triangle: matches itself how many times per turn?",
+    "prompt": "How often does an equilateral triangle match itself per turn?",
     "left": "3 times",
     "right": "4 times",
     "correct": "left",
@@ -1123,7 +1123,7 @@
   },
   {
     "topicId": "mt_mywsN77hGZ",
-    "prompt": "A tile is 7 cm by 9 cm. Area?",
+    "prompt": "A tile is 7×9 cm. What is its area?",
     "left": "63 cm²",
     "right": "63 cm",
     "correct": "left",
@@ -1134,7 +1134,7 @@
   },
   {
     "topicId": "mt_K3R0yaHVcx",
-    "prompt": "A floor has 6 rows of 8 tiles. Which matches?",
+    "prompt": "Which equation shows 6 rows of 8 floor tiles?",
     "left": "6 + 8 = 14",
     "right": "6 × 8 = 48",
     "correct": "right",
@@ -1145,7 +1145,7 @@
   },
   {
     "topicId": "mt_SmghasIvbT",
-    "prompt": "3 pies cost $4 each. Change from $20?",
+    "prompt": "3 pies cost $4 each. How much change from $20?",
     "left": "$12",
     "right": "$8",
     "correct": "right",
@@ -1167,7 +1167,7 @@
   },
   {
     "topicId": "mt_ish_uH8vZe",
-    "prompt": "Calculator shows 83 × 5 = 4,150. Is that right?",
+    "prompt": "Is the calculator right that 83 × 5 = 4,150?",
     "left": "Yes, that's right",
     "right": "No, about 400",
     "correct": "right",
@@ -1189,11 +1189,11 @@
   },
   {
     "topicId": "mt_NSC3LT_-ch",
-    "prompt": "A 1-litre jug is half full. How much water?",
+    "prompt": "How much water is in a half-full 1-litre jug?",
     "left": "500 mL",
     "right": "1 litre",
     "correct": "left",
-    "why": "1 litre is 1,000 mL, so 1 litre is 1,000 mL. Half of that is 500 mL.",
+    "why": "1 litre is 1,000 mL. Half of 1,000 mL is 500 mL.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "A standard drink can holds 375 mL—a bit more than a third of a litre."
@@ -1222,7 +1222,7 @@
   },
   {
     "topicId": "mt_eMtV6tBSJm",
-    "prompt": "L-shaped room: 3 m×5 m plus 2 m×4 m. Area?",
+    "prompt": "Find the area: an L-shape, 3×5 m plus 2×4 m.",
     "left": "14 m²",
     "right": "23 m²",
     "correct": "right",
@@ -1233,7 +1233,7 @@
   },
   {
     "topicId": "mt_GzcJEVkNRn",
-    "prompt": "A garden is 8 m by 5 m. Area?",
+    "prompt": "A garden is 8×5 m. What is its area?",
     "left": "40 m²",
     "right": "26 m²",
     "correct": "left",
@@ -1255,7 +1255,7 @@
   },
   {
     "topicId": "mt_IL86kadLSS",
-    "prompt": "Show ends 10:05 am, lasted 45 minutes. Start time?",
+    "prompt": "What time did a 45-minute show ending 10:05 am start?",
     "left": "10:50 am",
     "right": "9:20 am",
     "correct": "right",
@@ -1288,18 +1288,18 @@
   },
   {
     "topicId": "mt_WtcFrxGOgw",
-    "prompt": "Pentagon perimeter 30 cm. Four sides total 24 cm. Missing?",
+    "prompt": "What's left of a 30 cm perimeter after 24 cm?",
     "left": "54 cm",
     "right": "6 cm",
     "correct": "right",
-    "why": "The perimeter is all five sides. Take away the four you know: 30 − 24 = 6 cm.",
+    "why": "The perimeter is all the way around. Take away the part you know: 30 − 24 = 6 cm.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "The perimeter is all the sides added together, so a missing side is what is left over."
   },
   {
     "topicId": "mt_eiB3-6pu6a",
-    "prompt": "Room area 48 m², length 8 m. Width?",
+    "prompt": "A 48 m² room is 8 m long. How wide?",
     "left": "40 m",
     "right": "6 m",
     "correct": "right",
@@ -1314,7 +1314,7 @@
     "left": "56",
     "right": "54",
     "correct": "left",
-    "why": "8 × 5 = 40 and 8 × 2 = 16. Add them: 56.",
+    "why": "Split 7 into 5 and 2. 8 × 5 = 40 and 8 × 2 = 16. Add them: 56.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Sevens and eights are easier in two steps: fives first, then the rest."
@@ -1354,7 +1354,7 @@
   },
   {
     "topicId": "mt_U4cIBXVug4",
-    "prompt": "Tom has 8 stickers; Sara, 3 times as many. Sara?",
+    "prompt": "Sara has 3 times Tom's 8 stickers. How many?",
     "left": "24 stickers",
     "right": "11 stickers",
     "correct": "left",
@@ -1365,7 +1365,7 @@
   },
   {
     "topicId": "mt_AR-K72OIIO",
-    "prompt": "3 breads, 4 fillings. How many different sandwiches?",
+    "prompt": "How many sandwiches can 3 breads and 4 fillings make?",
     "left": "7",
     "right": "12",
     "correct": "right",
@@ -1409,7 +1409,7 @@
   },
   {
     "topicId": "mt_A-FyLLLLzy",
-    "prompt": "Start at 1, add 3 each time. The pattern?",
+    "prompt": "Start at 1, add 3 each time. What's the pattern?",
     "left": "Odd, odd, odd, odd",
     "right": "Odd, even, odd, even",
     "correct": "right",
@@ -1442,7 +1442,7 @@
   },
   {
     "topicId": "mt_vXRzMbiPff",
-    "prompt": "It's 2°C in Canberra. It drops 5 degrees. Now?",
+    "prompt": "From 2°C, the temperature drops 5 degrees. What is it?",
     "left": "3°C",
     "right": "−3°C",
     "correct": "right",
@@ -1475,7 +1475,7 @@
   },
   {
     "topicId": "mt__sMrmOv3bx",
-    "prompt": "A town has 4,560 people. Round to nearest thousand.",
+    "prompt": "Round a town's 4,560 people to the nearest thousand.",
     "left": "5,000",
     "right": "4,000",
     "correct": "left",
@@ -1490,7 +1490,7 @@
     "left": "60",
     "right": "40",
     "correct": "right",
-    "why": "X is 10 and L is 50. X comes first, so take it away: 50 − 10 = 40.",
+    "why": "X is 10, L is 50. The smaller one comes first, so take it away: 50 − 10 = 40.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Romans had no zero! M stands for 1,000."
@@ -1508,7 +1508,7 @@
   },
   {
     "topicId": "mt_J4j7d3iAfg",
-    "prompt": "Roll a die 60 times. About how many sixes?",
+    "prompt": "You roll a die 60 times. About how many sixes?",
     "left": "About 30",
     "right": "About 10",
     "correct": "right",
@@ -1541,7 +1541,7 @@
   },
   {
     "topicId": "mt_nIl1kKZHsk",
-    "prompt": "Fireworks: one kid loves them, one hates them. Why?",
+    "prompt": "One kid loves fireworks, another hates them. Why?",
     "left": "Different experiences",
     "right": "One kid is wrong",
     "correct": "left",
@@ -1585,7 +1585,7 @@
   },
   {
     "topicId": "mt_DkzsZdyaL2",
-    "prompt": "A classmate celebrates Diwali. Best way to learn more?",
+    "prompt": "How can you learn more about a classmate's Diwali?",
     "left": "Ask respectful questions",
     "right": "Guess from movies",
     "correct": "left",
@@ -1607,7 +1607,7 @@
   },
   {
     "topicId": "mt_z98J_Zg2L3",
-    "prompt": "You always lead group work. Good goal to set?",
+    "prompt": "You always lead group work. What is a good goal?",
     "left": "Ask for others' ideas",
     "right": "Talk more than before",
     "correct": "left",
@@ -1640,9 +1640,9 @@
   },
   {
     "topicId": "mt_Udv6pH1nRh",
-    "prompt": "Someone online sends you mean messages. Best first step?",
+    "prompt": "Someone online sends you mean messages. What should you do?",
     "left": "Reply to explain",
-    "right": "Block, tell an adult",
+    "right": "Block and tell an adult",
     "correct": "right",
     "why": "Don't reply—block them and get a trusted adult's help.",
     "emojiLeft": "💬",
@@ -1684,9 +1684,9 @@
   },
   {
     "topicId": "mt_HoJGVsMO7H",
-    "prompt": "Best way to cut distractions during homework?",
-    "left": "Tablet beside you, muted",
-    "right": "Tablet in another room",
+    "prompt": "Where should your tablet be during homework?",
+    "left": "Beside you, on silent",
+    "right": "In another room",
     "correct": "right",
     "why": "Out of sight is out of mind, so focusing is easier.",
     "emojiLeft": "📲",
@@ -1706,7 +1706,7 @@
   },
   {
     "topicId": "mt_wH4t4TH0Yw",
-    "prompt": "Scratch test: which mineral is harder?",
+    "prompt": "Which mineral is harder to scratch?",
     "left": "Quartz",
     "right": "Talc",
     "correct": "left",
@@ -1717,7 +1717,7 @@
   },
   {
     "topicId": "mt_NYsz6QgaaE",
-    "prompt": "A rain graph's tallest bar is June. Which season?",
+    "prompt": "Rain is highest in June. Which Australian season is that?",
     "left": "Summer",
     "right": "Winter",
     "correct": "right",
@@ -1750,9 +1750,9 @@
   },
   {
     "topicId": "mt_brgde1Vx0P",
-    "prompt": "Key asks 'Has 8 legs?' Answer: yes. It's a…",
-    "left": "Insect",
-    "right": "Spider",
+    "prompt": "Which animal answers yes to 'Does it have 8 legs?'",
+    "left": "An insect",
+    "right": "A spider",
     "correct": "right",
     "why": "Spiders have 8 legs; insects have only 6.",
     "emojiLeft": "🐜",
@@ -1838,13 +1838,13 @@
   },
   {
     "topicId": "mt_X_aDUBh-HF",
-    "prompt": "You hear a drum. Energy reaches you as…",
-    "left": "Sound",
-    "right": "Electricity",
+    "prompt": "What carries a drum's energy to your ear?",
+    "left": "Shaking air",
+    "right": "Blowing wind",
     "correct": "left",
-    "why": "Drum vibrations carry sound energy through the air.",
-    "emojiLeft": "🔊",
-    "emojiRight": "⚡",
+    "why": "The drum shakes the air, and that shaking travels to your ear.",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Sunlight carries energy 150 million kilometres to warm the Earth."
   },
   {
@@ -1904,9 +1904,9 @@
   },
   {
     "topicId": "mt_3WMADSy0mA",
-    "prompt": "A book sits still on a table. Forces?",
-    "left": "Balanced forces",
-    "right": "Unbalanced forces",
+    "prompt": "A book sits still on a table. The forces are...",
+    "left": "Balanced",
+    "right": "Unbalanced",
     "correct": "left",
     "why": "Gravity pulls down, the table pushes up—equal and balanced.",
     "emojiLeft": "",
@@ -1915,7 +1915,7 @@
   },
   {
     "topicId": "mt_k7GOtslF-x",
-    "prompt": "Left arrow is longer than right arrow. Which way?",
+    "prompt": "The left arrow is longer. Which way does it move?",
     "left": "To the right",
     "right": "To the left",
     "correct": "right",
@@ -1926,7 +1926,7 @@
   },
   {
     "topicId": "mt_AlLYwCm92a",
-    "prompt": "A swing goes 10 times in 15 seconds. 20 times?",
+    "prompt": "10 swings take 15 seconds. How long do 20 take?",
     "left": "30 seconds",
     "right": "25 seconds",
     "correct": "left",
@@ -1937,7 +1937,7 @@
   },
   {
     "topicId": "mt_Qkewo5M3_c",
-    "prompt": "A cold can gets wet outside. Where's water from?",
+    "prompt": "A cold can gets wet outside. Where's the water from?",
     "left": "Leaking from the can",
     "right": "Water vapour in air",
     "correct": "right",
@@ -2025,7 +2025,7 @@
   },
   {
     "topicId": "mt_HveO1bOXpJ",
-    "prompt": "Best way to choose between three designs?",
+    "prompt": "How should you choose between three designs?",
     "left": "Pick your first idea",
     "right": "Score each against criteria",
     "correct": "right",
@@ -2047,7 +2047,7 @@
   },
   {
     "topicId": "mt_eoPcc4nrBE",
-    "prompt": "Fair test of two paper boat designs. Keep same?",
+    "prompt": "You test two paper boats. What must stay the same?",
     "left": "The boat shape",
     "right": "The load of coins",
     "correct": "right",
@@ -2091,11 +2091,11 @@
   },
   {
     "topicId": "mt_ydtcIBwHB9",
-    "prompt": "Ear on desk, friend taps far end. Sound travels…",
+    "prompt": "With your ear on a wooden desk, sound travels best...",
     "left": "Through the wood",
     "right": "Through the air",
     "correct": "left",
-    "why": "Sound vibrations travel through solids, liquids and gases.",
+    "why": "Sound travels better through solid wood than through air.",
     "emojiLeft": "🪵",
     "emojiRight": "🌬️",
     "fact": "In space there's no air, so there's no sound at all."
@@ -2113,7 +2113,7 @@
   },
   {
     "topicId": "mt_ZtACVRIqmM",
-    "prompt": "A 20 cm ribbon is curled up. Its length?",
+    "prompt": "How long is a 20 cm ribbon when curled up?",
     "left": "Shorter",
     "right": "Still 20 cm",
     "correct": "right",
@@ -2124,9 +2124,9 @@
   },
   {
     "topicId": "mt_dLJu-KoJAM",
-    "prompt": "Pour 250 mL juice into a tall thin glass. Now?",
-    "left": "More juice",
-    "right": "Still 250 mL",
+    "prompt": "Is 250 mL of juice more in a tall glass?",
+    "left": "Yes, there is more",
+    "right": "No, still 250 mL",
     "correct": "right",
     "why": "The level rises, but no juice was added.",
     "emojiLeft": "",
@@ -2190,11 +2190,11 @@
   },
   {
     "topicId": "mt_MX-ij5JAaO",
-    "prompt": "What did the 1992 Mabo decision recognise?",
-    "left": "Native title to land",
+    "prompt": "What did Eddie Mabo go to court about?",
+    "left": "His people's land",
     "right": "Equal pay for workers",
     "correct": "left",
-    "why": "Mabo rejected 'terra nullius' and recognised First Nations land rights.",
+    "why": "In 1992 the court agreed the land was his people's all along.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Eddie Koiki Mabo came from Mer, an island in the Torres Strait."
@@ -2212,7 +2212,7 @@
   },
   {
     "topicId": "mt_Ns6Jw8Q4rB",
-    "prompt": "A strong, tall, thin tower tips over. What's lacking?",
+    "prompt": "A strong, tall, thin tower tips over. What's missing?",
     "left": "Stability",
     "right": "Strength",
     "correct": "left",

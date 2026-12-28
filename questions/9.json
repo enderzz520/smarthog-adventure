@@ -56,7 +56,7 @@
   },
   {
     "topicId": "mt_1z-gJBJFlM",
-    "prompt": "When designing an AI, what must you also consider?",
+    "prompt": "Before people use a new AI, what matters most?",
     "left": "How fast it runs",
     "right": "Who it might harm",
     "correct": "right",
@@ -89,7 +89,7 @@
   },
   {
     "topicId": "mt_r5rwyP8zRU",
-    "prompt": "Best digital tool for working out a class budget?",
+    "prompt": "Which digital tool is best for a class budget?",
     "left": "Spreadsheet",
     "right": "Word processor",
     "correct": "left",
@@ -452,7 +452,7 @@
   },
   {
     "topicId": "mt_IX37F4rNed",
-    "prompt": "Best way to back up your view about a character?",
+    "prompt": "How can you best support your view of a character?",
     "left": "Quote from the book",
     "right": "Say most friends agree",
     "correct": "left",
@@ -486,8 +486,8 @@
   {
     "topicId": "mt_hvmqr1qcTU",
     "prompt": "Why is 'the bicycle was two-tired' a pun?",
-    "left": "'Tired' sounds like 'tyred'",
-    "right": "It has two wheels",
+    "left": "It sounds like too tired",
+    "right": "Bicycles often fall over",
     "correct": "left",
     "why": "A pun plays on words that sound alike but mean different things.",
     "emojiLeft": "",
@@ -496,9 +496,9 @@
   },
   {
     "topicId": "mt_0MfpLj0Uhb",
-    "prompt": "Best reason to recommend a book to a friend?",
+    "prompt": "What's the best reason to recommend a book?",
     "left": "Its cover is new",
-    "right": "Its genre suits her",
+    "right": "Its genre suits the reader",
     "correct": "right",
     "why": "Good recommendations match a book's genre and themes to the reader.",
     "emojiLeft": "",
@@ -540,7 +540,7 @@
   },
   {
     "topicId": "mt_JVVKT-_AD9",
-    "prompt": "Fastest way to find 'koalas' in a big book?",
+    "prompt": "How can you quickly find 'koalas' in a big book?",
     "left": "Read from page one",
     "right": "Use the index",
     "correct": "right",
@@ -562,7 +562,7 @@
   },
   {
     "topicId": "mt_LNYTNpJOGT",
-    "prompt": "Best way to build on a friend's idea?",
+    "prompt": "How can you build on a friend's idea?",
     "left": "Ask a follow-up question",
     "right": "Share a new idea",
     "correct": "left",
@@ -573,7 +573,7 @@
   },
   {
     "topicId": "mt_iodbOOmEQs",
-    "prompt": "Best question to test a speaker's claim?",
+    "prompt": "Which question best tests a speaker's claim?",
     "left": "What evidence supports that?",
     "right": "Can you speak louder?",
     "correct": "left",
@@ -584,7 +584,7 @@
   },
   {
     "topicId": "mt_k0-aLFge4X",
-    "prompt": "Kinder way to disagree with a classmate?",
+    "prompt": "What is a kinder way to disagree with a classmate?",
     "left": "No, my idea's better",
     "right": "I see it differently",
     "correct": "right",
@@ -705,7 +705,7 @@
   },
   {
     "topicId": "mt_saW7PxtPxw",
-    "prompt": "Best word: 'She ___ past the sleeping baby'?",
+    "prompt": "Which word fits best: 'She ___ past the sleeping baby'?",
     "left": "stomped",
     "right": "tiptoed",
     "correct": "right",
@@ -1068,13 +1068,13 @@
   },
   {
     "topicId": "mt_q7zxOloj_L",
-    "prompt": "After studying, what should you do with your strategy?",
-    "left": "Use it again tomorrow",
-    "right": "Check if it helped",
+    "prompt": "How can you tell if a study strategy is good?",
+    "left": "Check if it felt easy",
+    "right": "Check what you remember",
     "correct": "right",
-    "why": "Reflecting shows whether your strategy worked or needs changing.",
-    "emojiLeft": "🔁",
-    "emojiRight": "🔍",
+    "why": "If you remember it later, the strategy worked. Easy can fool you.",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "Mind maps work well when you have lots of ideas to organise."
   },
   {
@@ -1134,7 +1134,7 @@
   },
   {
     "topicId": "mt_r1hw-KenpK",
-    "prompt": "Save $5 a week. How long to reach $60?",
+    "prompt": "You save $5 a week. How long to reach $60?",
     "left": "12 weeks",
     "right": "10 weeks",
     "correct": "left",
@@ -1156,7 +1156,7 @@
   },
   {
     "topicId": "mt_udgPy5oAvR",
-    "prompt": "Hot day: lots want ice cream, few left. Price?",
+    "prompt": "Many want ice cream but few are left. Prices will...",
     "left": "Go down",
     "right": "Go up",
     "correct": "right",
@@ -1178,7 +1178,7 @@
   },
   {
     "topicId": "mt_-F_Lv_apzH",
-    "prompt": "Target 25,000 bottles. Have 12,450 and 8,372. How many more?",
+    "prompt": "12,450 + 8,372 + ? = 25,000. What is missing?",
     "left": "4,278",
     "right": "4,178",
     "correct": "right",
@@ -1204,7 +1204,7 @@
     "left": "63,512",
     "right": "62,512",
     "correct": "left",
-    "why": "Ones: 7 + 5 = 12, so write 2 and carry 1. Do the same in every column: 63,512.",
+    "why": "7 + 5 = 12, so write 2 and carry 1. Add each carried 1 to the next column: 63,512.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Always line up the ones digits first so each column matches its place."
@@ -1222,7 +1222,7 @@
   },
   {
     "topicId": "mt_TiFjjvBMaY",
-    "prompt": "Best way to compare heights of two classes?",
+    "prompt": "How can you best compare two classes' heights?",
     "left": "Two dot plots, same scale",
     "right": "Two pie charts",
     "correct": "left",
@@ -1244,7 +1244,7 @@
   },
   {
     "topicId": "mt_RX7PZgjX9q",
-    "prompt": "Soccer fans per class. Where is soccer more popular?",
+    "prompt": "Which class has a bigger share of soccer fans?",
     "left": "12 out of 30",
     "right": "10 out of 20",
     "correct": "right",
@@ -1266,7 +1266,7 @@
   },
   {
     "topicId": "mt_talf-sLn9a",
-    "prompt": "Key 4|7 = 47. What does 5|2 show?",
+    "prompt": "If 4|7 means 47, what does 5|2 mean?",
     "left": "52",
     "right": "5.2",
     "correct": "left",
@@ -1310,7 +1310,7 @@
   },
   {
     "topicId": "mt_ZLqYE7la4Z",
-    "prompt": "Ribbons of 2 3/8 m and 1 5/8 m. Total?",
+    "prompt": "How long is 2 3/8 m plus 1 5/8 m?",
     "left": "3 8/16 metres",
     "right": "4 metres",
     "correct": "right",
@@ -1365,7 +1365,7 @@
   },
   {
     "topicId": "mt_sA2OvTiech",
-    "prompt": "1.5 litres, pour out 0.375 litres. How much left?",
+    "prompt": "How much is left when 1.5 litres loses 0.375 litres?",
     "left": "1.125 litres",
     "right": "1.275 litres",
     "correct": "left",
@@ -1398,7 +1398,7 @@
   },
   {
     "topicId": "mt_HJA2Oz-Zh1",
-    "prompt": "5 people each eat 3/8 of a pizza. Pizzas needed?",
+    "prompt": "How many pizzas give 5 people 3/8 of one each?",
     "left": "1 pizza",
     "right": "2 pizzas",
     "correct": "right",
@@ -1431,14 +1431,14 @@
   },
   {
     "topicId": "mt_4ubP_RMg9o",
-    "prompt": "A $40 toy has 25% off. What's the sale price?",
+    "prompt": "A $40 toy is one quarter off. What's the price?",
     "left": "$30",
-    "right": "$15",
+    "right": "$10",
     "correct": "left",
-    "why": "25% is a quarter. A quarter of $40 is $10. Then $40 − $10 = $30.",
+    "why": "A quarter of $40 is $10. Take it off: $40 − $10 = $30.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "25% off means you still pay 75% of the price."
+    "fact": "One quarter is the same as 25%, so the sign may say 25% off."
   },
   {
     "topicId": "mt_kdWoAel3Zl",
@@ -1475,7 +1475,7 @@
   },
   {
     "topicId": "mt_wUSbRt3-qw",
-    "prompt": "Six rectangle faces, not all squares. Which shape?",
+    "prompt": "Which shape has six rectangle faces, not all squares?",
     "left": "A cube",
     "right": "A cuboid",
     "correct": "right",
@@ -1486,7 +1486,7 @@
   },
   {
     "topicId": "mt_oqziWKry-L",
-    "prompt": "Angles on a straight line: 65° and x. Find x.",
+    "prompt": "Angles 65° and x make a straight line. Find x.",
     "left": "115°",
     "right": "125°",
     "correct": "left",
@@ -1541,11 +1541,11 @@
   },
   {
     "topicId": "mt_4MFUAsbx_6",
-    "prompt": "Obtuse angle; protractor shows 47 and 133. Which is it?",
+    "prompt": "An obtuse angle reads 47 or 133. Which is it?",
     "left": "133°",
     "right": "47°",
     "correct": "left",
-    "why": "Obtuse means bigger than 90°. 47 is too small, so read the other scale: 133°.",
+    "why": "Obtuse means between 90° and 180°. 47 is too small, so read the other scale: 133°.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Protractors have two scales; count from the 0 on your angle's arm."
@@ -1574,7 +1574,7 @@
   },
   {
     "topicId": "mt_KFKUR_gBg_",
-    "prompt": "Rectangle: one side 8 cm, perimeter 28 cm. Other side?",
+    "prompt": "Perimeter 28 cm, length 8 cm: what is the width?",
     "left": "6 cm",
     "right": "12 cm",
     "correct": "left",
@@ -1585,7 +1585,7 @@
   },
   {
     "topicId": "mt_IwEOCN6bL1",
-    "prompt": "Best method for 25 × 40?",
+    "prompt": "Which method is best for 25 × 40?",
     "left": "Long multiplication",
     "right": "Mental maths",
     "correct": "right",
@@ -1618,7 +1618,7 @@
   },
   {
     "topicId": "mt_CUmjcE7W6c",
-    "prompt": "35 of 100 grid squares shaded. Which decimal?",
+    "prompt": "Which decimal shows 35 out of 100 squares shaded?",
     "left": "0.035",
     "right": "0.35",
     "correct": "right",
@@ -1640,7 +1640,7 @@
   },
   {
     "topicId": "mt_8xVHooT4aI",
-    "prompt": "Carpet for a 4 m by 3 m room?",
+    "prompt": "How much carpet covers a 4 by 3 m room?",
     "left": "12 m²",
     "right": "14 m",
     "correct": "left",
@@ -1662,20 +1662,20 @@
   },
   {
     "topicId": "mt_2ESZh70NyS",
-    "prompt": "Which reason shows 3/4 is bigger than 2/3?",
-    "left": "9/12 is more than 8/12",
+    "prompt": "Why is 3/4 of a pizza more than 2/3?",
+    "left": "Only 1/4 is missing",
     "right": "3 is more than 2",
     "correct": "left",
-    "why": "Use a common denominator: 3/4 = 9/12 and 2/3 = 8/12.",
+    "why": "3/4 is 1/4 away from a whole pizza. 2/3 is 1/3 away. 1/4 is smaller, so 3/4 is more.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "The fraction that is closer to one whole is the bigger one."
   },
   {
     "topicId": "mt_Qe2PsFmSAH",
-    "prompt": "Better value rice: 2 kg $5.80 or 500 g $1.60?",
-    "left": "The 500 g bag",
-    "right": "The 2 kg bag",
+    "prompt": "Which bag of rice is better value?",
+    "left": "500 g for $1.60",
+    "right": "2 kg for $5.80",
     "correct": "right",
     "why": "Four 500 g bags cost $6.40, but 2 kg costs only $5.80.",
     "emojiLeft": "",
@@ -1684,7 +1684,7 @@
   },
   {
     "topicId": "mt_d7XktBQPxm",
-    "prompt": "Cuboid of 3 × 2 × 2 centimetre cubes. Volume?",
+    "prompt": "What is the volume of 3×2×2 centimetre cubes?",
     "left": "12 cm²",
     "right": "12 cm³",
     "correct": "right",
@@ -1695,18 +1695,18 @@
   },
   {
     "topicId": "mt_5HV4mbgSGH",
-    "prompt": "Split 2.5 kg of flour into 4 equal portions. Each?",
-    "left": "0.625 kg",
-    "right": "0.65 kg",
+    "prompt": "Share 200 g into 4 equal bowls. How much each?",
+    "left": "50 g",
+    "right": "40 g",
     "correct": "left",
-    "why": "Half of 2.5 is 1.25. Halve again: 0.625 kg. That is 625 grams each.",
+    "why": "Halve it twice. Half of 200 is 100, and half of 100 is 50. So 50 g each.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Dividing by 4 is the same as halving twice."
   },
   {
     "topicId": "mt_42QD6nYjiZ",
-    "prompt": "Line plot: tallest 7/8 cm, shortest 3/8 cm. Difference?",
+    "prompt": "What is the difference between 7/8 cm and 3/8 cm?",
     "left": "10/8 cm",
     "right": "4/8 cm",
     "correct": "right",
@@ -1728,7 +1728,7 @@
   },
   {
     "topicId": "mt_n0AlyLQwC9",
-    "prompt": "L-shape sides: 6, 2, 4, 2, 2, 4 cm. Perimeter?",
+    "prompt": "Find this perimeter: 6, 2, 4, 2, 2, 4 cm.",
     "left": "18 cm",
     "right": "20 cm",
     "correct": "right",
@@ -1739,7 +1739,7 @@
   },
   {
     "topicId": "mt_SOM6Imm2sO",
-    "prompt": "Pointer halfway between 400 g and 600 g reads?",
+    "prompt": "What is halfway between 400 g and 600 g?",
     "left": "500 g",
     "right": "450 g",
     "correct": "left",
@@ -1750,7 +1750,7 @@
   },
   {
     "topicId": "mt_p-nbe0w_lf",
-    "prompt": "52 kids, minibuses hold 9 each. Buses needed?",
+    "prompt": "How many 9-seat minibuses do 52 kids need?",
     "left": "6 minibuses",
     "right": "5 minibuses",
     "correct": "left",
@@ -1772,11 +1772,11 @@
   },
   {
     "topicId": "mt_0Wg5F97osg",
-    "prompt": "Which two square numbers add to 100?",
-    "left": "50 + 50",
-    "right": "36 + 64",
+    "prompt": "Which two square numbers add to 25?",
+    "left": "10 + 15",
+    "right": "9 + 16",
     "correct": "right",
-    "why": "36 and 64 are squares; 50 is not a square number.",
+    "why": "9 and 16 are squares; 10 is not a square number.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "A square number is a whole number times itself, like 7 × 7 = 49."
@@ -1805,7 +1805,7 @@
   },
   {
     "topicId": "mt_MCu_SNg_OW",
-    "prompt": "125 cookies, 8 per bag. How many full bags?",
+    "prompt": "How many full bags of 8 do 125 biscuits make?",
     "left": "16 bags",
     "right": "15 bags",
     "correct": "right",
@@ -1820,7 +1820,7 @@
     "left": "12",
     "right": "64",
     "correct": "right",
-    "why": "First 4 × 4 = 16. Then 16 × 4 = 64.",
+    "why": "The little 3 means 4 × 4 × 4. 4 × 4 = 16, then 16 × 4 = 64.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "The first square numbers are 1, 4, 9, 16, 25, 36, 49."
@@ -1882,7 +1882,7 @@
   },
   {
     "topicId": "mt_xMt1TLTs--",
-    "prompt": "A stadium holds 67,450. Round to nearest thousand.",
+    "prompt": "Round a stadium's 67,450 seats to the nearest thousand.",
     "left": "67,000",
     "right": "68,000",
     "correct": "left",
@@ -1893,7 +1893,7 @@
   },
   {
     "topicId": "mt_dlg6i-Lw0I",
-    "prompt": "Take a red marble out, don't replace it. Next draw?",
+    "prompt": "You keep the marble you drew. The next draw is...",
     "left": "Dependent",
     "right": "Independent",
     "correct": "left",
@@ -1904,7 +1904,7 @@
   },
   {
     "topicId": "mt_-c4Ca_nBzX",
-    "prompt": "Chance of rolling a 6 on a fair die?",
+    "prompt": "What's the chance of a fair die landing on 6?",
     "left": "1/2",
     "right": "1/6",
     "correct": "right",
@@ -1915,7 +1915,7 @@
   },
   {
     "topicId": "mt_ePXg_XyCKU",
-    "prompt": "Share $20 in the ratio 3:2. Bigger share?",
+    "prompt": "Share $20 in the ratio 3:2. What's the bigger share?",
     "left": "$10",
     "right": "$12",
     "correct": "right",
@@ -1926,7 +1926,7 @@
   },
   {
     "topicId": "mt_ESgc4YBw-a",
-    "prompt": "2 cups blue, 3 cups yellow. What proportion is blue?",
+    "prompt": "Mix 2 cups blue, 3 yellow. What proportion is blue?",
     "left": "2 out of 5",
     "right": "2 out of 3",
     "correct": "left",
@@ -1937,7 +1937,7 @@
   },
   {
     "topicId": "mt_KA5j5OeGvw",
-    "prompt": "Feeling really angry. When should you make a big choice?",
+    "prompt": "When should you make a big choice if you're angry?",
     "left": "Straight away",
     "right": "After cooling off",
     "correct": "right",
@@ -1981,7 +1981,7 @@
   },
   {
     "topicId": "mt_AbnwmKD8oe",
-    "prompt": "Two friends argue. As a helper, what first?",
+    "prompt": "Two friends argue. What should a helper do first?",
     "left": "Listen to both sides",
     "right": "Side with your best friend",
     "correct": "left",
@@ -2047,7 +2047,7 @@
   },
   {
     "topicId": "mt_Mb1JUJmnbX",
-    "prompt": "A classmate bumps you in line. Best first thought?",
+    "prompt": "A classmate bumps you. What is a fair first thought?",
     "left": "Maybe it was an accident",
     "right": "They did it on purpose",
     "correct": "left",
@@ -2058,9 +2058,9 @@
   },
   {
     "topicId": "mt_Jd2aWEUJ9G",
-    "prompt": "Nervous before a test. A helpful coping tool?",
+    "prompt": "You feel nervous before a test. What can help?",
     "left": "Slow belly breathing",
-    "right": "Stay up late cramming",
+    "right": "Staying up to cram",
     "correct": "left",
     "why": "Slow breathing calms your body so your brain can think clearly.",
     "emojiLeft": "🫁",
@@ -2069,7 +2069,7 @@
   },
   {
     "topicId": "mt_-beOa1AO6W",
-    "prompt": "Starting at a new school soon. Helpful plan?",
+    "prompt": "You start a new school soon. What plan could help?",
     "left": "Wait and hope it's fine",
     "right": "Practise introducing yourself",
     "correct": "right",
@@ -2179,7 +2179,7 @@
   },
   {
     "topicId": "mt_EiI2PPWPHJ",
-    "prompt": "Best glue for joining wood or card?",
+    "prompt": "Which glue is best for joining wood or card?",
     "left": "PVA glue",
     "right": "A glue stick",
     "correct": "left",
@@ -2377,9 +2377,9 @@
   },
   {
     "topicId": "mt_Y9k86G8BBT",
-    "prompt": "Same paper sheet: which shape falls more slowly?",
-    "left": "Scrunched into ball",
-    "right": "Spread out flat",
+    "prompt": "Which sheet of paper falls more slowly?",
+    "left": "A scrunched ball",
+    "right": "A flat sheet",
     "correct": "right",
     "why": "Bigger surface area catches more air resistance, slowing the fall.",
     "emojiLeft": "⚾",
@@ -2498,9 +2498,9 @@
   },
   {
     "topicId": "mt_e3-_toGuWf",
-    "prompt": "Testing which cup keeps drinks hot: what stays the same?",
-    "left": "Same cup material",
-    "right": "Same water amount",
+    "prompt": "Which cup keeps drinks hotter? What must stay the same?",
+    "left": "The cup material",
+    "right": "The amount of water",
     "correct": "right",
     "why": "Only the material changes; everything else stays the same for fairness.",
     "emojiLeft": "☕",
@@ -2564,7 +2564,7 @@
   },
   {
     "topicId": "mt_2b6CB0w3Yx",
-    "prompt": "Best way to separate fine sand from water?",
+    "prompt": "How can you best separate fine sand from water?",
     "left": "Sieving",
     "right": "Filtering",
     "correct": "right",
@@ -2751,13 +2751,13 @@
   },
   {
     "topicId": "mt_7QeiS95TRC",
-    "prompt": "What stops mining in Antarctica?",
-    "left": "Thick winter sea ice",
-    "right": "An international treaty",
+    "prompt": "Why is mining not allowed in Antarctica?",
+    "left": "The ice is too thick",
+    "right": "Countries agreed to ban it",
     "correct": "right",
     "why": "The Antarctic Treaty system bans mining to protect Antarctica.",
-    "emojiLeft": "🧊",
-    "emojiRight": "📜",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "The Australian Antarctic Territory covers about 42% of Antarctica."
   },
   {
@@ -2894,7 +2894,7 @@
   },
   {
     "topicId": "mt_ArVBEpMAPk",
-    "prompt": "Testing if light helps plants grow. What stays the same?",
+    "prompt": "You test if light helps plants. What stays the same?",
     "left": "Water amount",
     "right": "Light amount",
     "correct": "left",
@@ -3081,7 +3081,7 @@
   },
   {
     "topicId": "mt_2eVg4Tt5r0",
-    "prompt": "Playing outside all day: when should you reapply sunscreen?",
+    "prompt": "How often should you reapply sunscreen when playing outside?",
     "left": "Every two hours",
     "right": "Once each morning",
     "correct": "left",
@@ -3191,7 +3191,7 @@
   },
   {
     "topicId": "mt_cpDpjJaE5u",
-    "prompt": "Best place to build new houses near a river?",
+    "prompt": "Where is the best place for houses near a river?",
     "left": "Higher ground",
     "right": "Flat riverbank",
     "correct": "left",
@@ -3323,7 +3323,7 @@
   },
   {
     "topicId": "mt_3pgTpuetKi",
-    "prompt": "Temperatures fell every day this week. Best prediction for tomorrow?",
+    "prompt": "Temperatures fell every day this week. What's likely tomorrow?",
     "left": "Suddenly much hotter",
     "right": "Probably cooler again",
     "correct": "right",
@@ -3334,7 +3334,7 @@
   },
   {
     "topicId": "mt_-YYnLLIZh5",
-    "prompt": "Sunny day at the beach: which heats up faster?",
+    "prompt": "On a sunny beach day, which heats up faster?",
     "left": "The sand",
     "right": "The sea",
     "correct": "left",

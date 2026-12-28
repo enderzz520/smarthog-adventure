@@ -105,7 +105,7 @@ for (let i = 0; i < 3; i++) recordMathBoostAnswer(true);
 checkGates(9, 8);
 // GameController counts math answers by these badges.
 const read = (file) => fs.readFileSync(new URL(`../src/game/${file}.ts`, import.meta.url), 'utf8');
-for (const badge of ["'⚡ Super Boost!'", "'⚡ Boost!'", "'Math Gate'"]) {
+for (const badge of ["'⚡ Super Boost!'", "'⚡ Boost!'", "'Maths Gate'"]) {
   for (const file of ['RunnerScene', 'GameController']) assert.ok(read(file).includes(badge), `${file}: ${badge}`);
 }
 

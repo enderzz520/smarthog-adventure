@@ -11,7 +11,7 @@
   },
   {
     "topicId": "mt_sPV503BQnI",
-    "prompt": "Start at 0. Jump 2 three times. Where now?",
+    "prompt": "Start at 0. Jump 2 three times. Where are you?",
     "left": "Number 5",
     "right": "Number 6",
     "correct": "right",
@@ -51,7 +51,7 @@
   },
   {
     "topicId": "mt_GugVunb2lI",
-    "prompt": "You read a page but didn't understand it. What now?",
+    "prompt": "You didn't understand a page. What should you do next?",
     "left": "Turn the page",
     "right": "Read it again",
     "correct": "right",
@@ -101,7 +101,7 @@
   },
   {
     "topicId": "mt_cU3LcEVkBQ",
-    "prompt": "Which is an expanded noun phrase?",
+    "prompt": "Which words tell you what the cat looks like?",
     "left": "the cat sleeps",
     "right": "fluffy black cat",
     "correct": "right",
@@ -301,7 +301,7 @@
   },
   {
     "topicId": "mt_QCWWmDMYZR",
-    "prompt": "A page tells how frogs eat and jump. Main topic?",
+    "prompt": "Frogs eat flies. Frogs can jump. What is this about?",
     "left": "What frogs eat",
     "right": "All about frogs",
     "correct": "right",
@@ -451,9 +451,9 @@
   },
   {
     "topicId": "mt_I65kFjWwnF",
-    "prompt": "You re-read your story and spot a missing full stop.",
+    "prompt": "What do you do if a full stop is missing?",
     "left": "Add a comma",
-    "right": "Fix the punctuation",
+    "right": "Add it in",
     "correct": "right",
     "why": "Editing means checking and fixing spelling, capitals, and full stops!",
     "emojiLeft": "",
@@ -671,7 +671,7 @@
   },
   {
     "topicId": "mt_Eqk6oSbySH",
-    "prompt": "Sam has 4 red, 7 blue, 6 green pens. Total?",
+    "prompt": "Packs hold 4, 7 and 6 pens. How many altogether?",
     "left": "17 pens",
     "right": "15 pens",
     "correct": "left",
@@ -761,9 +761,9 @@
   },
   {
     "topicId": "mt_gTI7MuS-y8",
-    "prompt": "Two classes vote on favourite fruit. Must totals match?",
-    "left": "No, may differ",
-    "right": "Yes, same totals",
+    "prompt": "In one class, 9 chose apples. Must other classes match?",
+    "left": "No, not always",
+    "right": "Yes, always",
     "correct": "left",
     "why": "Different groups of kids can like different fruits, giving different counts.",
     "emojiLeft": "",
@@ -781,7 +781,7 @@
   },
   {
     "topicId": "mt_VhBH8wrFC6",
-    "prompt": "Bar graph: 9 votes for cats, 6 for dogs. Difference?",
+    "prompt": "Cats got 9 votes. Dogs got 6. How many more?",
     "left": "15 more",
     "right": "3 more",
     "correct": "right",
@@ -791,7 +791,7 @@
   },
   {
     "topicId": "mt_1VSfm9yiLn",
-    "prompt": "Tally shows 5 apples, 4 pears, 3 plums. Total fruit?",
+    "prompt": "Tally 5 apples, 4 pears and 3 plums. How many?",
     "left": "12 fruit",
     "right": "9 fruit",
     "correct": "left",
@@ -801,9 +801,9 @@
   },
   {
     "topicId": "mt_JEtvvsAQjQ",
-    "prompt": "Venn: 'Stripes' and '4 legs'. Where does zebra go?",
-    "left": "'Stripes' side",
-    "right": "Middle overlap",
+    "prompt": "Circles say 'Stripes' and '4 legs'. Where do zebras go?",
+    "left": "Only in Stripes",
+    "right": "Where both overlap",
     "correct": "right",
     "why": "A zebra has both stripes and four legs, so it overlaps.",
     "emojiLeft": "",
@@ -815,7 +815,7 @@
     "left": "One half",
     "right": "One quarter",
     "correct": "left",
-    "why": "Cut one pizza into 2 and one into 4. Fewer pieces means each piece is bigger.",
+    "why": "2 equal pieces are halves, 4 are quarters. Fewer pieces are bigger pieces, so one half is bigger.",
     "emojiLeft": "",
     "emojiRight": ""
   },
@@ -854,7 +854,7 @@
   },
   {
     "topicId": "mt_Xp-rj46S2w",
-    "prompt": "Cut a circle into 3 equal shares. Each share is?",
+    "prompt": "Cut a circle into 3 equal shares. What is each?",
     "left": "A third",
     "right": "A fourth",
     "correct": "left",
@@ -884,7 +884,7 @@
   },
   {
     "topicId": "mt_QNxFnxikCN",
-    "prompt": "Put a cone on top of a cylinder. Looks like?",
+    "prompt": "What does a cone on a cylinder look like?",
     "left": "A rocket tower",
     "right": "A drum",
     "correct": "left",
@@ -957,7 +957,7 @@
   },
   {
     "topicId": "mt_f67qGDhyfi",
-    "prompt": "A ribbon is 9 cm plus 6 cm. How long?",
+    "prompt": "How long is 9 cm of ribbon plus 6 cm?",
     "left": "15 ribbons",
     "right": "15 cm long",
     "correct": "right",
@@ -1067,11 +1067,11 @@
   },
   {
     "topicId": "mt_bnwHo5wfCD",
-    "prompt": "Apple is heavier than block. Block beats egg. Heaviest?",
+    "prompt": "What's heaviest if block beats egg and apple beats block?",
     "left": "The apple",
     "right": "The egg",
     "correct": "left",
-    "why": "Since apple is heavier than block and block heavier than egg!",
+    "why": "On the scales apple beats block, and block beats egg. Apple is heaviest.",
     "emojiLeft": "🍎",
     "emojiRight": "🥚"
   },
@@ -1087,11 +1087,11 @@
   },
   {
     "topicId": "mt_skYly2Qm01",
-    "prompt": "How can you compare two tall trees far apart?",
-    "left": "Count the branches",
-    "right": "Use a string",
+    "prompt": "How can you compare how thick two far-apart trees are?",
+    "left": "By counting branches",
+    "right": "With a string",
     "correct": "right",
-    "why": "A piece of string lets you compare lengths without moving objects.",
+    "why": "Wrap string around each trunk. The longer piece shows the thicker tree.",
     "emojiLeft": "🌿",
     "emojiRight": "🧶"
   },
@@ -1181,7 +1181,7 @@
     "left": "10",
     "right": "15",
     "correct": "right",
-    "why": "5 × 3 means 3 jumps of 5. Count them: 5, 10, 15.",
+    "why": "5 × 3 is the same as 3 × 5. Make 3 jumps of 5: 5, 10, 15.",
     "emojiLeft": "",
     "emojiRight": ""
   },
@@ -1298,12 +1298,12 @@
   {
     "topicId": "mt_1kdEZRLyaZ",
     "prompt": "Why do communities celebrate festivals like Diwali or Eid?",
-    "left": "To win prizes",
-    "right": "Share joyful traditions",
+    "left": "To start holidays",
+    "right": "To share traditions",
     "correct": "right",
     "why": "Festivals celebrate special stories, food, and joyful family traditions.",
-    "emojiLeft": "🏆",
-    "emojiRight": "🏮"
+    "emojiLeft": "",
+    "emojiRight": ""
   },
   {
     "topicId": "mt_QxsoqVUt6u",
@@ -1431,7 +1431,7 @@
     "left": "It is see-through",
     "right": "It bends easily",
     "correct": "left",
-    "why": "Glass is transparent, so light shines through. It cannot bend easily.",
+    "why": "Light passes through glass, so you can see out. It hardly bends.",
     "emojiLeft": "",
     "emojiRight": ""
   },

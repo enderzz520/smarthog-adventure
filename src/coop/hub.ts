@@ -20,7 +20,7 @@ import type {
 const BRIDGE = 'Run side by side, answer gates together, and beam the Storm Boss!';
 const PICNICS: Record<PicnicMode, { icon: string; title: string; desc: string }> = {
   yummy: { icon: '🥪', title: 'Yummy Picnic', desc: 'Each animal’s order needs food from BOTH trays. Talk and send your items!' },
-  math: { icon: '🍎', title: 'Math Pair Picnic', desc: 'Mia has the sums, Zoe has the answers. Match them together!' },
+  math: { icon: '🍎', title: 'Maths Pair Picnic', desc: 'Mia has the sums, Zoe has the answers. Match them together!' },
   facts: { icon: '🧠', title: 'Fact Match Picnic', desc: 'Mia reads island clues, Zoe finds the matching answers!' },
 };
 const STICKERS = ['🌟', '💖', '🦄', '🌈', '🏆'];
