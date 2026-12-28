@@ -2486,8 +2486,11 @@ dialog.app-dialog[open] {
 .shop-name { margin: 0; font-size: 1.1rem; }
 .shop-blurb { margin: 0; font-size: 1rem; color: var(--ink-soft); }
 .shop-effect { margin: 0; font-weight: 900; color: #166534; }
-.btn-price { min-height: 64px; margin-top: auto; width: 100%; }
+.btn-price { min-height: 64px; margin-top: auto; width: 100%; flex-direction: column; gap: 2px; }
+.price-short { font-size: 1rem; }
 .btn.is-disabled { opacity: 0.55; cursor: not-allowed; }
+/* The price must stay easy to read */
+.btn-price.is-disabled { opacity: 0.8; }
 .item-art-md { width: 84px; height: 84px; }
 .item-art-lg { width: 150px; height: 150px; }
 .item-art { object-fit: contain; }

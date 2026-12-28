@@ -365,7 +365,10 @@ export function renderRewardsScreen(opts: {
     const short = price - coins;
     return el('button', {
       className: `btn ${short > 0 ? 'btn-secondary is-disabled' : 'btn-accent'} btn-price`,
-      children: [artText(short > 0 ? t('needMore', { coins: short }) : `🪙 ${price}`)],
+      children: [
+        artText(`🪙 ${price}`),
+        short > 0 ? el('span', { className: 'price-short', text: t('needMore', { coins: short }) }) : null,
+      ],
       attrs: short > 0 ? { type: 'button', disabled: 'true' } : { type: 'button' },
       onClick: () => {
         if (short > 0) return;
