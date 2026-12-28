@@ -133,4 +133,16 @@ const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
   }
 }
 
+// 7. The price stays on the button when coins are short; library: a shelf before the reading days, no empty "Reading now";
+//    the weekly report has its own words for "no weak spots"
+{
+  const read = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8');
+  const button = read('ui/rewards.ts').match(/const priceBtn = [\s\S]*?\n  };/)[0];
+  assert.match(button, /\n\s*artText\(`🪙 \$\{price\}`\),\n\s*short > 0 \? .*t\('needMore'/);
+  const library = read('library/index.ts');
+  assert.match(library, /firstShelf,\s*createStampCard\(\),\s*\.\.\.otherShelves,/);
+  assert.match(library, /if \(shelf === 'reading' && !books\.length\) return null;/);
+  assert.match(read('ui/weekly.ts'), /weak\.length \? `🎯 \$\{t\('weeklyFirst'\)\}` : `🌟 \$\{t\('weeklyFirstNone'\)\}`/);
+}
+
 console.log('check:ui passed');

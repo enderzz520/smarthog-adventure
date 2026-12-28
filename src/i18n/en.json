@@ -458,7 +458,7 @@
   "libraryMinutesToday": "{min} min read here today",
   "libraryStampedToday": "Stamped",
   "libraryReadDays": "Reading days: {count}",
-  "libraryStampHint": "Read for 15 minutes to stamp a day. Paper books count too!",
+  "libraryStampHint": "Read 15 minutes? Tap the day. Paper books count!",
   "libraryStampBtn": "I read 15 minutes",
   "libraryStampDone": "{day} is stamped!",
   "libraryToday": "Today",
