@@ -55,13 +55,57 @@ def normalize_speech(text: str) -> str:
     return s
 
 
-def build_spoken_text(q: dict) -> str:
+PARTS = {2: "half", 3: "third", 4: "quarter", 5: "fifth", 6: "sixth", 7: "seventh", 8: "eighth", 9: "ninth", 10: "tenth", 12: "twelfth"}
+UNITS = {
+    "cm²": "square centimetres", "m²": "square metres", "mL": "millilitres", "km": "kilometres", "cm": "centimetres",
+    "min": "minutes", "m": "metres", "L": "litres", "h": "hours",
+}
+
+
+def fraction_words(m: re.Match) -> str:
+    top, bottom = int(m[2]), int(m[3])
+    name = PARTS[bottom]
+    part = name if top == 1 else "halves" if name == "half" else f"{name}s"
+    return f"{m[1]} and {top} {part}" if m[1] else f"{top} {part}"
+
+
+def year5_speech(text: str) -> str:
+    """How the Year 5 island (10) writes maths. The other islands do not use this, so their clips stay as they are."""
+    s = text.replace("½", " and a half").replace("°C", " degrees Celsius").replace("× (", "times, open bracket ")
+    s = re.sub(r"(?<!\d )\b(\d+/\d+) m\b", r"\1 of a metre", s)
+    s = re.sub(r"(?:(\d+) )?\b(\d+)/(\d+)\b", fraction_words, s)
+    # 24-hour times, digit pairs: a voice would turn 20:15 into 8:15 pm and give the answer away
+    s = re.sub(
+        r"\b(\d\d):(\d\d)\b(?! [ap]m)",
+        lambda m: " ".join(f"oh {p[1]}" if p[0] == "0" else p for p in m.groups()),
+        s,
+    )
+    s = re.sub(r"\((\d+), (\d+)\)", r"\1 comma \2", s)
+    s = re.sub(r"(?<=\d)\)", ", close bracket", s)
+    s = re.sub(r"\?(?= [×÷+=−])|(?<=[×÷+=−] )\?(?= )", "what number", s)
+    s = re.sub(r"(?<=[×÷+=−] )\?$", "what number?", s)
+    s = re.sub(r"°(?=.{0,2}angle)", " degree", s)
+    s = s.replace("°", " degrees")
+    s = re.sub(r"\b(\d+)c\b", r"\1 cent", s)
+    unit = "|".join(UNITS)
+    s = re.sub(rf"(?<=\d) ({unit})(?![\w²])", lambda m: f" {UNITS[m[1]]}", s)
+    s = re.sub(rf"(?<=[a-z]) ({unit})(?![\w²'])", lambda m: f" {UNITS[m[1]]}", s)
+    s = re.sub(r"(?<![\d.])1 (hour|litre|metre)s\b", r"1 \1", s)
+    s = re.sub(r"(?<=tre)s(?= (cups|ribbon|bottle|sides)\b)", "", s)
+    return re.sub(r"(?<!\w)-(?=[a-z])", "", s)
+
+
+def build_spoken_text(q: dict, age: int = 0) -> str:
+    if age == 10:
+        q = {**q, **{k: year5_speech(q[k]).rstrip(",") for k in ("prompt", "left", "right")}}
     prompt = normalize_speech(q["prompt"])
     left = normalize_speech(q["left"]).rstrip(".?!")
     right = normalize_speech(q["right"]).rstrip(".?!")
     if prompt and prompt[-1] not in ".?!":
         prompt += "."
-    return f"{prompt} ... {left}, or {right}?"
+    # A list in an option has commas of its own, so a longer pause shows where the second option starts
+    pause = " ..." if age == 10 and left.count(", ") >= 2 else ","
+    return f"{prompt} ... {left}{pause} or {right}?"
 
 
 def spoken_versions(q: dict, variants: list[dict]) -> list[dict]:
@@ -187,7 +231,7 @@ async def main() -> None:
         for q in by_age[age]:
             tid = q["topicId"]
             key = f"{age}/{tid}"
-            text = build_spoken_text(q)
+            text = build_spoken_text(q, age)
             digest = text_sha1(text)
             forced = (key in force_ids) or (age in force_islands and not tid.startswith("bonus_"))
             tasks_data.append((age, q, text, digest, forced))
