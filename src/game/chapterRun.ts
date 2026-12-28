@@ -84,7 +84,8 @@ export class ChapterRun {
   private target = 0;
   /** Things she has been shown on this run */
   private shown = new Set<SectionId>();
-  private challenges = 0;
+  /** Asked for so far; kept with a run that is picked up later */
+  challenges = 0;
 
   constructor(
     readonly plan: StagePlan,

@@ -1,4 +1,5 @@
 import { playSfx } from '../audio';
+import { puzzleName } from '../game/puzzleGate';
 import { GUEST_IDS } from '../guests';
 import { t } from '../i18n';
 import { MIN_ANSWERS_FOR_PERCENT, weeklyReport, type TopicRef } from '../learning';
@@ -44,7 +45,7 @@ export function renderWeeklyScreen(opts: {
   const root = el('main', { className: 'screen screen-weekly' });
 
   function topicRow(icon: string, label: string, hint: string, topics: TopicRef[]): HTMLElement {
-    const names = topics.map((r) => opts.topicNames.get(r.id) ?? r.id);
+    const names = topics.map((r) => opts.topicNames.get(r.id) ?? puzzleName(r.id) ?? r.id);
     const more = names.length - NAMES_SHOWN;
     const list = el('dd', { text: names.slice(0, NAMES_SHOWN).join(' · ') || t('weeklyNone') });
     if (more > 0) {

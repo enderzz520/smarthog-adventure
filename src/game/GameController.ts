@@ -10,7 +10,7 @@ import type {
 } from '../types';
 import type { AdaptivePool, BonusKind } from './adaptive';
 import { recordMathBoostAnswer } from './mathBoost';
-import { RENDER_SCALE, RunnerScene } from './RunnerScene';
+import { RENDER_SCALE, RunnerScene, type RunState } from './RunnerScene';
 
 export type RewardKind = 'squad' | 'giant' | 'hp' | 'power' | 'weapon';
 
@@ -82,16 +82,19 @@ export interface GateFeedback {
 /** A card that stops the run until the child closes it. */
 export type RunCard =
   | { kind: 'teach'; question: QuestionItem }
+  | { kind: 'puzzle'; question: QuestionItem }
   | { kind: 'solution' | 'missed'; record: MissedAnswerRecord };
 
 export interface GameCallbacks {
-  /** Must call `onDone` once the card is closed */
-  onCard(card: RunCard, onDone: () => void): void;
+  /** Must call `onDone` once the card is closed; a puzzle card says whether it was solved */
+  onCard(card: RunCard, onDone: (solved?: boolean) => void): void;
   /** The backdrop and the road can be drawn: take the loading card down. Comes before the first card. */
   onStageReady(): void;
   onHudUpdate(hud: HudState): void;
   /** A question gate or Boss door came up */
   onQuestionShown?(q: QuestionItem): void;
+  /** A question gate was answered; `state` is how the run stands right after it. Boss doors and number gates do not count. */
+  onAnswer?(q: QuestionItem, ok: boolean, isBonus: boolean, state: RunState): void;
   onGateFeedback(fb: GateFeedback | null): void;
   /** The Boss is beaten (not when it flew home). `skip` ends the cheer, which else ends by itself. */
   onBossBeaten?(boss: { name: string; art: string; correct: number; total: number }, skip: () => void): void;
@@ -112,6 +115,8 @@ export interface StartStageOptions {
   loadout?: Loadout;
   /** Fight only the Boss again, with the answers and upgrades of the run that was just lost */
   bossOnly?: boolean;
+  /** Go on after the answer this state was taken at */
+  goOn?: RunState;
   /** Helper / Challenge questions; null keeps plain Math Boost gates */
   adaptive?: AdaptivePool | null;
   /** This hero has never cleared a stage: the first question shows how to move */

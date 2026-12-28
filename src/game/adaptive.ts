@@ -58,8 +58,9 @@ export function noteShown<T extends Pick<SaveState, 'variantsShown'>>(save: T, q
   return shown.length > 0 ? { ...save, variantsShown: { ...save.variantsShown, ...Object.fromEntries(shown) } } : save;
 }
 
-/** Name of the recorded clip with exactly these numbers and sides (scripts/generate-tts.py uses the same names). */
+/** Name of the recorded clip with exactly these numbers and sides (scripts/generate-tts.py uses the same names). Puzzles (puzzleGate.ts) have none. */
 export function voiceClip(q: QuestionItem): string {
+  if (q.topicId.startsWith('pz_')) return '';
   return `${q.topicId}${q.variant ? `.v${q.variant}` : ''}${q.swapped ? '.s' : ''}`;
 }
 
@@ -115,6 +116,25 @@ export class AdaptiveTracker {
     if (this.streak.length < 3) return;
     this.challengeFrom = this.streak;
     this.streak = [];
+  }
+
+  /** As plain data, with the questions as places in the stage, for a run that is picked up later. */
+  toState(questions: QuestionItem[]) {
+    const places = (list: QuestionItem[]) => list.map((q) => questions.indexOf(q));
+    return {
+      misses: places(this.misses),
+      streak: places(this.streak),
+      challengeFrom: this.challengeFrom && places(this.challengeFrom),
+      used: [...this.used],
+    };
+  }
+
+  goOn(state: ReturnType<AdaptiveTracker['toState']>, questions: QuestionItem[]): void {
+    const at = (list: number[]) => list.map((i) => questions[i]);
+    this.misses = at(state.misses);
+    this.streak = at(state.streak);
+    this.challengeFrom = state.challengeFrom && at(state.challengeFrom);
+    this.used = new Set(state.used);
   }
 
   /** Two open misses would give the Boss its Storm Armor, whether or not they came in a row. */
