@@ -6,9 +6,9 @@ import {
   adventureSteps,
   currentIslandAge,
   markStep,
-  neediest,
   pickAdventureBook,
   pickAdventureQuestions,
+  pickPractiseFirst,
   pickLookBack,
 } from './today';
 import { fillShortStage, pickPracticeSheet, replayMix, reviewCount } from './practice';
@@ -1656,9 +1656,9 @@ async function showWeekly(initialHero = save.heroId) {
     async () =>
       Object.fromEntries(
         await Promise.all(
-          reportKids(profiles).map(async (id) => [id, neediest(await pickAdventureQuestions(profiles[id], loadIslandData))] as const)
+          reportKids(profiles).map(async (id) => [id, await pickPractiseFirst(profiles[id], loadIslandData)] as const)
         )
-      ) as Partial<Record<HeroId, QuestionItem[]>>,
+      ) as Partial<Record<HeroId, { weak: QuestionItem[]; next: QuestionItem[] }>>,
     ['weekly', initialHero]
   );
   if (!practiseFirst) return;
