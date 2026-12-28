@@ -27,6 +27,8 @@ const STAR_HINTS = { 1: 'libraryStars1', 2: 'libraryStars2', 3: 'libraryStars3' 
 
 export function renderLibrary(opts: {
   getSave: () => SaveState;
+  /** Set after a refresh: this book opens at once */
+  openBookId?: string;
   update: (change: (lib: LibraryProgress) => LibraryProgress) => void;
   heroEquipped: Record<HeroId, Equipped>;
   onPickReader: (heroId: HeroId) => void;
@@ -452,6 +454,7 @@ export function renderLibrary(opts: {
       show(
         createLoadProblem({
           getSave: opts.getSave,
+          place: ['library', book.id],
           onRetry: () => void openReader(book),
           onBack: () => showShelves(),
           backLabel: t('navLibrary'),
@@ -460,7 +463,9 @@ export function renderLibrary(opts: {
     }
   }
 
-  showPicker();
+  const wanted = BOOKS.find((b) => b.id === opts.openBookId);
+  if (wanted) void openReader(wanted);
+  else showPicker();
   return {
     element: root,
     cleanup: () => {

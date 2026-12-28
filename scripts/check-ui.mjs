@@ -6,10 +6,12 @@ import { registerHooks } from 'node:module';
 
 registerHooks({ resolve: (spec, ctx, next) => next(/^\.\.?\/[\w/]+$/.test(spec) ? `${spec}.ts` : spec, ctx) });
 const store = new Map();
+const tab = new Map();
 globalThis.window = {
+  sessionStorage: { getItem: (k) => tab.get(k) ?? null, removeItem: (k) => tab.delete(k), setItem: (k, v) => tab.set(k, v) },
   localStorage: { getItem: (k) => store.get(k) ?? null, removeItem: (k) => store.delete(k), setItem: (k, v) => store.set(k, v) },
 };
-const { nextStage, siteState, whenFree, withTimeout } = await import('../src/ui/flow.ts');
+const { nextStage, rememberPlace, siteState, takePlace, whenFree, withTimeout } = await import('../src/ui/flow.ts');
 const S = await import('../src/storage.ts');
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
@@ -55,6 +57,22 @@ const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
   const loose = main.match(/^\s*(const|let) .*= await import\('\.\/(?!game\/GameController)[^)]*\).*$/gm) ?? [];
   assert.deepEqual(loose, []);
+}
+
+// 3b. After an update she is back where she was, once; the save is not touched; every remembered page can be opened
+{
+  assert.equal(takePlace(), null);
+  rememberPlace(['minigames', undefined, 'play']);
+  assert.equal(store.size, 0, 'nothing is written into the save');
+  assert.deepEqual(takePlace(), ['minigames', undefined, 'play']);
+  assert.equal(takePlace(), null, 'only once, so a second refresh starts at home');
+  tab.set('smarthog_come_back', '{broken');
+  assert.equal(takePlace(), null);
+  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const pages = [...main.match(/const PAGES[^{]*\{([^}]*)\}/)[1].matchAll(/^\s*(\w+):/gm)].map((m) => m[1]);
+  const used = [...main.matchAll(/(?<=loadOr[\s\S]{0,260})\['(\w+)'(?:, [\w.]+)*\]/g)].map((m) => m[1]);
+  assert.ok(used.length >= 14, `${used.length} on-demand pages found`);
+  assert.deepEqual(used.filter((p) => p !== 'world' && !pages.includes(p)), []);
 }
 
 // 4. The big button: the first stage without a star, then the next islands

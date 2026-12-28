@@ -7,7 +7,7 @@
   box-sizing: border-box;
   width: 100%;
   max-width: 100%;
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--nav-h, 0px));
   padding: 13px 16px 16px;
   color: var(--pets-ink);
   overflow-x: hidden;

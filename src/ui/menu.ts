@@ -40,8 +40,8 @@ export function dockCard(opts: {
 const pill = (text: string, ready = false) => el('span', { className: `dock-pill${ready ? ' is-ready' : ''}`, text });
 
 /** The way sign to the sisters' Boss, on the home page and the Play page */
-export const bossCard = (muted: boolean, onClick: () => void): HTMLElement =>
-  dockCard({ id: 'boss', icon: '⛈️', art: ART_ASSETS.bossStormKing, title: t('dockBossTitle'), sub: t('dockBossSub'), muted, onClick });
+export const bossCard = (muted: boolean, onClick: () => void, badges?: Array<Node | null>): HTMLElement =>
+  dockCard({ id: 'boss', icon: '⛈️', art: ART_ASSETS.bossStormKing, title: t('dockBossTitle'), sub: t('dockBossSub'), badges, muted, onClick });
 
 function menuScreen(icon: string, title: string, cards: HTMLElement[]): HTMLElement {
   return el('main', {
@@ -105,7 +105,10 @@ export function renderPlayScreen(opts: {
       muted,
       onClick: opts.onOpenCoop,
     }),
-    bossCard(muted, opts.onOpenBossBridge),
+    bossCard(muted, opts.onOpenBossBridge, [
+      pill(t('dockBossSame')),
+      save.coop.daily.bridgeDash?.date !== today || !save.coop.daily.bridgeDash.done.includes(0) ? pill(`● ${t('dockBossNew')}`, true) : null,
+    ]),
   ]);
 }
 

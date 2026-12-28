@@ -116,7 +116,7 @@ import {
 } from './ui/dialogs';
 import { GUESTS, isGuest, islandsOf, YEAR5_ISLAND } from './guests';
 import { ART_ASSETS, SPEED_STEPS, artText, createHeroAvatar, el, kidName, sisterOf, type SubjectFilterId } from './ui/dom';
-import { nextStage, whenFree, withTimeout } from './ui/flow';
+import { nextStage, takePlace, whenFree, withTimeout, type Place } from './ui/flow';
 import { createHudOverlay, type HudView } from './ui/hud';
 import { createLoadProblem } from './ui/loadProblem';
 import { createNavBar, renderPlayScreen, townNotes, type NavTab } from './ui/menu';
@@ -805,19 +805,43 @@ function createLoadingCard(message: string): HTMLElement {
 }
 
 /** Clears the screen and offers another try, or a refresh when a new version is online. */
-function showLoadError(onRetry: () => void, onBack: () => void = showWorld, backLabel?: string) {
+function showLoadError(place: Place, onRetry: () => void, onBack: () => void = showWorld, backLabel?: string) {
   gameEl.classList.remove('is-active');
   clearCurrentScreen();
   if (screenMode === 'playing') setScreen('world');
-  uiEl.append(createLoadProblem({ getSave: () => save, onRetry, onBack, backLabel }));
+  uiEl.append(createLoadProblem({ getSave: () => save, place, onRetry, onBack, backLabel }));
+}
+
+/** Pages a refresh can come back to. A run is not one: she starts it herself, and iPad has no voice before the first tap. */
+const PAGES: Record<string, (...args: any[]) => unknown> = {
+  island: navigateToIsland,
+  today: () => showToday(),
+  todayRead: openAdventureReader,
+  skills: showSkills,
+  sheet: showPracticeSheet,
+  weekly: showWeekly,
+  library: showLibrary,
+  minigames: showMiniGames,
+  coop: showCoop,
+  town: showTown,
+  factory: showFactory,
+  pets: showPets,
+  stocks: showStocks,
+  contracts: showContracts,
+};
+
+function openPlace([page, ...args]: Place): void {
+  if (Object.hasOwn(PAGES, page)) void PAGES[page](...args);
 }
 
 /** Loads part of the game behind a loading card. Null: she went somewhere else, or it failed and the retry card is up. */
 async function loadOr<T>(
   load: () => Promise<T>,
-  onRetry: () => void,
+  /** Where a refresh brings her back to */
+  place: Place,
   onBack: () => void = showWorld,
-  backLabel?: string
+  backLabel?: string,
+  onRetry: () => void = () => openPlace(place)
 ): Promise<T | null> {
   const token = navToken;
   if (!uiEl.querySelector('.loading-card')) uiEl.append(createLoadingCard(t('loadingPage')));
@@ -828,7 +852,7 @@ async function loadOr<T>(
     return got;
   } catch (err) {
     console.error(err);
-    if (token === navToken) showLoadError(onRetry, onBack, backLabel);
+    if (token === navToken) showLoadError(place, onRetry, onBack, backLabel);
     return null;
   }
 }
@@ -836,7 +860,7 @@ async function loadOr<T>(
 async function navigateToIsland(age: number) {
   clearCurrentScreen();
   uiEl.append(createLoadingCard(t('loadingIsland', { island: islandName(age) })));
-  const island = await loadOr(() => loadIslandData(age), () => void navigateToIsland(age));
+  const island = await loadOr(() => loadIslandData(age), ['island', age]);
   if (island) showIsland(island);
 }
 
@@ -851,7 +875,7 @@ async function playStage(next: { age: number; index: number }, retry: () => void
   primeSpeech(save.muted); // still inside the tap; iPad blocks speech that starts later
   clearCurrentScreen();
   uiEl.append(createLoadingCard(t('loadingStage')));
-  const island = await loadOr(() => loadIslandData(next.age), retry);
+  const island = await loadOr(() => loadIslandData(next.age), ['island', next.age], showWorld, undefined, retry);
   if (!island) return;
   currentIsland = island;
   currentFilter = 'mix';
@@ -978,7 +1002,7 @@ async function startRun(
   const failed = () => {
     if (token !== navToken) return;
     controller?.stop();
-    showLoadError(() => void startRun(age, stage, isReview, isSubjectPractice, practiceList, isAdventure, bossOnly));
+    showLoadError(isAdventure ? ['today'] : ['island', age], () => void startRun(age, stage, isReview, isSubjectPractice, practiceList, isAdventure, bossOnly));
   };
   const ctrl = await withTimeout(ensureController()).catch((err) => {
     console.error(err);
@@ -1189,7 +1213,7 @@ async function showFactory() {
   clearCurrentScreen();
   setScreen('factory');
   playSfx('click', save.muted);
-  const mod = await loadOr(() => import('./economy'), () => void showFactory(), () => void showTown(), t('townTitle'));
+  const mod = await loadOr(() => import('./economy'), ['factory'], () => void showTown(), t('townTitle'));
   if (!mod) return;
   const { element, cleanup } = mod.renderFactoryScreen({
     getSave: () => save,
@@ -1217,7 +1241,7 @@ async function showPets() {
   clearCurrentScreen();
   setScreen('pets');
   playSfx('click', save.muted);
-  const mod = await loadOr(() => import('./economy'), () => void showPets(), () => void showTown(), t('townTitle'));
+  const mod = await loadOr(() => import('./economy'), ['pets'], () => void showTown(), t('townTitle'));
   if (!mod) return;
   const { element, cleanup } = mod.renderPetsScreen({
     getSave: () => save,
@@ -1234,7 +1258,7 @@ async function showPets() {
         saveState(save);
         return questions;
       } catch (err) {
-        if (token === navToken) showLoadError(() => void showPets(), () => void showTown(), t('townTitle'));
+        if (token === navToken) showLoadError(['pets'], () => void showPets(), () => void showTown(), t('townTitle'));
         throw err;
       }
     },
@@ -1272,7 +1296,7 @@ async function showStocks() {
   clearCurrentScreen();
   setScreen('stocks');
   playSfx('click', save.muted);
-  const mod = await loadOr(() => import('./economy'), () => void showStocks(), () => void showTown(), t('townTitle'));
+  const mod = await loadOr(() => import('./economy'), ['stocks'], () => void showTown(), t('townTitle'));
   if (!mod) return;
   const { element, cleanup } = mod.renderStocksScreen({
     getSave: () => save,
@@ -1295,7 +1319,7 @@ async function showContracts() {
   clearCurrentScreen();
   setScreen('contracts');
   playSfx('click', save.muted);
-  const mod = await loadOr(() => import('./economy'), () => void showContracts(), () => void showTown(), t('townTitle'));
+  const mod = await loadOr(() => import('./economy'), ['contracts'], () => void showTown(), t('townTitle'));
   if (!mod) return;
   const { element, cleanup } = mod.renderContractsScreen({
     getSave: () => save,
@@ -1322,7 +1346,7 @@ async function showMiniGames(initialGame?: MiniGameId, returnTo: 'world' | 'isla
     if (returnTo === 'island' && currentIsland) showIsland(currentIsland);
     else showWorld();
   };
-  const mod = await loadOr(() => import('./minigames'), () => void showMiniGames(initialGame, returnTo), back);
+  const mod = await loadOr(() => import('./minigames'), ['minigames', initialGame, returnTo], back);
   if (!mod) return;
   const { element, cleanup } = mod.renderMiniGameHub({
     save,
@@ -1362,7 +1386,7 @@ async function showMiniGames(initialGame?: MiniGameId, returnTo: 'world' | 'isla
   window.scrollTo(0, 0);
 }
 
-async function showCoop(startWith?: CoopMode) {
+async function showCoop(startWith?: CoopMode, returnTo: 'world' | 'play' = 'world') {
   stopSpeech();
   controller?.stop();
   gameEl.classList.remove('is-active');
@@ -1377,7 +1401,7 @@ async function showCoop(startWith?: CoopMode) {
         // The games also work without the island questions
         Promise.all([6, 7, 8].map(loadIslandData)).catch(() => []),
       ]),
-    () => void showCoop(startWith)
+    ['coop', startWith, returnTo]
   );
   if (!loaded) return;
   const [{ renderCoopHub }, islands] = loaded;
@@ -1477,7 +1501,8 @@ async function showCoop(startWith?: CoopMode) {
       return { claimed: true, coop: save.coop };
     },
     onSendCheer: sendCheer,
-    onBack: () => showWorld(),
+    backLabel: t(returnTo === 'play' ? 'navPlay' : 'backToMap'),
+    onBack: () => (returnTo === 'play' ? showPlay() : showWorld()),
   });
   activeCleanup = cleanup;
   uiEl.append(element);
@@ -1498,7 +1523,7 @@ const TOWN_HOUSES = { factory: showFactory, pets: showPets, stocks: showStocks, 
 
 async function showTown() {
   showMenuPage('town', () => createLoadingCard(t('townTitle')));
-  const mod = await loadOr(() => import('./town'), () => void showTown());
+  const mod = await loadOr(() => import('./town'), ['town']);
   if (!mod) return;
   showMenuPage('town', () =>
     mod.renderTown({
@@ -1519,8 +1544,8 @@ function showPlay() {
     renderPlayScreen({
       save,
       onOpenMiniGames: () => void showMiniGames(),
-      onOpenCoop: () => void showCoop(),
-      onOpenBossBridge: () => void showCoop('bridgeDash'),
+      onOpenCoop: () => void showCoop(undefined, 'play'),
+      onOpenBossBridge: () => void showCoop('bridgeDash', 'play'),
     })
   );
 }
@@ -1535,7 +1560,7 @@ async function showWeekly(initialHero = save.heroId) {
         import('./ui/weekly'),
         Promise.all([...ages].filter((age) => age in DEFAULT_SUMMARIES).map(loadIslandData)),
       ]),
-    () => void showWeekly(initialHero)
+    ['weekly', initialHero]
   );
   if (!loaded) return;
   const [{ renderWeeklyScreen }, islands] = loaded;
@@ -1559,7 +1584,7 @@ async function showSkills() {
   showMenuPage('skills', () => createLoadingCard(t('skillsTitle', { name: kidName(save.heroId) })));
   const loaded = await loadOr(
     () => Promise.all([import('./ui/skills'), Promise.all(islandsOf(save.heroId).map(loadIslandData))]),
-    () => void showSkills(),
+    ['skills'],
     () => showToday(),
     t('navToday')
   );
@@ -1586,7 +1611,7 @@ async function showPracticeSheet(heroId: HeroId, from: 'skills' | 'weekly') {
         import('./ui/worksheet'),
         pickPracticeSheet(heroId === save.heroId ? save : loadHeroProfile(heroId), loadIslandData),
       ]),
-    () => void showPracticeSheet(heroId, from),
+    ['sheet', heroId, from],
     back,
     t('back')
   );
@@ -1636,9 +1661,10 @@ async function startAdventureRun() {
   uiEl.append(createLoadingCard(t('loadingStage')));
   const questions = await loadOr(
     () => pickAdventureQuestions(save, loadIslandData),
-    () => void startAdventureRun(),
+    ['today'],
     () => showToday(),
-    t('navToday')
+    t('navToday'),
+    () => void startAdventureRun()
   );
   if (!questions) return;
   const stage: StageData = { index: 0, title: t('todayStageTitle'), subject: 'Mixed', biome: 'meadow', questions };
@@ -1650,7 +1676,7 @@ async function openAdventureReader() {
   showMenuPage('today', () => createLoadingCard(t('libraryOpening')));
   const loaded = await loadOr(
     () => Promise.all([import('./library/reader'), book.load!()]),
-    () => void openAdventureReader(),
+    ['todayRead'],
     () => showToday(),
     t('navToday')
   );
@@ -1680,9 +1706,10 @@ async function lookBack(kind: 'see' | 'tell') {
   const sister = kidName(sisterOf(heroId));
   const found = await loadOr(
     () => pickLookBack(save, loadIslandData),
-    () => void lookBack(kind),
+    ['today'],
     () => showToday(),
-    t('navToday')
+    t('navToday'),
+    () => void lookBack(kind)
   );
   if (!found) return;
   const { missed, learned } = found;
@@ -1730,7 +1757,7 @@ function confirmBooks(onClose: () => void) {
       showWorld();
       confirmBooks(rerenderCurrentMenu);
     };
-    void loadOr(() => import('./library/confirm'), again).then((mod) => {
+    void loadOr(() => import('./library/confirm'), ['world'], showWorld, undefined, again).then((mod) => {
       if (!mod) return;
       activeDialog = mod.openConfirmBooksDialog({
         libraries: READERS.map((heroId) => ({ heroId, library: loadHeroProfile(heroId).library })),
@@ -1744,16 +1771,17 @@ function confirmBooks(onClose: () => void) {
   });
 }
 
-async function showLibrary() {
+async function showLibrary(bookId?: string) {
   stopSpeech();
   controller?.stop();
   gameEl.classList.remove('is-active');
   clearCurrentScreen();
   setScreen('library');
-  const mod = await loadOr(() => import('./library'), () => void showLibrary());
+  const mod = await loadOr(() => import('./library'), ['library', bookId]);
   if (!mod) return;
   const { element, cleanup } = mod.renderLibrary({
     getSave: () => save,
+    openBookId: bookId,
     update: updateLibrary,
     heroEquipped: getAllHeroEquipped(),
     onPickReader: (heroId) => {
@@ -1823,6 +1851,9 @@ document.documentElement.style.setProperty('--art-bg-url', `url("${bgUrl}")`);
 syncDocumentPreferences();
 scheduleBreakReminder();
 showWorld();
+// Back from the refresh button of a page that did not load
+const comeBack = takePlace();
+if (comeBack) openPlace(comeBack);
 watchSaveProblems(handleSaveProblem);
 // Asks the browser not to clear the save by itself; it may say no
 void navigator.storage?.persist?.().catch(() => {});

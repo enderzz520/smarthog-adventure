@@ -89,12 +89,12 @@ export function createCareTab(ctx: PetCtx) {
   };
 
   /** Saves the result and tells her what changed. Returns false when the pet said no. */
-  const settle = (out: CareOutcome, text: string): boolean => {
+  const settle = (out: CareOutcome, text: string, saved = false): boolean => {
     if ('refused' in out) {
       go('idle', fill(REFUSED[out.refused]));
       return false;
     }
-    ctx.commit(out.save);
+    if (!saved) ctx.commit(out.save);
     const news = out.happened.map((what) => describeEvent(what, ctx.petName())).filter(Boolean);
     const big = out.happened.some((w) => w === 'young' || w === 'friend' || w.startsWith('grown'));
     ctx.sfx(big ? 'victory' : 'correct');
@@ -122,7 +122,11 @@ export function createCareTab(ctx: PetCtx) {
       settle(out, '');
       return;
     }
-    // Chew first, then show what it thought of it
+    // Paid and counted at once; chew first, then show what it thought of it
+    ctx.commit(out.save);
+    ctx.paintCoins();
+    const left = stage.room.closest('.pet-care')?.querySelector(`[data-food='${food.id}'] .pet-food-price`);
+    if (left) left.textContent = priceOf(food);
     mode = 'feed';
     stage.pose('eat');
     stage.holder.append(el('span', { className: 'pet-bite', children: [foodArt(food)] }));
@@ -130,7 +134,7 @@ export function createCareTab(ctx: PetCtx) {
     ctx.say('Munch, munch…');
     dockLocked(stage.room);
     ctx.later(1300, () => {
-      settle(out, fill(TASTE[taste], { food: food.name }));
+      settle(out, fill(TASTE[taste], { food: food.name }), true);
       mood = taste === 'meh' ? 'idle' : 'happy';
       const { care } = out.save.pets.growth[ctx.petId()];
       mode = care && care.full >= ENOUGH ? 'idle' : 'feed';
@@ -140,6 +144,9 @@ export function createCareTab(ctx: PetCtx) {
 
   const dockLocked = (room: HTMLElement) => room.closest('.pet-care')?.classList.add('is-busy');
 
+  const priceOf = (food: FoodDef) =>
+    food.material ? `You have ${ctx.getSave().factory.materials[food.material] ?? 0}` : food.cost ? `${food.cost} coins` : 'Free';
+
   const foodTray = (stage: Stage) => {
     const save = ctx.getSave();
     const care = careOf(save, ctx.petId());
@@ -147,14 +154,14 @@ export function createCareTab(ctx: PetCtx) {
     const stock = FOODS.filter((f) => !f.material || (save.factory.materials[f.material] ?? 0) > 0);
     for (const food of stock) {
       const known = care.tasted.includes(food.id) ? tasteFor(ctx.petId(), food, save.pets) : null;
-      const price = food.material ? `You have ${save.factory.materials[food.material]}` : food.cost ? `${food.cost} coins` : 'Free';
+      const price = priceOf(food);
       const btn = el('button', {
         className: `pet-food${!food.material && food.cost > save.coins ? ' is-dear' : ''}`,
-        attrs: { type: 'button', 'aria-label': `${food.name}, ${price}${known === 'loved' ? ', favourite' : ''}` },
+        attrs: { type: 'button', 'data-food': food.id, 'aria-label': `${food.name}, ${price}${known === 'loved' ? ', favourite' : ''}` },
         children: [
           foodArt(food),
           el('strong', { text: food.name }),
-          el('span', { text: price }),
+          el('span', { className: 'pet-food-price', text: price }),
           known === 'loved' ? propArt('heart', 'pet-food-mark') : null,
         ],
       });
@@ -243,7 +250,7 @@ export function createCareTab(ctx: PetCtx) {
         if (no) {
           line = fill(REFUSED[no]);
           ctx.say(line);
-        } else go(next, next === 'feed' ? fill('Drag something tasty to {name}.') : next === 'choose' ? 'Which game?' : '');
+        } else go(next, next === 'feed' ? fill('Tap a food. Then tap {name}.') : next === 'choose' ? 'Which game?' : '');
       },
     });
   };

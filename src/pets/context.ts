@@ -11,6 +11,8 @@ export interface PetCtx {
   render: () => void;
   /** Runs once unless the screen is redrawn or left first */
   later: (ms: number, run: () => void) => void;
+  /** New coins in the top bar without redrawing the page */
+  paintCoins: () => void;
   say: (text: string) => void;
   sfx: (kind: SfxKind) => void;
   calm: () => boolean;

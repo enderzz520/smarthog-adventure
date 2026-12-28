@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { playNote, playSfx, speakQuestion, stopSpeech } from '../audio';
 import { backdropFor } from '../biomes';
 import { paintBackdrop } from '../game/backdropLayers';
@@ -180,7 +181,7 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
   nextBtn.hidden = true;
   const progressEl = el('span', { className: 'coop-pill' });
 
-  const canvas = el('canvas', { className: 'coop-canvas', attrs: { 'aria-label': 'Twin-Hero Bridge' } });
+  const canvas = el('canvas', { className: 'coop-canvas', attrs: { 'aria-label': t('dockBossTitle') } });
   const ctx = canvas.getContext('2d')!;
   drawIconsOn(ctx);
   /** Answers keep their own emoji: they are part of the question */
@@ -268,7 +269,7 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
         className: 'coop-topbar crayon-frame',
         children: [
           el('button', { className: 'coop-btn coop-back', text: '← Team Hub', onClick: () => o.onExit() }),
-          el('h1', { text: '🌉 Twin-Hero Bridge Dash' }),
+          el('h1', { text: `🌉 ${t('dockBossTitle')}` }),
           progressEl,
         ],
       }),

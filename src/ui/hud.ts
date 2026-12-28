@@ -69,7 +69,7 @@ export function createHudOverlay(opts: {
   // --- Top-Left Hero & Squad Glass Panel ---
   const heroAvatar = createHeroAvatar(opts.heroId, 56, 'hud-avatar-img', opts.equipped);
   const hpFill = el('div', { className: 'hud-hp-fill' });
-  const hpText = el('span', { className: 'hud-hp-text', text: '100 / 100' });
+  const hpText = el('span', { className: 'hud-hp-text', text: '' });
   const hpWrap = el('div', {
     className: 'hud-hp-bar',
     children: [
@@ -417,7 +417,7 @@ export function createHudOverlay(opts: {
     const hpPct = Math.round((hp / maxHp) * 100);
     hpFill.style.width = `${hpPct}%`;
     hpFill.classList.toggle('is-low', hpPct <= 35);
-    hpText.textContent = `${Math.round(hp)} / ${Math.round(maxHp)}`;
+    hpText.textContent = `${t('hudHpLabel')} ${Math.round(hp)}/${Math.round(maxHp)}`;
     hpWrap.setAttribute('aria-label', `${t('hudHpLabel')}: ${Math.round(hp)} / ${Math.round(maxHp)}`);
 
     const squad = Math.max(1, hud.squadCount ?? 1);

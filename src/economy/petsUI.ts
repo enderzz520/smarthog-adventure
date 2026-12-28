@@ -42,6 +42,7 @@ const COPY = {
   payCoins: `🪙 ${FUSION_COIN_COST} Coins`,
   payMats: '💎 1 Crystal + 🍯 1 Honey',
   fuse: '✨ Mix them!',
+  fuseFirst: 'Pick two friends first',
   fusedCap: `Your home is full of mixed friends (${MAX_FUSED_PETS}).`,
   recipes: 'Secret mixes',
   discovered: 'You made this one!',
@@ -183,7 +184,7 @@ export function renderPetsScreen(opts: {
 
     const fuseBtn = el('button', {
       className: 'pets-btn pets-btn-primary',
-      text: COPY.fuse,
+      text: !preview ? COPY.fuseFirst : already || full || canPay ? COPY.fuse : payWith === 'coins' ? COPY.needCoins : COPY.needMats,
       attrs: { type: 'button' },
     });
     if (!preview || already || full || !canPay) fuseBtn.setAttribute('disabled', 'true');
@@ -268,7 +269,7 @@ export function renderPetsScreen(opts: {
       children: NAMED_FUSIONS.map((recipe) => {
         const found = save.pets.fused.some((f) => f.id === recipe.id);
         const parentNames = recipe.parents
-          .map((id) => pets.find((p) => p.id === id)?.name ?? ITEM_NAME(id))
+          .map((id) => pets.find((p) => p.id === id)?.name ?? `${ITEM_NAME(id)} (not met yet)`)
           .join(' + ');
         return el('div', {
           className: `pets-recipe${found ? ' is-found' : ''}`,
@@ -322,6 +323,9 @@ export function renderPetsScreen(opts: {
       }, ms);
       timers.add(timer);
     },
+    paintCoins: () => {
+      root.querySelector('.pets-pill')?.replaceWith(coinPill());
+    },
     say: (text) => {
       const line = root.querySelector('.pet-line');
       if (line && line.textContent !== text) line.textContent = text;
@@ -347,6 +351,15 @@ export function renderPetsScreen(opts: {
     { id: 'book', label: 'Pet Book', view: book.view },
     { id: 'fusion', label: 'Fusion Lab', view: () => renderFusion(opts.getSave()) },
   ];
+
+  const coinPill = () => {
+    const { coins } = opts.getSave();
+    return el('span', {
+      className: 'pets-pill',
+      attrs: { 'aria-label': `${coins} ${coins === 1 ? 'coin' : 'coins'}` },
+      children: [el('img', { attrs: { src: './assets/items/coin.png', alt: '' } }), String(coins)],
+    });
+  };
 
   const render = () => {
     stopTimers();
@@ -383,11 +396,7 @@ export function renderPetsScreen(opts: {
             )
           ),
         }),
-        el('span', {
-          className: 'pets-pill',
-          attrs: { 'aria-label': `${save.coins} ${save.coins === 1 ? 'coin' : 'coins'}` },
-          children: [el('img', { attrs: { src: './assets/items/coin.png', alt: '' } }), String(save.coins)],
-        }),
+        coinPill(),
       ],
     });
 
