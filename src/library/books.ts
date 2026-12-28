@@ -1,7 +1,7 @@
 /** Book list. Sources, rights check and open questions: LIBRARY-BOOKS.md (keep the two in step). */
 export interface BookText {
-  /** `art`: picture shown above the first page, a path under public/ */
-  chapters: Array<{ title: string; pages: string[][]; art?: string }>;
+  /** `art`: picture for the first page, or a list with one for each page; paths under public/ */
+  chapters: Array<{ title: string; pages: string[][]; art?: string | string[] }>;
 }
 
 export interface LibraryBook {
@@ -24,7 +24,7 @@ export interface LibraryBook {
   stars: 1 | 2 | 3;
   /** Shown above the Read it now button */
   grownUpNote?: string;
-  /** Public-domain books only: full text, loaded when opened. Books without it are cards. */
+  /** Public-domain books and our own only: full text, loaded when opened. Books without it are cards. */
   load?: () => Promise<{ default: BookText }>;
 }
 
@@ -36,6 +36,16 @@ export const BORROW_LINKS = [
 ] as const;
 
 export const BOOKS: LibraryBook[] = [
+  {
+    id: 'bo-foggy-post',
+    title: 'Bo and the Foggy Post',
+    author: 'SmartHog Stories',
+    blurb: 'Bo the pelican has one last letter to deliver. But thick fog is rolling in from the sea!',
+    emoji: '✉️',
+    colors: ['#cffafe', '#67e8f9'],
+    stars: 1,
+    load: () => import('./texts/bo-foggy-post.json'),
+  },
   {
     id: 'peter-rabbit',
     title: 'The Tale of Peter Rabbit',

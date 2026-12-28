@@ -29,6 +29,12 @@
 - Peter Pan 在英国另有一项给 Great Ormond Street Hospital 的版税权，只在英国有效。
 - "Peter Rabbit" 的名字和形象可能仍是商标。家里用问题不大，不要拿它做宣传或卖东西。这一条没有去查商标登记。
 
+**我们自己写的书**（不是公版书，版权是我们自己的）：
+
+| 书 | 作者名 | 正文 | 插图和封面 | 章 / 页 |
+|---|---|---|---|---|
+| Bo and the Foggy Post（2026） | SmartHog Stories | 我们自己写的，`src/library/texts/bo-foggy-post.json` | Rumi 用 Muse 画，6 页各一张，封面一张（还没到，先只有字和色块封面） | 1 / 6 |
+
 ## 只有书目卡的书（仍有版权）
 
 游戏里只有书名、作者、我写的一句简介和自绘封面，没有正文、原封面或原插图。
@@ -52,11 +58,11 @@
 
 | 星 | 意思 | 书 |
 |---|---|---|
-| 1 | 一次读完 | Peter Rabbit、Billie B Brown |
+| 1 | 一次读完 | Bo and the Foggy Post、Peter Rabbit、Billie B Brown |
 | 2 | 短章节书，几天读完 | The 13-Storey Treehouse、Isadora Moon、Dinosaurs Before Dark |
 | 3 | 长书，慢慢读 | Oz、Alice、Peter Pan、Matilda、Charlotte’s Web、The Magic Faraway Tree、Winnie-the-Pooh |
 
-能在游戏里读的 4 本按正文长度分；8 本借阅书是凭常识估的长度，没有查证。
+能在游戏里读的 5 本按正文长度分；8 本借阅书是凭常识估的长度，没有查证。
 
 ## 没有查实的
 
