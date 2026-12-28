@@ -10,6 +10,7 @@ import { playSfx } from '../audio';
 import { GUEST_IDS, GUESTS, isGuest, islandsOf, isYear5, YEAR5_ISLAND } from '../guests';
 import { stagePlan, STAGES_PER_CHAPTER } from '../game/chapters';
 import { islandName, t } from '../i18n';
+import { reviewCount } from '../practice';
 import { isStageUnlocked } from '../storage';
 import type {
   ChestRarity,
@@ -467,7 +468,7 @@ export function renderIslandScreen(opts: {
   utilities: UtilityHandlers;
 }): HTMLElement {
   const isIsland4 = opts.island.age === 4;
-  const missedCount = (opts.save.missedByIsland[String(opts.island.age)] ?? []).length;
+  const missedCount = reviewCount(opts.save, opts.island);
 
   const specialActionBtn = isIsland4
     ? el('button', {
@@ -907,6 +908,8 @@ export function renderPostStageScreen(opts: {
   award: StageAward;
   onOpenChest: () => void;
   hasNextStage: boolean;
+  /** Questions waiting in the Review Cove of this island */
+  reviewCount: number;
   onPickSticker: (sticker: string) => void;
   onExplainMissed: (record: MissedAnswerRecord) => void;
   onNextStage: () => void;
@@ -1069,7 +1072,7 @@ export function renderPostStageScreen(opts: {
 
   // Islands 6–8 (or Review Cove) Post-Stage Celebration OR Friendly Retry Screen
   const didWin = opts.result.won !== false;
-  const missedCount = (opts.save.missedByIsland[String(opts.result.age)] ?? []).length;
+  const missedCount = opts.reviewCount;
   const missedSection = createMissedQuestionsSection(
     opts.result.missedDetails ?? [],
     opts.save.muted,
