@@ -34,8 +34,6 @@ export interface QuestionItem {
   base?: QuestionItem;
   /** Version asked last in this run, when the topic came up a second time */
   lastAsked?: number;
-  /** The options were mixed for a Boss, so no recorded clip matches */
-  noClip?: boolean;
 }
 
 export type QuestionVariant = Partial<

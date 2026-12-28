@@ -437,35 +437,26 @@ for (const base of varied) {
   }
 }
 
-/* ---------- 2. Boss doors: the fake door is never right by accident ---------- */
+/* ---------- 2. Boss doors: the fake door is the question's own wrong answer, on either side ---------- */
 
 let doors = 0;
-const text = (s) => s.trim().toLowerCase();
 for (const island of islands) {
   for (const stage of island.stages) {
     for (let start = 0; start < 3; start++) {
       const questions = stage.questions.map((q) => (q.variants ? A.withVariant(q, start) : { ...q }));
       for (const q of questions) {
-        for (const fake of ['other', 'own']) {
-          for (let i = 0; i < 12; i++) {
-            const before = q.lastAsked ?? q.variant;
-            const door = doorQuestion(questions, new Set(questions.filter((o) => o !== q).map((o) => o.topicId)), [], fake, () => (i + 0.5) / 12);
-            assert.equal(door.topicId, q.topicId);
-            if (q.variants ?? q.base?.variants) {
-              assert.notEqual(door.variant, before, 'a Boss door has other numbers than the gate before it');
-              const expected = SOLVE[q.topicId](nums(door.prompt), A.withVariant(q, door.variant));
-              assert.ok(passes(expected, right(door)), door.prompt);
-              assert.ok(!passes(expected, wrong(door)), `${door.prompt} fake door ${wrong(door)}`);
-            }
-            assert.notEqual(text(right(door)), text(wrong(door)), door.prompt);
-            assert.equal(!door.emojiLeft, !door.emojiRight, `${door.prompt} has a picture on one door only`);
-            if (/^\D{0,2}\d/.test(right(door)) && /^\D{0,2}\d/.test(wrong(door)) && fake === 'other') {
-              assert.ok(!near(val(right(door)), val(wrong(door))) || right(door).replace(/[\d\s.,]/g, '') !== wrong(door).replace(/[\d\s.,]/g, ''), `${door.prompt} ${right(door)} | ${wrong(door)}`);
-            }
-            assert.equal(A.voiceClip(door), undefined, 'no recorded clip reads mixed doors');
-            doors++;
-          }
+        const seen = new Set();
+        for (let i = 0; i < 6; i++) {
+          const before = q.lastAsked ?? q.variant;
+          const door = doorQuestion(questions, new Set(questions.filter((o) => o !== q).map((o) => o.topicId)), [], () => (i + 0.5) / 6);
+          assert.equal(door.topicId, q.topicId);
+          const own = A.withVariant(q, door.variant ?? 0);
+          assert.deepEqual([door.prompt, right(door), wrong(door)], [own.prompt, right(own), wrong(own)]);
+          if (own.base) assert.notEqual(door.variant, before, 'a Boss door has other numbers than the gate before it');
+          seen.add(door.correct);
+          doors++;
         }
+        assert.equal(seen.size, 2, `${q.topicId}: the right door is always on the same side`);
       }
     }
   }
