@@ -629,6 +629,8 @@
   "confirmNone": "No books waiting.",
   "continuePlay": "Keep playing",
   "continueStart": "Start playing",
+  "halfRunFrom": "Go on from question {num}",
+  "halfRunEnd": "Go on to the end",
   "continueStage": "{island} • Stage {num}",
   "nextStageCard": "Next: Stage {num}",
   "homeToday": "Today: 3 small steps",

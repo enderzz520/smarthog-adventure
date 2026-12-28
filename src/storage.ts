@@ -1411,6 +1411,25 @@ export function recordStageResult(res: StageResult, questions: QuestionItem[]): 
   return save;
 }
 
+/** One answer of a run, at the moment it is given. The end of the run then only adds the stars. */
+export function recordAnswer(age: number, q: QuestionItem, ok: boolean, isBonus: boolean): SaveState {
+  const ids = isBonus ? [] : [q.topicId];
+  const res: StageResult = {
+    age,
+    stageIndex: -1,
+    isReview: true,
+    won: false,
+    correctCount: Number(ok),
+    totalCount: 1,
+    stars: 0,
+    clearedTopicIds: ok ? ids : [],
+    missedTopicIds: ok ? [] : ids,
+    missedDetails: [],
+    bonusAnswers: isBonus ? [{ topicId: q.topicId, subject: q.subject, age: q.age ?? age, ok, variant: q.variant }] : [],
+  };
+  return recordStageResult(res, [q]);
+}
+
 export function addSticker(sticker: string): SaveState {
   const save = loadSave();
   if (sticker) {
