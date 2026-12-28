@@ -56,7 +56,7 @@
 
 ## 读完的星级
 
-星星按书的长度给，读完才点亮，重读不加。借阅书要家长输 PIN 确认后才给星和证书。数字在 `src/library/books.ts` 的 `stars`。
+星星按书的长度给，读完才点亮，重读不加。站内的书在游戏里翻到最后一页才直接算读完；没翻到就点 Finished，会问是不是在别处读的，和借阅书一样，要家长输 PIN 确认后才给星和证书。数字在 `src/library/books.ts` 的 `stars`。
 
 | 星 | 意思 | 书 |
 |---|---|---|
@@ -65,6 +65,12 @@
 | 3 | 长书，慢慢读 | Oz、Alice、Peter Pan、Matilda、Charlotte’s Web、The Magic Faraway Tree、Winnie-the-Pooh |
 
 能在游戏里读的 5 本按正文长度分；8 本借阅书是凭常识估的长度，没有查证。
+
+## 读完一章的理解题
+
+题目在 `src/library/questions.json`：长书每章两道，一章的短书四道。每题三个选项，记着正确答案的位置、依据在这一章的第几页、依据的原文。答题不给金币和星，也不存档。
+
+加一本站内的书要做三件事：正文放 `src/library/texts/`；在 `src/library/books.ts` 写 `load` 和总页数 `pages`；给每一章出题。改完跑 `npm run check:library`，它查依据是否一字不差、选项长短是否接近、答案位置是否均匀、页数对不对。
 
 ## 没有查实的
 

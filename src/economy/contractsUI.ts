@@ -60,7 +60,7 @@ const COPY = {
   breakContract: 'Put It Back',
   keepGoing: 'Keep Going',
   confirmBreak: 'Yes, Put It Back',
-  parentJobs: 'Mom & Dad Job Publisher',
+  parentJobs: 'Mum & Dad Job Publisher',
   parentUnlock: 'Unlock with Parent PIN',
   parentLock: 'Hide parent form',
   publish: 'Publish Job',
@@ -440,7 +440,7 @@ export function renderContractsScreen(opts: {
                 el('p', { className: 'ch-copy', text: job.standard }),
                 el('p', {
                   className: 'ch-meta',
-                  children: [artText(`${job.source === 'parent' ? 'Mom & Dad · ' : ''}${jobKindLabel(job.kind)}${target ? ` · ${target}` : ''} · ${job.durationHours}h · 🪙 +${job.rewardCoins} · deposit ${depositFor(save, job)}`)],
+                  children: [artText(`${job.source === 'parent' ? 'Mum & Dad · ' : ''}${jobKindLabel(job.kind)}${target ? ` · ${target}` : ''} · ${job.durationHours}h · 🪙 +${job.rewardCoins} · deposit ${depositFor(save, job)}`)],
                 }),
                 note ? el('p', { className: 'ch-meta', text: note }) : null,
               ],
@@ -767,7 +767,7 @@ export function renderContractsScreen(opts: {
       depositCoins: draft.depositCoins,
     });
     draft = defaultDraft();
-    commitAndPaint(next, 'Mom & Dad job posted.');
+    commitAndPaint(next, 'Mum & Dad job posted.');
   });
 
   listen(root, 'keydown', (e) => {

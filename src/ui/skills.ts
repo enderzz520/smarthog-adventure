@@ -2,6 +2,7 @@ import './skills.css';
 import { playSfx } from '../audio';
 import { islandName, t } from '../i18n';
 import { skillState, type SkillState } from '../learning';
+import { pencils } from '../minigames/pencil';
 import type { IslandData, SaveState } from '../types';
 import { openNativeDialog, type DialogHandle } from './dialogs';
 import { drawnEl as el, getSubjectVisual, kidName, type SubjectVisual } from './dom';
@@ -20,15 +21,19 @@ const STATES = [
 ] as const satisfies ReadonlyArray<{ state: SkillState; key: string; hint: string }>;
 
 /** One mark about 20 units wide around 0,0. Shape and colour both differ, so colour is never the only cue. */
+const LINE = 'stroke="#4e4642" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"';
+/** Cut from paper: a pale rim keeps the mark apart from the leaves of the tree */
+const cutOut = (d: string, colour: string, more = '') =>
+  `<path d="${d}" stroke="#fffdf6" stroke-width="4.6" stroke-linejoin="round"/><path d="${d}" fill="${colour}" ${LINE}/>${more}`;
+const PETALS = [0, 72, 144, 216, 288].map((a) => {
+  const at = (r: number, turn: number) => `${(r * Math.sin(((a + turn) * Math.PI) / 180)).toFixed(1)} ${(-r * Math.cos(((a + turn) * Math.PI) / 180)).toFixed(1)}`;
+  return `M0 0C${at(7, -48)} ${at(12, -34)} ${at(10.4, 0)}C${at(12, 34)} ${at(7, 48)} 0 0Z`;
+}).join('');
 const MARKS: Record<SkillState, string> = {
-  mastered: `${[0, 72, 144, 216, 288]
-    .map((a) => `<circle cx="0" cy="-5.6" r="4.6" transform="rotate(${a})" fill="#f58fb0" stroke="#2b2d42" stroke-width="1.3"/>`)
-    .join('')}<circle r="3.4" fill="#f7c948" stroke="#2b2d42" stroke-width="1.3"/>`,
-  growing:
-    '<path d="M0 -10 C8.5 -5 8.5 5 0 10 C-8.5 5 -8.5 -5 0 -10 Z" fill="#4fa65b" stroke="#2b2d42" stroke-width="1.3"/><path d="M0 -6 V6" stroke="#2b2d42" stroke-width="1" stroke-linecap="round"/>',
-  again:
-    '<path d="M0 -10 C4 -4 7.5 -0.5 7.5 3.4 A7.5 7 0 0 1 -7.5 3.4 C-7.5 -0.5 -4 -4 0 -10 Z" fill="#5fb4e5" stroke="#2b2d42" stroke-width="1.3"/>',
-  new: '<circle r="5" fill="#fffdf6" stroke="#6f8a72" stroke-width="1.4" stroke-dasharray="2.4 1.8"/>',
+  mastered: cutOut(PETALS, '#f28fb3', `<circle r="3.2" fill="#f7c948" ${LINE}/>`),
+  growing: cutOut('M0 -10C8.5 -5 8.5 5 0 10C-8.5 5 -8.5 -5 0 -10Z', '#3f9a55', '<path d="M0 -7V10M0 -1L3.6 -4M0 4L3.6 1M0 -1L-3.6 -4M0 4L-3.6 1" fill="none" stroke="#dff0c8" stroke-width="1" stroke-linecap="round"/>'),
+  again: cutOut('M0 -10C4 -4 7.5 -0.5 7.5 3.4A7.5 7 0 0 1 -7.5 3.4C-7.5 -0.5 -4 -4 0 -10Z', '#58aee2', '<path d="M-3.8 3.4C-3.6 5.4 -2.4 6.6 -0.8 7" fill="none" stroke="#fffdf6" stroke-width="1.5" stroke-linecap="round"/>'),
+  new: '<circle r="5" fill="#fffdf6" stroke="#5f7a52" stroke-width="1.3" stroke-dasharray="2.4 1.8"/>',
 };
 
 function svg(viewBox: string, inner: string, className: string): HTMLElement {
@@ -55,17 +60,27 @@ function createTree(skills: Skill[]): HTMLElement {
   });
   const w = 4 + canopy / 10;
   const puffs = 11;
-  const puffWidth = 2 * canopy * Math.sin(Math.PI / puffs);
-  const crown = Array.from({ length: puffs + 1 }, (_, i) => {
-    const a = (i / puffs) * 2 * Math.PI;
-    const at = `${(100 + canopy * Math.cos(a)).toFixed(1)} ${(cy + canopy * Math.sin(a)).toFixed(1)}`;
-    return i === 0 ? `M${at}` : `A${(puffWidth * 0.62).toFixed(1)} ${(puffWidth * 0.62).toFixed(1)} 0 0 1 ${at}`;
-  }).join(' ');
+  /** A ring of leafy puffs; `from` and `to` cut a piece out of it */
+  const puffy = (cx: number, y: number, r: number, from = 0, to = puffs) => {
+    const width = 2 * r * Math.sin(Math.PI / puffs) * 0.62;
+    return Array.from({ length: to - from + 1 }, (_, i) => {
+      const a = ((from + i) / puffs) * 2 * Math.PI;
+      const at = `${(cx + r * Math.cos(a)).toFixed(1)} ${(y + r * Math.sin(a)).toFixed(1)}`;
+      return i === 0 ? `M${at}` : `A${width.toFixed(1)} ${width.toFixed(1)} 0 0 1 ${at}`;
+    }).join('');
+  };
+  const crown = `${puffy(100, cy, canopy)}Z`;
+  const trunk = `M${100 - w - 7} 175C${100 - w - 1} 166 ${100 - w} 150 ${100 - w * 0.8} ${cy}L${100 + w * 0.8} ${cy}C${100 + w} 150 ${100 + w + 1} 166 ${100 + w + 7} 175Q100 170 ${100 - w - 7} 175Z`;
   return svg(
     `0 ${Math.floor(cy - canopy * 1.2)} 200 ${Math.ceil(182 - cy + canopy * 1.2)}`,
-    `<ellipse cx="100" cy="173" rx="${canopy * 0.7 + 14}" ry="7" fill="#cfe3b4"/>
-    <path d="M${100 - w - 4} 174 C${100 - w} 160 ${100 - w} 150 ${100 - w * 0.7} ${cy} L${100 + w * 0.7} ${cy} C${100 + w} 150 ${100 + w} 160 ${100 + w + 4} 174 Z" fill="#b98556" stroke="#2b2d42" stroke-width="2.2" stroke-linejoin="round"/>
-    <path d="${crown}" fill="#e3f1d3" stroke="#2b2d42" stroke-width="2.2" stroke-linejoin="round"/>
+    `${pencils({ leaves: '#9ccd79', bark: '#a8764c', meadow: '#a9d183' }, 150)}
+    <ellipse cx="100" cy="174" rx="${canopy * 0.7 + 14}" ry="6.5" fill="url(#pencil-meadow)"/>
+    <path d="${trunk}${crown}" fill="none" stroke="#c9c3b8" stroke-width="8" stroke-linejoin="round"/>
+    <path d="${trunk}${crown}" fill="#fffdf6" stroke="#fffdf6" stroke-width="6.5" stroke-linejoin="round"/>
+    <path d="${trunk}" fill="url(#pencil-bark)"/><path d="${trunk}" fill="url(#pencil-light)" ${LINE}/>
+    <path d="M${100 - w * 0.3} 168Q${100 - w * 0.1} 156 ${100 - w * 0.3} 146M${100 + w * 0.4} 164Q${100 + w * 0.5} 154 ${100 + w * 0.3} 148" fill="none" stroke="#6d4a30" stroke-width="1" stroke-linecap="round"/>
+    <path d="${crown}" fill="url(#pencil-leaves)"/><path d="${crown}" fill="url(#pencil-light)" ${LINE}/>
+    <path d="${puffy(100 - canopy * 0.3, cy - canopy * 0.12, canopy * 0.56, 0, 4)}${puffy(100 + canopy * 0.3, cy - canopy * 0.3, canopy * 0.5, 1, 5)}${puffy(100 + canopy * 0.16, cy + canopy * 0.4, canopy * 0.42, 0, 3)}" fill="none" stroke="#4d8a45" stroke-width="1.2" opacity="0.55"/>
     ${marks.join('')}`,
     'skill-tree-art'
   );
@@ -137,7 +152,7 @@ export function renderSkillsScreen(opts: {
       el('header', {
         className: 'skills-head crayon-frame',
         children: [
-          button('btn-secondary', `← ${t('navToday')}`, opts.onBack),
+          button('btn-secondary', `← ${t('back')}`, opts.onBack),
           el('div', {
             children: [
               el('h1', { text: t('skillsTitle', { name }) }),

@@ -17,6 +17,7 @@
 | 木栈道、答题木牌 | 粗蜡笔（见“五条规则”） | `public/assets/pencil/` |
 | **怪物和 Boss** | **细腻彩铅**，和宠物是同一张图（见“怪物和 Boss”） | `public/assets/pencil/pets/pet_mon_puff-grown.webp` |
 | **小图标** | **细腻彩铅**，大形状、少细节（见“小图标”） | `public/assets/pencil/ui/` |
+| **小游戏的棋盘、七巧板、天平，技能树** | **细腻彩铅**：代码画形状，盖一层透明的铅笔笔触，细的手画线 | `src/minigames/pencil.ts`、`public/assets/pencil/ui/hatch.webp`（`pencil-ui.py hatch`，四边能接上）；盖在数字下面时用 `--mg-strokes`，笔触淡一些 |
 | 孩子画的怪物 | 孩子自己画，拍照抠图，**一笔都不改** | `monster-mutant.webp`、`monster-octopus.webp` |
 
 `scene/` 里的 `sky`、`far`、`mid`、`cloud-*`、`grass`、`sand`、`lilac`、`ember` 是粗蜡笔旧样板，游戏已不用，**不要照着画**。

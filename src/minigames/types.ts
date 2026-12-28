@@ -16,6 +16,8 @@ export interface GameCtx {
   reducedMotion: boolean;
   /** Level indexes already mastered (fresh from the latest save). */
   levelsDone: () => number[];
+  /** She has never solved a puzzle in this game */
+  firstTime: boolean;
   daily: DailyCtx;
   /** Report a finished level (or first free-play milestone when levelIndex is undefined). Returns coins granted. */
   complete: (levelIndex: number | undefined, stars: number, badgeText?: string) => number;
@@ -88,6 +90,18 @@ export function starText(n: number): string {
 export function gameShell(icon: string, title: string, onBack: () => void) {
   const status = el('p', { className: 'mg-status', attrs: { 'aria-live': 'polite' } });
   const levels = el('div', { className: 'mg-levels' });
+  // More buttons off to a side: an arrow lies there, and a tap on it slides the row along
+  levels.onscroll = () => {
+    levels.classList.toggle('has-before', levels.scrollLeft > 4);
+    levels.classList.toggle('has-after', levels.scrollLeft < levels.scrollWidth - levels.clientWidth - 4);
+  };
+  levels.onclick = (e) => {
+    if (e.target !== levels) return;
+    const box = levels.getBoundingClientRect();
+    if (levels.matches('.has-after') && e.clientX > box.right - 56) levels.scrollLeft += box.width * 0.6;
+    else if (levels.matches('.has-before') && e.clientX < box.left + 56) levels.scrollLeft -= box.width * 0.6;
+  };
+  new ResizeObserver(() => levels.dispatchEvent(new Event('scroll'))).observe(levels);
   const body = el('div', { className: 'mg-body' });
   const tools = el('div', { className: 'mg-tools' });
   const root = el('section', {
@@ -172,11 +186,10 @@ export function levelChips(
       })
     )
   );
-  // Buttons that slid off to the left fade out, so they never look covered by the title beside them
-  host.onscroll = () => host.classList.toggle('is-scrolled', host.scrollLeft > 4);
   // One row to swipe on a wide screen: bring the open level into view once the row is on the page
   queueMicrotask(() => {
     const chip = host.querySelector<HTMLElement>('.is-current');
     if (chip) host.scrollLeft = chip.offsetLeft - host.offsetLeft - (host.clientWidth - chip.offsetWidth) / 2;
+    host.dispatchEvent(new Event('scroll'));
   });
 }

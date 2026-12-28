@@ -128,6 +128,9 @@ export async function pickAdventureQuestions(
   return [known2[0], weak3[0], weak3[1], known2[1], weak3[2]].map((q) => freshNumbers(save, q));
 }
 
+/** The three it is about, neediest first. */
+export const neediest = ([, first, second, , third]: QuestionItem[]) => [first, second, third];
+
 /** For the last step: one missed question to look at, and up to 3 sentences worth sharing. */
 export async function pickLookBack(
   save: AdventureSave,

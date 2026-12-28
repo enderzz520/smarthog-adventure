@@ -109,8 +109,8 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
         className: 'coop-topbar crayon-frame',
         children: [
           opts.startWith
-            ? el('button', { className: 'coop-btn coop-back', text: `← ${opts.backLabel}`, onClick: opts.onBack })
-            : el('button', { className: 'coop-btn coop-back', text: '← Team Hub', onClick: showHub }),
+            ? el('button', { className: 'coop-btn coop-back', text: '← Back', onClick: opts.onBack })
+            : el('button', { className: 'coop-btn coop-back', text: '← Back', onClick: showHub }),
           el('h1', { children: mode === 'bridgeDash' ? [`🌉 ${t('dockBossTitle')}`] : [basketPicture(), ' Island Picnic Express'] }),
         ],
       }),
@@ -179,7 +179,7 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
       el('header', {
         className: 'coop-topbar crayon-frame',
         children: [
-          el('button', { className: 'coop-btn coop-back', text: `← ${opts.backLabel}`, onClick: () => { stopGame(); opts.onBack(); } }),
+          el('button', { className: 'coop-btn coop-back', text: '← Back', onClick: () => { stopGame(); opts.onBack(); } }),
           el('h1', { text: 'Mia & Zoe Team Hub' }),
           el('span', {
             className: `coop-pill${dailyReady ? ' is-ready' : ''}`,
@@ -359,7 +359,7 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
               el('button', { className: 'coop-btn', text: '🔁 Play again', onClick: () => startGame(...last) }),
               el('button', { className: 'coop-btn', text: '🌟 Today’s games', onClick: () => showDaily(last[0]) }),
               el('button', { className: 'coop-btn', text: '🏠 Team Hub', onClick: showHub }),
-              el('button', { className: 'coop-btn coop-back', text: `← ${opts.backLabel}`, onClick: () => opts.onBack() }),
+              el('button', { className: 'coop-btn coop-back', text: '← Back', onClick: () => opts.onBack() }),
             ],
           }),
           el('p', { className: 'coop-muted', text: 'Great stopping point! Maybe tell a grown-up what you learned together. 🌞' }),

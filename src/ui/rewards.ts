@@ -85,28 +85,32 @@ function itemVisual(def: ItemDef | SkinDef, size = 'md'): HTMLElement {
 /** Pets walk beside the hero; everything else is worn */
 const isBuddy = (id: string) => ITEM_BY_ID.get(id)?.slot === 'pet';
 
-/** PIN pad dialog: mode 'set' asks twice; 'check' compares against pin. */
+type PinStep = 'check' | 'sum' | 'set' | 'again';
+
+/** A sum most grown-ups can do and most children under eleven cannot: 3 digits × 2 digits, no easy zeros or ones */
+function grownupSum(): [number, number] {
+  const digit = () => 3 + Math.floor(Math.random() * 7);
+  return [digit() * 100 + digit() * 10 + digit(), digit() * 10 + digit()];
+}
+
+/**
+ * The one place that asks for the grown-up PIN. With no PIN yet, the sum comes first and then
+ * a new PIN is typed twice. A sum never replaces a PIN that is there. `start: 'set'` is for a grown-up who has just typed it.
+ */
 export function openParentPinDialog(opts: {
-  mode: 'set' | 'check';
-  pin?: string;
+  pin: string;
   title: string;
-  onOk: (pin: string) => void;
+  start?: 'set';
+  onNewPin: (pin: string) => void;
+  onOk: () => void;
 }): DialogHandle {
+  let step: PinStep = opts.start ?? (opts.pin ? 'check' : 'sum');
+  let sum = grownupSum();
   let first = '';
-  const msg = el('p', {
-    className: 'dialog-copy',
-    text: opts.mode === 'set' ? t('pinSetPrompt') : t('pinCheckPrompt'),
-  });
+  const msg = el('p', { className: 'dialog-copy' });
   const input = el('input', {
     className: 'pin-input',
-    attrs: {
-      type: 'password',
-      inputmode: 'numeric',
-      maxlength: '4',
-      autocomplete: 'off',
-      placeholder: '••••',
-      'aria-label': t('pinCheckPrompt'),
-    },
+    attrs: { inputmode: 'numeric', autocomplete: 'off', 'aria-labelledby': 'dialog-pin-title' },
   });
   const status = el('p', { className: 'teacher-notice', attrs: { 'aria-live': 'polite' } });
   const form = el('form', {
@@ -117,39 +121,6 @@ export function openParentPinDialog(opts: {
       el('button', { className: 'btn btn-primary btn-block', text: t('pinOk'), attrs: { type: 'submit' } }),
       status,
     ],
-  });
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const v = input.value.trim();
-    input.value = '';
-    if (!/^\d{4}$/.test(v)) {
-      status.textContent = t('pinFourDigits');
-      status.className = 'teacher-notice is-warn';
-      return;
-    }
-    if (opts.mode === 'check') {
-      if (v === opts.pin) {
-        handle.close();
-        opts.onOk(v);
-      } else {
-        status.textContent = t('pinWrong');
-        status.className = 'teacher-notice is-warn';
-      }
-      return;
-    }
-    if (!first) {
-      first = v;
-      msg.textContent = t('pinSetAgain');
-      status.textContent = '';
-    } else if (v === first) {
-      handle.close();
-      opts.onOk(v);
-    } else {
-      first = '';
-      msg.textContent = t('pinSetPrompt');
-      status.textContent = t('pinMismatch');
-      status.className = 'teacher-notice is-warn';
-    }
   });
   const handle = openNativeDialog({
     titleId: 'dialog-pin-title',
@@ -166,6 +137,49 @@ export function openParentPinDialog(opts: {
       }),
     ],
   });
+
+  function go(next: PinStep, warning = '') {
+    step = next;
+    const title = document.getElementById('dialog-pin-title');
+    if (title && step !== 'check') title.textContent = `🔑 ${t(opts.pin ? 'pinTitleNew' : 'pinTitleFirst')}`;
+    if (step === 'sum') sum = grownupSum();
+    msg.textContent =
+      step === 'sum'
+        ? t('pinSum', { a: sum[0], b: sum[1] })
+        : t(step === 'check' ? 'pinCheckPrompt' : step === 'set' ? 'pinSetPrompt' : 'pinSetAgain');
+    input.value = '';
+    input.type = step === 'sum' ? 'text' : 'password';
+    input.maxLength = step === 'sum' ? 6 : 4;
+    input.placeholder = step === 'sum' ? '' : '••••';
+    status.textContent = warning;
+    status.className = 'teacher-notice is-warn';
+    input.focus();
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = input.value.trim();
+    if (step === 'sum') {
+      if (Number(v) === sum[0] * sum[1]) go('set');
+      else go('sum', t('pinSumWrong'));
+    } else if (!/^\d{4}$/.test(v)) go(step, t('pinFourDigits'));
+    else if (step === 'check') {
+      if (v !== opts.pin) return go('check', t('pinWrong'));
+      handle.close();
+      opts.onOk();
+    } else if (step === 'set') {
+      // Every family once knew 1234, the children too
+      if (v === '1234') return go('set', t('pinTooEasy'));
+      first = v;
+      go('again');
+    } else if (v !== first) go('set', t('pinMismatch'));
+    else {
+      handle.close();
+      opts.onNewPin(v);
+      opts.onOk();
+    }
+  });
+  go(step);
   return handle;
 }
 
@@ -267,6 +281,7 @@ export function openChestDialog(opts: {
 export function renderRewardsScreen(opts: {
   getSave: () => SaveState;
   commit: (next: SaveState) => void;
+  onRequestParentPin: (title: string, onOk: () => void) => void;
   heroName: string;
   onBack: () => void;
 }): { element: HTMLElement; cleanup: () => void } {
@@ -565,19 +580,9 @@ export function renderRewardsScreen(opts: {
             el('h3', { className: 'shop-name', text: c.title }),
             el('p', { className: 'shop-blurb', text: c.detail }),
             priceBtn(c.price, () => {
-              const s = opts.getSave();
-              if (!s.parentPin) {
-                commit(s, t('askGrownupPin'));
-                return;
-              }
-              openParentPinDialog({
-                mode: 'check',
-                pin: s.parentPin,
-                title: `🔑 ${t('pinTitleCheck')}`,
-                onOk: () => {
-                  const next = buyCoupon(opts.getSave(), c.id);
-                  if (next) commit(next, t('couponBought', { title: c.title }));
-                },
+              opts.onRequestParentPin(`🔑 ${t('pinTitleCheck')}`, () => {
+                const next = buyCoupon(opts.getSave(), c.id);
+                if (next) commit(next, t('couponBought', { title: c.title }));
               });
             }),
           ],
@@ -603,19 +608,10 @@ export function renderRewardsScreen(opts: {
                   className: 'btn btn-primary btn-price',
                   text: t('couponUseBtn'),
                   attrs: { type: 'button' },
-                  onClick: () => {
-                    const s = opts.getSave();
-                    if (!s.parentPin) {
-                      commit(s, t('askGrownupPin'));
-                      return;
-                    }
-                    openParentPinDialog({
-                      mode: 'check',
-                      pin: s.parentPin,
-                      title: `🔑 ${t('pinTitleCheck')}`,
-                      onOk: () => commit(markCouponUsed(opts.getSave(), rec.boughtAt)),
-                    });
-                  },
+                  onClick: () =>
+                    opts.onRequestParentPin(`🔑 ${t('pinTitleCheck')}`, () =>
+                      commit(markCouponUsed(opts.getSave(), rec.boughtAt))
+                    ),
                 }),
           ],
         })

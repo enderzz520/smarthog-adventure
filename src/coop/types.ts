@@ -37,8 +37,6 @@ export interface CoopHubOptions {
   onComplete: (payload: CoopCompletePayload) => CoopProgress;
   onClaimTeamChest: () => { claimed: boolean; coop: CoopProgress };
   onSendCheer: (from: HeroId, to: HeroId, sticker: string, message: string) => CoopProgress;
-  /** Name of the page `onBack` goes to */
-  backLabel: string;
   onBack: () => void;
 }
 
