@@ -1536,7 +1536,6 @@ function showPlay() {
       save,
       onOpenMiniGames: () => void showMiniGames(),
       onOpenCoop: () => void showCoop(undefined, 'play'),
-      onOpenBossBridge: () => void showCoop('bridgeDash', 'play'),
     })
   );
 }
