@@ -1,3 +1,4 @@
+import { YEAR5_ISLAND } from '../guests';
 import { localDateKey } from '../rewards';
 import type { HeroId, MaterialId, SaveState, StallListing } from '../types';
 
@@ -776,7 +777,7 @@ export interface IslandPlatinumStatus {
 }
 
 const PLATINUM_PACK_COINS = 300;
-const PLAYABLE_ISLAND_STAGE_RE = /^[6-9]-\d+$/;
+const PLAYABLE_ISLAND_STAGE_RE = /^([6-9]|10)-\d+$/;
 
 /**
  * Computes All-3-Star Platinum Grand Gift Pack eligibility for a given island age.
@@ -817,7 +818,7 @@ export function claimIslandPlatinumPack(
 
   const materials: Partial<Record<MaterialId, number>> = { platinum: 3, starlight: 4 };
   const couponId = `cp_platinum_day_${age}`;
-  const couponTitle = `Island ${age} Platinum Family Day`;
+  const couponTitle = `${age === YEAR5_ISLAND ? 'Year 5 Island' : `Island ${age}`} Platinum Family Day`;
   const couponDetail =
     'All stages 3-starred! Choose with Mum or Dad (PIN): a day out, cooking together or a film you pick.';
 
@@ -858,7 +859,7 @@ export function claimIslandPlatinumPack(
 }
 
 /**
- * Awards +1 Starlight Essence for every 5 three-star stages across playable Islands 6–9.
+ * Awards +1 Starlight Essence for every 5 three-star stages across playable islands.
  * Never double-pays already claimed milestones.
  */
 export function grantPerfectStarMilestone(save: SaveState): {

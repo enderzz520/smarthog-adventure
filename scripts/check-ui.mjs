@@ -73,6 +73,11 @@ const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
   assert.deepEqual(nextStage(save(all(7)), islands), { age: 8, index: 0 });
   assert.deepEqual(nextStage(save(all(9)), islands), { age: 6, index: 0 });
   assert.equal(nextStage(save(all(6, 7, 8, 9)), islands), null);
+  // Year 5 Island: nobody else is ever sent there, and its player is not sent to the older islands
+  islands[10] = { stageCount: 18 };
+  for (const heroId of ['marble', 'smarthog']) assert.equal(nextStage({ ...save(all(6, 7, 8, 9)), heroId }, islands), null);
+  const year5 = (stars) => nextStage({ ...save(stars), heroId: 'rook' }, islands);
+  assert.deepEqual([year5({}), year5({ '9-0': 3, '10-0': 1 }), year5(all(10))], [{ age: 10, index: 0 }, { age: 10, index: 1 }, null]);
 }
 
 // 5. Reset keeps a copy first, asks for the PIN in the menu, and can be undone

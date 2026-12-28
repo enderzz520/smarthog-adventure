@@ -1,4 +1,5 @@
 import type { I18nKey } from '../i18n';
+import type { BiomeId, StageData } from '../types';
 import type { BossId } from './bosses';
 import type { TwistId } from './sections';
 
@@ -14,6 +15,8 @@ export interface Chapter {
   twist: TwistId;
   /** Waits at the end of the last stage */
   boss: BossId;
+  /** All stages of the chapter are here and named after it. Without it, each stage has its own place. */
+  biome?: BiomeId;
 }
 
 /** What comes after questions 2, 4, 6 and 8 */
@@ -42,6 +45,12 @@ const ISLAND_CHAPTERS: Partial<Record<number, Chapter[]>> = {
     { name: 'chapterStones', icon: '🔢', twist: 'stones', boss: 'dragon' },
     { name: 'chapterTide', icon: '🌊', twist: 'tide', boss: 'claw' },
     { name: 'chapterLily', icon: '🪷', twist: 'lilies', boss: 'stormKing' },
+  ],
+  // Year 5 Island. A new backdrop for a chapter only needs another `biome` here.
+  10: [
+    { name: 'chapterReef', icon: '🐠', twist: 'tide', boss: 'claw', biome: 'reef' },
+    { name: 'chapterCrystal', icon: '💎', twist: 'stones', boss: 'dragon', biome: 'crystal' },
+    { name: 'chapterVolcano', icon: '🌋', twist: 'rope', boss: 'stormKing', biome: 'volcano' },
   ],
 };
 
@@ -76,3 +85,10 @@ export function stagePlan(age: number, stageIndex: number): StagePlan | null {
     maxChallenges: STEPS[step].ending === 'boss' ? 2 : 1,
   };
 }
+
+/** On an island whose chapters have a place, each stage gets that place and is named after it: the question file knows neither */
+export const withChapterPlaces = (age: number, stages: StageData[], t: (key: I18nKey) => string): StageData[] =>
+  stages.map((s) => {
+    const chapter = stagePlan(age, s.index)?.chapter;
+    return chapter?.biome ? { ...s, biome: chapter.biome, title: `${t(chapter.name)} ${(s.index % STEPS.length) + 1}` } : s;
+  });

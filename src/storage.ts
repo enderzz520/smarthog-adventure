@@ -45,14 +45,14 @@ import type {
   TopicRecord,
   TradeRecord,
 } from './types';
-import { GUEST_IDS, isGuest } from './guests';
+import { GUEST_IDS, isGuest, YEAR5_ISLAND } from './guests';
 import { rightOnTwoDays, trimOkDays } from './learning';
 import { defaultHome, withCare } from './pets/care.ts';
 import { localDateKey } from './rewards';
 import { defaultTown, readTown } from './town/town.ts';
 
 const STORAGE_KEY = 'marble_island_run_save_v1';
-const PLAYABLE_PREVIEW_AGES = new Set([6, 7, 8, 9]);
+const PLAYABLE_PREVIEW_AGES = new Set([6, 7, 8, 9, YEAR5_ISLAND]);
 const VALID_SPEEDS: readonly SpeedMultiplier[] = [1, 1.5, 2, 3];
 
 function defaultReducedMotion(): boolean {

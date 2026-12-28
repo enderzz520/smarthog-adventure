@@ -1,6 +1,6 @@
 import './skills.css';
 import { playSfx } from '../audio';
-import { t } from '../i18n';
+import { islandName, t } from '../i18n';
 import { skillState, type SkillState } from '../learning';
 import type { IslandData, SaveState } from '../types';
 import { openNativeDialog, type DialogHandle } from './dialogs';
@@ -152,7 +152,7 @@ export function renderSkillsScreen(opts: {
       el('div', {
         className: 'skills-islands',
         children: opts.islands.map((i) => {
-          const btn = button(i === island ? 'btn-accent' : 'btn-secondary', t('islandLabel', { age: i.age }), () => show(i));
+          const btn = button(i === island ? 'btn-accent' : 'btn-secondary', islandName(i.age), () => show(i));
           btn.setAttribute('aria-pressed', String(i === island));
           return btn;
         }),

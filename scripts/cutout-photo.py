@@ -21,7 +21,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageOps
 
 HEIGHT = 384
-RIM = 1.6  # photo pixels
+RIM = 1.6  # photo pixels, for a drawing about 270 of them tall
 
 # name -> outline, gaps where the table shows through, photo colour that should become paper white
 HEROES = {
@@ -59,6 +59,30 @@ HEROES = {
              (115, 300), (119.5, 293)],
         ],
         "white": (222, 221, 212),
+    },
+    "rook": {
+        "outline": [
+            # big flame, small flame
+            (753.5, 641), (761, 653), (771, 671), (779, 695), (786, 719), (796, 737), (807, 727), (820, 715),
+            (829, 724), (836, 738), (839, 760), (839, 795), (838, 832),
+            # right ear, cheek, chin
+            (862, 834), (880, 838), (902, 844), (921, 857), (934, 871), (932, 885), (920, 910), (907, 936),
+            (894, 953), (877, 972), (862, 988), (850, 1007), (840, 1014), (833, 1018),
+            # right side, base
+            (834.5, 1035), (834.5, 1065), (833, 1090), (833, 1140), (834, 1190), (840, 1195), (846, 1202), (846, 1215),
+            (850, 1230), (849, 1265), (847, 1302), (842, 1335), (830, 1355), (810, 1373), (790, 1375), (740, 1370),
+            (690, 1363), (652, 1356), (627, 1353), (595, 1354), (565, 1345), (535, 1332), (520, 1322), (493, 1294),
+            (470, 1275), (466, 1255), (467, 1230), (470, 1207), (495, 1185), (524, 1164), (528, 1152), (536, 1140),
+            (545, 1102), (560, 1067), (575, 1041), (590, 1007), (597, 990),
+            # left cheek and ear, back to the flame
+            (600, 977), (606, 966), (592, 950), (575, 937), (559, 929), (551, 910), (547, 882), (550, 842),
+            (565, 820), (572, 802), (595, 789), (612, 783), (627, 785), (641, 794), (648, 798), (666, 794),
+            (668, 780), (675, 762), (677, 742), (687, 720), (705, 691), (727, 662),
+        ],
+        "gaps": [],
+        "white": (210, 202, 186),
+        "rim": 4.3,
+        "turn": 8,  # degrees anticlockwise: the drawing lay crooked in the photo
     },
 }
 
@@ -187,8 +211,14 @@ def main() -> None:
     hero = HEROES[name]
     ss = 8  # supersampling for the outline
     im = Image.open(photo).convert("RGB")
+    rim_px, turn = hero.get("rim", RIM), hero.get("turn", 0)
+    if turn:
+        im = im.rotate(turn, Image.Resampling.BICUBIC)
+        cx, cy = im.width / 2, im.height / 2
+        c, s = np.cos(np.radians(turn)), np.sin(np.radians(turn))
+        hero = {**hero, "outline": [(cx + (x - cx) * c + (y - cy) * s, cy - (x - cx) * s + (y - cy) * c) for x, y in hero["outline"]]}
     xs, ys = zip(*hero["outline"])
-    pad = RIM * 2
+    pad = rim_px * 2
     box = (min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad)
     scale = HEIGHT / (box[3] - box[1])
     size = (round((box[2] - box[0]) * scale), HEIGHT)
@@ -201,7 +231,7 @@ def main() -> None:
         draw.polygon(local(gap), fill=0)
     # Round the traced corners, then grow the same shape for the paper rim
     mask = mask.filter(ImageFilter.GaussianBlur(ss * 0.7)).point(lambda v: 255 if v > 127 else 0)
-    rim = mask.filter(ImageFilter.GaussianBlur(ss * RIM)).point(lambda v: 255 if v > 14 else 0)
+    rim = mask.filter(ImageFilter.GaussianBlur(ss * rim_px)).point(lambda v: 255 if v > 14 else 0)
     ink = np.array(mask.resize(size, Image.Resampling.LANCZOS), dtype=np.float32)[..., None] / 255
     alpha = rim.resize(size, Image.Resampling.LANCZOS)
 

@@ -264,6 +264,9 @@ export function drawHero(
   };
 
   const [eyeL, eyeR] = m.eyes;
+  // On a solid base: upright, with a soft bob
+  if (!rig.legs.length) pose = { ...pose, lean: 0, lift: pose.lift * 0.3 };
+
   const eyeGap = Math.hypot(eyeR[0] - eyeL[0], eyeR[1] - eyeL[1]);
   const eyeTilt = (Math.atan2(eyeR[1] - eyeL[1], eyeR[0] - eyeL[0]) * 180) / Math.PI;
   const scale = at.height / rig.h;
@@ -289,6 +292,7 @@ export function drawHero(
     wear('shoes', (art, fit) => pin(ctx, art, fit.pivot, leg.foot.x, leg.foot.y, leg.foot.w * fit.size, 0, leg.foot.flip));
     ctx.restore();
   });
+  for (const toe of rig.toes ?? []) wear('shoes', (art, fit) => pin(ctx, art, fit.pivot, toe.x, toe.y, toe.w * fit.size, 0, toe.flip));
 
   // Ears stand up from behind the head
   const hatBehind = look.hat && GEAR_FITS[look.hat]?.behind;

@@ -25,7 +25,9 @@ export interface HeroRig {
   h: number;
   /** Heroes with a neck. Without it (Marble) head gear rides on the body. */
   head?: { poly: Pt[]; pivot: Pt };
-  legs: [LegRig, LegRig];
+  /** Empty for a hero drawn on a solid base: it glides upright like a chess piece, and shoes peek out from under the base at `toes` */
+  legs: [LegRig, LegRig] | [];
+  toes?: [LegRig['foot'], LegRig['foot']];
   /** Outline of the clothes. A bought colour goes inside it and nowhere else: never face, hands or hair. */
   clothes: Pt[];
   /** Bits of the drawing that make way for gear in the same place (own sword, own hair bun...) */

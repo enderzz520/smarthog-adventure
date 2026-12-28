@@ -2,7 +2,7 @@ import '../style-shop.css';
 import { cosmeticArtUrl, HERO_ANCHORS } from '../avatarArt';
 import { drawHero, REST } from '../heroPuppet';
 import { HERO_RIGS } from '../heroRig';
-import { GUESTS, isGuest } from '../guests';
+import { GUESTS, isGuest, YEAR5_ISLAND } from '../guests';
 import { t } from '../i18n';
 import { ITEM_BY_ID, itemArtUrl, SKIN_BY_ID } from '../rewards';
 import { drawnParts } from './icons';
@@ -180,7 +180,6 @@ export const BIOME_VISUALS: Record<BiomeId, BiomeVisual> = {
   lighthouse: { icon: '🗼', accent: '#6366f1', tint: '#e0e7ff' },
 };
 
-export const PLAYABLE_ISLANDS = [6, 7, 8, 9] as const;
 export const COMING_SOON_ISLANDS: readonly number[] = [];
 
 export const ISLAND_STICKER_POOL = [
@@ -431,7 +430,9 @@ export function createIslandMascotBadge(age: number): HTMLElement {
           ? ART_ASSETS.monsterT3
           : age === 9
             ? ART_ASSETS.bossStormKing
-            : ART_ASSETS.buddy;
+            : age === YEAR5_ISLAND
+              ? './assets/pencil/pets/pet_boss_star_emperor-grown.webp'
+              : ART_ASSETS.buddy;
 
   const badge = document.createElement('div');
   badge.className = `island-mascot-stage island-mascot-age-${age}`;

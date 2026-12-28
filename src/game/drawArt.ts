@@ -980,6 +980,54 @@ export function drawMonsterHpBar(
   }
 }
 
+/**
+ * A fireball in coloured pencil: red-orange flame, yellow inside, a bright core in the wand's colour, and a tail behind.
+ * Each level is bigger and adds something: 2 a side flame, 3 one on both sides, 4 flying sparks, 5 a glow and a star in the core.
+ * `flick` moves the flames; keep it still for calm motion.
+ */
+export function drawFireball(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number, core: number, tier: number, flick: number): void {
+  const b = r * (0.87 + tier * 0.13);
+  /** Round in front, waving and thinning out to a tip at the back */
+  const flame = (dx: number, w: number, len: number, color: number, alpha = 1) => {
+    const edge = (side: number, k: number) => ({
+      x: x + dx * (1 + k * 0.5) + side * w * Math.cos((k * Math.PI) / 2) ** 1.25 + Math.sin(k * 5 - flick) * w * 0.32 * k,
+      y: y + k * len,
+    });
+    const steps = [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9];
+    const front = [-1, -0.8, -0.45, 0, 0.45, 0.8, 1].map((c) => ({ x: x + dx + c * w, y: y - w * Math.sqrt(1 - c * c) }));
+    g.fillStyle(color, alpha);
+    g.beginPath();
+    for (const p of [...front, ...steps.map((k) => edge(1, k)), edge(0, 1), ...steps.map((k) => edge(-1, k)).reverse()]) g.lineTo(p.x, p.y);
+    g.closePath();
+    g.fillPath();
+  };
+  const tail = b * (2.3 + tier * 0.25);
+  if (tier >= 5) {
+    g.fillStyle(0xfdba74, 0.3);
+    g.fillCircle(x, y, b * 1.5);
+  }
+  if (tier >= 2) flame(b * 0.62, b * 0.5, tail * 0.62, 0xef4444);
+  if (tier >= 3) flame(-b * 0.62, b * 0.5, tail * 0.62, 0xef4444);
+  flame(0, b, tail, 0xe2401c);
+  flame(0, b * 0.8, tail * 0.8, 0xf98a1c);
+  flame(0, b * 0.56, tail * 0.55, 0xfde047);
+  // Pencil strokes along the flame
+  g.lineStyle(Math.max(1, b * 0.09), 0xa3230f, 0.45);
+  for (const k of [-0.84, 0.78]) g.lineBetween(x + k * b, y - b * 0.25, x + k * b * 0.72, y + b * 0.85);
+  g.fillStyle(core, 1);
+  g.fillCircle(x, y, b * 0.42);
+  g.fillStyle(0xffffff, 0.95);
+  g.fillCircle(x, y - b * 0.05, b * 0.17);
+  if (tier >= 4) {
+    g.fillStyle(0xfbbf24, 0.95);
+    for (const [dx, dy] of [[-1.25, 0.7], [1.2, 1.15], [-0.85, 1.75]]) g.fillCircle(x + dx * b + Math.sin(flick + dy) * b * 0.12, y + dy * b, b * 0.14);
+  }
+  if (tier >= 5) {
+    g.lineStyle(Math.max(1.5, b * 0.12), 0xffffff, 0.95);
+    for (const [dx, dy] of [[1, 0], [0, 1], [0.6, 0.6], [0.6, -0.6]]) g.lineBetween(x - dx * b * 0.68, y - dy * b * 0.68, x + dx * b * 0.68, y + dy * b * 0.68);
+  }
+}
+
 export function drawSparkBolt(
   g: Phaser.GameObjects.Graphics,
   x: number,
