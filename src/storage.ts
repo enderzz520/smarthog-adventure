@@ -1010,8 +1010,10 @@ function defaultSettings(): Settings {
 /**
  * Raise this by one in every release that adds a save field. An older page then only reads the save and
  * asks for a refresh; without that it would write the save back without the fields it does not know.
+ * Not for a field that an older page may lose without harm (like pinForgotAt: the request is gone, the old PIN works):
+ * an iPad that still has the older page stored would open it without internet and could not save anything.
  */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 2;
 
 /** Yesterday's good save, taken at the first read of each day: "YYYY-MM-DD" + the save text */
 const DAY_KEY = `${STORAGE_KEY}_day`;

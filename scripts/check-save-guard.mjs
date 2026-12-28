@@ -276,6 +276,17 @@ for (const bad of [text.slice(0, -5), '\u0000%%% not a save']) {
   }
   const { S: noPin } = await open({ [KEY]: { ...asked, parentPin: '' } });
   assert.equal(noPin.loadSave().pinForgotAt, 0, 'no PIN, nothing to forget');
+
+  // An older page, still stored on the iPad, can write this save. It only loses the request
+  const { S: V } = await open({ [KEY]: asked });
+  assert.equal(V.saveState(V.loadSave()), true);
+  assert.deepEqual([raw().saveVersion, raw().pinForgotAt], [2, at], 'still version 2, so an older page is not read-only');
+  const before = V.loadSave();
+  const { pinForgotAt: _lost, ...byOldPage } = raw();
+  const { S: after, problems } = await open({ [KEY]: byOldPage });
+  assert.deepEqual(after.loadSave(), { ...before, pinForgotAt: 0 }, 'the PIN and everything else stay');
+  assert.equal(after.loadSave().parentPin, '9876');
+  assert.deepEqual(problems, []);
 }
 
 // The old ?santa=preview address opens the real save, and leaves the copy an earlier preview made as it was
