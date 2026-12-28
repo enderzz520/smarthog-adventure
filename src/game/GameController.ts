@@ -54,6 +54,8 @@ export interface HudState {
   nextRewardKind?: RewardKind;
   nextRewardAmount?: number;
   isMathBonus: boolean;
+  /** Her very first question: `side` = where to tap, `answer` = what to run through. `moved`: she has done it once */
+  coach?: { step: 'side' | 'answer'; moved: boolean };
   bossHp: number;
   bossMaxHp: number;
   bossLevel: number;
@@ -92,6 +94,8 @@ export interface GameCallbacks {
   /** A question gate or Boss door came up */
   onQuestionShown?(q: QuestionItem): void;
   onGateFeedback(fb: GateFeedback | null): void;
+  /** The Boss is beaten (not when it flew home). `skip` ends the cheer, which else ends by itself. */
+  onBossBeaten?(boss: { name: string; art: string; correct: number; total: number }, skip: () => void): void;
   onStageComplete(res: StageResult): void;
 }
 
@@ -111,6 +115,8 @@ export interface StartStageOptions {
   bossOnly?: boolean;
   /** Helper / Challenge questions; null keeps plain Math Boost gates */
   adaptive?: AdaptivePool | null;
+  /** This hero has never cleared a stage: the first question shows how to move */
+  firstRun?: boolean;
   /** Topics whose teach card is shown before their gate */
   teachTopicIds?: string[];
 }

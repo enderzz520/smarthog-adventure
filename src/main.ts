@@ -16,6 +16,7 @@ import { answerWaitingBook, moveBook, waitingBooks } from './library/progress';
 import { buildAdaptivePool, freshNumbers, noteShown, randomSides } from './game/adaptive';
 import type { GameController, HudState } from './game/GameController';
 import { backdropFor } from './biomes';
+import { islandBosses } from './game/bosses';
 import { withChapterPlaces } from './game/chapters';
 import { withPuzzle } from './game/puzzleGate';
 import { islandName, t } from './i18n';
@@ -73,6 +74,7 @@ import {
   grantMiniGameMaterials,
   grantPerfectStarMilestone,
   grantStageMaterials,
+  MATERIALS,
   processNpcStallBuyers,
 } from './economy/factory';
 import { ensureDailyMarketOpen } from './economy/stocks';
@@ -83,14 +85,16 @@ import { captureStageMonsterOrBoss, grantStagePetXp } from './economy/pets';
 import { rememberWorks } from './town/collection';
 import type { CoopCompletePayload, CoopMode } from './coop/types';
 import { recordWin, solveDaily, WIN_XP, type MiniGameAward } from './minigames/award';
-import { chestName, openChestDialog, openParentPinDialog, renderRewardsScreen } from './ui/rewards';
+import { chestIcon, chestName, openChestDialog, openParentPinDialog, renderRewardsScreen } from './ui/rewards';
 import type {
   AdventureStep,
+  ChestRarity,
   CustomCouponDef,
   Equipped,
   HeroId,
   IslandData,
   LibraryProgress,
+  MaterialId,
   MiniGameId,
   MissedAnswerRecord,
   QuestionItem,
@@ -104,7 +108,6 @@ import {
   openBreakReminderDialog,
   openCreditsDialog,
   openExplainDialog,
-  openNativeDialog,
   openPauseDialog,
   openReviewCoveDialog,
   openSaveTransferDialog,
@@ -117,8 +120,9 @@ import {
   type DialogHandle,
 } from './ui/dialogs';
 import { GUEST_IDS, isGuest, islandsOf, YEAR5_ISLAND } from './guests';
-import { ART_ASSETS, SPEED_STEPS, artText, createHeroAvatar, el, kidName, listenerNames, listenersOf, type SubjectFilterId } from './ui/dom';
+import { ART_ASSETS, SPEED_STEPS, artText, createHeroAvatar, el, inlineArt, kidName, listenerNames, listenersOf, uiArt, type SubjectFilterId } from './ui/dom';
 import { nextStage, takePlace, whenFree, withTimeout, type Place } from './ui/flow';
+import { bossCheer, openIslandCheer, type Prize } from './ui/cheer';
 import { createHudOverlay, type HudView } from './ui/hud';
 import { createLoadProblem } from './ui/loadProblem';
 import { openPuzzleCard } from './ui/puzzleCard';
@@ -509,6 +513,7 @@ async function ensureController(): Promise<GameController> {
       gameEl.classList.remove('is-loading');
       uiEl.querySelector('.loading-card')?.remove();
       activeHud?.root.classList.remove('is-hidden');
+      window.setTimeout(pauseWhenAway, 0); // it finished loading while she was away
     },
     onHudUpdate: (hud: HudState) => {
       activeHud?.updateHud(hud, getIslandRewardCount(hud.age));
@@ -543,6 +548,10 @@ async function ensureController(): Promise<GameController> {
           : { title: `🔎 ${t('explainTitle')}`, action: `▶ ${t('reviewTryIt')}` }
       );
     },
+    onBossBeaten: ({ name, art, correct, total }, skip) => {
+      const { heroId, equipped } = save;
+      uiEl.append(bossCheer({ heroId, equipped, name, art, score: t('stageCompleteScore', { correct, total }), onSkip: skip }));
+    },
     onStageComplete: (res: StageResult) => {
       stopSpeech();
       // Practice and Today's Adventure track Review Cove topics without touching Adventure Mix stars
@@ -550,6 +559,7 @@ async function ensureController(): Promise<GameController> {
       const prevStars = recorded.isReview
         ? 0
         : (loadSave().stageStars[`${recorded.age}-${recorded.stageIndex}`] ?? 0);
+      const wasDone = recorded.isReview || islandDone(loadSave());
       const awarded = awardStage(
         recordStageResult(recorded, currentStage?.questions ?? []),
         recorded,
@@ -637,10 +647,49 @@ async function ensureController(): Promise<GameController> {
       lastStageExtras = stageExtras;
       controller?.stop();
       gameEl.classList.remove('is-active');
-      showPostStage(res, awarded.award, stageExtras);
+      const finished = !wasDone && islandDone(save);
+      showPostStage(res, awarded.award, stageExtras, finished);
+      if (finished) showIslandDone(awarded.award, stageExtras);
     },
   });
   return controller;
+}
+
+/** Every stage of the open island is cleared */
+function islandDone(s: SaveState): boolean {
+  return Boolean(currentIsland && currentIsland.age !== 4 && currentIsland.stages.every((st) => s.stageStars[`${currentIsland!.age}-${st.index}`]));
+}
+
+const coinPrize = (coins: number): Prize => ({ art: inlineArt('./assets/items/coin.png'), text: t('postCoins', { coins }) });
+const chestPrize = (chest: ChestRarity): Prize => ({ art: chestIcon(chest), text: chestName(chest) });
+const materialPrizes = (gained: Partial<Record<MaterialId, number>>): Prize[] =>
+  (Object.entries(gained) as Array<[MaterialId, number]>)
+    .filter(([, n]) => n > 0)
+    .map(([id, n]) => ({ art: inlineArt(`./assets/pencil/food/mat_${id}.webp`), text: `+${n} ${MATERIALS[id].name}` }));
+
+/** The photo with the island's Bosses; behind it waits the page that was there anyway */
+function openIslandPhoto(island: IslandData, title: string, prizes: Prize[], seconds: number, note?: string) {
+  activeDialog = openIslandCheer({
+    heroId: save.heroId,
+    equipped: save.equipped,
+    title,
+    bosses: islandBosses(island.age),
+    place: `./assets/art/${backdropFor(island.stages[island.stages.length - 1].biome).file}.webp`,
+    prizes,
+    note,
+    seconds,
+  });
+}
+
+/** The last stage of an island is cleared for the first time: the same rewards as on the page behind it, as pictures */
+function showIslandDone(award: StageAward, extras?: StagePostExtras) {
+  if (!currentIsland) return;
+  openIslandPhoto(currentIsland, t('islandDoneTitle', { island: islandName(currentIsland.age) }), [
+    coinPrize(award.coins),
+    { art: inlineArt(uiArt('xp')), text: t('postXp', { xp: award.xp }) },
+    ...(award.chest ? [chestPrize(award.chest)] : []),
+    ...materialPrizes(extras?.materialsGained ?? {}),
+  ], 1.2);
 }
 
 function openReviewCoveForCurrentIsland() {
@@ -906,20 +955,18 @@ function showIsland(island: IslandData) {
       saveState(save);
       playSfx('victory', save.muted);
       showIsland(island);
-      const dlg = openNativeDialog({
-        titleId: 'platinum-claim-title',
-        titleText: `💎 ${t('platinumDialogTitle', { island: islandName(island.age) })}`,
-        body: [el('p', { className: 'dialog-copy', children: [artText(t('platinumDialogBody', { island: islandName(island.age) }))] })],
-        actions: [
-          el('button', {
-            className: 'btn btn-primary',
-            text: t('close'),
-            attrs: { type: 'button' },
-            onClick: () => dlg.close(),
-          }),
+      openIslandPhoto(
+        island,
+        t('platinumDialogTitle', { island: islandName(island.age) }),
+        [
+          coinPrize(claim.coins),
+          chestPrize('gold'),
+          ...materialPrizes(claim.materials),
+          { art: el('span', { className: 'cheer-icon', children: [artText('🎟️')] }), text: t('platinumCoupon') },
         ],
-      });
-      activeDialog = dlg;
+        1.8,
+        t('platinumDialogBody')
+      );
     },
     utilities: makeUtilities(),
   });
@@ -1017,6 +1064,8 @@ async function startRun(
     heroId: save.heroId,
     loadout: computeLoadout(save),
     adaptive,
+    // Today's Adventure and practice leave no stars, so there any answered question counts too
+    firstRun: !isReview && !Object.keys(save.stageStars).length && (isIslandStage || !Object.keys(save.learning.topics).length),
     // Practice lists can hold many new topics; two cards per run is the limit
     teachTopicIds: stage.questions.filter(isNew).slice(0, 2).map((q) => q.topicId),
   });
@@ -1028,7 +1077,7 @@ function openInRunPause() {
   if (screenMode !== 'playing' || stageLoading) return;
   controller?.setPaused(true);
   stopSpeech();
-  playSfx('click', save.muted);
+  if (!document.hidden) playSfx('click', save.muted);
 
   activeDialog = openPauseDialog({
     muted: save.muted,
@@ -1840,6 +1889,14 @@ window.addEventListener('keydown', (e) => {
     openInRunPause();
   }
 });
+
+/** Another app or a locked screen: the run waits on its pause page until the child taps Resume. An open lesson card already holds it. */
+function pauseWhenAway() {
+  if (!document.hidden || screenMode !== 'playing') return;
+  stopSpeech();
+  if (!activeDialog?.isOpen()) openInRunPause();
+}
+document.addEventListener('visibilitychange', pauseWhenAway);
 
 // An iPad left open overnight still shows yesterday's home screen
 document.addEventListener('visibilitychange', () => {

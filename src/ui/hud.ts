@@ -309,9 +309,12 @@ export function createHudOverlay(opts: {
     ],
   });
 
-  const controlsHint = el('div', {
-    className: 'hud-controls-hint',
-    text: t('controlsHint'),
+  // First question ever: the words under it, and a finger that taps one side of the road, then the other
+  const coachWords = el('div', { className: 'hud-coach-words is-hidden', attrs: { role: 'status' } });
+  const coachHands = el('div', {
+    className: 'hud-coach-hands is-hidden',
+    attrs: { 'aria-hidden': 'true' },
+    children: ['is-left', 'is-right'].map((side) => el('span', { className: `hud-coach-hand ${side}`, text: '👆' })),
   });
 
   const root = el('div', {
@@ -319,11 +322,12 @@ export function createHudOverlay(opts: {
     children: [
       topRow,
       promptBanner,
+      coachWords,
       bossWrap,
       upgradeBanner,
       feedbackBanner,
       loadoutCard,
-      controlsHint,
+      coachHands,
     ],
   });
 
@@ -585,11 +589,9 @@ export function createHudOverlay(opts: {
       }
     }
 
-    // Until the first answer of the run
-    controlsHint.classList.toggle(
-      'is-hidden',
-      !(hud.phase === 'running' && hud.gateIndex === 0 && hud.gateResults[0] === 'pending' && !isMathBonus)
-    );
+    coachWords.classList.toggle('is-hidden', !hud.coach);
+    coachHands.classList.toggle('is-hidden', !hud.coach || hud.coach.moved);
+    if (hud.coach) setDrawn(coachWords, hud.coach.step === 'side' ? `👆 ${t('coachTap')}` : `🚪 ${t('coachRun')}`);
   }
 
   function updateFeedback(fb: GateFeedback | null) {

@@ -1620,14 +1620,28 @@ body {
   background: #bae6fd;
 }
 
-.hud-controls-hint {
-  margin-top: auto;
-  padding: 8px 16px;
-  background: var(--hud-paper);
+.hud-coach-words {
+  padding: 6px 18px;
+  background: #fef08a;
   border: var(--hud-rim);
   border-radius: 999px;
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+/* Below the hero, on the two lanes: same widths as the road in RunnerScene.getRoadBottomHalfW */
+.hud-coach-hands { position: absolute; inset: auto 0 max(12px, env(safe-area-inset-bottom)); height: 96px; }
+.hud-coach-hand { position: absolute; left: calc(50% + min(42vw, 330px) * var(--lane)); width: 96px; margin-left: -48px; text-align: center; font-size: 56px; }
+.hud-coach-hand.is-left { --lane: -0.6; }
+.hud-coach-hand.is-right { --lane: 0.6; }
+.hud-coach-hand::before { content: ''; position: absolute; left: 50%; top: 2px; width: 60px; height: 26px; margin-left: -34px; border: 5px solid #facc15; border-radius: 50%; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.reduced-motion) .hud-coach-hand { animation: coach-tap 2.4s ease-in-out infinite both; }
+  :root:not(.reduced-motion) .hud-coach-hand.is-left { animation-delay: 1.2s; }
+}
+@keyframes coach-tap {
+  0%, 50%, 100% { opacity: 0; transform: translateY(26px); }
+  12%, 40% { opacity: 1; transform: translateY(14px); }
+  24% { opacity: 1; transform: none; }
 }
 
 /* Post-Stage & Sticker / Free Play Beach */
@@ -2352,10 +2366,6 @@ dialog.app-dialog[open] {
     padding: 8px 10px 8px 14px;
   }
 
-  .hud-controls-hint {
-    margin-bottom: 72px;
-  }
-
   .beach-scene {
     grid-template-columns: repeat(2, minmax(92px, 1fr));
   }
@@ -2543,10 +2553,11 @@ dialog.app-dialog[open] {
 }
 .chest-choices { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
 .app-dialog:has(.chest-choices) { width: min(740px, 94vw); max-width: none; }
-.chest-choices .prize-card { flex: 1 1 180px; max-width: 230px; grid-template-rows: auto auto auto 1fr; padding: 14px 12px; }
+.chest-choices .prize-card { flex: 1 1 180px; max-width: 230px; grid-template-rows: auto auto auto auto 1fr auto; padding: 14px 12px; }
 .chest-choices .prize-name { font-size: 1.2rem; text-align: center; }
 .chest-choices .prize-blurb { text-align: center; }
-.chest-choices .btn { grid-row: -1; min-height: 64px; width: 100%; }
+/* Always the last row; the effect, when there is one, has the row above it */
+.chest-choices .btn { grid-row: 6; min-height: 64px; width: 100%; }
 .prize-card.rarity-rare { background: #e0f2fe; }
 .prize-card.rarity-epic { background: #ede9fe; }
 .prize-rarity { font-weight: 900; text-transform: none; color: var(--purple); }
@@ -3194,10 +3205,6 @@ dialog.app-dialog[open] {
     font-size: 1.15rem;
   }
 
-  .hud-controls-hint {
-    display: none;
-  }
-
   .btn-hero-pick,
   .btn-speed,
   .btn-utility {
@@ -3304,10 +3311,6 @@ dialog.app-dialog[open] {
     width: 30px;
     height: 30px;
     font-size: 1rem;
-  }
-
-  .hud-controls-hint {
-    display: none;
   }
 }
 
