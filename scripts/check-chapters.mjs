@@ -75,4 +75,44 @@ for (const [age, from, to] of [[6, 0, 0.4], [8, 0.3, 0.8], [9, 0.45, 1]]) {
     runs++;
   }
 }
+// 4. Math gates: a smaller door says what both come to, and the sentence is right on every island and with any number of buddies
+const { createMathBoostGate, compareSides } = await import('../src/game/mathBoost.ts');
+/** "7 + 7 = 14" → 14, with every step worked out again; a bare "+3" is worth 3 */
+const worth = (text) => {
+  const [sum, result] = text.split(' = ');
+  if (result === undefined) {
+    assert.match(sum, /^[+−]?\d+%?$/, text);
+    return Number(sum.replace('−', '-').replace('%', ''));
+  }
+  const [first, ...rest] = sum.split(' ');
+  let v = +first;
+  for (let i = 0; i < rest.length; i += 2) v = { '+': v + +rest[i + 1], '−': v - rest[i + 1], '×': v * rest[i + 1], '÷': v / rest[i + 1] }[rest[i]];
+  assert.ok(Number.isInteger(v) && v === +result, text);
+  return v;
+};
+const signs = new Set();
+let ties = 0;
+for (const age of [4, 6, 7, 8, 9, 10]) for (let i = 0; i < 6000; i++) {
+  const gate = createMathBoostGate(age, i);
+  const buddies = 1 + (i % 17);
+  const { good, less, same } = compareSides(gate, buddies);
+  const [bigger, smaller] = gate.betterSide === 'left' ? [gate.left, gate.right] : [gate.right, gate.left];
+  for (const [text, { label }] of [[good, bigger], [less, smaller]]) assert.ok(text.replaceAll(' ', '').includes(label.replaceAll(' ', '')), `${text} is about ${label}`);
+  assert.ok(same ? worth(good) === worth(less) : worth(good) > worth(less), `Island ${age}: ${good} | ${less}`);
+  if (same) assert.ok(buddies === 1 && bigger.op === 'mul', `only one buddy times something ties: ${good} | ${less}`);
+  ties += same;
+  for (const c of good + less) if ('+−×÷'.includes(c)) signs.add(c);
+}
+assert.ok(signs.size === 4 && ties > 0, 'all four signs and ties were met');
+for (const [good, less, buddies, want] of [
+  ['9 + 13', '7 + 7', 3, ['9 + 13 = 22', '7 + 7 = 14', false]],
+  ['20 − 7', '20 − 12', 3, ['20 − 7 = 13', '20 − 12 = 8', false]],
+  ['5 × 6', '5 + 6', 3, ['5 × 6 = 30', '5 + 6 = 11', false]],
+  ['24 ÷ 3', '7 + 5 − 6', 3, ['24 ÷ 3 = 8', '7 + 5 − 6 = 6', false]],
+  ['+3', '−1', 3, ['+3', '−1', false]],
+  ['×2', '+1', 3, ['3 × 2 = 6', '3 + 1 = 4', false]],
+  ['×2', '+1', 1, ['1 × 2 = 2', '1 + 1 = 2', true]],
+]) assert.deepEqual(Object.values(compareSides({ left: { label: good }, right: { label: less }, betterSide: 'left' }, buddies)), want);
+assert.ok(words.mathMore.includes('{good}') && words.mathMore.includes('{less}') && words.mathSame.includes('{good}'));
+
 console.log(`Chapters check PASSED (${met.size} new things on Islands 6, 8 and 9; ${runs} stretches walked).`);
