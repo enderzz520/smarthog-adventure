@@ -300,6 +300,7 @@ function pickBestVoice(synth: SpeechSynthesis): SpeechSynthesisVoice | null {
 function normalizeSpokenMath(text: string): string {
   return text
     .replace(/(\d)\s*[−-]\s*(\d)/g, '$1 minus $2')
+    .replace(/(\d)×(?=[\d×]*\d (m|cm|centimetre)\b)/g, '$1 by ')
     .replace(/×/g, ' times ')
     .replace(/÷/g, ' divided by ')
     .replace(/=/g, ' equals ')

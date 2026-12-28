@@ -143,7 +143,7 @@ export function createGameController(
     onGateFeedback(fb) {
       // Math gates are told apart by badge; check-adaptive.mjs guards these texts.
       if (fb?.badge === '⚡ Super Boost!') recordMathBoostAnswer(true);
-      else if (fb?.badge === '⚡ Boost!' || fb?.badge === 'Math Gate') recordMathBoostAnswer(false);
+      else if (fb?.badge === '⚡ Boost!' || fb?.badge === 'Maths Gate') recordMathBoostAnswer(false);
       callbacks.onGateFeedback(fb);
     },
   });

@@ -147,6 +147,66 @@ const full = await pickPracticeSheet({ ...empty, learning: learningOf(manyMissed
 assert.deepEqual(ids(full.questions), ids(i7.slice(20, 30).reverse()));
 assert.equal(new Set(ids((await pickPracticeSheet({ ...empty, learning: learningOf(all) }, load)).questions)).size, SHEET_SIZE);
 
+// Questions that left the game: a save full of them blocks nothing, and none of them is counted or shown
+const { replayMix, reviewCount } = await import('../src/practice.ts');
+const bank = (age) => JSON.parse(fs.readFileSync(file(`questions/${age}.json`)));
+const retired = [6, 7].flatMap((age) => bank(age).flatMap((q) => (q.replaces ? [{ id: q.replaces, age }] : [])));
+assert.ok(retired.length > 40);
+const inGame = new Set([...i6, ...i7].map((q) => q.topicId));
+assert.ok(retired.every(({ id }) => !inGame.has(id)));
+const oldSave = {
+  ...empty,
+  missedByIsland: { 6: retired.filter((r) => r.age === 6).map((r) => r.id), 7: [...retired.filter((r) => r.age === 7).map((r) => r.id), i7[40].topicId] },
+  learning: learningOf({
+    ...Object.fromEntries(retired.map(({ id, age }, i) => [id, i % 2 ? rec(age, i, false, [], [day(-9), day(-8)]) : rec(age, i, true, [day(-9)], [])])),
+    [i7[0].topicId]: rec(7, 90, false, [], [day(-3)]),
+    [i7[1].topicId]: rec(7, 91, true, [day(-7)], []),
+  }),
+};
+assert.deepEqual([reviewCount(oldSave, await load(7)), reviewCount(oldSave, await load(6)), reviewCount(oldSave, undefined)], [1, 0, 0]);
+const oldPick = ids(await T.pickAdventureQuestions(oldSave, load));
+assert.ok(oldPick.length === 5 && [0, 1, 40].every((n) => oldPick.includes(i7[n].topicId)), 'her real weak and known topics are not pushed out');
+assert.deepEqual(ids((await pickPracticeSheet(oldSave, load)).questions).slice(0, 2), [i7[0].topicId, i7[40].topicId]);
+assert.equal((await T.pickLookBack(oldSave, load)).missed.topicId, i7[0].topicId);
+store.clear();
+S.saveState({ ...S.loadSave(), ...oldSave, coins: 77 });
+S.recordStageResult({ age: 7, stageIndex: 0, isReview: false, won: true, stars: 3, clearedTopicIds: ids(i7.slice(0, 10)), missedTopicIds: [] }, i7.slice(0, 10));
+const kept = S.loadSave();
+assert.deepEqual([kept.coins, kept.stageStars['7-0'], retired.every(({ id }) => kept.learning.topics[id])], [77, 3, true], 'nothing of an old save is lost');
+
+// Playing a stage again: about half of the known text questions change, missed ones and the subjects stay
+const swapped = { stages: 0, known: 0, changed: 0 };
+for (const age of [6, 7, 8, 9, 10]) {
+  const island = await load(age);
+  for (const stage of island.stages) {
+    const own = stage.questions;
+    assert.equal(replayMix(empty, island, stage), stage, 'the first time every question is her own');
+    const missed = own[stage.index % own.length];
+    const known = own.filter((q) => !q.variants && q !== missed);
+    let mine = {
+      ...empty,
+      stageStars: { [`${age}-${stage.index}`]: 2 },
+      missedByIsland: { [age]: [missed.topicId] },
+      learning: learningOf(Object.fromEntries(own.map((q, i) => [q.topicId, q === missed ? rec(age, i, false, [], [day(-1)]) : rec(age, i, true, [day(-1)], [])]))),
+    };
+    const one = replayMix(mine, island, stage);
+    assert.equal(new Set(ids(one.questions)).size, own.length);
+    assert.deepEqual(one.questions.map((q) => q.subject), own.map((q) => q.subject));
+    assert.ok(one.questions.includes(missed) && own.filter((q) => q.variants).every((q) => one.questions.includes(q)));
+    const out = own.filter((q) => !one.questions.includes(q));
+    assert.ok(out.length <= Math.ceil(known.length / 2));
+    // The next time it is the other half
+    mine = { ...mine, learning: learningOf({ ...mine.learning.topics, ...Object.fromEntries(one.questions.filter((q) => q !== missed).map((q, i) => [q.topicId, rec(age, 100 + i, true, [day(0)], [])])) }) };
+    const two = replayMix(mine, island, stage);
+    if (out.length > 0 && out.length * 2 === known.length) assert.ok(out.every((q) => two.questions.includes(q)));
+    swapped.stages++;
+    swapped.known += known.length;
+    swapped.changed += out.length;
+  }
+}
+assert.ok(swapped.changed >= swapped.known * 0.4, 'about half');
+console.log('replays', swapped);
+
 // Skill trees: no record is "new", never a guess; one right day is not mastery
 const { skillState } = await import('../src/learning.ts');
 assert.equal(skillState(undefined), 'new');

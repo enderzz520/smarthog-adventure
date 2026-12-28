@@ -47,6 +47,7 @@ def normalize_speech(text: str) -> str:
     s = s.replace("°C", " degrees Celsius ")
     s = s.replace("−", " minus ")
     s = re.sub(r"(?<=\d)\s*-\s*(?=\d)", " minus ", s)
+    s = re.sub(r"(?<=\d)×(?=[\d×]*\d (m|cm|metres?|centimetres?)\b)", " by ", s)  # a size: 3×5 m
     s = s.replace("×", " times ")
     s = s.replace("÷", " divided by ")
     s = s.replace("+", " plus ")
@@ -91,7 +92,8 @@ def year5_speech(text: str) -> str:
     s = re.sub(rf"(?<=\d) ({unit})(?![\w²])", lambda m: f" {UNITS[m[1]]}", s)
     s = re.sub(rf"(?<=[a-z]) ({unit})(?![\w²'])", lambda m: f" {UNITS[m[1]]}", s)
     s = re.sub(r"(?<![\d.])1 (hour|litre|metre)s\b", r"1 \1", s)
-    s = re.sub(r"(?<=tre)s(?= (cups|ribbon|bottle|sides)\b)", "", s)
+    s = re.sub(r"(?<=tre)s(?= (cups|ribbon|bottle|sides|lawn|pond)\b)", "", s)
+    s = re.sub(r"(\d+) hours (\d+) minutes (?=film|night)", r"\1-hour \2-minute ", s)
     # y5_lead_metal: the two sounds of "lead" are the question, so spell them the way they must be said
     s = s.replace("'lead'", "L, E, A, D,").replace("You lead", "You leed").replace("made of lead", "made of led")
     return re.sub(r"(?<!\w)-(?=[a-z])", "", s)

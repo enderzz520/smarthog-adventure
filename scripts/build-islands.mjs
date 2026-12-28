@@ -306,6 +306,11 @@ for (let age = 4; age <= 12; age++) {
     throw new Error(`Island ${age} has ${depViolations} prerequisite ordering violation(s)!`);
   }
 
+  // A question written for this game takes the exact place of the topic it replaces, so stages and stars stay the same
+  for (const q of qList.filter((x) => x.replaces)) {
+    ordered[ordered.findIndex((t) => t.id === q.replaces)] = { id: q.topicId, name: q.topicName, subject: q.subject };
+  }
+
   const stageSize = age === 4 ? 5 : 10;
   const biomeOffset = (age - 4) * 3;
 
