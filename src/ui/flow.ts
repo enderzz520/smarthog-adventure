@@ -40,6 +40,9 @@ export function withTimeout<T>(work: Promise<T>, ms = 30_000): Promise<T> {
   return Promise.race([work, late]).finally(() => clearTimeout(id));
 }
 
+/** Asks the site itself, past every stored copy. */
+const askSite = (url: string, method = 'GET') => fetch(url, { method, cache: 'no-store' });
+
 /** `new` = another version is online, and its files are there; `offline` = the game cannot be reached now. */
 export type SiteState = 'same' | 'new' | 'offline';
 
@@ -47,7 +50,7 @@ export type SiteState = 'same' | 'new' | 'offline';
 export async function siteState(
   pageUrl: string,
   runningScript: string,
-  get: (url: string) => Promise<Response> = (url) => fetch(url, { cache: 'no-store' })
+  get: (url: string) => Promise<Response> = askSite
 ): Promise<SiteState> {
   try {
     const page = await withTimeout(get(pageUrl), 8000);
@@ -59,6 +62,20 @@ export async function siteState(
     return online === runningScript ? 'same' : 'new';
   } catch {
     return 'offline';
+  }
+}
+
+/** The time by the clock of the site, for what a child could cheat by turning the iPad's clock. Null = not known now. */
+export async function siteTime(
+  pageUrl = new URL('./', document.baseURI).href,
+  get: (url: string, method: string) => Promise<Response> = askSite
+): Promise<number | null> {
+  try {
+    const page = await withTimeout(get(pageUrl, 'HEAD'), 8000);
+    const at = page.ok ? Date.parse(page.headers.get('Date') ?? '') : NaN;
+    return Number.isNaN(at) ? null : at;
+  } catch {
+    return null;
   }
 }
 

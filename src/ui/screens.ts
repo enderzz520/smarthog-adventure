@@ -188,6 +188,9 @@ export function renderWorldScreen(opts: {
   onStartToday: () => void;
   onDismissCheers: () => void;
   onOpenBossBridge: () => void;
+  /** Someone asked for a new grown-up PIN: when it can be set */
+  pinNotice?: string;
+  onKeepPin: () => void;
   jobNotice?: string;
   onDismissJobNotice?: () => void;
   heroXp: Record<HeroId, number>;
@@ -320,6 +323,26 @@ export function renderWorldScreen(opts: {
       })
     : null;
 
+  // One PIN for the whole iPad, so every hero's home page says it
+  const pinBanner = opts.pinNotice
+    ? el('section', {
+        className: 'job-banner pin-banner crayon-frame',
+        attrs: { role: 'status' },
+        children: [
+          el('span', { className: 'job-banner-copy', text: `🔑 ${t('pinHomeNote', { when: opts.pinNotice })}` }),
+          el('button', {
+            className: 'btn btn-secondary',
+            text: t('pinHomeKeep'),
+            attrs: { type: 'button' },
+            onClick: () => {
+              playSfx('click', opts.save.muted);
+              opts.onKeepPin();
+            },
+          }),
+        ],
+      })
+    : null;
+
   const activityDock = el('section', {
     className: 'activity-dock',
     children: [
@@ -443,7 +466,9 @@ export function renderWorldScreen(opts: {
     children: [
       topbar,
       goRow,
-      cheerBanner || jobBanner ? el('div', { className: 'home-notes', children: [cheerBanner, jobBanner] }) : null,
+      cheerBanner || jobBanner || pinBanner
+        ? el('div', { className: 'home-notes', children: [cheerBanner, jobBanner, pinBanner] })
+        : null,
       el('section', { attrs: { 'aria-label': t('playableNow') }, children: [ownIsland.hasChildNodes() ? ownIsland : playableGrid] }),
       activityDock,
       ownIsland.hasChildNodes()

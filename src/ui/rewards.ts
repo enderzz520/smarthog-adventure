@@ -2,6 +2,7 @@ import '../style-shop.css';
 import { cosmeticArtUrl, fusedPetArtUrl } from '../avatarArt';
 import { playSfx } from '../audio';
 import { t } from '../i18n';
+import { pinReadyDay, pinRequest } from '../parentPin';
 import {
   COUPON_BY_ID,
   ITEMS,
@@ -34,8 +35,9 @@ import {
 } from '../rewards';
 import type { ChestRarity, Equipped, ItemSlot, SaveState } from '../types';
 import { cheerPicture } from './cheer';
-import { confirmBuy, openNativeDialog, type DialogHandle } from './dialogs';
+import { confirmBuy, forgotPinButton, openNativeDialog, type DialogHandle } from './dialogs';
 import { artText, createHeroAvatar, drawnEl as el, inlineArt } from './dom';
+import { siteTime } from './flow';
 
 type Tab = 'stuff' | 'shop' | 'training' | 'real';
 type CatFilter = 'all' | ItemSlot | 'skin';
@@ -96,16 +98,24 @@ function grownupSum(): [number, number] {
 
 /**
  * The one place that asks for the grown-up PIN. With no PIN yet, the sum comes first and then
- * a new PIN is typed twice. A sum never replaces a PIN that is there. `start: 'set'` is for a grown-up who has just typed it.
+ * a new PIN is typed twice. `start: 'set'` is for a grown-up who has just typed it. A forgotten PIN takes two visits:
+ * a sum to ask, and a day later (by the clock of the site) a sum to set a new one. `start: 'forgot'` begins there.
  */
 export function openParentPinDialog(opts: {
   pin: string;
   title: string;
-  start?: 'set';
-  onNewPin: (pin: string) => void;
+  start?: 'set' | 'forgot';
+  forgotAt: number;
+  checkPin: (typed: string) => boolean;
+  /** The sum was right: `now` is the time of the site */
+  onForgot: (now: number) => void;
+  /** `forgotten`: only the PIN changes, and onOk is not called */
+  onNewPin: (pin: string, forgotten: boolean) => void;
   onOk: () => void;
 }): DialogHandle {
-  let step: PinStep = opts.start ?? (opts.pin ? 'check' : 'sum');
+  let step: PinStep = opts.start === 'set' ? 'set' : opts.pin ? 'check' : 'sum';
+  /** On the way to a new PIN without the old one: asking for it, or setting it after the day */
+  let forgot: 'ask' | 'set' | null = null;
   let sum = grownupSum();
   let first = '';
   const msg = el('p', { className: 'dialog-copy' });
@@ -114,14 +124,11 @@ export function openParentPinDialog(opts: {
     attrs: { inputmode: 'numeric', autocomplete: 'off', 'aria-labelledby': 'dialog-pin-title' },
   });
   const status = el('p', { className: 'teacher-notice', attrs: { 'aria-live': 'polite' } });
+  const submit = el('button', { className: 'btn btn-primary btn-block', text: t('pinOk'), attrs: { type: 'submit' } });
+  const forgotBtn = opts.pin ? forgotPinButton(opts.forgotAt, () => void startForgot()) : null;
   const form = el('form', {
     className: 'dialog-stack',
-    children: [
-      msg,
-      input,
-      el('button', { className: 'btn btn-primary btn-block', text: t('pinOk'), attrs: { type: 'submit' } }),
-      status,
-    ],
+    children: [msg, input, submit, status, forgotBtn],
   });
   const handle = openNativeDialog({
     titleId: 'dialog-pin-title',
@@ -146,7 +153,7 @@ export function openParentPinDialog(opts: {
     if (step === 'sum') sum = grownupSum();
     msg.textContent =
       step === 'sum'
-        ? t('pinSum', { a: sum[0], b: sum[1] })
+        ? t(forgot === 'ask' ? 'pinForgotSum' : 'pinSum', { a: sum[0], b: sum[1] })
         : t(step === 'check' ? 'pinCheckPrompt' : step === 'set' ? 'pinSetPrompt' : 'pinSetAgain');
     input.value = '';
     input.type = step === 'sum' ? 'text' : 'password';
@@ -154,18 +161,51 @@ export function openParentPinDialog(opts: {
     input.placeholder = step === 'sum' ? '' : '••••';
     status.textContent = warning;
     status.className = 'teacher-notice is-warn';
+    forgotBtn?.classList.toggle('is-hidden', step !== 'check');
     input.focus();
+  }
+
+  /** The time of the site; nothing else can be tapped meanwhile. Null when it is not known, or the card was closed. */
+  async function lookUpTime(): Promise<number | null> {
+    submit.disabled = true;
+    if (forgotBtn) forgotBtn.disabled = true;
+    status.textContent = t('pinForgotChecking');
+    const now = await siteTime();
+    submit.disabled = false;
+    if (forgotBtn) forgotBtn.disabled = false;
+    status.textContent = now === null ? t('pinForgotOffline') : '';
+    return handle.isOpen() ? now : null;
+  }
+
+  async function startForgot() {
+    const now = await lookUpTime();
+    if (now === null) return;
+    const state = pinRequest(opts.forgotAt, now);
+    if (state === 'waiting') {
+      status.textContent = t('pinForgotWait', { when: pinReadyDay(opts.forgotAt) });
+      return;
+    }
+    forgot = state === 'ready' ? 'set' : 'ask';
+    go('sum');
+  }
+
+  async function sendRequest() {
+    const now = await lookUpTime();
+    if (now === null) return;
+    handle.close();
+    opts.onForgot(now);
   }
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const v = input.value.trim();
     if (step === 'sum') {
-      if (Number(v) === sum[0] * sum[1]) go('set');
-      else go('sum', t('pinSumWrong'));
+      if (Number(v) !== sum[0] * sum[1]) go('sum', t('pinSumWrong'));
+      else if (forgot === 'ask') void sendRequest();
+      else go('set');
     } else if (!/^\d{4}$/.test(v)) go(step, t('pinFourDigits'));
     else if (step === 'check') {
-      if (v !== opts.pin) return go('check', t('pinWrong'));
+      if (!opts.checkPin(v)) return go('check', t('pinWrong'));
       handle.close();
       opts.onOk();
     } else if (step === 'set') {
@@ -176,11 +216,12 @@ export function openParentPinDialog(opts: {
     } else if (v !== first) go('set', t('pinMismatch'));
     else {
       handle.close();
-      opts.onNewPin(v);
-      opts.onOk();
+      opts.onNewPin(v, forgot !== null);
+      if (!forgot) opts.onOk();
     }
   });
   go(step);
+  if (opts.start === 'forgot') void startForgot();
   return handle;
 }
 

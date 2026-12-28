@@ -992,6 +992,7 @@ function defaultSettings(): Settings {
     speedMultiplier: 1,
     heroId: 'smarthog',
     parentPin: '',
+    pinForgotAt: 0,
     deviceId: NEW_DEVICE_ID,
     lastMergedOn: '',
     customCoupons: [],
@@ -1010,7 +1011,7 @@ function defaultSettings(): Settings {
  * Raise this by one in every release that adds a save field. An older page then only reads the save and
  * asks for a refresh; without that it would write the save back without the fields it does not know.
  */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 /** Yesterday's good save, taken at the first read of each day: "YYYY-MM-DD" + the save text */
 const DAY_KEY = `${STORAGE_KEY}_day`;
@@ -1192,7 +1193,7 @@ export function undoCopyTime(): number | null {
   return keptCopy(UNDO_KEY)?.at ?? null;
 }
 
-/** Swaps the current save with the one kept before the last reset or replace. The PIN stays as it is now. */
+/** Swaps the current save with the one kept before the last reset or replace. The PIN, and a request for a new one, stay as they are now. */
 export function undoLastReset(): SaveState | null {
   const kept = peek(UNDO_KEY);
   const old = parseSave(keptCopy(UNDO_KEY)?.text ?? '');
@@ -1200,7 +1201,7 @@ export function undoLastReset(): SaveState | null {
   if (!kept || !old || !raw || isNewer(old)) return null;
   const current = readStored();
   if (!put(UNDO_KEY, `${Date.now()}|${raw}`)) return null;
-  if (!writeStored({ ...old, parentPin: current.parentPin ?? '' })) {
+  if (!writeStored({ ...old, parentPin: current.parentPin ?? '', pinForgotAt: current.pinForgotAt ?? 0 })) {
     put(UNDO_KEY, kept);
     return null;
   }
@@ -1223,6 +1224,11 @@ function readProfiles(stored: StoredSave): Record<HeroId, HeroProfile> {
   return profiles;
 }
 
+/** Only a real moment counts. Whether it lies in the future is for the time of the site to say (src/parentPin.ts). */
+function normalizeForgotAt(raw: unknown): number {
+  return typeof raw === 'number' && Number.isInteger(raw) && raw > 0 && raw < 8e15 ? raw : 0;
+}
+
 function normalizeSettings(stored: StoredSave): Settings {
   const base = defaultSettings();
   const speedMultiplier = normalizeSpeed(stored.speedMultiplier, stored.slowPace);
@@ -1237,6 +1243,7 @@ function normalizeSettings(stored: StoredSave): Settings {
     slowPace: speedMultiplier === 1,
     heroId,
     parentPin: typeof stored.parentPin === 'string' ? stored.parentPin : '',
+    pinForgotAt: stored.parentPin ? normalizeForgotAt(stored.pinForgotAt) : 0,
     deviceId:
       typeof stored.deviceId === 'string' && DEVICE_ID_RE.test(stored.deviceId) ? stored.deviceId : base.deviceId,
     lastMergedOn:
@@ -1278,6 +1285,7 @@ export function saveState(s: SaveState): boolean {
     slowPace: speedMultiplier === 1,
     heroId,
     parentPin: s.parentPin,
+    pinForgotAt: s.pinForgotAt,
     deviceId: s.deviceId,
     lastMergedOn: s.lastMergedOn,
     customCoupons: normalizeCustomCoupons(s.customCoupons),
@@ -1754,6 +1762,7 @@ function summarizeStored(raw: StoredSave): SaveTransferSummary {
   const normalized: StoredSave = {
     ...settings,
     parentPin: '',
+    pinForgotAt: 0,
     profiles,
   };
   const miaStars = sumValues(profiles.marble.stageStars);
@@ -1847,6 +1856,7 @@ export function applyImportedSave(parsed: SaveTransferSummary): SaveState | null
   writeStored({
     ...settings,
     parentPin: existingPin,
+    pinForgotAt: normalizeSettings(local).pinForgotAt,
     deviceId: normalizeSettings(local).deviceId,
     profiles,
   });

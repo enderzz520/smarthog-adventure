@@ -22,6 +22,7 @@ import { islandBosses } from './game/bosses';
 import { withChapterPlaces } from './game/chapters';
 import { withPuzzle } from './game/puzzleGate';
 import { islandName, t } from './i18n';
+import { askNewPin, checkPin, pinReadyDay, pinRequest } from './parentPin';
 import {
   addSticker,
   applyImportedSave,
@@ -125,7 +126,7 @@ import {
 import { GUEST_IDS, isGuest, islandsOf, YEAR5_ISLAND } from './guests';
 import { ART_ASSETS, SPEED_STEPS, artText, createHeroAvatar, el, inlineArt, kidName, listenerNames, listenersOf, uiArt, type SubjectFilterId } from './ui/dom';
 import { keepOffline, startOffline } from './offline';
-import { nextStage, takePlace, whenFree, withTimeout, type Place } from './ui/flow';
+import { nextStage, siteTime, takePlace, whenFree, withTimeout, type Place } from './ui/flow';
 import { bossCheer, openIslandCheer, type Prize } from './ui/cheer';
 import { createHudOverlay, type HudView } from './ui/hud';
 import { createLoadProblem } from './ui/loadProblem';
@@ -291,15 +292,46 @@ let navToken = 0;
 /** From a stage start until the runner can draw it; the loading card is up and the last stage stays hidden. */
 let stageLoading = false;
 
-/** Asks for the PIN; with none set yet it leads through setting one first. `start` goes straight to a new PIN. */
-function requestParentPin(title: string, onOk: () => void, start?: 'set'): void {
+/** Every place where the PIN is typed asks here. The right PIN was not forgotten, so it also cancels a request for a new one. */
+function isParentPin(typed: string): boolean {
+  const { ok, save: cancelled } = checkPin(loadSave(), typed);
+  if (cancelled) {
+    save = cancelled;
+    if (saveState(save)) {
+      if (screenMode === 'world') showWorld();
+      window.setTimeout(sayPinCancelled, 0); // after the card that the PIN opens
+    }
+  }
+  return ok;
+}
+
+function sayPinCancelled() {
+  const note = el('p', { className: 'pin-cancelled', attrs: { role: 'status' }, text: `✓ ${t('pinForgotCancelled')}` });
+  // Nothing on the page shows above an open card
+  (document.querySelector('dialog[open]') ?? document.body).append(note);
+  window.setTimeout(() => note.remove(), 7000);
+}
+
+/** Asks for the PIN; with none set yet it leads through setting one first. `start` goes straight to a new PIN, or to a forgotten one. */
+function requestParentPin(title: string, onOk: () => void, start?: 'set' | 'forgot'): void {
+  const { parentPin, pinForgotAt } = loadSave();
   activeDialog = openParentPinDialog({
-    pin: loadSave().parentPin,
+    pin: parentPin,
     title,
     start,
-    onNewPin: (pin) => {
-      save = { ...loadSave(), parentPin: pin };
-      saveState(save);
+    forgotAt: pinForgotAt,
+    checkPin: isParentPin,
+    onForgot: (now) => {
+      save = askNewPin(loadSave(), now);
+      if (!saveState(save)) return;
+      if (screenMode === 'world') showWorld();
+      activeDialog = openSaveNotice(`🔑 ${t('pinForgotAskedTitle')}`, t('pinForgotAsked', { when: pinReadyDay(save.pinForgotAt) }));
+    },
+    onNewPin: (pin, forgotten) => {
+      save = { ...loadSave(), parentPin: pin, pinForgotAt: 0 };
+      if (!saveState(save) || !forgotten) return;
+      if (screenMode === 'world') showWorld();
+      activeDialog = openSaveNotice(`✓ ${t('pinForgotDoneTitle')}`, t('pinForgotDone'));
     },
     onOk,
   });
@@ -413,6 +445,7 @@ function openSyncSave(initialCode?: string) {
   activeDialog = openSaveTransferDialog({
     currentSummary: getCurrentSaveSummary(),
     existingParentPin: loadSave().parentPin,
+    checkPin: isParentPin,
     initialCode,
     onExportCode: exportSaveCode,
     onParseCode: parseSaveCode,
@@ -772,6 +805,8 @@ function showWorld() {
       if (adventureSteps(save).run) showToday();
       else void startAdventureRun();
     },
+    pinNotice: save.pinForgotAt ? pinReadyDay(save.pinForgotAt) : undefined,
+    onKeepPin: () => requestParentPin(`🔑 ${t('pinHomeKeep')}`, () => {}),
     jobNotice: pendingJobNotice || undefined,
     onDismissJobNotice: () => {
       pendingJobNotice = '';
@@ -808,6 +843,9 @@ function openParentMenu(unlocked = false) {
     onConfirmBooks: () => confirmBooks(rerenderCurrentMenu),
     teacherUnlockAll: save.teacherUnlockAll,
     parentPin: save.parentPin,
+    pinForgotAt: save.pinForgotAt,
+    checkPin: isParentPin,
+    onForgotPin: () => requestParentPin(`🔑 ${t('pinTitleCheck')}`, () => openParentMenu(true), 'forgot'),
     onUnlockAll: () => {
       save = { ...save, teacherUnlockAll: true };
       saveState(save);
@@ -1983,6 +2021,16 @@ watchSaveProblems(handleSaveProblem);
 // Asks the browser not to clear the save by itself; it may say no
 void navigator.storage?.persist?.().catch(() => {});
 startOffline();
+
+// A request from the future is a broken one: it would never end
+if (save.pinForgotAt) {
+  void siteTime().then((now) => {
+    if (now === null || !save.pinForgotAt || pinRequest(save.pinForgotAt, now) !== 'none') return;
+    save = { ...save, pinForgotAt: 0 };
+    saveState(save);
+    if (screenMode === 'world') showWorld();
+  });
+}
 
 function checkIncomingSaveHash() {
   const params = new URLSearchParams(window.location.search);
