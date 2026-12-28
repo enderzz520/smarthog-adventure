@@ -3534,7 +3534,11 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
 
 /* ---------- Home: one big button, then the islands, all on the first screen ---------- */
 .screen-world { padding-top: max(10px, env(safe-area-inset-top)); }
-.home-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.home-top { display: flex; align-items: center; gap: 12px; }
+.home-top :is(.marble-logo-wrap, .utility-bar) { flex: none; }
+/* Always one row: where it is tight the names go on two lines */
+.home-top .hero-picker-group { min-width: 0; }
+.btn-hero-pick { line-height: 1.15; }
 .home-top .brand-title { flex: 1; }
 .home-go { display: flex; gap: 12px; margin: 12px 0 18px; }
 .btn.home-continue { flex: 1.5 1 340px; flex-direction: column; gap: 6px; min-height: 112px; }
@@ -3574,6 +3578,7 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
 .screen-today, .screen-weekly { display: flex; flex-direction: column; gap: 14px; }
 .today-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px 18px; }
 .today-head > div:nth-child(2) { flex: 1 1 280px; }
+@media (min-width: 901px) { .today-head { flex-wrap: nowrap; } }
 .today-head h1 { font-size: 1.6rem; }
 .today-message { font-size: 1.1rem; font-weight: 800; }
 .today-steps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
