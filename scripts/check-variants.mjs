@@ -60,6 +60,27 @@ const beadSum = (n) => n[0] + n[1];
 
 /** Numbers of the prompt, and the question -> the answer: a value, the exact text, or a test an option must pass */
 const SOLVE = {
+  y3_count_eighths: (n) => (n[4] + 1) / n[5],
+  y3_split_times: (n) => (s) => ev(s) === n[0] * n[1],
+  y3_minutes_to: (n) => (s) => clockOf(s) === n[1] * 60 - n[0],
+  y3_missing_start: (n) => n[0] + n[1],
+  y3_warmer: (n) => n[1] - n[0],
+  y4_graph_more: (n) => n[0] - n[2],
+  y4_half_symbol: (n) => n[0] * n[1] + n[0] / 2,
+  y4_closest_whole: (n) => Math.round(n[0]),
+  y4_hundredths: (n) => n[0],
+  y4_add_same: calc,
+  y4_count_halves: (n) => n[3] + 1,
+  y4_quarters_in: (n) => n[0] * 4,
+  y4_metres_cm: (n) => (s) => nums(s)[0] * 100 + nums(s)[1] === (n[0] - n[1]) * 100 - n[2],
+  y4_half_half: (n) => n[0] / 4,
+  y4_cube_layers: (n) => n[0] * n[1],
+  y4_km_metres: (n) => n[0] * 1000,
+  y4_both_tables: (n) => (s) => n.every((x) => nums(s)[0] % x === 0),
+  y4_times_tens: calc,
+  y4_double_fact: (n) => n[3] * n[4],
+  y4_three_digits: calc,
+  y4_tickets_off: (n) => n[0] * n[1] - n[2],
   mt_H4BfdHIdhD: (n) => n[1] - n[0],
   y2_coins_total: (n) => n[0] + n[0] + n[1],
   y2_equal_groups: (n) => n[0] * n[1],
@@ -183,7 +204,6 @@ const SOLVE = {
   'mt_r8XnXwRA6g': (n) => n[0] * (n[1] - n[2]),
   'mt_09sySPqM9Z': (n) => (s) => near(ev(s), n[0] / n[1]),
   'mt_AYzE1EAvI0': (n) => n[0],
-  'mt_CBHwluE6Lp': calc,
   'mt_3y7xKP9MjU': (n) => (n[0] * n[1]) / n[2],
   'mt_doX1BhmFgk': (n) => n[1] + 0.01,
   'mt_HnKbuCliNS': biggest,
@@ -206,13 +226,10 @@ const SOLVE = {
   'mt_GzcJEVkNRn': (n) => n[0] * n[1],
   'mt_aivrWs6jrS': () => 0.5,
   'mt_K3R0yaHVcx': (n) => (s) => true_(s) && s.includes('×') && ev(s.split('=')[0]) === n[0] * n[1],
-  'mt_AQo4u7O4sM': (n) => (s) => ev(s) === n[0] * (n[1] + n[2]),
   'mt_3VmBdlAeOZ': (n) => n[0],
-  'mt_eMtV6tBSJm': (n) => n[0] * n[1] + n[2] * n[3],
   'mt_IL86kadLSS': (n) => (s) => clockOf(s) + n[0] === min(n[1], n[2]),
   'mt_mFJ-2ZF6Tk': (n, q) => (s) => { const g = (x) => val(x) * (x.includes('kg') ? 1000 : 1); return g(s) === Math.max(g(q.left), g(q.right)); },
   'mt_NSC3LT_-ch': (n) => (s) => val(s) * (s.includes('mL') ? 1 : 1000) === n[0] * 500,
-  'mt_WfrE_4r-kY': (n, q) => (s) => clockOf(s) === clockOf(q.prompt) - 720,
   'mt_WtcFrxGOgw': (n) => n[0] - n[1],
   'mt_SmghasIvbT': (n) => n[2] - n[0] * n[1],
   'mt_eiB3-6pu6a': (n) => n[0] / n[1],
@@ -238,9 +255,7 @@ const SOLVE = {
   'mt_MewIRdzpzz': (n, q) => roman(q.prompt.match(/numeral ([IVXLCDM]+)\?/)[1]),
   'mt_MHaiUd2FLA': biggest,
   'mt_NLSfvB9vUl': round(10),
-  'mt_anAe11HAEH': (n) => (n[2] - n[1]) / n[0],
   'mt__sMrmOv3bx': round(1000),
-  'mt_vXRzMbiPff': (n) => n[0] - n[1],
   'mt_J4j7d3iAfg': (n, q) => { const faces = (s) => [1, 2, 3, 4, 5, 6].filter((f) => (/even/.test(s) ? f % 2 === 0 : f === word(s))).length; return faces(q.left) > faces(q.right) ? q.left : q.right; },
   'mt_UcGn2hjhYU': (n, q) => (s) => { const p = (x) => nums(x)[0] / sum(nums(x)); return p(s) === Math.max(p(q.left), p(q.right)); },
 
@@ -262,46 +277,29 @@ const SOLVE = {
   'bonus_ab_39': calc,
   'bonus_ab_40': (n) => 2 * n[0],
 
-  'mt_qwFJvRRucu': (n) => [...n].sort((a, b) => a - b)[2],
   'mt_Yw1_4Nfsql': calc,
-  'mt_RX7PZgjX9q': (n, q) => (s) => { const p = (x) => nums(x)[0] / nums(x)[1]; return p(s) === Math.max(p(q.left), p(q.right)); },
-  'mt_talf-sLn9a': (n) => n[3] * 10 + n[4],
   'mt_ebPelt-qAl': (n) => n[0] / n[1],
-  'mt_Ii1hV4V5ql': (n) => Math.floor(n[0] * 10 + 0.5) / 10,
-  'mt_kdWoAel3Zl': (n) => n[0],
   'mt_933BohS9BH': biggest,
   'mt_NaqEP8xDhZ': calc,
   'mt_sA2OvTiech': (n) => n[0] - n[1],
   'mt_SXbZ3bC9z7': biggest,
-  'mt_TgHxujL81r': calc,
   'mt_HJA2Oz-Zh1': (n) => Math.ceil((n[0] * n[1]) / n[2]),
   'mt_VgOePicFYK': (n) => (s) => near(ev(s), n[0] / n[1]),
-  'mt_-V7EnqU7gG': calc,
   'mt_o_p-3tCxiM': (n) => n[0] + n[1] / n[2],
-  'mt_70qDTI14td': calc,
-  'mt_ZLqYE7la4Z': (n) => n[0] + n[1] / n[2] + n[3] + n[4] / n[5],
   'mt_ZM9mhHsyYZ': (n) => n[0] / 100,
   'mt_4ubP_RMg9o': (n) => n[0] * 0.75,
   'mt_KFKUR_gBg_': (n) => n[0] / 2 - n[1],
   'mt_LBT-9jz7kR': (n) => (n[0] > 180 && n[0] < 360 ? 'Reflex' : n[0] > 90 && n[0] < 180 ? 'Obtuse' : '?'),
   'mt_4MFUAsbx_6': (n, q) => (s) => (q.prompt.includes('obtuse') ? val(s) > 90 : val(s) < 90),
-  'mt_oqziWKry-L': (n) => n[0] - n[1],
   'mt_2ESZh70NyS': (n) => (s) => s === `Only 1/${n[1]} is missing`,
-  'mt_jCy07DyBNU': (n) => n[1] / 20,
   'mt_42QD6nYjiZ': (n) => n[0] / n[1] - n[2] / n[3],
   'mt_5HV4mbgSGH': (n) => n[0] / n[1],
-  'mt_d7XktBQPxm': (n) => `${n[0] * n[1] * n[2]} cm³`,
   'mt_n0AlyLQwC9': sum,
-  'mt_p6MhZJYYPN': (n) => n[0] * 1.6,
   'mt_SOM6Imm2sO': (n) => (n[0] + n[1]) / 2,
-  'mt_FHIAv6dfhU': (n) => (s) => n.every((x) => x % s === 0),
   'mt_hlGKg5M7qJ': (n) => n[0] * 100,
-  'mt_gxCIASSezX': (n) => n[0] ** 3,
   'mt_xfwv0M83mJ': (n) => (s) => n[0] % s === 0,
-  'mt_0Wg5F97osg': (n) => (s) => sum(nums(s)) === n[0] && nums(s).every((x) => Number.isInteger(Math.sqrt(x))),
   'mt_MCu_SNg_OW': (n) => Math.floor(n[1] / n[0]),
   'mt_oxfxzbat3k': (n) => ((n[0] + n[1]) % 2 ? 'An odd number' : 'An even number'),
-  'mt_q9EaJc2FP8': calc,
   'mt_CUmjcE7W6c': (n) => n[0] / n[1],
   'mt_Qe2PsFmSAH': (n, q) => (s) => { const each = (x) => { const [size, price] = nums(x); return price / (x.includes('kg') ? size * 1000 : size); }; return each(s) === Math.min(each(q.left), each(q.right)); },
   'mt_p-nbe0w_lf': (n) => Math.ceil(n[1] / n[0]),
@@ -316,7 +314,6 @@ const SOLVE = {
   'mt_JwP9QFv6gQ': biggest,
   'mt_tAtMET4EIU': beadSum,
   'mt_xMt1TLTs--': round(1000),
-  'mt_ePXg_XyCKU': (n) => (n[2] / n[1]) * n[0],
   'mt_ESgc4YBw-a': (n) => `${n[0]} out of ${n[0] + n[1]}`,
 
   y5_times_tens: calc,
@@ -403,8 +400,6 @@ function checkEquations(q, where) {
 }
 
 const LIMIT = { 6: 120, 7: 1000, 8: 10_000, 9: 1_000_000, 10: 1_000_000 };
-/** Below zero is the skill itself here */
-const NEGATIVE_OK = new Set(['mt_vXRzMbiPff']);
 const NUMBER_WORDS = /\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\b/gi;
 /** Adding hundreds, tens or ones is the point here */
 const OTHER_SIZE_OK = new Set(['mt_FAXjFkgG6X']);
@@ -447,7 +442,7 @@ for (const base of varied) {
     const text = [q.prompt, q.left, q.right].join(' ');
     const bankText = [base.prompt, base.left, base.right].join(' ');
     assert.ok(Math.max(0, ...nums(text)) <= Math.max(LIMIT[q.age], ...nums(bankText)), `${where} too big`);
-    assert.ok(NEGATIVE_OK.has(q.topicId) || ![q.left, q.right].some((s) => /^[−-]\d/.test(s)), `${where} below zero`);
+    assert.ok(![q.left, q.right].some((s) => /^[−-]\d/.test(s)), `${where} below zero`);
     assert.doesNotMatch([text, q.why, q.fact, q.explain].join(' '), /undefined|NaN|null|Infinity|\d\.\d{4}/, where);
     assert.equal(wording(q.prompt), wording(base.prompt), where);
     const [mine, theirs] = [lengths(q.prompt), lengths(base.prompt)];

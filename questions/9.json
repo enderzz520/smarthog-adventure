@@ -25,7 +25,7 @@
     "topicId": "mt_ZpCcTU8j_o",
     "prompt": "Training big AI models uses huge amounts of what?",
     "left": "Electricity and water",
-    "right": "Petrol and oil",
+    "right": "Petrol and engine oil",
     "correct": "left",
     "why": "Data centres need power to run and water to keep cool.",
     "emojiLeft": "⚡💧",
@@ -68,7 +68,7 @@
   {
     "topicId": "mt__LiAEHt9nk",
     "prompt": "Who will shape how AI is used in future?",
-    "left": "The AI itself",
+    "left": "Only the AI companies",
     "right": "Everyone, including kids",
     "correct": "right",
     "why": "Today's kids will become tomorrow's AI designers, users and voters.",
@@ -133,20 +133,20 @@
   },
   {
     "topicId": "mt_Dc-YYfulcj",
-    "prompt": "Which describing word always needs a capital letter?",
-    "left": "sunny",
-    "right": "australian",
+    "prompt": "Which sentence uses capital letters correctly?",
+    "left": "We met a friendly Farmer.",
+    "right": "We met an Australian farmer.",
     "correct": "right",
-    "why": "Australian comes from Australia, a proper noun, so it needs a capital.",
-    "emojiLeft": "🌞",
-    "emojiRight": "🦘",
+    "why": "Australian comes from the name Australia. Farmer is an ordinary word.",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "'Victorian' comes from Queen Victoria, so it needs a capital too."
   },
   {
     "topicId": "mt_4-vfMgmCVB",
     "prompt": "Which linking word shows a result?",
     "left": "Therefore",
-    "right": "Firstly",
+    "right": "Meanwhile",
     "correct": "left",
     "why": "'Therefore' means 'because of this', linking a cause to its result.",
     "emojiLeft": "",
@@ -155,13 +155,13 @@
   },
   {
     "topicId": "mt_j2idD_jq73",
-    "prompt": "Which sentence needs a comma before 'and'?",
-    "left": "She sang and danced",
-    "right": "I sang and he played",
+    "prompt": "Which sentence has the comma in the right place?",
+    "left": "We ran but, Sam walked.",
+    "right": "We ran, but Sam walked.",
     "correct": "right",
-    "why": "Two complete sentences joined by 'and' need a comma before it.",
-    "emojiLeft": "🎤💃",
-    "emojiRight": "🎤🎹",
+    "why": "The comma goes before the joining word, not after it.",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "FANBOYS – for, and, nor, but, or, yet, so – are joining words."
   },
   {
@@ -201,7 +201,7 @@
     "topicId": "mt_7SfQuXgNtd",
     "prompt": "Which is a prepositional phrase?",
     "left": "across the field",
-    "right": "ran very fast",
+    "right": "ran extremely fast",
     "correct": "left",
     "why": "It starts with a preposition, 'across', then a noun phrase.",
     "emojiLeft": "🌾",
@@ -222,7 +222,7 @@
   {
     "topicId": "mt_-tcJeAhK5k",
     "prompt": "In 'You must leave now', 'must' is a...?",
-    "left": "Adverb",
+    "left": "Linking word",
     "right": "Modal verb",
     "correct": "right",
     "why": "Modal verbs like must and might show certainty or need.",
@@ -253,15 +253,18 @@
     "fact": "Future progressive uses 'will be': 'Tomorrow I will be travelling.'"
   },
   {
-    "topicId": "mt_Q2Eud_PPz6",
-    "prompt": "How should a song title be punctuated?",
-    "left": "In quotation marks",
-    "right": "In italics",
+    "topicId": "y4_its",
+    "replaces": "mt_Q2Eud_PPz6",
+    "topicName": "It's and its",
+    "subject": "English",
+    "prompt": "Which sentence uses the apostrophe correctly?",
+    "left": "It's raining again.",
+    "right": "The dog wagged it's tail.",
     "correct": "left",
-    "why": "Short works like songs and poems go in quotation marks.",
+    "why": "It's means it is. When something belongs to it, write its with no apostrophe.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Book and film titles go in italics, or are underlined when handwritten."
+    "fact": "His, hers and its all have no apostrophe."
   },
   {
     "topicId": "mt_T0jF7ylSvV",
@@ -299,7 +302,7 @@
   {
     "topicId": "mt_G8PH3onbBS",
     "prompt": "Where should your fingers rest when touch typing?",
-    "left": "On the top row",
+    "left": "On the bottom row",
     "right": "On the home row",
     "correct": "right",
     "why": "Home row keys are ASDF and JKL; fingers return there.",
@@ -322,7 +325,7 @@
     "topicId": "mt_8FwtdJzeDh",
     "prompt": "Two sources disagree on a fact. What should you do?",
     "left": "Check a third source",
-    "right": "Use the first one",
+    "right": "Choose the longer one",
     "correct": "left",
     "why": "A third source helps show which fact is best supported.",
     "emojiLeft": "📚",
@@ -344,7 +347,7 @@
     "topicId": "mt_ak_ZgoMKRQ",
     "prompt": "When quoting a text, you must copy...?",
     "left": "The exact words",
-    "right": "The main idea",
+    "right": "Only the main idea",
     "correct": "left",
     "why": "Quotes use the author's exact words inside quotation marks.",
     "emojiLeft": "",
@@ -388,7 +391,7 @@
     "topicId": "mt_A0htaNaK7b",
     "prompt": "Which is a theme, not just a topic?",
     "left": "True friends stick together",
-    "right": "Friendship at school",
+    "right": "Two friends at a school",
     "correct": "left",
     "why": "A theme is the story's message or lesson, not just its subject.",
     "emojiLeft": "",
@@ -476,7 +479,7 @@
     "topicId": "mt_4IxR66uGLc",
     "prompt": "Which feature belongs in a play script?",
     "left": "Stage directions",
-    "right": "Rhyming stanzas",
+    "right": "Chapter headings",
     "correct": "left",
     "why": "Stage directions tell actors how to move and speak.",
     "emojiLeft": "",
@@ -497,7 +500,7 @@
   {
     "topicId": "mt_0MfpLj0Uhb",
     "prompt": "What's the best reason to recommend a book?",
-    "left": "Its cover is new",
+    "left": "Its cover looks brand new",
     "right": "Its genre suits the reader",
     "correct": "right",
     "why": "Good recommendations match a book's genre and themes to the reader.",
@@ -519,7 +522,7 @@
   {
     "topicId": "mt_t06dHX2ZYw",
     "prompt": "Comparing a book and its film, what should you find?",
-    "left": "Which one is longer",
+    "left": "Only the parts they share",
     "right": "Matches and differences",
     "correct": "right",
     "why": "Adaptations follow some text details and change others; spot both.",
@@ -564,7 +567,7 @@
     "topicId": "mt_LNYTNpJOGT",
     "prompt": "Which shows you listened to your friend's idea?",
     "left": "You ask a follow-up question",
-    "right": "You share a new idea",
+    "right": "You share your own idea",
     "correct": "left",
     "why": "Follow-up questions show you listened and help the idea grow.",
     "emojiLeft": "",
@@ -575,11 +578,11 @@
     "topicId": "mt_iodbOOmEQs",
     "prompt": "Which question best tests a speaker's claim?",
     "left": "What evidence supports that?",
-    "right": "Can you speak louder?",
+    "right": "How long did you practise?",
     "correct": "left",
     "why": "Asking for evidence checks whether the reasons really hold up.",
     "emojiLeft": "🔬",
-    "emojiRight": "🔊",
+    "emojiRight": "⏱️",
     "fact": "Irrelevant evidence doesn't match the point, even if it's true."
   },
   {
@@ -673,10 +676,10 @@
   {
     "topicId": "mt_E5YbLvMgLL",
     "prompt": "Which word means the happiest?",
-    "left": "content",
+    "left": "cheerful",
     "right": "ecstatic",
     "correct": "right",
-    "why": "Ecstatic means extremely happy; content means quietly happy.",
+    "why": "Ecstatic means extremely happy. Cheerful means just happy.",
     "emojiLeft": "🙂",
     "emojiRight": "🥳",
     "fact": "Choosing 'sprinted' instead of 'ran' shows speed and urgency."
@@ -727,11 +730,11 @@
   },
   {
     "topicId": "mt_sdmm_m60qX",
-    "prompt": "To show a character is brave, you should...?",
-    "left": "Quote what she did",
-    "right": "Say you think so",
+    "prompt": "You say a story character is brave. How can you prove it?",
+    "left": "Quote words from the story",
+    "right": "Give your own opinion",
     "correct": "left",
-    "why": "Quoting her actions or words from the text proves your point.",
+    "why": "The author's own words prove your point. An opinion needs proof.",
     "emojiLeft": "📖",
     "emojiRight": "💭",
     "fact": "Comparing two stories with one theme needs evidence from both."
@@ -773,7 +776,7 @@
     "topicId": "mt_JdAnBKIDnw",
     "prompt": "Ancient Egyptians made a calendar by watching the...?",
     "left": "Stars",
-    "right": "Ocean tides",
+    "right": "Tides",
     "correct": "left",
     "why": "The star Sirius rose just before the Nile flood each year.",
     "emojiLeft": "🌌",
@@ -815,9 +818,9 @@
   },
   {
     "topicId": "mt_8qQ2IosZZw",
-    "prompt": "In the afterlife, the heart was weighed against a...?",
-    "left": "Gold weight",
-    "right": "Feather",
+    "prompt": "Ancient Egyptians believed a dead person's heart was weighed. Against what?",
+    "left": "A gold bar",
+    "right": "A feather",
     "correct": "right",
     "why": "The feather of Ma'at stood for truth and justice.",
     "emojiLeft": "🪙",
@@ -869,26 +872,32 @@
     "fact": "Historians can read the same evidence differently, so they compare views."
   },
   {
-    "topicId": "mt_H4bLNkDrGJ",
-    "prompt": "When did the Western Roman Empire fall?",
-    "left": "AD 476",
-    "right": "AD 1453",
+    "topicId": "y4_scurvy",
+    "replaces": "mt_H4bLNkDrGJ",
+    "topicName": "Life on long voyages",
+    "subject": "History",
+    "prompt": "What caused scurvy, a sickness sailors got on long voyages?",
+    "left": "No fresh fruit or vegetables",
+    "right": "Too much time below deck",
     "correct": "left",
-    "why": "The last Western emperor was removed in AD 476.",
+    "why": "Fresh food has vitamin C. Without it, sailors got very sick.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "The Eastern (Byzantine) Empire lasted until 1453, nearly 1,000 years more."
+    "fact": "Captain Cook's crew ate pickled cabbage to stay well."
   },
   {
-    "topicId": "mt_lzCcQzPJZi",
-    "prompt": "Which Greek column has scroll-shaped tops?",
-    "left": "Ionic",
-    "right": "Doric",
+    "topicId": "y4_greek_temples",
+    "replaces": "mt_lzCcQzPJZi",
+    "topicName": "Greek temples",
+    "subject": "History",
+    "prompt": "What did the ancient Greeks build for their gods?",
+    "left": "Stone temples",
+    "right": "Tall pyramids",
     "correct": "left",
-    "why": "Ionic tops curl like scrolls; Doric are plain; Corinthian are leafy.",
+    "why": "Greeks built temples with rows of columns. Pyramids were built in Egypt.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Roman concrete helped build huge domes, like the Pantheon's in Rome."
+    "fact": "The Parthenon in Athens is nearly 2,500 years old."
   },
   {
     "topicId": "mt_Nj32xtOhno",
@@ -903,11 +912,11 @@
   },
   {
     "topicId": "mt_cUMUYkDqZp",
-    "prompt": "Why is Hippocrates called the father of medicine?",
-    "left": "Illness has natural causes",
-    "right": "He built the first hospital",
+    "prompt": "Hippocrates was a doctor in ancient Greece. What did he teach about sickness?",
+    "left": "It has natural causes",
+    "right": "The gods send it",
     "correct": "left",
-    "why": "He taught that sickness came from natural causes, not angry gods.",
+    "why": "He taught that illness comes from things like food, not angry gods.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Socrates taught by asking questions – now called the Socratic method."
@@ -924,15 +933,18 @@
     "fact": "'Exit' is Latin for 'he goes out'."
   },
   {
-    "topicId": "mt_vFYFvgrPgD",
-    "prompt": "Who led the Roman Republic each year?",
-    "left": "One emperor",
-    "right": "Two elected consuls",
+    "topicId": "y4_roman_roads",
+    "replaces": "mt_vFYFvgrPgD",
+    "topicName": "Roman roads",
+    "subject": "History",
+    "prompt": "Why did the Romans build such straight roads?",
+    "left": "To mark their borders",
+    "right": "To move armies quickly",
     "correct": "right",
-    "why": "Romans elected two consuls each year so no one ruled alone.",
-    "emojiLeft": "👑",
-    "emojiRight": "👥",
-    "fact": "Augustus became Rome's first emperor, starting about 200 years of Pax Romana."
+    "why": "Soldiers, messages and goods could travel fast on straight, hard roads.",
+    "emojiLeft": "",
+    "emojiRight": "",
+    "fact": "Some roads in Europe still follow the old Roman ones."
   },
   {
     "topicId": "mt_wWlZoLQBR6",
@@ -947,11 +959,11 @@
   },
   {
     "topicId": "mt_pitjUcaAdy",
-    "prompt": "What held up Gothic cathedral walls from outside?",
-    "left": "Steel beams",
-    "right": "Flying buttresses",
+    "prompt": "Flying buttresses are stone arches outside a cathedral. What do they do?",
+    "left": "Keep out enemies",
+    "right": "Hold up the walls",
     "correct": "right",
-    "why": "Flying buttresses push back on walls, allowing huge windows.",
+    "why": "They push back on the walls, so the windows can be huge.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Illuminated manuscripts were handwritten books decorated with gold, often by monks."
@@ -1001,15 +1013,18 @@
     "fact": "'Algebra' comes from an Arabic word, from the Islamic Golden Age."
   },
   {
-    "topicId": "mt_rf23aL6KwH",
-    "prompt": "Who brought the printing press to England?",
-    "left": "Johannes Gutenberg",
-    "right": "William Caxton",
+    "topicId": "y4_printing_press",
+    "replaces": "mt_rf23aL6KwH",
+    "topicName": "The printing press",
+    "subject": "History",
+    "prompt": "How did the printing press change books?",
+    "left": "They became harder to find",
+    "right": "They became cheaper",
     "correct": "right",
-    "why": "Gutenberg invented it in Germany; Caxton brought it to England.",
+    "why": "Before it, people copied books by hand. Printing made many copies quickly.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Printed books made reading cheaper, so ideas spread much faster."
+    "fact": "Cheaper books meant that more people learned to read."
   },
   {
     "topicId": "mt_UMOjbmLcbM",
@@ -1025,13 +1040,13 @@
   {
     "topicId": "mt_uuB3owTqNY",
     "prompt": "Who led French armies as a teenager?",
-    "left": "Eleanor of Aquitaine",
+    "left": "Anne Boleyn",
     "right": "Joan of Arc",
     "correct": "right",
     "why": "Joan of Arc led French troops when she was about 17.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Eleanor of Aquitaine was queen of both France and England."
+    "fact": "Joan could not read or write, but she led soldiers into battle."
   },
   {
     "topicId": "mt_Am6mmH2X0s",
@@ -1090,12 +1105,12 @@
   },
   {
     "topicId": "mt_bAYy0ytbfC",
-    "prompt": "What should a good pitch clearly explain?",
-    "left": "How much you'd earn",
+    "prompt": "You tell people about your business idea. What should you explain first?",
+    "left": "Who thought of it",
     "right": "Who it helps",
     "correct": "right",
     "why": "Supporters want to know what problem your idea solves.",
-    "emojiLeft": "💰",
+    "emojiLeft": "💡",
     "emojiRight": "👥",
     "fact": "Practising your pitch aloud and answering questions builds speaking confidence."
   },
@@ -1222,58 +1237,67 @@
   },
   {
     "topicId": "mt_TiFjjvBMaY",
-    "prompt": "How can you best compare two classes' heights?",
-    "left": "Two dot plots, same scale",
-    "right": "Two pie charts",
+    "prompt": "You compare two column graphs. What should both graphs have?",
+    "left": "The same scale",
+    "right": "The same colours",
     "correct": "left",
-    "why": "Dot plots on one scale show how heights spread and cluster.",
+    "why": "With the same scale, the same height means the same amount.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "A dot plot shows the shape of data: clusters, gaps and outliers."
+    "fact": "Look at the numbers on the side of a graph before you compare."
   },
   {
-    "topicId": "mt_qwFJvRRucu",
-    "prompt": "What is the median of 1, 2, 2, 2, 9?",
-    "left": "3.2",
-    "right": "2",
+    "topicId": "y4_graph_more",
+    "replaces": "mt_qwFJvRRucu",
+    "topicName": "Comparing two of three numbers",
+    "subject": "Mathematics",
+    "prompt": "We saw 12 dogs, 9 cats, 4 birds. How many more dogs than birds?",
+    "left": "3 more",
+    "right": "8 more",
     "correct": "right",
-    "why": "Order them: 1, 2, 2, 2, 9. The middle value is 2.",
+    "why": "Look at dogs and birds only. The difference is 12 − 4 = 8.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "With an even count, the median is halfway between the two middle values."
+    "fact": "You only need the two numbers the question asks about."
   },
   {
-    "topicId": "mt_RX7PZgjX9q",
-    "prompt": "Which class has a bigger share of soccer fans?",
-    "left": "12 out of 30",
-    "right": "10 out of 20",
+    "topicId": "y4_past_half",
+    "replaces": "mt_RX7PZgjX9q",
+    "topicName": "Fractions on a number line",
+    "subject": "Mathematics",
+    "prompt": "Which fraction is between 1/2 and 1?",
+    "left": "1/4",
+    "right": "3/4",
     "correct": "right",
-    "why": "10 of 20 is half; 12 of 30 is less than half.",
+    "why": "1/2 is the same as 2/4. One more quarter makes 3/4, and 4/4 is 1.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Comparing totals is unfair when the classes have different sizes."
+    "fact": "On a number line, 3/4 sits halfway between 1/2 and 1."
   },
   {
     "topicId": "mt_fmm-P17Vka",
     "prompt": "Which word means the most common value?",
-    "left": "Median",
+    "left": "Total",
     "right": "Mode",
     "correct": "right",
-    "why": "Mode is the most common value; median is the middle value.",
+    "why": "The mode is the value that comes up most often.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Range is the biggest value minus the smallest, and it shows the spread."
   },
   {
-    "topicId": "mt_talf-sLn9a",
-    "prompt": "If 4|7 means 47, what does 5|2 mean?",
-    "left": "52",
-    "right": "5.2",
+    "topicId": "y4_half_symbol",
+    "replaces": "mt_talf-sLn9a",
+    "topicName": "Half symbols in a graph",
+    "subject": "Mathematics",
+    "prompt": "On a picture graph, a star means 4 books. What do 3½ stars show?",
+    "left": "14 books",
+    "right": "12 books",
     "correct": "left",
-    "why": "The stem is the tens digit and the leaf is the ones.",
+    "why": "3 stars are 3 × 4 = 12 books. Half a star is 2 more, so 14.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Repeated values, like 47 twice, each get their own leaf."
+    "fact": "The key tells you how many each picture stands for."
   },
   {
     "topicId": "mt_HlNSurPVDp",
@@ -1287,45 +1311,54 @@
     "fact": "You can read between plotted points on a line graph to estimate values."
   },
   {
-    "topicId": "mt_70qDTI14td",
-    "prompt": "What is 2 3/5 + 1 4/5?",
-    "left": "4 2/5",
-    "right": "3 2/5",
+    "topicId": "y4_quarters_in",
+    "replaces": "mt_70qDTI14td",
+    "topicName": "Quarters in whole numbers",
+    "subject": "Mathematics",
+    "prompt": "How many quarters are in 3 wholes?",
+    "left": "12 quarters",
+    "right": "7 quarters",
     "correct": "left",
-    "why": "7/5 is 1 2/5, so 3 + 1 2/5 = 4 2/5.",
+    "why": "Each whole has 4 quarters. 3 wholes have 3 × 4 = 12 quarters.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "You can also use improper fractions: 13/5 + 9/5 = 22/5."
+    "fact": "12/4 is another way to write 3."
   },
   {
-    "topicId": "mt_-V7EnqU7gG",
-    "prompt": "What is 1/3 + 1/6?",
-    "left": "1/2",
-    "right": "2/9",
+    "topicId": "y4_count_halves",
+    "replaces": "mt_-V7EnqU7gG",
+    "topicName": "Counting in halves",
+    "subject": "Mathematics",
+    "prompt": "Count in halves: 1, 1½, 2, 2½. What comes next?",
+    "left": "3",
+    "right": "3½",
     "correct": "left",
-    "why": "1/3 is 2/6, and 2/6 + 1/6 = 3/6, which is 1/2.",
+    "why": "Each step is one half more. 2½ and another half make 3.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Only the top numbers are added once the bottoms match."
+    "fact": "Two halves make one whole."
   },
   {
-    "topicId": "mt_ZLqYE7la4Z",
-    "prompt": "How long is 2 3/8 m plus 1 5/8 m?",
-    "left": "3 8/16 metres",
-    "right": "4 metres",
+    "topicId": "y4_metres_cm",
+    "replaces": "mt_ZLqYE7la4Z",
+    "topicName": "Metres and centimetres",
+    "subject": "Mathematics",
+    "prompt": "What is 4 m take away 1 m 50 cm?",
+    "left": "3 m 50 cm",
+    "right": "2 m 50 cm",
     "correct": "right",
-    "why": "3/8 + 5/8 makes one whole, so the total is 4.",
+    "why": "Take 1 m from 4 m: 3 m. Take 50 cm more: 2 m 50 cm.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "When denominators match, only numerators add; the denominator stays the same."
+    "fact": "Half a metre is 50 centimetres."
   },
   {
     "topicId": "mt_933BohS9BH",
     "prompt": "Which decimal is greater?",
-    "left": "0.45",
-    "right": "0.405",
+    "left": "0.5",
+    "right": "0.45",
     "correct": "left",
-    "why": "The tenths are both 4. Compare the hundredths: 5 is more than 0, so 0.45 is greater.",
+    "why": "0.5 is 5 tenths. 0.45 has only 4 tenths, so 0.5 is greater.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "0.7, 0.70 and 0.700 are all the same amount."
@@ -1333,10 +1366,10 @@
   {
     "topicId": "mt_SXbZ3bC9z7",
     "prompt": "Which fraction is greater?",
-    "left": "5/12",
-    "right": "3/8",
+    "left": "5/8",
+    "right": "1/2",
     "correct": "left",
-    "why": "In 24ths, 3/8 is 9/24 and 5/12 is 10/24.",
+    "why": "1/2 is the same as 4/8, and 5/8 is more than 4/8.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Compare with 1/2: 5/8 is more than half, but 3/7 is less."
@@ -1353,15 +1386,18 @@
     "fact": "As a decimal, 34/100 is written 0.34."
   },
   {
-    "topicId": "mt_Ii1hV4V5ql",
-    "prompt": "Round 3.47 to one decimal place.",
-    "left": "3.5",
-    "right": "3.4",
+    "topicId": "y4_closest_whole",
+    "replaces": "mt_Ii1hV4V5ql",
+    "topicName": "Closest whole number",
+    "subject": "Mathematics",
+    "prompt": "Which whole number is 3.4 closest to?",
+    "left": "3",
+    "right": "4",
     "correct": "left",
-    "why": "7 hundredths is 5 or more, so round up to 3.5.",
+    "why": "3.4 is 4 tenths past 3 and 6 tenths before 4, so it is closer to 3.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "12.95 rounded to one decimal place is 13.0."
+    "fact": "Halfway, like 3.5, rounds up."
   },
   {
     "topicId": "mt_sA2OvTiech",
@@ -1419,15 +1455,18 @@
     "fact": "Improper fractions have a numerator bigger than the denominator, like 7/4."
   },
   {
-    "topicId": "mt_TgHxujL81r",
-    "prompt": "What is 4 × 3/8?",
-    "left": "12/32",
-    "right": "12/8",
+    "topicId": "y4_add_same",
+    "replaces": "mt_TgHxujL81r",
+    "topicName": "Adding the same fraction",
+    "subject": "Mathematics",
+    "prompt": "What is 1/8 + 1/8 + 1/8?",
+    "left": "3/24",
+    "right": "3/8",
     "correct": "right",
-    "why": "4 lots of 3 eighths is 12 eighths; the denominator stays.",
+    "why": "Three pieces, and each one is an eighth. The size stays the same: 3/8.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "12/8 simplifies to 1 1/2, or one and a half."
+    "fact": "You can also write it as 3 × 1/8."
   },
   {
     "topicId": "mt_4ubP_RMg9o",
@@ -1441,15 +1480,18 @@
     "fact": "One quarter is the same as 25%, so the sign may say 25% off."
   },
   {
-    "topicId": "mt_kdWoAel3Zl",
-    "prompt": "Write 0.025 as a fraction.",
-    "left": "25/100",
-    "right": "25/1000",
+    "topicId": "y4_hundredths",
+    "replaces": "mt_kdWoAel3Zl",
+    "topicName": "Hundredths as a fraction",
+    "subject": "Mathematics",
+    "prompt": "Write 0.25 as a fraction.",
+    "left": "25/10",
+    "right": "25/100",
     "correct": "right",
-    "why": "The 5 is in the thousandths place, so 0.025 = 25/1000.",
+    "why": "0.25 is 2 tenths and 5 hundredths. Together that is 25 hundredths: 25/100.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "One tenth is the same as 100 thousandths."
+    "fact": "One tenth is the same as 10 hundredths."
   },
   {
     "topicId": "mt_ZM9mhHsyYZ",
@@ -1485,23 +1527,26 @@
     "fact": "A cube is a special cuboid where every face is a square."
   },
   {
-    "topicId": "mt_oqziWKry-L",
-    "prompt": "A straight line is 180°. 65° and what make 180°?",
-    "left": "115°",
-    "right": "125°",
+    "topicId": "y4_full_turn",
+    "replaces": "mt_oqziWKry-L",
+    "topicName": "Right angles in a full turn",
+    "subject": "Mathematics",
+    "prompt": "How many right angles make one full turn?",
+    "left": "4 right angles",
+    "right": "2 right angles",
     "correct": "left",
-    "why": "Straight line angles add to 180°, and 180 − 65 = 115.",
+    "why": "Each right angle is a quarter turn. Four quarter turns make a full turn.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Angles all the way around a point add up to 360°."
+    "fact": "You can test a right angle with the corner of a sheet of paper."
   },
   {
     "topicId": "mt_SK7WntVZ6y",
-    "prompt": "A house's long pointy roof is which 3-D shape?",
-    "left": "A triangle",
+    "prompt": "Which 3-D shape looks like a long roof with a triangle at each end?",
+    "left": "A triangular pyramid",
     "right": "A triangular prism",
     "correct": "right",
-    "why": "A triangle is flat; a solid roof is a triangular prism.",
+    "why": "It has a triangle at each end and long flat sides. A pyramid comes to one point.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Many buildings can be described as prisms, pyramids and cylinders joined together."
@@ -1529,15 +1574,18 @@
     "fact": "A right angle is 90 one-degree angles, a quarter of a turn."
   },
   {
-    "topicId": "mt_QysgF57dxh",
-    "prompt": "Which goes on forever in just one direction?",
-    "left": "A ray",
-    "right": "A segment",
+    "topicId": "y4_perpendicular",
+    "replaces": "mt_QysgF57dxh",
+    "topicName": "Perpendicular and parallel",
+    "subject": "Mathematics",
+    "prompt": "What do we call lines that meet at a right angle?",
+    "left": "Perpendicular",
+    "right": "Parallel",
     "correct": "left",
-    "why": "A ray starts at a point and goes on forever one way.",
+    "why": "Perpendicular lines make square corners. Parallel lines never meet.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "A line goes on forever both ways; a segment has two endpoints."
+    "fact": "A wall and the floor are usually perpendicular."
   },
   {
     "topicId": "mt_4MFUAsbx_6",
@@ -1585,13 +1633,13 @@
   },
   {
     "topicId": "mt_IwEOCN6bL1",
-    "prompt": "Which method is quickest for 25 × 40?",
-    "left": "Long multiplication",
-    "right": "Mental maths",
+    "prompt": "What is a quick way to work out 25 × 40?",
+    "left": "25 × 4 + 10",
+    "right": "25 × 4 × 10",
     "correct": "right",
-    "why": "25 fours are 100, so 25 forties are 1,000.",
-    "emojiLeft": "📝",
-    "emojiRight": "🧠",
+    "why": "40 is 4 × 10. So 25 × 4 = 100, and 100 × 10 = 1,000.",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "For tricky sums like 347 × 26, written long multiplication is safer."
   },
   {
@@ -1650,15 +1698,18 @@
     "fact": "Perimeter is the distance around; area is the space inside."
   },
   {
-    "topicId": "mt_jCy07DyBNU",
-    "prompt": "10% of 80 is 8. So 5% of 80 is?",
-    "left": "4",
-    "right": "16",
+    "topicId": "y4_half_half",
+    "replaces": "mt_jCy07DyBNU",
+    "topicName": "Half and half again",
+    "subject": "Mathematics",
+    "prompt": "Half of 80 is 40. What is a quarter of 80?",
+    "left": "20",
+    "right": "25",
     "correct": "left",
-    "why": "5% is half of 10%. 10% is 8, and half of 8 is 4.",
+    "why": "A quarter is half of a half. Half of 40 is 20.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "35% is just 10% + 10% + 10% + 5% added together."
+    "fact": "To find an eighth, halve once more."
   },
   {
     "topicId": "mt_2ESZh70NyS",
@@ -1674,21 +1725,24 @@
   {
     "topicId": "mt_Qe2PsFmSAH",
     "prompt": "Which bag of rice is better value?",
-    "left": "500 g for $1.60",
-    "right": "2 kg for $5.80",
+    "left": "500 g for $3",
+    "right": "1 kg for $5",
     "correct": "right",
-    "why": "Four 500 g bags cost $6.40, but 2 kg costs only $5.80.",
+    "why": "Two 500 g bags cost $6, but 1 kg costs only $5.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Bigger isn't always better value, especially if food gets wasted."
   },
   {
-    "topicId": "mt_d7XktBQPxm",
-    "prompt": "A box holds 3×2×2 centimetre cubes. What is its volume?",
-    "left": "12 cm²",
-    "right": "12 cm³",
+    "topicId": "y4_cube_layers",
+    "replaces": "mt_d7XktBQPxm",
+    "topicName": "Counting cubes in a box",
+    "subject": "Mathematics",
+    "prompt": "A box has 3 layers. Each layer holds 6 cubes. How many cubes altogether?",
+    "left": "9 cubes",
+    "right": "18 cubes",
     "correct": "right",
-    "why": "One layer is 3 × 2 = 6 cubes. Two layers make 12 cubes, so 12 cm³.",
+    "why": "Each layer has 6 cubes, and there are 3 layers: 3 × 6 = 18.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "When counting cubes in a drawing, remember the hidden ones at the back."
@@ -1716,15 +1770,18 @@
     "fact": "A line plot puts an X above the number line for each measurement."
   },
   {
-    "topicId": "mt_p6MhZJYYPN",
-    "prompt": "40 miles is about how many kilometres?",
-    "left": "64 km",
-    "right": "25 km",
+    "topicId": "y4_km_metres",
+    "replaces": "mt_p6MhZJYYPN",
+    "topicName": "Kilometres and metres",
+    "subject": "Mathematics",
+    "prompt": "How many metres are in 3 kilometres?",
+    "left": "3,000 metres",
+    "right": "300 metres",
     "correct": "left",
-    "why": "5 miles is about 8 km. 40 miles is 8 lots of 5, so 8 × 8 = 64 km.",
+    "why": "One kilometre is 1,000 metres. So 3 kilometres is 3 × 1,000 = 3,000 metres.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "One inch is about 2.5 centimetres."
+    "fact": "Walking one kilometre takes most people about 15 minutes."
   },
   {
     "topicId": "mt_n0AlyLQwC9",
@@ -1760,37 +1817,46 @@
     "fact": "Sometimes you round down: 52 cents buys only 5 stickers at 9 cents each."
   },
   {
-    "topicId": "mt_FHIAv6dfhU",
-    "prompt": "Which is a common factor of 24 and 36?",
+    "topicId": "y4_both_tables",
+    "replaces": "mt_FHIAv6dfhU",
+    "topicName": "In both times tables",
+    "subject": "Mathematics",
+    "prompt": "Which number is in both the 4 and 6 times tables?",
     "left": "12",
-    "right": "72",
+    "right": "16",
     "correct": "left",
-    "why": "12 divides both 24 and 36; 72 is a common multiple.",
+    "why": "12 is 3 × 4 and 2 × 6. But 16 is only in the 4 times table.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "The biggest number that divides both is called the highest common factor."
+    "fact": "Numbers in a times table are called multiples."
   },
   {
-    "topicId": "mt_0Wg5F97osg",
-    "prompt": "Which two square numbers add to 25?",
-    "left": "10 + 15",
-    "right": "9 + 16",
+    "topicId": "y4_double_fact",
+    "replaces": "mt_0Wg5F97osg",
+    "topicName": "Doubling a times fact",
+    "subject": "Mathematics",
+    "prompt": "4 × 6 = 24. So what is 8 × 6?",
+    "left": "28",
+    "right": "48",
     "correct": "right",
-    "why": "9 and 16 are squares; 10 is not a square number.",
+    "why": "8 is double 4, so the answer doubles too: 24 + 24 = 48.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "A square number is a whole number times itself, like 7 × 7 = 49."
+    "fact": "Doubling helps with the 4, 6 and 8 times tables."
   },
   {
-    "topicId": "mt_q9EaJc2FP8",
-    "prompt": "Use long multiplication: 34 × 27 = ?",
-    "left": "918",
-    "right": "306",
+    "topicId": "y4_three_digits",
+    "replaces": "mt_q9EaJc2FP8",
+    "topicName": "Three digits times one digit",
+    "subject": "Mathematics",
+    "prompt": "What is 134 × 6?",
+    "left": "804",
+    "right": "784",
     "correct": "left",
-    "why": "34 × 20 = 680 and 34 × 7 = 238. Add them: 918.",
+    "why": "100 × 6 = 600, 30 × 6 = 180 and 4 × 6 = 24. Add them: 804.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "An area model splits 34 × 27 into four smaller rectangles to add."
+    "fact": "Splitting into hundreds, tens and ones works for any number."
   },
   {
     "topicId": "mt_oxfxzbat3k",
@@ -1815,15 +1881,18 @@
     "fact": "Check division with multiplication: 15 × 8 + 5 = 125."
   },
   {
-    "topicId": "mt_gxCIASSezX",
-    "prompt": "What is 4³?",
-    "left": "12",
-    "right": "64",
+    "topicId": "y4_times_tens",
+    "replaces": "mt_gxCIASSezX",
+    "topicName": "Times tens",
+    "subject": "Mathematics",
+    "prompt": "What is 6 × 40?",
+    "left": "2,400",
+    "right": "240",
     "correct": "right",
-    "why": "The little 3 means 4 × 4 × 4. 4 × 4 = 16, then 16 × 4 = 64.",
+    "why": "6 × 4 tens is 24 tens, and 24 tens is 240.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "The first square numbers are 1, 4, 9, 16, 25, 36, 49."
+    "fact": "Multiplying by ten moves every digit one place to the left."
   },
   {
     "topicId": "mt_ZOJ6EbdPOb",
@@ -1903,42 +1972,48 @@
     "fact": "Coin flips are independent: each flip is still a 1/2 chance of heads."
   },
   {
-    "topicId": "mt_-c4Ca_nBzX",
-    "prompt": "What's the chance of a fair die landing on 6?",
-    "left": "1/2",
-    "right": "1/6",
+    "topicId": "y4_impossible",
+    "replaces": "mt_-c4Ca_nBzX",
+    "topicName": "Impossible or unlikely",
+    "subject": "Mathematics",
+    "prompt": "What is the chance of rolling a 7 on a normal die?",
+    "left": "Unlikely",
+    "right": "Impossible",
     "correct": "right",
-    "why": "A die has 6 equal faces, and only one shows 6.",
+    "why": "A die only has the numbers 1 to 6, so a 7 can never come up.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "A spinner with three equal colours gives each colour a 1/3 chance."
+    "fact": "Impossible means it can never happen. Certain means it always will."
   },
   {
-    "topicId": "mt_ePXg_XyCKU",
-    "prompt": "Sam gets $3 of every $5. What is his share of $20?",
-    "left": "$8",
-    "right": "$12",
+    "topicId": "y4_tickets_off",
+    "replaces": "mt_ePXg_XyCKU",
+    "topicName": "Two-step money",
+    "subject": "Mathematics",
+    "prompt": "Tickets cost $8 each. You buy 5 and get $4 off. What's the total?",
+    "left": "$40",
+    "right": "$36",
     "correct": "right",
-    "why": "$20 is 4 lots of $5. Sam gets $3 each time: 4 × $3 = $12.",
+    "why": "5 tickets cost 5 × $8 = $40. Take off $4: $36.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Draw the bar first: equal blocks make unequal sharing easy to see."
+    "fact": "Doing one step at a time keeps two-step sums easy."
   },
   {
     "topicId": "mt_ESgc4YBw-a",
-    "prompt": "Mix 2 cups blue, 3 yellow. What proportion is blue?",
+    "prompt": "Mix 2 cups blue paint with 3 cups yellow paint. What part is blue?",
     "left": "2 out of 5",
     "right": "2 out of 3",
     "correct": "left",
-    "why": "Proportion compares a part to the whole: 2 of 5 cups.",
+    "why": "There are 2 + 3 = 5 cups altogether, and 2 of them are blue: 2 out of 5.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "The ratio of blue to yellow is 2:3, comparing part to part."
+    "fact": "2 out of 5 is the same as the fraction 2/5."
   },
   {
     "topicId": "mt_KA5j5OeGvw",
     "prompt": "When should you make a big choice if you're angry?",
-    "left": "Straight away",
+    "left": "As soon as you can",
     "right": "After cooling off",
     "correct": "right",
     "why": "Strong feelings cloud thinking; calmer minds make wiser choices.",
@@ -1960,18 +2035,19 @@
   {
     "topicId": "mt_oqrqjd9jm9",
     "prompt": "How many First Nations languages existed before colonisation?",
-    "left": "About 20",
+    "left": "Only about 20",
     "right": "More than 250",
     "correct": "right",
     "why": "There were over 250 First Nations languages across Australia.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Aboriginal peoples have lived on this continent for more than 60,000 years."
+    "fact": "Aboriginal peoples have lived on this continent for more than 60,000 years.",
+    "subject": "History"
   },
   {
     "topicId": "mt_cOknxrYhwL",
     "prompt": "What's a good way to check an assumption?",
-    "left": "Go with your gut",
+    "left": "Trust your first feeling",
     "right": "Ask questions first",
     "correct": "right",
     "why": "Asking questions helps us learn the truth before we judge.",
@@ -2081,7 +2157,7 @@
   {
     "topicId": "mt_Amw5ikSSQI",
     "prompt": "Can resilience grow stronger over time?",
-    "left": "No, it's fixed",
+    "left": "No, you're born with it",
     "right": "Yes, with practice",
     "correct": "right",
     "why": "Resilience grows each time you bounce back from a setback.",
@@ -2101,15 +2177,18 @@
     "fact": "Meerkats teach their pups to handle scorpions safely, step by step."
   },
   {
-    "topicId": "mt_NDZYiLvApW",
-    "prompt": "What is a keystone species?",
-    "left": "The biggest animal there",
-    "right": "One many others depend on",
+    "topicId": "y4_pond_insects",
+    "replaces": "mt_NDZYiLvApW",
+    "topicName": "When one animal disappears",
+    "subject": "Science",
+    "prompt": "All the insects leave a pond. What happens to the frogs?",
+    "left": "Nothing changes for them",
+    "right": "They run out of food",
     "correct": "right",
-    "why": "Losing a keystone species causes a chain reaction across the ecosystem.",
+    "why": "Frogs eat insects. When one part of a food chain goes, others are in trouble.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Sea otters eat sea urchins, which keeps kelp forests healthy."
+    "fact": "Frogs are food too, for birds and snakes."
   },
   {
     "topicId": "mt_5S4byWDX6n",
@@ -2136,7 +2215,7 @@
   {
     "topicId": "mt_pWwV_8OgXD",
     "prompt": "What links separated habitats so animals can travel?",
-    "left": "Captive breeding",
+    "left": "New main roads",
     "right": "Wildlife corridors",
     "correct": "right",
     "why": "Corridors connect patches of habitat, like bridges for wildlife.",
@@ -2145,26 +2224,32 @@
     "fact": "Captive breeding helped save the California condor and the Arabian oryx."
   },
   {
-    "topicId": "mt_EaWjCyn8W2",
-    "prompt": "How did giraffes get their long necks?",
-    "left": "Over many generations",
-    "right": "Stretching during their lives",
+    "topicId": "y4_giraffe_neck",
+    "replaces": "mt_EaWjCyn8W2",
+    "topicName": "Body parts that help animals",
+    "subject": "Science",
+    "prompt": "How does a long neck help a giraffe?",
+    "left": "Reaching leaves high up",
+    "right": "Staying warm at night",
     "correct": "left",
-    "why": "Long-necked giraffes survived better and passed long necks to their babies.",
+    "why": "Giraffes eat leaves that shorter animals cannot reach.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Some Antarctic fish have natural antifreeze in their blood, a physiological adaptation."
+    "fact": "A giraffe's neck has seven bones, the same number as yours."
   },
   {
-    "topicId": "mt_H8OgKZbgGe",
-    "prompt": "Clownfish and anemones both benefit. What's that called?",
-    "left": "Mutualism",
-    "right": "Parasitism",
+    "topicId": "y4_bees_nectar",
+    "replaces": "mt_H8OgKZbgGe",
+    "topicName": "Bees and flowers help each other",
+    "subject": "Science",
+    "prompt": "What do flowers give bees in return for moving pollen?",
+    "left": "Sweet nectar",
+    "right": "Ready-made honey",
     "correct": "left",
-    "why": "In mutualism both partners gain; in parasitism one is harmed.",
+    "why": "Bees drink nectar and carry pollen between flowers. Both the bee and the plant gain.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Remora fish ride on sharks without hurting them; that's commensalism."
+    "fact": "Bees turn the nectar into honey back at the hive."
   },
   {
     "topicId": "mt_rSjwQLqLXH",
@@ -2181,7 +2266,7 @@
     "topicId": "mt_EiI2PPWPHJ",
     "prompt": "Which glue is best for joining wood?",
     "left": "PVA glue",
-    "right": "A glue stick",
+    "right": "Glue stick",
     "correct": "left",
     "why": "PVA soaks into the wood and sets strong.",
     "emojiLeft": "",
@@ -2190,14 +2275,14 @@
   },
   {
     "topicId": "mt_T8JGTJ-oNI",
-    "prompt": "Birds evolved from which group?",
-    "left": "Small feathered theropods",
-    "right": "Flying pterosaurs",
+    "prompt": "Which animals alive today came from dinosaurs?",
+    "left": "Birds",
+    "right": "Lizards",
     "correct": "left",
-    "why": "Birds come from theropod dinosaurs, like feathered fossils found in China.",
+    "why": "Birds come from small feathered dinosaurs. Lizards are only distant relatives.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Birds and theropods share hollow bones, a wishbone and three-toed feet."
+    "fact": "Birds and some dinosaurs share hollow bones, a wishbone and three-toed feet."
   },
   {
     "topicId": "mt_0T0Zf0YG6k",
@@ -2211,15 +2296,18 @@
     "fact": "Scientists once drew dinosaurs as scaly; now we know many had feathers."
   },
   {
-    "topicId": "mt_yrSdVrXrsF",
-    "prompt": "T. rex belongs to which hip group?",
-    "left": "Bird-hipped",
-    "right": "Lizard-hipped",
+    "topicId": "y4_dino_people",
+    "replaces": "mt_yrSdVrXrsF",
+    "topicName": "Dinosaurs and people",
+    "subject": "Science",
+    "prompt": "Did people ever see a living T. rex?",
+    "left": "Yes, long ago",
+    "right": "No, never",
     "correct": "right",
-    "why": "T. rex is a theropod, and theropods are lizard-hipped saurischians.",
-    "emojiLeft": "🐦",
-    "emojiRight": "🦎",
-    "fact": "Surprisingly, birds came from lizard-hipped dinosaurs, not bird-hipped ones!"
+    "why": "T. rex died out about 66 million years ago, long before the first people.",
+    "emojiLeft": "",
+    "emojiRight": "",
+    "fact": "T. rex lived closer in time to us than to Stegosaurus."
   },
   {
     "topicId": "mt_JBWMqZVO7S",
@@ -2235,7 +2323,7 @@
   {
     "topicId": "mt_M8UQTURODF",
     "prompt": "What can fossils usually NOT tell us about dinosaurs?",
-    "left": "How big they were",
+    "left": "Body size",
     "right": "Skin colour",
     "correct": "right",
     "why": "Colour rarely fossilises, so artists make careful, informed guesses.",
@@ -2244,15 +2332,18 @@
     "fact": "Scientists now think Velociraptor had feathers, not just scaly skin!"
   },
   {
-    "topicId": "mt_cSPtyLF3q1",
-    "prompt": "On a cladogram, which dinosaurs are most closely related?",
-    "left": "Most shared features",
-    "right": "Most similar sizes",
+    "topicId": "y4_dino_teeth",
+    "replaces": "mt_cSPtyLF3q1",
+    "topicName": "Clues from dinosaur teeth",
+    "subject": "Science",
+    "prompt": "How can scientists tell that a dinosaur ate meat?",
+    "left": "It had sharp teeth",
+    "right": "It was very big",
     "correct": "left",
-    "why": "Cladograms group animals by shared features, like feathers or hip bones.",
+    "why": "Meat-eaters had sharp teeth for cutting. Many of the biggest dinosaurs ate only plants.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Birds sit on the dinosaur branch of the cladogram. They're living dinosaurs!"
+    "fact": "Plant-eaters often had flat or peg-shaped teeth."
   },
   {
     "topicId": "mt_EGIlsfHxb6",
@@ -2354,15 +2445,18 @@
     "fact": "Engineers build, test, improve and test again until a design works well."
   },
   {
-    "topicId": "mt_2Um22lTBZV",
-    "prompt": "What does 'kinetic energy' mean?",
-    "left": "Stored-up energy",
-    "right": "Energy of movement",
+    "topicId": "y4_friction_box",
+    "replaces": "mt_2Um22lTBZV",
+    "topicName": "Friction slows things down",
+    "subject": "Science",
+    "prompt": "A box slides across the floor. What slows it down?",
+    "left": "Gravity",
+    "right": "Friction",
     "correct": "right",
-    "why": "Kinetic energy is movement energy, and faster things have more.",
-    "emojiLeft": "🔋",
-    "emojiRight": "🏃",
-    "fact": "Doubling an object's speed gives it four times the kinetic energy!"
+    "why": "Friction is the rubbing between the box and the floor. It pushes against the sliding.",
+    "emojiLeft": "",
+    "emojiRight": "",
+    "fact": "Ice has little friction, so things slide a long way."
   },
   {
     "topicId": "mt_1MLi55bPnt",
@@ -2398,15 +2492,18 @@
     "fact": "A flagpole pulley lets you pull down to raise the flag up."
   },
   {
-    "topicId": "mt_F3ATPTCYm6",
-    "prompt": "What is a lever's pivot point called?",
-    "left": "Fulcrum",
-    "right": "Moment",
+    "topicId": "y4_no_touch_force",
+    "replaces": "mt_F3ATPTCYm6",
+    "topicName": "Forces that work without touching",
+    "subject": "Science",
+    "prompt": "Which force can pull something without touching it?",
+    "left": "Magnetic force",
+    "right": "Friction force",
     "correct": "left",
-    "why": "The fulcrum is the point a lever turns around.",
+    "why": "A magnet can pull a paperclip across a gap. Friction needs two things to touch.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "A moment is a force's turning effect; longer levers give bigger moments."
+    "fact": "Gravity also works without touching."
   },
   {
     "topicId": "mt_AvrQauS_zX",
@@ -2432,9 +2529,9 @@
   },
   {
     "topicId": "mt_Oz8yNPNtub",
-    "prompt": "How does a butterfly eat nectar?",
-    "left": "Sucks through proboscis",
-    "right": "Chews with mandibles",
+    "prompt": "How does a butterfly drink nectar?",
+    "left": "Through a long tube",
+    "right": "By chewing the petals",
     "correct": "left",
     "why": "A butterfly's long, tube-like proboscis sips nectar like a straw.",
     "emojiLeft": "",
@@ -2487,11 +2584,11 @@
   },
   {
     "topicId": "mt_ShAptVcQR3",
-    "prompt": "Which insect has incomplete metamorphosis, with nymphs?",
+    "prompt": "Which insect looks like a tiny adult when it hatches?",
     "left": "Beetle",
     "right": "Grasshopper",
     "correct": "right",
-    "why": "Grasshopper nymphs look like small adults; beetles have a pupa stage.",
+    "why": "Young grasshoppers look like small adults; beetles hatch as grubs.",
     "emojiLeft": "🪲",
     "emojiRight": "🦗",
     "fact": "Dragonfly nymphs live underwater for months, even years, before flying."
@@ -2511,9 +2608,9 @@
     "topicId": "mt_Ge4Wtg6QMM",
     "prompt": "Why is copper used inside electrical wires?",
     "left": "It conducts electricity",
-    "right": "It's magnetic",
+    "right": "It sticks to magnets",
     "correct": "left",
-    "why": "Copper lets electricity flow easily, and it isn't actually magnetic.",
+    "why": "Copper lets electricity flow easily. Magnets do not stick to it.",
     "emojiLeft": "⚡",
     "emojiRight": "🧲",
     "fact": "The plastic coating on wires is an insulator, keeping you safe."
@@ -2588,7 +2685,7 @@
     "topicId": "mt_1m5ItPiwUK",
     "prompt": "How much of the deep ocean floor is explored?",
     "left": "Only a small part",
-    "right": "Most of it",
+    "right": "More than half",
     "correct": "left",
     "why": "Darkness, crushing pressure and huge size make deep exploring hard.",
     "emojiLeft": "",
@@ -2621,7 +2718,7 @@
     "topicId": "mt_J6uccv2Bo4",
     "prompt": "Where does most ocean pollution come from?",
     "left": "The land",
-    "right": "Ships at sea",
+    "right": "Big ships",
     "correct": "left",
     "why": "Rubbish and chemicals wash from land through drains and rivers.",
     "emojiLeft": "🌆",
@@ -2663,14 +2760,14 @@
   },
   {
     "topicId": "mt_K8DJzqbksM",
-    "prompt": "Which body system includes your lungs?",
-    "left": "Circulatory",
-    "right": "Respiratory",
+    "prompt": "What do your lungs do?",
+    "left": "Pump blood",
+    "right": "Take in oxygen",
     "correct": "right",
-    "why": "The respiratory system is for breathing: nose, windpipe and lungs.",
+    "why": "Lungs take oxygen from the air. Your heart pumps the blood.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Enzymes in your digestive system break food into tiny nutrients."
+    "fact": "You breathe about 20,000 times every day."
   },
   {
     "topicId": "mt_IzlVK0Eony",
@@ -2686,24 +2783,27 @@
   {
     "topicId": "mt_8VA40Tumth",
     "prompt": "How do a koala's sharp claws help it survive?",
-    "left": "Catching prey",
+    "left": "Fighting off hungry snakes",
     "right": "Gripping tree trunks",
     "correct": "right",
     "why": "Koalas eat leaves, so claws help them climb and hold on.",
-    "emojiLeft": "🍖",
+    "emojiLeft": "🐍",
     "emojiRight": "🌳",
     "fact": "Koalas have two thumb-like fingers on each front paw for extra grip!"
   },
   {
-    "topicId": "mt_BX4D8cCFtQ",
-    "prompt": "Which vessels carry blood back to the heart?",
-    "left": "Arteries",
-    "right": "Veins",
+    "topicId": "y4_raincoat",
+    "replaces": "mt_BX4D8cCFtQ",
+    "topicName": "Choosing a material",
+    "subject": "Science",
+    "prompt": "Why is a raincoat made of plastic, not wool?",
+    "left": "Plastic is warmer",
+    "right": "Water cannot soak in",
     "correct": "right",
-    "why": "Arteries carry blood away; veins bring it back to the heart.",
+    "why": "Water runs off plastic. Wool soaks it up and gets wet and heavy.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Capillaries are so thin that blood cells pass through in single file."
+    "fact": "A material that keeps water out is called waterproof."
   },
   {
     "topicId": "mt_itldWmVItr",
@@ -2717,26 +2817,32 @@
     "fact": "Australia runs three Antarctic research stations: Casey, Davis and Mawson."
   },
   {
-    "topicId": "mt_Fqna9qHffr",
-    "prompt": "Why does melting sea ice cause even more warming?",
-    "left": "Dark ocean absorbs heat",
-    "right": "Ice gives off heat",
+    "topicId": "y4_standby",
+    "replaces": "mt_Fqna9qHffr",
+    "topicName": "Saving electricity",
+    "subject": "Science",
+    "prompt": "Which uses less electricity at night?",
+    "left": "A TV switched off",
+    "right": "A TV on standby",
     "correct": "left",
-    "why": "White ice reflects sunlight; dark water soaks it up, warming more.",
+    "why": "A TV on standby still uses a little power all night.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Arctic summer sea ice has shrunk by about 13% each decade since 1979."
+    "fact": "Using less electricity often means burning less coal."
   },
   {
-    "topicId": "mt_5_kErPeeNu",
-    "prompt": "Which melting ice would raise sea levels most?",
-    "left": "Antarctic ice sheet",
-    "right": "Floating sea ice",
+    "topicId": "y4_polar_bears",
+    "replaces": "mt_5_kErPeeNu",
+    "topicName": "Animals of the two poles",
+    "subject": "Science",
+    "prompt": "Where do polar bears live in the wild?",
+    "left": "The Arctic",
+    "right": "Antarctica",
     "correct": "left",
-    "why": "Sea ice already floats; land ice adds new water to the ocean.",
-    "emojiLeft": "🗻🧊",
-    "emojiRight": "🧊🌊",
-    "fact": "Ice cores hold air bubbles revealing climate from 800,000 years ago."
+    "why": "Polar bears live around the North Pole. Penguins live in the south, so they never meet.",
+    "emojiLeft": "",
+    "emojiRight": "",
+    "fact": "Polar bears have black skin under their fur."
   },
   {
     "topicId": "mt_GbZFuGDFsa",
@@ -2828,9 +2934,9 @@
   },
   {
     "topicId": "mt_kON8bYEHYl",
-    "prompt": "What does an FSC label on wood mean?",
-    "left": "Extra strong wood",
-    "right": "Forest cared for responsibly",
+    "prompt": "What does an FSC label on wood tell you?",
+    "left": "The wood is extra strong",
+    "right": "Its forest was looked after",
     "correct": "right",
     "why": "FSC means the forest is managed carefully and replanted.",
     "emojiLeft": "💪",
@@ -2860,15 +2966,18 @@
     "fact": "Rubber for tyres and cocoa for chocolate come from rainforest trees too."
   },
   {
-    "topicId": "mt_HJd-8EEC6N",
-    "prompt": "What happens to stored carbon when rainforests burn?",
-    "left": "Released as carbon dioxide",
-    "right": "Turned into oxygen",
+    "topicId": "y4_tree_hollows",
+    "replaces": "mt_HJd-8EEC6N",
+    "topicName": "Homes in old trees",
+    "subject": "Science",
+    "prompt": "Why is it good to keep old trees with hollows?",
+    "left": "Animals nest inside them",
+    "right": "They grow the fastest",
     "correct": "left",
-    "why": "Burning releases stored carbon into the air, warming the planet.",
+    "why": "Possums, parrots and owls need hollows to sleep and nest in.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Rainforest trees release water vapour that helps make their own rain!"
+    "fact": "A hollow big enough for a cockatoo can take over 100 years to form."
   },
   {
     "topicId": "mt_hbDflQfW-U",
@@ -2948,15 +3057,18 @@
     "fact": "People once believed the Sun orbited Earth, until evidence changed minds."
   },
   {
-    "topicId": "mt_KiRn5lnRgj",
-    "prompt": "Who proposed the Sun-centred model in the 1500s?",
-    "left": "Copernicus",
-    "right": "Galileo",
+    "topicId": "y4_sun_moves",
+    "replaces": "mt_KiRn5lnRgj",
+    "topicName": "Old ideas about the Sun",
+    "subject": "Science",
+    "prompt": "Long ago, what did most people think the Sun did?",
+    "left": "Moved around Earth",
+    "right": "Stayed still in space",
     "correct": "left",
-    "why": "Copernicus proposed it; Galileo later found telescope evidence supporting it.",
+    "why": "It looks as if the Sun crosses the sky. Really, Earth is the one turning.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Galileo saw moons orbiting Jupiter, so not everything circles Earth."
+    "fact": "In 1543 Copernicus wrote that Earth goes around the Sun."
   },
   {
     "topicId": "mt_Y2WcY2lOTK",
@@ -2970,26 +3082,32 @@
     "fact": "Gravity also keeps the Moon orbiting Earth and Earth orbiting the Sun."
   },
   {
-    "topicId": "mt_iTjrKEdAOj",
-    "prompt": "How will a medium-sized star like our Sun end?",
-    "left": "As a white dwarf",
-    "right": "In a supernova explosion",
+    "topicId": "y4_closest_planet",
+    "replaces": "mt_iTjrKEdAOj",
+    "topicName": "Planets near the Sun",
+    "subject": "Science",
+    "prompt": "Which planet is closest to the Sun?",
+    "left": "Mercury",
+    "right": "Venus",
     "correct": "left",
-    "why": "Only massive stars explode; smaller ones shrink into white dwarfs.",
-    "emojiLeft": "⚪",
-    "emojiRight": "💥",
-    "fact": "Stars are born in giant clouds of gas and dust called nebulae."
+    "why": "Mercury is first, then Venus, then Earth.",
+    "emojiLeft": "",
+    "emojiRight": "",
+    "fact": "A year on Mercury lasts only 88 days."
   },
   {
-    "topicId": "mt_9VZem2vUqk",
-    "prompt": "Why do we see different constellations each season?",
-    "left": "Earth orbits the Sun",
-    "right": "The stars move around",
+    "topicId": "y4_day_stars",
+    "replaces": "mt_9VZem2vUqk",
+    "topicName": "Stars in the daytime",
+    "subject": "Science",
+    "prompt": "Why can't we see stars in the daytime?",
+    "left": "The sky is too bright",
+    "right": "They only shine at night",
     "correct": "left",
-    "why": "As Earth orbits, our night side faces different parts of space.",
-    "emojiLeft": "🌍",
-    "emojiRight": "⭐",
-    "fact": "In Australia, Orion shines in summer skies and looks upside down!"
+    "why": "The stars are still there. Sunlight makes the sky too bright to see them.",
+    "emojiLeft": "",
+    "emojiRight": "",
+    "fact": "The Sun is a star too. It is the closest one to us."
   },
   {
     "topicId": "mt_H9RAGGiHBL",
@@ -3027,7 +3145,7 @@
   {
     "topicId": "mt_q15w--Fb5H",
     "prompt": "Why does the Sun seem to move across the sky?",
-    "left": "Earth spins",
+    "left": "Earth is spinning",
     "right": "Sun circles Earth",
     "correct": "left",
     "why": "Earth spins towards the east, so the Sun seems to travel west.",
@@ -3049,24 +3167,27 @@
   {
     "topicId": "mt_5l7iGkf1Tp",
     "prompt": "Which is evidence that Earth is a sphere?",
-    "left": "Earth's curved eclipse shadow",
+    "left": "Photos taken from space",
     "right": "The Moon looks round",
     "correct": "left",
-    "why": "In lunar eclipses, Earth's shadow on the Moon is always curved.",
+    "why": "Photos from space show a round Earth from every side.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "The Moon orbits Earth, while Earth and Moon together orbit the Sun."
   },
   {
-    "topicId": "mt_pu2mmK27UA",
-    "prompt": "What triggers puberty changes in the body?",
-    "left": "Vitamins",
-    "right": "Hormones",
+    "topicId": "y4_fungi",
+    "replaces": "mt_pu2mmK27UA",
+    "topicName": "Fungi break things down",
+    "subject": "Science",
+    "prompt": "How do mushrooms and other fungi help a forest?",
+    "left": "They make food from sunlight",
+    "right": "They break down dead things",
     "correct": "right",
-    "why": "Glands release hormones, chemical messengers that start puberty changes.",
+    "why": "Fungi break down dead leaves and wood, and the goodness goes back into the soil.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "During a growth spurt, teens can grow around 8 centimetres in a year."
+    "fact": "Fungi are not plants. They cannot make food from sunlight."
   },
   {
     "topicId": "mt_4k3HGahK2k",
@@ -3093,24 +3214,27 @@
   {
     "topicId": "mt_QK-ZZb7UUN",
     "prompt": "Why does your heart beat faster when running?",
-    "left": "To cool you down",
+    "left": "Your blood gets too hot",
     "right": "Muscles need more oxygen",
     "correct": "right",
     "why": "Working muscles need extra oxygen, so blood must pump faster.",
-    "emojiLeft": "🧊",
+    "emojiLeft": "🥵",
     "emojiRight": "🫁",
     "fact": "Your blood carries carbon dioxide back to your lungs to breathe out."
   },
   {
-    "topicId": "mt_zPDDJLAl-J",
-    "prompt": "Where does oxygen pass into your blood?",
-    "left": "Tiny air sacs",
-    "right": "The windpipe",
+    "topicId": "y4_clouds",
+    "replaces": "mt_zPDDJLAl-J",
+    "topicName": "What clouds are made of",
+    "subject": "Science",
+    "prompt": "What are clouds made of?",
+    "left": "Tiny drops of water",
+    "right": "Smoke and dust",
     "correct": "left",
-    "why": "Oxygen crosses into blood in alveoli, tiny air sacs in lungs.",
+    "why": "Water vapour cools high in the air and turns into tiny drops or bits of ice.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Your diaphragm muscle tightens and moves down to pull air in."
+    "fact": "Fog is a cloud that touches the ground."
   },
   {
     "topicId": "mt_4JpMXUIxeD",
@@ -3124,15 +3248,18 @@
     "fact": "Your skin is your body's first wall against germs."
   },
   {
-    "topicId": "mt_qzbgwaUQOA",
-    "prompt": "What makes up the central nervous system?",
-    "left": "Brain and spinal cord",
-    "right": "Brain and heart",
+    "topicId": "y4_food_arrows",
+    "replaces": "mt_qzbgwaUQOA",
+    "topicName": "Arrows in a food chain",
+    "subject": "Science",
+    "prompt": "What do the arrows in a food chain show?",
+    "left": "Where the energy goes",
+    "right": "Which animal chases which",
     "correct": "left",
-    "why": "The brain and spinal cord form the central part; nerves branch out.",
-    "emojiLeft": "🧠🦴",
-    "emojiRight": "🧠🫀",
-    "fact": "Some nerve signals travel faster than 100 metres per second!"
+    "why": "The arrow points to the one that eats, because that is where the energy goes.",
+    "emojiLeft": "",
+    "emojiRight": "",
+    "fact": "Most food chains start with a plant, which gets energy from sunlight."
   },
   {
     "topicId": "mt_yDZbQODIwp",
@@ -3146,15 +3273,18 @@
     "fact": "Ocean sensors detect tsunamis and send warnings to coastal towns."
   },
   {
-    "topicId": "mt_W4j7T_PnGH",
-    "prompt": "Runny lava builds which volcano shape?",
-    "left": "Tall, steep cone",
-    "right": "Wide, gentle shield",
+    "topicId": "y4_lava",
+    "replaces": "mt_W4j7T_PnGH",
+    "topicName": "What lava is",
+    "subject": "Science",
+    "prompt": "What is lava?",
+    "left": "Burning coal",
+    "right": "Melted rock",
     "correct": "right",
-    "why": "Runny lava spreads far before cooling, making wide gentle slopes.",
+    "why": "Deep inside Earth it is hot enough to melt rock. Lava is that rock at the surface.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Thick, gassy magma traps pressure, causing explosive eruptions."
+    "fact": "When lava cools, it turns into solid rock."
   },
   {
     "topicId": "mt_rML9unnd9x",
@@ -3202,36 +3332,42 @@
   },
   {
     "topicId": "mt_-JnOhdei6F",
-    "prompt": "What happens where two plates push together?",
-    "left": "Mountains form",
-    "right": "Ocean opens up",
+    "prompt": "Two pieces of Earth's crust push together. What can form?",
+    "left": "Mountains",
+    "right": "A new ocean",
     "correct": "left",
-    "why": "Colliding plates crumple and push land up into mountains.",
+    "why": "The pieces crumple and push the land up into mountains.",
     "emojiLeft": "🗻",
     "emojiRight": "🌊",
     "fact": "The Himalayas are still growing as India pushes into Asia."
   },
   {
-    "topicId": "mt_XrvPx5kUfO",
-    "prompt": "How fast do tectonic plates move?",
-    "left": "A few metres per year",
-    "right": "A few cm per year",
+    "topicId": "y4_river_valley",
+    "replaces": "mt_XrvPx5kUfO",
+    "topicName": "How a river shapes the land",
+    "subject": "Science",
+    "prompt": "What slowly wears a deep valley into the land?",
+    "left": "Strong earthquakes",
+    "right": "Flowing water",
     "correct": "right",
-    "why": "Plates creep about as fast as your fingernails grow.",
+    "why": "Moving water and the stones in it wear the land away over thousands of years.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Australia moves north about 7 cm a year, one of the fastest!"
+    "fact": "This slow wearing and carrying away is called erosion."
   },
   {
-    "topicId": "mt_z7AJZapsJj",
-    "prompt": "Heat and pressure change rock into which type?",
-    "left": "Igneous",
-    "right": "Metamorphic",
+    "topicId": "y4_sandstone",
+    "replaces": "mt_z7AJZapsJj",
+    "topicName": "Rock made in layers",
+    "subject": "Science",
+    "prompt": "Which rock forms when grains are pressed together in layers?",
+    "left": "Granite",
+    "right": "Sandstone",
     "correct": "right",
-    "why": "Igneous forms from cooled melted rock; heat and pressure make metamorphic.",
+    "why": "Sand settles in layers and is pressed hard until it sticks together.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Marble is metamorphic rock made from squeezed, heated limestone."
+    "fact": "Uluru is made of a kind of sandstone."
   },
   {
     "topicId": "mt_n5_Jt4ExUd",
@@ -3267,15 +3403,18 @@
     "fact": "An echo is sound reflecting off a hard surface back to you."
   },
   {
-    "topicId": "mt_ph4xZVMiVq",
-    "prompt": "What does a bigger wave amplitude mean?",
-    "left": "Longer gap between peaks",
-    "right": "Taller wave, more energy",
+    "topicId": "y4_louder_string",
+    "replaces": "mt_ph4xZVMiVq",
+    "topicName": "Louder and higher sounds",
+    "subject": "Science",
+    "prompt": "A guitar string shakes more strongly. How does the sound change?",
+    "left": "It gets higher",
+    "right": "It gets louder",
     "correct": "right",
-    "why": "Amplitude is wave height; wavelength is the distance between peaks.",
+    "why": "Bigger shakes make a louder sound. Faster shakes make a higher sound.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Big-amplitude ocean waves can move huge rocks along the beach."
+    "fact": "Touch your throat while you hum, and you can feel it shake."
   },
   {
     "topicId": "mt_DbI1kNg_0R",
@@ -3289,15 +3428,18 @@
     "fact": "Melting land ice and warming oceans are making sea levels rise."
   },
   {
-    "topicId": "mt_TMOzMCE17H",
-    "prompt": "What mostly decides which climate zone a place is?",
-    "left": "Latitude",
-    "right": "Longitude",
+    "topicId": "y4_hot_places",
+    "replaces": "mt_TMOzMCE17H",
+    "topicName": "Hot places and cold places",
+    "subject": "Science",
+    "prompt": "Where is it hot for nearly the whole year?",
+    "left": "Near the Equator",
+    "right": "High in the mountains",
     "correct": "left",
-    "why": "Latitude is distance from the Equator, which changes how much sun arrives.",
+    "why": "Near the Equator the midday Sun is always high. High mountains are cold places.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Darwin is tropical, while Hobart is temperate with four seasons."
+    "fact": "Darwin is closer to the Equator than Hobart, so it is warmer."
   },
   {
     "topicId": "mt_6EfevRyeFW",
@@ -3313,11 +3455,11 @@
   {
     "topicId": "mt_VI5kdtf28e",
     "prompt": "Which energy source is renewable?",
-    "left": "Natural gas",
+    "left": "Coal",
     "right": "Wind",
     "correct": "right",
-    "why": "Wind keeps blowing; gas takes millions of years to form.",
-    "emojiLeft": "🔥",
+    "why": "Wind keeps blowing; coal takes millions of years to form.",
+    "emojiLeft": "🪨",
     "emojiRight": "💨",
     "fact": "Burning coal releases gases that pollute air and warm the planet."
   },
@@ -3344,15 +3486,18 @@
     "fact": "Warm air rises, and cooler air rushes in to replace it. That's wind!"
   },
   {
-    "topicId": "mt_fkcxpeYP85",
-    "prompt": "In which atmosphere layer does our weather happen?",
-    "left": "Stratosphere",
-    "right": "Troposphere",
+    "topicId": "y4_rain_gauge",
+    "replaces": "mt_fkcxpeYP85",
+    "topicName": "Measuring the weather",
+    "subject": "Science",
+    "prompt": "A storm passed overnight. Which tool tells how many millimetres fell?",
+    "left": "Thermometer",
+    "right": "Rain gauge",
     "correct": "right",
-    "why": "The troposphere is the lowest layer, where clouds and rain form.",
+    "why": "A rain gauge collects the rain, and you read the height in millimetres.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Air has weight; the air above you is pushing on you all the time!"
+    "fact": "A thermometer measures how hot or cold the air is."
   },
   {
     "topicId": "mt_wGoYDxnk6_",
@@ -3367,14 +3512,14 @@
   },
   {
     "topicId": "mt_ugSofLX87k",
-    "prompt": "A factory turning wool into jumpers is which sector?",
-    "left": "Secondary",
-    "right": "Primary",
+    "prompt": "Which job turns wool into something new?",
+    "left": "Knitting jumpers",
+    "right": "Shearing sheep",
     "correct": "left",
-    "why": "Making or processing goods is secondary; farming the wool is primary.",
+    "why": "Shearing gets the wool. Knitting makes it into something to wear.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "Primary is raw materials, tertiary is services, quaternary is information and knowledge work."
+    "fact": "Jobs like teaching and nursing help people instead of making things."
   },
   {
     "topicId": "mt_vf32z1-7s9",
@@ -3402,7 +3547,7 @@
     "topicId": "mt_BPJ8x-w7_i",
     "prompt": "In many Aboriginal communities, who guides important decisions?",
     "left": "Respected Elders",
-    "right": "One king",
+    "right": "One powerful king",
     "correct": "left",
     "why": "Elders hold knowledge and are respected as leaders and teachers.",
     "emojiLeft": "👵👴",
@@ -3412,10 +3557,10 @@
   {
     "topicId": "mt_Gy9nCgUjlD",
     "prompt": "What does a sharp sign do to a note?",
-    "left": "Lowers it a semitone",
-    "right": "Raises it a semitone",
+    "left": "Makes it slightly lower",
+    "right": "Makes it slightly higher",
     "correct": "right",
-    "why": "A sharp raises a note a semitone; a flat lowers it.",
+    "why": "A sharp raises a note a little; a flat lowers it.",
     "emojiLeft": "⬇️",
     "emojiRight": "⬆️",
     "fact": "A natural sign cancels a sharp or flat earlier in the bar."
@@ -3434,7 +3579,7 @@
   {
     "topicId": "mt_w3_dissovoc",
     "prompt": "What happens to sugar stirred into hot tea?",
-    "left": "It melts",
+    "left": "It melts away",
     "right": "It dissolves",
     "correct": "right",
     "why": "Melting needs heat alone; dissolving means mixing into a liquid.",
@@ -3454,14 +3599,17 @@
     "fact": "Pangaea began breaking apart about 200 million years ago."
   },
   {
-    "topicId": "mt_w4_romchr01",
-    "prompt": "Which emperor made Christianity legal in AD 313?",
-    "left": "Theodosius",
-    "right": "Constantine",
+    "topicId": "y4_first_peoples",
+    "replaces": "mt_w4_romchr01",
+    "topicName": "First Nations peoples of Australia",
+    "subject": "History",
+    "prompt": "How long have First Nations peoples lived in Australia?",
+    "left": "About 2,000 years",
+    "right": "Over 60,000 years",
     "correct": "right",
-    "why": "Constantine's Edict of Milan made Christianity legal in AD 313.",
+    "why": "Their cultures are the oldest living cultures in the world.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "In AD 380, Theodosius made Christianity the empire's official religion."
+    "fact": "They cared for Country long before ships came from Britain."
   }
 ]

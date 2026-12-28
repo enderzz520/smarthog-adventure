@@ -1406,7 +1406,18 @@ export function renderPostStageScreen(opts: {
   const treatCard = treatRow && cardOf(treatRow);
   const wishCard = wishlistBtn && cardOf(wishlistBtn);
   const statsCard = cardOf(statsSummary);
-  const cards = [coinCard, xpCard, treatCard, wishCard, statsCard].filter((c) => c !== null);
+  // Review Cove pays no coins. What her right answers did there is the news instead.
+  const inCove = opts.save.missedByIsland[String(opts.result.age)] ?? [];
+  const staying = opts.result.clearedTopicIds.filter((id) => inCove.includes(id)).length;
+  const leaving = opts.result.clearedTopicIds.length - staying;
+  const coveCard =
+    opts.result.isReview && staying + leaving > 0
+      ? cardOf(
+          leaving ? el('p', { className: 'post-cove', text: `🎉 ${t('reviewLeaves', { count: leaving })}` }) : null,
+          staying ? el('p', { className: 'post-cove', text: `🏝️ ${t('reviewStays', { count: staying })}` }) : null
+        )
+      : null;
+  const cards = [award.coins ? coinCard : null, award.xp ? xpCard : null, coveCard, treatCard, wishCard, statsCard].filter((c) => c !== null);
   const star = chest
     ? el('button', {
         className: 'post-chest',
@@ -1453,14 +1464,17 @@ export function renderPostStageScreen(opts: {
             el('p', { className: 'post-sub', text: `🌈 ${t('bossFledMessage')} ${opts.result.isReview || opts.result.stars >= 3 ? '' : t('bossFledStarTip')}` }),
           ]
         : []),
-      el('div', { className: 'post-stage', children: [coinCard, star, xpCard] }),
-      treatCard,
+      el('div', {
+        className: `post-stage${award.coins && award.xp ? '' : ' has-gap'}`,
+        children: [award.coins ? coinCard : null, star, award.xp ? xpCard : null],
+      }),
+      coveCard,
+      treatCard || wishCard ? el('div', { className: 'post-more', children: [treatCard, wishCard] }) : null,
       nextBar,
-      wishCard,
       actions,
       ...(opts.result.bossFled ? bossTips : []),
-      missedSection,
       statsCard,
+      missedSection,
     ],
   });
   card.addEventListener('click', () => showCards(cards.length));

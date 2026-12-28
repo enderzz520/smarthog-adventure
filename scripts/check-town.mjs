@@ -174,7 +174,29 @@ const wins = { pet_mon_puff: [6, 0], pet_mon_sparkling: [6, 1], pet_mon_ember: [
 assert.deepEqual(D.MONSTERS.map((m) => m.id), Object.keys(wins));
 for (const [id, [age, stage]] of Object.entries(wins)) assert.ok(Pets.captureIdsForStage(age, stage).some((m) => m.id === id), id);
 
-// 10. Every picture file exists, each level has its own
+// 10. No tap lands on two things: the buttons on the map (town.css) never overlap, and a finger fits on each
+{
+  const css = readFileSync(new URL('../src/town/town.css', import.meta.url), 'utf8');
+  const rule = (name) => css.match(new RegExp(`^\\.${name} \\{ (width: .*)\\}$`, 'm'))[1];
+  const number = (text, what) => Number(text.match(new RegExp(`(?:^|; )${what}: ([\\d.]+)`))[1]);
+  const [spot, walker] = [rule('town-spot'), rule('town-walker')];
+  const PETS_HIGH = 64 + 16; // pixels; the drawings of walkers are square, with some room to spare
+  // Width of the map at 1024x690, 768x950, 1180x770 and 820x1106
+  for (const map of [637, 736, 744, 788]) {
+    const box = ({ id, x, y }, w, h) => ({ id, left: (x / 100) * map - w / 2, right: (x / 100) * map + w / 2, top: (y / 100) * map * 0.75 - h, bottom: (y / 100) * map * 0.75, w, h });
+    const wide = (text) => Math.max(number(text, 'min-width'), (number(text, 'width') / 100) * map);
+    const all = [
+      ...[...D.PLACES, ...D.HOUSES].map((p) => box(p, wide(spot), (number(spot, 'height') / 100) * map * 0.75)),
+      ...D.WALKS.map((p, i) => box({ ...p, id: `walker ${i + 1}` }, wide(walker), PETS_HIGH)),
+    ];
+    all.forEach((a, i) => {
+      assert.ok(a.w >= 44 && a.h >= 44, `${a.id} is ${a.w.toFixed()}x${a.h.toFixed()} on a map of ${map}`);
+      for (const b of all.slice(i + 1)) assert.ok(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top, `${a.id} and ${b.id} overlap on a map of ${map}`);
+    });
+  }
+}
+
+// 11. Every picture file exists, each level has its own
 const files = new Set([Art.townSrc.map(), Art.townSrc.sea(), Art.townSrc.plots()]);
 for (const p of D.PLACES) {
   const looks = p.levels.map((_, i) => i + 1).map((level) => Art.townSrc.place(p.id, level));

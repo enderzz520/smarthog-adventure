@@ -29,7 +29,11 @@
 .town-spot,
 .town-walker,
 .town-decor { position: absolute; transform: translate(-50%, -100%); padding: 0; border: 0; background: none; font: inherit; color: var(--pets-ink); touch-action: manipulation; }
-.town-spot { width: 17.6%; min-width: 64px; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+/* A button is only as big as the gap to its neighbours allows (check:town); what it shows may stand out around it.
+   Taps count on the button alone, so no picture takes the tap of the house behind. */
+.town-spot { width: 16.4%; height: 19%; min-width: 44px; cursor: pointer; }
+.town-spot > *, .town-walker > * { pointer-events: none; }
+.town-look { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 17.6cqw; min-width: 64px; display: flex; flex-direction: column; align-items: center; }
 .town-spot-img { width: 78%; aspect-ratio: 1; display: block; transform-origin: bottom; }
 .town-spot.is-plot .town-spot-img { width: 66%; margin-top: 10%; }
 .town-plot { background-size: 400% 100%; background-repeat: no-repeat; }
@@ -57,8 +61,9 @@
 [data-id='contracts'] .town-note { top: 36%; }
 :is(.town-spot, .town-walker, .town-decor):focus-visible { outline: 4px solid #facc15; outline-offset: 2px; border-radius: 12px; }
 
-.town-walker { width: 7.6%; min-width: 64px; cursor: pointer; }
-.town-walk, .town-walk > img { display: block; width: 100%; }
+.town-walker { width: 7%; min-width: 44px; display: flex; justify-content: center; cursor: pointer; }
+.town-walk { display: block; width: 7.6cqw; min-width: 64px; }
+.town-walk > img { display: block; width: 100%; }
 .town-decor { pointer-events: none; }
 .town-decor-img { display: block; width: 100%; }
 .town-decor.is-movable { pointer-events: auto; cursor: grab; touch-action: none; }

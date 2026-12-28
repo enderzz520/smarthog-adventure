@@ -44,6 +44,7 @@ const minutes = (text) => {
   return (half ? (Number(h) % 12) + (half === 'pm' ? 12 : 0) : Number(h)) * 60 + Number(m);
 };
 
+const fillDoors = { over: 0, under: 0 };
 function look(q) {
   const { puzzle: p, topicId: id } = q;
   const where = `${id}: ${p.sum ?? p.tiles.join(' | ')}`;
@@ -58,6 +59,11 @@ function look(q) {
     assert.equal(num(q.left), all[0], where);
     assert.ok(num(q.right) > 0 && !all.includes(num(q.right)), where);
     assert.ok(p.answers[0].length <= 4, where);
+    // The other door is a slip of a child, not a number that is wrong at first sight (two may jump further: tens taken for ones, and the number copied from the other side)
+    const [good, slip] = [all[0], num(q.right)];
+    const far = Math.abs(slip - good);
+    assert.ok(/_(place|balance)$/.test(id) || far <= 2 || (slip <= good * 2 && slip * 2 >= good), `${where}: ${slip} is too far from ${good}`);
+    fillDoors[slip > good ? 'over' : 'under']++;
     return;
   }
   for (const a of p.answers) assert.deepEqual(sorted(a), sorted(p.tiles), `${where}: the tiles make the answer`);
@@ -99,6 +105,9 @@ for (const age of P.PUZZLE_AGES) {
     console.log(`Island ${age} ${kind}: ${own.length} topics, 500 puzzles right (${seen.size} different)`);
   }
 }
+
+// Picking the smaller (or the bigger) number must not be a trick that works
+assert.ok(Math.min(fillDoors.over, fillDoors.under) > 0.3 * (fillDoors.over + fillDoors.under), JSON.stringify(fillDoors));
 
 // ---------- 2. One per stage, in a good place, and not always the same kind ----------
 const blank = () => ({ learning: { daily: {}, topics: {} }, missedByIsland: {}, stageStars: { '7-0': 2 } });

@@ -80,7 +80,7 @@ export function renderTown(opts: {
       el('button', {
         className: `town-spot ${extra}`,
         attrs: { type: 'button', 'data-id': id, 'aria-label': note ? `${name}, ${note}` : name },
-        children: [img, el('span', { className: 'town-sign', text: name })],
+        children: [el('span', { className: 'town-look', children: [img, el('span', { className: 'town-sign', text: name })] })],
         onClick,
       }),
       at
@@ -143,7 +143,7 @@ export function renderTown(opts: {
       const node = spotNode(h.id, h.name, picture(townSrc.house(h.id), 'town-spot-img'), h, 'is-house', note, () => {
         if (tab === 'town') opts.onOpen(h.id);
       });
-      if (note) node.append(el('span', { className: 'town-note', text: note }));
+      if (note) node.firstElementChild!.append(el('span', { className: 'town-note', text: note }));
       map.append(node);
     }
     for (const p of PLACES) {
@@ -163,7 +163,7 @@ export function renderTown(opts: {
         img.style.left = `${fx.x}%`;
         img.style.top = `${fx.y}%`;
         img.style.width = `${fx.w}%`;
-        node.append(img);
+        node.firstElementChild!.append(img);
       }
       map.append(node);
     }
