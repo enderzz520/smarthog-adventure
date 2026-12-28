@@ -1542,7 +1542,7 @@
   },
   {
     "topicId": "mt_SK7WntVZ6y",
-    "prompt": "Which 3-D shape is a long roof with a triangle at each end?",
+    "prompt": "Which 3-D shape looks like a long roof with a triangle at each end?",
     "left": "A triangular pyramid",
     "right": "A triangular prism",
     "correct": "right",
@@ -1633,13 +1633,13 @@
   },
   {
     "topicId": "mt_IwEOCN6bL1",
-    "prompt": "What is the quickest way to work out 25 × 40?",
-    "left": "With a column sum",
-    "right": "In your head",
+    "prompt": "What is a quick way to work out 25 × 40?",
+    "left": "25 × 4 + 10",
+    "right": "25 × 4 × 10",
     "correct": "right",
-    "why": "25 fours are 100, so 25 forties are 1,000.",
-    "emojiLeft": "📝",
-    "emojiRight": "🧠",
+    "why": "40 is 4 × 10. So 25 × 4 = 100, and 100 × 10 = 1,000.",
+    "emojiLeft": "",
+    "emojiRight": "",
     "fact": "For tricky sums like 347 × 26, written long multiplication is safer."
   },
   {

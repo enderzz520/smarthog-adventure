@@ -486,8 +486,8 @@
   {
     "topicId": "mt_NTAc_EMeHZ",
     "prompt": "How can a book you love help you write your own story?",
-    "left": "Copy its best pages exactly",
-    "right": "Borrow only its story pattern",
+    "left": "Copy its best pages",
+    "right": "Use its pattern your way",
     "correct": "right",
     "why": "Writers adapt a story's pattern but add their own ideas.",
     "emojiLeft": "",
@@ -781,15 +781,18 @@
     "fact": "English towns ending in -ton or -ham often have Anglo-Saxon names."
   },
   {
-    "topicId": "mt_OiDHqtLoln",
-    "prompt": "Who won the Battle of Hastings in 1066?",
-    "left": "William of Normandy",
-    "right": "Harold of England",
+    "topicId": "y2_anzac_day",
+    "replaces": "mt_OiDHqtLoln",
+    "topicName": "Anzac Day",
+    "subject": "History",
+    "prompt": "What do Australians remember on Anzac Day?",
+    "left": "People who served in wars",
+    "right": "The first people to vote",
     "correct": "left",
-    "why": "William won the battle and became king of England.",
+    "why": "Anzac Day honours the people who served our country in wars.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "The Bayeux Tapestry tells the story in pictures, about 70 metres long."
+    "fact": "Anzac Day is on 25 April. Many people go to a dawn service."
   },
   {
     "topicId": "mt_doVAdMqfJg",
@@ -844,10 +847,10 @@
     "topicName": "Finding out about the past",
     "subject": "History",
     "prompt": "How could you find out what your town looked like long ago?",
-    "left": "Look at a new map",
+    "left": "Look at a street map",
     "right": "Look at old photos",
     "correct": "right",
-    "why": "Old photos show the streets as they were back then. A new map shows the town today.",
+    "why": "Old photos show the streets as they were back then. A street map shows the town today.",
     "emojiLeft": "",
     "emojiRight": "",
     "fact": "Libraries and museums often keep old photos of towns."
@@ -2919,13 +2922,14 @@
   {
     "topicId": "mt_7IFpDVNsmt",
     "prompt": "How can you best compare how many pets each class has?",
-    "left": "A bar chart",
+    "left": "A column graph",
     "right": "A name list",
     "correct": "left",
-    "why": "Bar charts let you compare amounts quickly by bar height.",
+    "why": "Column graphs let you compare amounts quickly by column height.",
     "emojiLeft": "📊",
     "emojiRight": "📝",
-    "fact": "A table with clear headings helps you sort data before graphing."
+    "fact": "A table with clear headings helps you sort data before graphing.",
+    "subject": "Mathematics"
   },
   {
     "topicId": "mt_QrVF5n7vci",
