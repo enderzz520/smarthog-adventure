@@ -5,7 +5,7 @@ import { nextVariant, swapSides } from './adaptive';
 import { petPicture } from './monsterArt';
 import type { SectionId } from './sections';
 
-/* ---------- Classic Boss (Islands 6, 8, 9, Review Cove, Today's Adventure) ---------- */
+/* ---------- Classic Boss (Review Cove, Today's Adventure) ---------- */
 
 export const BOSS_LANES = [-0.58, 0, 0.58];
 export const BOSS_START_Z = 0.24;
@@ -80,7 +80,7 @@ export interface MoveDef {
   section?: { id: SectionId; rows?: number };
 }
 
-export type MoveId = 'copycat' | 'swap' | 'thunder' | 'twin' | 'compare' | 'echo' | 'toss';
+export type MoveId = 'copycat' | 'swap' | 'thunder' | 'twin' | 'compare' | 'echo' | 'toss' | 'wave' | 'roll' | 'sweep' | 'makeTen' | 'times' | 'halves';
 
 export const BOSS_MOVES: Record<MoveId, MoveDef> = {
   /** Reading the question */
@@ -97,6 +97,15 @@ export const BOSS_MOVES: Record<MoveId, MoveDef> = {
   echo: { icon: '🪷', title: 'moveEcho', hint: 'twistLiliesHint', section: { id: 'lilies' } },
   /** Small Bosses throw stones */
   toss: { icon: '🪨', title: 'moveToss', hint: 'twistRocksHint', section: { id: 'rocks', rows: 4 } },
+  wave: { icon: '🌊', title: 'twistTide', hint: 'twistTideHint', section: { id: 'tide', rows: 3 } },
+  /** Seeing where things are going */
+  roll: { icon: '🪨', title: 'twistRoll', hint: 'twistRollHint', section: { id: 'roll', rows: 4 } },
+  /** Waiting for the right moment */
+  sweep: { icon: '⚡', title: 'twistSweep', hint: 'twistSweepHint', section: { id: 'sweep' } },
+  /** Doing sums */
+  makeTen: { icon: '🧮', title: 'twistTen', hint: 'twistTenHint', section: { id: 'makeTen' } },
+  times: { icon: '🔢', title: 'twistTimes', hint: 'twistTimesHint', section: { id: 'times' } },
+  halves: { icon: '🍕', title: 'twistHalves', hint: 'twistHalvesHint', section: { id: 'halves' } },
 };
 
 export interface BossArt {
@@ -126,7 +135,11 @@ const ART: Record<'crab' | 'berry' | 'dragon' | 'snail' | 'storm', BossArt> = {
   storm: { key: 'boss-storm-king', file: petPicture('pet_boss_storm_king'), tall: 1.02, foot: 0.985 },
 };
 
-export type BossId = 'berry' | 'snail' | 'littleStorm' | 'dragon' | 'claw' | 'stormKing';
+export type BossId =
+  | 'berry' | 'snail' | 'littleStorm' | 'dragon' | 'claw' | 'stormKing'
+  | 'rockSnail' | 'tenStorm'
+  | 'waveClaw' | 'rollBerry' | 'timesKing'
+  | 'swapSnail' | 'sweepStorm' | 'echoDragon' | 'halfKing';
 
 export const BOSSES: Record<BossId, BossDef> = {
   berry: { name: 'bossBerry', art: ART.berry, size: 0.95, moves: ['copycat', 'copycat'] },
@@ -135,6 +148,18 @@ export const BOSSES: Record<BossId, BossDef> = {
   dragon: { name: 'bossDragon', art: ART.dragon, size: 1.05, moves: ['thunder', 'swap', 'twin'] },
   claw: { name: 'bossClaw', art: ART.crab, size: 1, moves: ['twin', 'thunder', 'compare'] },
   stormKing: { name: 'bossStormKing', art: ART.storm, size: 1.15, moves: ['twin', 'compare', 'swap', 'echo'] },
+  // Island 6: each fight ends with the new thing of its chapter
+  rockSnail: { name: 'bossSnail', art: ART.snail, size: 0.9, moves: ['copycat', 'toss'] },
+  tenStorm: { name: 'bossLittleStorm', art: ART.storm, size: 0.8, moves: ['copycat', 'toss', 'makeTen'] },
+  // Island 8
+  waveClaw: { name: 'bossClaw', art: ART.crab, size: 1, moves: ['copycat', 'wave'] },
+  rollBerry: { name: 'bossBerry', art: ART.berry, size: 0.95, moves: ['swap', 'wave', 'roll'] },
+  timesKing: { name: 'bossStormKing', art: ART.storm, size: 1.15, moves: ['twin', 'roll', 'times'] },
+  // Island 9
+  swapSnail: { name: 'bossSnail', art: ART.snail, size: 0.9, moves: ['twin', 'toss', 'swap'] },
+  sweepStorm: { name: 'bossLittleStorm', art: ART.storm, size: 0.8, moves: ['swap', 'sweep'] },
+  echoDragon: { name: 'bossDragon', art: ART.dragon, size: 1.05, moves: ['twin', 'sweep', 'echo'] },
+  halfKing: { name: 'bossStormKing', art: ART.storm, size: 1.15, moves: ['twin', 'compare', 'sweep', 'halves'] },
 };
 
 /** Guards the end of some short stages: one move, one shield, never costs a star. */
@@ -158,7 +183,8 @@ export class ShieldFight {
 
   constructor(
     readonly def: BossDef,
-    readonly mini: boolean
+    readonly mini: boolean,
+    private freeMisses = FREE_MISSES
   ) {}
 
   get move(): MoveDef {
@@ -176,7 +202,7 @@ export class ShieldFight {
       return 'open';
     }
     this.misses++;
-    return this.misses > (this.mini ? 1 : FREE_MISSES) ? 'home' : 'again';
+    return this.misses > (this.mini ? 1 : this.freeMisses) ? 'home' : 'again';
   }
 }
 

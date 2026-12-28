@@ -1304,9 +1304,18 @@ export class RunnerScene extends Phaser.Scene {
     return { kind: 'power', amount: 25 };
   }
 
+  private waveSize(): number {
+    return Math.min(5, 3 + Math.floor(this.gateIndex / 3));
+  }
+
+  /** Monsters a classic Boss calls when half its power is gone */
+  private classicMinions(): number {
+    return this.bossLevel >= 3 ? 3 : 2;
+  }
+
   private spawnMonsterWave(startZ = 0.24, countOverride?: number, maxTierOverride?: 1 | 2 | 3): void {
     const stageProgress = this.gateIndex;
-    const count = countOverride ?? Math.min(5, 3 + Math.floor(stageProgress / 3));
+    const count = countOverride ?? this.waveSize();
     const lanes = [-0.56, -0.2, 0.2, 0.56, 0];
 
     for (let i = 0; i < count; i++) {
@@ -1688,7 +1697,7 @@ export class RunnerScene extends Phaser.Scene {
     this.bossZ += (goal - this.bossZ) * Math.min(1, dt * 5);
     // On a wide screen the doors would hide all of it; on a tall one its head looks out above them
     const doors = Boolean(this.activeGate?.bossDoor && !this.activeGate.resolved) && this.viewW > this.viewH;
-    const aside = doors || run.section?.id === 'lilies' || run.section?.id === 'compare';
+    const aside = doors || run.section?.id === 'lilies' || Boolean(run.section?.pieces[0]?.label);
     this.bossAside += (Number(aside) - this.bossAside) * Math.min(1, dt * 5);
     if (run.step === 'open') this.fireAtBoss(dt);
     else this.sparks = [];
@@ -1904,11 +1913,15 @@ export class RunnerScene extends Phaser.Scene {
     if (extraSlot || finalHelper) this.nextBonus = this.adaptive.take();
     if (run && this.nextBonus?.kind === 'harder' && !run.allowChallenge()) this.nextBonus = null;
     if (!hasMore && !this.nextBonus) {
+      if (run?.plan.known) this.monstersCleared += this.classicMinions() + 1;
       if (run?.plan.ending === 'finish') run.startFinish();
       else this.enterBossPhase();
       return;
     }
     this.pendingMathBonus = extraSlot && !this.nextBonus && (!run || run.mathAfter(nextIdx));
+    // XP counts monsters, so a twist in the place of a math gate pays for the ones that gate would have brought.
+    // The 1 more, here and before the Boss, is measured (tools/sim.html): with it the average XP is the classic run's at every speed.
+    if (run?.plan.known && extraSlot && !this.nextBonus && !this.pendingMathBonus) this.monstersCleared += this.waveSize() + 1;
     this.gateCooldown = 0.25;
     const twist = extraSlot ? run?.twistAfter(nextIdx) : null;
     if (twist) run!.startTwist(twist);
@@ -3041,7 +3054,7 @@ export class RunnerScene extends Phaser.Scene {
       this.spawnBurst(bossPos.x, bossPos.y, 26, [0xf43f5e, 0xfacc15, 0xc084fc]);
       this.showCallout('💢 ENRAGED!', bossPos.x, bossPos.y - 74, '#f43f5e');
       // Summon 2-3 mini road monsters!
-      this.spawnMonsterWave(Math.min(0.52, this.bossZ + 0.1), this.bossLevel >= 3 ? 3 : 2, 2);
+      this.spawnMonsterWave(Math.min(0.52, this.bossZ + 0.1), this.classicMinions(), 2);
     }
 
     if (this.age === 4) {
