@@ -1203,14 +1203,14 @@
   },
   {
     "topicId": "mt_H4BfdHIdhD",
-    "prompt": "7 + □ = 12. What number is the box?",
+    "prompt": "7 + ? = 12. What number is missing?",
     "left": "5",
     "right": "19",
     "correct": "left",
     "why": "Start at 7 and count up to 12. That is 5, so 7 + 5 = 12.",
     "emojiLeft": "",
     "emojiRight": "",
-    "fact": "You can check by putting your number in the box."
+    "fact": "You can check by putting your number back in."
   },
   {
     "topicId": "mt_M2v1A9OEuM",
