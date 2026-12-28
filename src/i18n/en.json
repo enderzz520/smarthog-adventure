@@ -711,6 +711,8 @@
   "moveCompare": "Number stones",
   "moveCompareSmall": "Step on the smallest number!",
   "moveCompareBig": "Step on the biggest number!",
+  "moveCompareSmaller": "Step on the smaller number!",
+  "moveCompareBigger": "Step on the bigger number!",
   "moveEcho": "Copy the glowing pads",
   "moveToss": "Flying stones",
   "oneDoorIsFake": "One door is fake!",

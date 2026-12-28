@@ -146,7 +146,10 @@ export class ChapterRun {
   }
 
   private hintFor(id: SectionId | undefined, hint: I18nKey): I18nKey {
-    return id === 'compare' && this.big ? 'moveCompareBig' : hint;
+    if (id !== 'compare') return hint;
+    // Island 9 has two long numbers in a row, the others three short ones
+    if (this.plan.age === 9) return this.big ? 'moveCompareBigger' : 'moveCompareSmaller';
+    return this.big ? 'moveCompareBig' : hint;
   }
 
   startFinish(): void {
