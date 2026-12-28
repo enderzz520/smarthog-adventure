@@ -1,6 +1,8 @@
 import { petLevelFromXp, localDateKey } from '../rewards';
 import { equipPet } from '../economy/pets';
 import type { CareKind } from '../types';
+import { t } from '../i18n';
+import { confirmBuy } from '../ui/dialogs';
 import { el } from '../ui/dom';
 import { foodArt, petFigure, propArt, roomScene } from './art.ts';
 import {
@@ -115,11 +117,20 @@ export function createCareTab(ctx: PetCtx) {
     else line = fill(trait.hello);
   };
 
-  const feed = (food: FoodDef, stage: Stage) => {
+  const feed = (food: FoodDef, stage: Stage, paid = false) => {
     const taste = tasteFor(ctx.petId(), food, ctx.getSave().pets);
     const out = feedPet(ctx.getSave(), ctx.petId(), food.id, ...now());
     if ('refused' in out) {
       settle(out, '');
+      return;
+    }
+    if (food.cost && !paid) {
+      confirmBuy({
+        title: t('confirmBuyTitle', { name: food.name }),
+        price: food.cost,
+        coins: ctx.getSave().coins,
+        onBuy: () => feed(food, stage, true),
+      });
       return;
     }
     // Paid and counted at once; chew first, then show what it thought of it

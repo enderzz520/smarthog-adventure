@@ -26,11 +26,13 @@ export const reportKids = (profiles: Profiles): HeroId[] => [
   }),
 ];
 
+const topicLabel = (q: QuestionItem) => `${getSubjectVisual(q.subject).icon} ${q.topicName ?? q.prompt}`;
+
 /** One child at a time, so the report never puts the sisters side by side. */
 export function renderWeeklyScreen(opts: {
   profiles: Profiles;
   /** What each child should practise first */
-  practiseFirst: Partial<Record<HeroId, QuestionItem[]>>;
+  practiseFirst: Partial<Record<HeroId, { weak: QuestionItem[]; next: QuestionItem[] }>>;
   /** topicId -> topic name */
   topicNames: Map<string, string>;
   hasVariants: (topicId: string) => boolean;
@@ -102,6 +104,7 @@ export function renderWeeklyScreen(opts: {
   }
 
   function show(heroId: HeroId) {
+    const { weak, next } = opts.practiseFirst[heroId] ?? { weak: [], next: [] };
     const r = weeklyReport(opts.profiles[heroId], localDateKey(), opts.hasVariants);
     const date = (day: string) => showDay(day, { day: 'numeric', month: 'short' });
     root.replaceChildren(
@@ -149,13 +152,10 @@ export function renderWeeklyScreen(opts: {
         children: [
           el('div', {
             children: [
-              el('h2', { text: `🎯 ${t('weeklyFirst')}` }),
-              el('ol', {
-                children: (opts.practiseFirst[heroId] ?? []).map((q) =>
-                  el('li', { text: `${getSubjectVisual(q.subject).icon} ${q.topicName ?? q.prompt}` })
-                ),
-              }),
-              el('p', { text: t('weeklyFirstHint', { name: kidName(heroId) }) }),
+              el('h2', { text: weak.length ? `🎯 ${t('weeklyFirst')}` : `🌟 ${t('weeklyFirstNone')}` }),
+              weak.length ? el('ol', { children: weak.map((q) => el('li', { text: topicLabel(q) })) }) : null,
+              next.length ? el('p', { text: t('weeklyFirstNext', { topics: next.map(topicLabel).join(' · ') }) }) : null,
+              el('p', { text: t('weeklyFirstHint') }),
             ],
           }),
           el('button', {

@@ -17,6 +17,7 @@ import type {
 } from '../types';
 import {
   SPEED_STEPS,
+  artText,
   createHeroAvatar,
   createSorobanSvg,
   drawnEl,
@@ -108,6 +109,37 @@ export function openNativeDialog(opts: {
     },
     isOpen: () => !closed && dialog.open,
   };
+}
+
+/** Asks once before coins leave: what, how much, and what is left. */
+export function confirmBuy(opts: { title: string; price: number; coins: number; onBuy: () => void }): DialogHandle {
+  const openedAt = performance.now();
+  const handle = openNativeDialog({
+    titleId: 'dialog-buy-title',
+    titleText: opts.title,
+    className: 'dialog-buy',
+    // The second tap of a double tap must not close it either
+    dismissibleBackdrop: false,
+    body: [
+      el('p', { className: 'buy-price', children: [artText(`🪙 ${opts.price}`)] }),
+      el('p', { text: t('confirmBuyLeft', { coins: opts.coins, left: opts.coins - opts.price }) }),
+    ],
+    actions: [
+      el('button', { className: 'btn btn-secondary', text: t('confirmBuyNo'), attrs: { type: 'button' }, onClick: () => handle.close() }),
+      el('button', {
+        className: 'btn btn-accent',
+        text: t('confirmBuyYes'),
+        attrs: { type: 'button' },
+        onClick: () => {
+          // Not the second tap of a double tap on the price, and never twice
+          if (!handle.isOpen() || performance.now() - openedAt < 400) return;
+          handle.close();
+          opts.onBuy();
+        },
+      }),
+    ],
+  });
+  return handle;
 }
 
 interface SettingsOptions {

@@ -340,7 +340,7 @@ export function createHudOverlay(opts: {
 
   /** One message at a time at the top: an answer's result first, then the next question or a waiting reward. */
   function showInTurn() {
-    promptBanner.classList.toggle('is-hidden', !promptWanted || feedbackKind === 'correct');
+    promptBanner.classList.toggle('is-hidden', !promptWanted || feedbackKind === 'correct' || feedbackKind === 'math');
     if (feedbackKind) {
       upgradeBanner.classList.add('is-hidden');
     } else if (waitingUpgrade) {
@@ -456,7 +456,7 @@ export function createHudOverlay(opts: {
     const powerPct = Math.max(100, Math.round(hud.powerPercent ?? 100));
     const cleared = hud.monstersCleared ?? 0;
 
-    const showLoadout = (hud.phase === 'running' || hud.phase === 'boss') && !readingPrompt;
+    const showLoadout = (hud.phase === 'running' || hud.phase === 'boss') && !readingPrompt && !hud.signOnRoad;
     loadoutCard.classList.toggle('is-hidden', !showLoadout);
     if (showLoadout) {
       const lvText = t('hudWandLevel', { level: wandLv });
@@ -632,11 +632,11 @@ export function createHudOverlay(opts: {
           : fb.targetSide === 'right'
             ? `${t('rightGateLabel')} ➡️`
             : '');
-    } else if (fb.kind === 'bossFriend') {
-      setDrawn(feedbackIcon, '🎉');
+    } else if (fb.kind === 'math') {
+      setDrawn(feedbackIcon, '💡');
       feedbackArrow.textContent = '';
     } else {
-      setDrawn(feedbackIcon, '⚡');
+      setDrawn(feedbackIcon, '🎉');
       feedbackArrow.textContent = '';
     }
   }

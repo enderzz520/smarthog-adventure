@@ -1477,7 +1477,15 @@ body {
   color: #881337;
 }
 
-.hud-feedback.is-bossIntro,
+.hud-feedback.is-math {
+  background: #e0f2fe;
+  color: #0c4a6e;
+}
+
+.hud-feedback.is-math .feedback-msg {
+  font-size: 1.3rem;
+}
+
 .hud-feedback.is-bossFriend {
   background: #f3e8ff;
   color: #4c1d95;
@@ -1777,12 +1785,12 @@ body {
   align-items: center;
   margin-top: 12px;
   padding: 8px 18px;
-  background: #fee2e2;
+  background: #dcfce7;
   border: var(--outline);
   border-radius: 999px;
   font-size: 1.05rem;
   font-weight: 900;
-  color: #991b1b;
+  color: #166534;
 }
 
 .retry-tip-box {
@@ -1954,6 +1962,11 @@ dialog.app-dialog[open] {
   justify-content: flex-end;
   gap: 10px;
 }
+/* Far apart, so a finger never lands on the wrong one */
+.dialog-buy .dialog-actions { justify-content: space-between; gap: 32px; }
+.dialog-buy .dialog-actions .btn { min-width: 130px; min-height: 64px; }
+.dialog-buy .dialog-body { text-align: center; font-size: 1.15rem; font-weight: 700; }
+.buy-price { margin: 0 0 6px; font-size: 1.8rem; font-weight: 900; }
 
 .dialog-stack {
   display: flex;
@@ -2486,8 +2499,11 @@ dialog.app-dialog[open] {
 .shop-name { margin: 0; font-size: 1.1rem; }
 .shop-blurb { margin: 0; font-size: 1rem; color: var(--ink-soft); }
 .shop-effect { margin: 0; font-weight: 900; color: #166534; }
-.btn-price { min-height: 64px; margin-top: auto; width: 100%; }
+.btn-price { min-height: 64px; margin-top: auto; width: 100%; flex-direction: column; gap: 2px; }
+.price-short { font-size: 1rem; }
 .btn.is-disabled { opacity: 0.55; cursor: not-allowed; }
+/* The price must stay easy to read */
+.btn-price.is-disabled { opacity: 0.8; }
 .item-art-md { width: 84px; height: 84px; }
 .item-art-lg { width: 150px; height: 150px; }
 .item-art { object-fit: contain; }
@@ -3561,12 +3577,24 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
 .load-problem h2, .load-problem p { margin: 0; }
 .load-problem p { font-size: 1.05rem; font-weight: 700; }
 .btn.load-refresh { min-height: 96px; font-size: 1.4rem; }
-/* A message takes a row: smaller cards keep every Play button on the screen */
-@media (orientation: landscape) and (max-height: 760px) {
-  .home-notes + section .island-card-tag { display: none; }
-  .home-notes + section .island-card-hero { padding: 0 5px 4px; gap: 0; }
-  .home-notes + section .island-mascot-stage { height: 64px; }
-  .home-notes + section .island-mascot-img { max-height: 62px; }
+/* Low, wide screen: flatter island cards, so the row below them shows its icons and titles */
+@media (orientation: landscape) and (max-height: 800px) {
+  .screen-world .island-grid .island-card-tag { display: none; }
+  .screen-world .island-grid .age-badge { position: absolute; z-index: 1; top: 6px; left: 7px; }
+  /* The mascot stands beside the badge, not behind it */
+  .screen-world .island-grid .island-mascot-stage { padding-left: 56px; }
+  .screen-world .island-grid .island-card-body { padding-top: 8px; }
+  .screen-world .island-grid .island-card-progress { margin-top: 0; }
+  .screen-world .dock-card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; column-gap: 12px; }
+  .screen-world :is(.dock-icon, .dock-art) { width: 48px; height: 48px; }
+  .screen-world .dock-copy { align-self: center; }
+  .screen-world .dock-badges { grid-column: 1 / -1; }
+  /* A message takes a row: smaller still */
+  .screen-world:has(.home-notes) :is(.btn.home-continue, .today-card) { min-height: 84px; gap: 2px; padding-block: 2px; }
+  .screen-world .home-notes + section .island-card-body { padding: 4px 8px 2px; gap: 2px; }
+  .home-notes + section .island-card-hero { padding: 0 5px 4px; }
+  .home-notes + section .island-mascot-stage { height: 60px; }
+  .home-notes + section .island-mascot-img { max-height: 58px; }
   .home-notes + section .island-card-footer { padding: 7px 7px 6px; }
 }
 @media (max-width: 900px) {

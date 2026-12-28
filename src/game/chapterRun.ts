@@ -71,6 +71,8 @@ export class ChapterRun {
   private approach: Gap | null = null;
   private roadSpeed = BASE_SPEED;
   private pendingCue: Cue | null = null;
+  /** The last answer was wrong: she is on the way round, or has just left it */
+  wayRound = false;
 
   fight: ShieldFight | null = null;
   step: BossStep = 'over';
@@ -125,6 +127,7 @@ export class ChapterRun {
   /** Right: boards drop into the gap. Wrong: the way round, on the side the hero chose. */
   answered(ok: boolean, side: -1 | 1): void {
     const near = this.approach?.near ?? 0.72;
+    this.wayRound = !ok;
     this.start(ok ? 'bridge' : 'detour', { near, side });
     if (ok) {
       this.host.sfx('shield');

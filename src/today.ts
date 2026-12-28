@@ -129,8 +129,17 @@ export async function pickAdventureQuestions(
   return [known2[0], weak3[0], weak3[1], known2[1], weak3[2]].map((q) => freshNumbers(save, q));
 }
 
-/** The three it is about, neediest first. */
-export const neediest = ([, first, second, , third]: QuestionItem[]) => [first, second, third];
+/** For the grown-up: up to 3 topics really missed, neediest first. With none, the new ones that come next. */
+export async function pickPractiseFirst(
+  save: AdventureSave,
+  loadIsland: LoadIsland,
+  today = localDateKey()
+): Promise<{ weak: QuestionItem[]; next: QuestionItem[] }> {
+  const weak = (await toQuestions(weakTopics(save, today), loadIsland)).slice(0, 3);
+  if (weak.length > 0) return { weak, next: [] };
+  const own = await questionsFromCurrentStage(save, loadIsland);
+  return { weak, next: own.filter((q) => !save.learning.topics[q.topicId]).slice(0, 3) };
+}
 
 /** For the last step: one missed question to look at, and up to 3 sentences worth sharing. */
 export async function pickLookBack(
