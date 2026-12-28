@@ -33,6 +33,7 @@ import {
   type SkinDef,
 } from '../rewards';
 import type { ChestRarity, Equipped, ItemSlot, SaveState } from '../types';
+import { cheerPicture } from './cheer';
 import { openNativeDialog, type DialogHandle } from './dialogs';
 import { artText, createHeroAvatar, drawnEl as el, inlineArt } from './dom';
 
@@ -219,7 +220,7 @@ export function openChestDialog(opts: {
     });
 
   const reveal = (card: HTMLElement, wearId?: string, buddy?: string) => {
-    stage.replaceChildren(el('div', { className: 'chest-opened', children: [chestVisual(rarity, true)] }), card);
+    stage.replaceChildren(cheerPicture({ kind: 'chest', chest: chestVisual(rarity, true) }), card);
     hint.textContent = t(wearId ? 'chestYours' : 'chestYay');
     if (wearId) {
       actions.append(

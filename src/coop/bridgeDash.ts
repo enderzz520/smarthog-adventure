@@ -6,6 +6,7 @@ import { layBoards } from '../game/pencilWorld';
 import { drawHero as drawPuppet, poseAt, REST, type Pose } from '../heroPuppet';
 import { cosmeticArtUrl, HERO_ANCHORS } from '../avatarArt';
 import { itemArtUrl, SKIN_BY_ID } from '../rewards';
+import { openNativeDialog, type DialogHandle } from '../ui/dialogs';
 import { ART_ASSETS, drawnEl as el, el as plainEl, heroArt, setDrawn } from '../ui/dom';
 import { drawIconsOn } from '../ui/icons';
 import type { BiomeId, QuestionItem } from '../types';
@@ -842,11 +843,26 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
     }
   }
 
+  /** Another app or a locked screen: the bridge waits until a sister taps Resume */
+  let pause: DialogHandle | null = null;
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden || phase === 'won' || pause) return;
+    stopSpeech();
+    pause = openNativeDialog({
+      titleId: 'dialog-pause-title',
+      titleText: t('pauseTitle'),
+      className: 'dialog-pause',
+      body: [el('button', { className: 'btn btn-primary btn-block', text: `▶ ${t('resume')}`, attrs: { type: 'button' }, onClick: () => pause?.close() })],
+      onClose: () => (pause = null),
+    });
+  }, sig);
+
   let last = 0;
   function frame(now: number): void {
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
     last = now;
     raf = requestAnimationFrame(frame);
+    if (pause) return;
     if (!started || !canvas.width) return;
     clock += dt;
     const ease = o.reducedMotion ? 1 : Math.min(1, dt * 14);
@@ -873,6 +889,7 @@ export function renderBridgeDash(o: CoopGameOptions): CoopView {
   return {
     element,
     cleanup: () => {
+      pause?.close();
       cancelAnimationFrame(raf);
       sizes.disconnect();
       timers.forEach((id) => window.clearTimeout(id));
