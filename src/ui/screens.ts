@@ -1140,7 +1140,11 @@ export function renderPostStageScreen(opts: {
 
   if (!didWin) {
     const rewards = createRewards(opts.award, opts.save.chests, opts.onOpenChest);
-    const bossPct = Math.max(1, Math.min(100, Math.round(opts.result.bossHpLeftPct ?? 1)));
+    // What she did to the Boss, never what was left; nothing done, nothing said
+    const { bossShields: shields, bossHpLeftPct = 100 } = opts.result;
+    const done = shields
+      ? shields.broken > 0 && `🛡️ ${t('retryBossShields', shields)}`
+      : bossHpLeftPct < 100 && `✨ ${t('retryBossHpTaken', { pct: 100 - bossHpLeftPct })}`;
     const retryActions = el('div', {
       className: 'post-actions',
       children: [
@@ -1179,9 +1183,11 @@ export function renderPostStageScreen(opts: {
     const retryTitle =
       opts.result.lossReason === 'boss_contact'
         ? `💥 ${t('retryBossContactTitle')}`
-        : opts.result.lossReason === 'hp_zero'
-          ? `💔 ${t('retryHpZeroTitle')}`
-          : `💪 ${t('retryTitle')}`;
+        : opts.result.lossReason === 'flew_away'
+          ? `💪 ${t('retryBossFlewTitle')}`
+          : opts.result.lossReason === 'hp_zero'
+            ? `💔 ${t('retryHpZeroTitle')}`
+            : `💪 ${t('retryTitle')}`;
     const stormArmorTip =
       (opts.result.wrongCount ?? 0) >= 2 && !opts.result.bossTips?.includes('read') // shield Bosses have no armor
         ? el('p', {
@@ -1197,10 +1203,7 @@ export function renderPostStageScreen(opts: {
         el('h1', { className: 'post-title', text: retryTitle }),
         rewards.earned,
         rewards.chest,
-        el('div', {
-          className: 'retry-boss-pill',
-          text: `👾 ${t('retryBossHpLeft', { pct: bossPct })}`,
-        }),
+        done ? el('div', { className: 'retry-boss-pill', text: done }) : null,
         ...bossTips,
         stormArmorTip,
         statsSummary,

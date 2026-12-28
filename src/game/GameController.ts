@@ -42,6 +42,8 @@ export interface HudState {
   cue?: { icon: string; title: string };
   /** The Boss has shields (islands with chapters): it does not walk closer */
   shieldBoss?: boolean;
+  /** A sign or the finish passes through the corner of the loadout card */
+  signOnRoad?: boolean;
   sparkPower: number;
   squadCount: number;
   wandLevel: number;

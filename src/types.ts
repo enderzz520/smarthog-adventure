@@ -361,7 +361,10 @@ export interface StageResult {
   petFinds?: number;
   /** Misses the Boss counted: Helper questions cancel some, Review Cove caps them */
   wrongCount?: number;
-  lossReason?: 'boss_contact' | 'hp_zero';
+  /** `flew_away`: a shield Boss left because her tries were used up; `boss_contact`: it walked to the bridge */
+  lossReason?: 'boss_contact' | 'flew_away' | 'hp_zero';
+  /** Shield Boss: how many shields she broke */
+  bossShields?: { broken: number; total: number };
   /** Islands 6 and 7: the stage is cleared, but the Boss flew home unbeaten */
   bossFled?: boolean;
   /** A Boss-only retry: its questions were already recorded with the lost run */
