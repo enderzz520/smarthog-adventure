@@ -599,6 +599,22 @@ body {
   background: url('/assets/art/bg/card-9.webp') center / cover;
 }
 
+/* Year 5 Island: one wide card */
+.island-hero-10 {
+  background: url('/assets/art/bg/home-volcano.webp') center / cover;
+}
+
+.island-own .island-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+}
+
+.island-own .island-card-hero {
+  grid-row: span 2;
+  border-right: 3px solid var(--ink);
+  border-bottom: 0;
+}
+
 .island-card-top {
   display: flex;
   align-items: center;

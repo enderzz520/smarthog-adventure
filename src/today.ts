@@ -1,4 +1,5 @@
 import { freshNumbers, lastShown, withVariant } from './game/adaptive';
+import { islandsOf, isYear5, YEAR5_ISLAND } from './guests';
 import { isRecallDue, isStuck, rightOnTwoDays, type TopicRef } from './learning';
 import { BOOKS, type LibraryBook } from './library/books';
 import { secondsToday, shelfOf } from './library/progress';
@@ -7,11 +8,10 @@ import type { AdventureStep, IslandData, LibraryProgress, QuestionItem, SaveStat
 
 /** Reading this long in the app today ticks the reading step. The card asks for about 2 minutes. */
 export const READ_STEP_SECONDS = 60;
-const AGES = [6, 7, 8, 9];
 
 export type LoadIsland = (age: number) => Promise<IslandData>;
 export type AdventureSave = Pick<SaveState, 'learning' | 'missedByIsland' | 'stageStars'> &
-  Partial<Pick<SaveState, 'variantsShown'>>;
+  Partial<Pick<SaveState, 'variantsShown' | 'heroId'>>;
 
 export function adventureSteps(
   save: Pick<SaveState, 'adventure' | 'library'>,
@@ -33,24 +33,27 @@ export function markStep(save: SaveState, step: AdventureStep, today = localDate
   return { ...save, adventure: { date: today, done: [...new Set([...done, step])] } };
 }
 
-/** The island most of the latest answers came from; before any record, the highest one with stars. */
+/** The island most of the latest answers came from; before any record, the highest one with stars. Year 5 always has its own. */
 export function currentIslandAge(save: AdventureSave): number {
+  if (isYear5(save.heroId)) return YEAR5_ISLAND;
+  const ages = islandsOf(save.heroId);
   const recent = Object.values(save.learning.topics)
-    .filter((r) => AGES.includes(r.age))
+    .filter((r) => ages.includes(r.age))
     .sort((a, b) => b.at - a.at)
     .slice(0, 20)
     .map((r) => r.age);
   if (recent.length > 0) {
     const count = (age: number) => recent.filter((a) => a === age).length;
-    return AGES.reduce((best, age) => (count(age) >= count(best) ? age : best));
+    return ages.reduce((best, age) => (count(age) >= count(best) ? age : best));
   }
-  const starred = AGES.filter((age) => Object.keys(save.stageStars).some((k) => k.startsWith(`${age}-`)));
+  const starred = ages.filter((age) => Object.keys(save.stageStars).some((k) => k.startsWith(`${age}-`)));
   return starred.at(-1) ?? 7;
 }
 
 /** Topics to practise, neediest first: stuck, then last answer wrong, then not yet right on two days. */
 function weakTopics(save: AdventureSave, today: string): TopicRef[] {
   const { topics } = save.learning;
+  const ages = islandsOf(save.heroId);
   const refs = new Map<string, TopicRef>();
   for (const [age, ids] of Object.entries(save.missedByIsland)) {
     // Misses from before the answer log existed are only listed here
@@ -66,7 +69,7 @@ function weakTopics(save: AdventureSave, today: string): TopicRef[] {
   };
   const at = ({ id }: TopicRef) => topics[id]?.at ?? 0;
   return [...refs.values()]
-    .filter(({ id, age }) => AGES.includes(age) && !(topics[id]?.ok && topics[id].okDays.includes(today)))
+    .filter(({ id, age }) => ages.includes(age) && !(topics[id]?.ok && topics[id].okDays.includes(today)))
     .sort((a, b) => need(a) - need(b) || at(a) - at(b));
 }
 
@@ -99,7 +102,7 @@ export async function pickAdventureQuestions(
   const weakRefs = weakTopics(save, today);
   const weakIds = new Set(weakRefs.map((r) => r.id));
   const knownRefs = Object.entries(topics)
-    .filter(([id, r]) => r.ok && !weakIds.has(id) && !r.okDays.includes(today) && AGES.includes(r.age))
+    .filter(([id, r]) => r.ok && !weakIds.has(id) && !r.okDays.includes(today) && islandsOf(save.heroId).includes(r.age))
     // Topics that wait for their right answer a week later come first
     .sort(([, a], [, b]) => Number(isRecallDue(b, today)) - Number(isRecallDue(a, today)) || a.at - b.at)
     .map(([id, r]) => ({ id, age: r.age }));

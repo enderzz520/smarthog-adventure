@@ -1,4 +1,5 @@
 import { playSfx } from '../audio';
+import { isYear5 } from '../guests';
 import { t } from '../i18n';
 import { MIN_ANSWERS_FOR_PERCENT, weeklyReport, type TopicRef } from '../learning';
 import { localDateKey } from '../rewards';
@@ -25,6 +26,8 @@ export function renderWeeklyScreen(opts: {
   onOpenSheet: (heroId: HeroId) => void;
   onBack: () => void;
 }): HTMLElement {
+  // Opened from the Year 5 player's own pages, that player is there too
+  const kids: HeroId[] = isYear5(opts.initialHero) ? [opts.initialHero, ...KIDS] : [...KIDS];
   const root = el('main', { className: 'screen screen-weekly' });
 
   function topicRow(icon: string, label: string, hint: string, topics: TopicRef[]): HTMLElement {
@@ -106,7 +109,7 @@ export function renderWeeklyScreen(opts: {
       }),
       el('div', {
         className: 'weekly-kids',
-        children: KIDS.map((id) =>
+        children: kids.map((id) =>
           el('button', {
             className: `btn ${id === heroId ? 'btn-accent' : 'btn-secondary'}`,
             text: kidName(id),
@@ -168,6 +171,6 @@ export function renderWeeklyScreen(opts: {
     );
   }
 
-  show(KIDS.find((id) => id === opts.initialHero) ?? KIDS[0]);
+  show(kids.find((id) => id === opts.initialHero) ?? kids[0]);
   return root;
 }

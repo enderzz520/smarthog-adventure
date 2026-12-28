@@ -250,7 +250,7 @@ export function captureIdsForStage(age: number, stageIndex: number): Array<{ id:
     if (stageIndex <= 1) add('pet_boss_cloud_dragon', 'boss');
     if (stageIndex >= 2) add('pet_boss_storm_king', 'boss');
     if ((age === 7 && stageIndex >= 4) || (age === 8 && stageIndex >= 2)) add('pet_boss_reef_titan', 'boss');
-    if (age === 9) add('pet_boss_star_emperor', 'boss');
+    if (age >= 9) add('pet_boss_star_emperor', 'boss');
   }
   return out;
 }

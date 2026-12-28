@@ -44,7 +44,7 @@ const FAMILIES_AGE8_9: readonly MathOpFamily[] = ['add', 'sub', 'mul', 'div', 'm
 const TABLES: Record<number, readonly number[]> = { 7: [2, 5, 10], 8: [2, 3, 4, 5, 10] };
 
 /** Levels are named after the island age they are made for. */
-const LEVELS = [4, 6, 7, 8, 9];
+const LEVELS = [4, 6, 7, 8, 9, 10];
 const MISSES_TO_STEP_DOWN = 2;
 const HITS_TO_STEP_UP = 3;
 
@@ -641,7 +641,27 @@ function genMix(age: number, kind: RewardKind): BoostPair {
   return directPair('power', g, o, 'sub', '%');
 }
 
+/** Year 5: three-digit sums, and two-digit numbers times and divided by one digit. The two sides are always close. */
+function genYear5(family: 'add' | 'sub' | 'mul' | 'div', kind: RewardKind): BoostPair {
+  const near = randInt(1, 4);
+  if (family === 'add' || family === 'sub') {
+    const a = randInt(24, 68) * 10 + randInt(0, 9);
+    const b = randInt(65, 185);
+    const c = b - near * 10;
+    return family === 'add'
+      ? makeExpressionPair(kind, 10, `${a} + ${b}`, `${a + randInt(-5, 5)} + ${c}`)
+      : makeExpressionPair(kind, 10, fmtSub(a, c), fmtSub(a + randInt(-5, 5), b));
+  }
+  const d = randInt(3, 9);
+  const q = randInt(13, 25);
+  return family === 'mul'
+    ? makeExpressionPair(kind, 10, `${q} × ${d}`, `${q - near} × ${d}`)
+    : makeExpressionPair(kind, 10, `${q * d} ÷ ${d}`, `${(q - near) * d} ÷ ${d}`);
+}
+
 function generateForFamily(age: number, family: MathOpFamily, kind: RewardKind): BoostPair {
+  // The rest of level 10 is level 9, so quick facts stay in practice
+  if (age >= 10 && family !== 'mix' && Math.random() < 0.6) return genYear5(family, kind);
   switch (family) {
     case 'add':
       return genAdd(age, kind);

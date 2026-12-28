@@ -182,7 +182,7 @@ Fusion Lab 的“朋友 1、朋友 2、秘方”是同一页里的三个分区�
 
 ## 加一个英雄（Adding a hero）
 
-1. 图放 `public/assets/art/hero-<编号>.png`，条目加进 `src/guests.ts`。
+1. 图放 `public/assets/art/hero-<编号>.png`，条目加进 `src/guests.ts`。Year 5 岛的玩家再加一行 `year5: true`。
 2. 填 `rig`，全部是图上的像素：头和两条腿的轮廓与转轴；帽子、头发（两眼上方发际线中点和头宽）、眼睛、脸颊、领口、手、盾、脚的位置（盾的 `hand` 是握盾的手，会再画一次压在盾边上，盾就不会悬空）；`swap` 是穿装备时要让开的原画道具；`clothes` 是衣服轮廓，买的颜色只染这里。
 3. `npm run dev`，打开 `/tools/rig-check.html?hero=<编号>&mounts=1&rest=1` 逐格看。
 

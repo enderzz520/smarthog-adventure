@@ -15,7 +15,8 @@ import { answerWaitingBook, moveBook, waitingBooks } from './library/progress';
 import { buildAdaptivePool, freshNumbers, noteShown, randomSides } from './game/adaptive';
 import type { GameController, HudState } from './game/GameController';
 import { backdropFor } from './biomes';
-import { t } from './i18n';
+import { withChapterPlaces } from './game/chapters';
+import { islandName, t } from './i18n';
 import {
   addSticker,
   applyImportedSave,
@@ -113,7 +114,7 @@ import {
   questionToRecord,
   type DialogHandle,
 } from './ui/dialogs';
-import { GUESTS, isGuest } from './guests';
+import { GUESTS, isGuest, islandsOf, YEAR5_ISLAND } from './guests';
 import { ART_ASSETS, SPEED_STEPS, artText, createHeroAvatar, el, kidName, sisterOf, type SubjectFilterId } from './ui/dom';
 import { nextStage, whenFree, withTimeout } from './ui/flow';
 import { createHudOverlay, type HudView } from './ui/hud';
@@ -150,6 +151,7 @@ const DEFAULT_SUMMARIES: Record<number, IslandSummary> = {
   7: { age: 7, topicCount: 356, stageCount: 36 },
   8: { age: 8, topicCount: 252, stageCount: 26 },
   9: { age: 9, topicCount: 315, stageCount: 32 },
+  [YEAR5_ISLAND]: { age: YEAR5_ISLAND, topicCount: 180, stageCount: 18 },
 };
 
 const islandCache = new Map<number, IslandData>();
@@ -175,6 +177,14 @@ async function loadIslandData(age: number): Promise<IslandData> {
     case 9:
       mod = (await import('./data/islands/9.json')) as { default: IslandData };
       break;
+    case YEAR5_ISLAND: {
+      // A glob, so the game also builds while the questions are still being written
+      const load = import.meta.glob<{ default: IslandData }>('./data/islands/10.json')['./data/islands/10.json'];
+      if (!load) throw new Error('No questions for Year 5 Island yet');
+      const island = (await load()).default;
+      mod = { default: { ...island, stages: withChapterPlaces(island.age, island.stages, t) } };
+      break;
+    }
     default:
       throw new Error(`Unsupported island age: ${age}`);
   }
@@ -825,7 +835,7 @@ async function loadOr<T>(
 
 async function navigateToIsland(age: number) {
   clearCurrentScreen();
-  uiEl.append(createLoadingCard(t('loadingIsland', { age })));
+  uiEl.append(createLoadingCard(t('loadingIsland', { island: islandName(age) })));
   const island = await loadOr(() => loadIslandData(age), () => void navigateToIsland(age));
   if (island) showIsland(island);
 }
@@ -883,8 +893,8 @@ function showIsland(island: IslandData) {
       showIsland(island);
       const dlg = openNativeDialog({
         titleId: 'platinum-claim-title',
-        titleText: `💎 ${t('platinumDialogTitle', { age: island.age })}`,
-        body: [el('p', { className: 'dialog-copy', children: [artText(t('platinumDialogBody', { age: island.age }))] })],
+        titleText: `💎 ${t('platinumDialogTitle', { island: islandName(island.age) })}`,
+        body: [el('p', { className: 'dialog-copy', children: [artText(t('platinumDialogBody', { island: islandName(island.age) }))] })],
         actions: [
           el('button', {
             className: 'btn btn-primary',
@@ -1548,7 +1558,7 @@ async function showWeekly(initialHero = save.heroId) {
 async function showSkills() {
   showMenuPage('skills', () => createLoadingCard(t('skillsTitle', { name: kidName(save.heroId) })));
   const loaded = await loadOr(
-    () => Promise.all([import('./ui/skills'), Promise.all(Object.keys(DEFAULT_SUMMARIES).map((age) => loadIslandData(Number(age))))]),
+    () => Promise.all([import('./ui/skills'), Promise.all(islandsOf(save.heroId).map(loadIslandData))]),
     () => void showSkills(),
     () => showToday(),
     t('navToday')

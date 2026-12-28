@@ -19,7 +19,7 @@ const { pickPracticeSheet } = await import('../src/practice.ts');
 const { localDateKey, shiftDateKey } = await import('../src/rewards.ts');
 
 const load = async (age) => JSON.parse(fs.readFileSync(new URL(`../src/data/islands/${age}.json`, import.meta.url)));
-const islands = await Promise.all([6, 7, 8, 9].map(load));
+const islands = await Promise.all([6, 7, 8, 9, 10].map(load));
 const all = islands.flatMap((i) => i.stages.flatMap((s) => s.questions.map((q) => ({ ...q, age: i.age }))));
 
 /* ---------- 1. Answers, worked out from the printed text ---------- */
@@ -297,6 +297,75 @@ const SOLVE = {
   'mt_xMt1TLTs--': round(1000),
   'mt_ePXg_XyCKU': (n) => (n[0] * Math.max(n[1], n[2])) / (n[1] + n[2]),
   'mt_ESgc4YBw-a': (n) => `${n[0]} out of ${n[0] + n[1]}`,
+
+  y5_times_tens: calc,
+  y5_fraction_to_decimal: (n) => n[0] / n[1],
+  y5_film_finish: (n) => (s) => s.endsWith(' pm') && clockOf(s) + 720 === min(n[0], n[1]) + min(n[2], n[3]),
+  y5_fence: (n) => `${n[0] + n[1] + n[0] + n[1]} m`,
+  y5_best_estimate: (n) => Math.round(sum(n) / 100) * 100,
+  y5_balance: (n) => (s) => near(n[0] + ev(s), n[1] - n[2]),
+  y5_count_fractions: (n) => n[6] + 1 / n[2],
+  y5_odd_product: (n) => (s) => s === ((n[0] * n[1]) % 2 ? 'An odd number' : 'An even number'),
+  y5_ticket_change: (n) => n[2] - n[0] * n[1],
+  y5_picture_graph: (n) => n[0] * (n[1] + 0.5),
+  y5_zero_ones: (n) => n[0] * 10 + n[1] / 10 + n[2] / 100,
+  y5_known_fact: (n) => n[3] / n[4],
+  y5_carry_product: calc,
+  y5_longer_decimal: biggest,
+  y5_product_factors: (n) => (s) => s.includes('×') && ev(s) === n[0],
+  y5_angle_names: (n) => (s) => { const a = n[0] + n[1]; return s === (a < 90 ? 'Acute' : a === 90 ? 'Right' : a < 180 ? 'Obtuse' : 'Reflex'); },
+  y5_undo_division: (n) => (s) => ev(s) / n[0] === n[1],
+  y5_small_percent: (n) => n[0] / 100,
+  y5_track: biggest,
+  y5_mode: (n) => (s) => { const count = (x) => n.filter((v) => v === x).length; return count(Number(s)) === Math.max(...n.map(count)); },
+  y5_mixed_units: (n, q) => (s) => { const cm = (x) => ((m) => (m.length > 1 ? m[0] * 100 + m[1] : m[0] * 100))(nums(x)); return cm(s) === Math.max(cm(q.left), cm(q.right)); },
+  y5_long_multiply: calc,
+  y5_grid_move: (n) => `(${n[0] + n[2]}, ${n[1] - n[3]})`,
+  y5_ten_times_total: (n) => n[3] / n[4],
+  y5_shirt_estimate: (n) => n[0] * Math.round(n[1]),
+  y5_add_related: calc,
+  y5_lawn_pond: (n) => `${n[0] * n[1] - n[2] * n[3]} m²`,
+  y5_multiple_both: (n) => (s) => /^\d+$/.test(s) && n.every((x) => s % x === 0),
+  y5_books_budget: (n) => (s) => val(s) * n[0] <= n[1] && (val(s) + 1) * n[0] > n[1],
+  y5_later_bus: (n, q) => (s) => { const at = (x) => clockOf(x) + (x.endsWith('pm') ? 720 : 0); return at(s) === Math.max(at(q.left), at(q.right)); },
+  y5_between_tenths: (n) => (n[0] + n[1]) / 2,
+  y5_test_scores: (n, q) => (s) => { const p = (x) => (x.includes('%') ? val(x) / 100 : nums(x)[0] / nums(x)[1]); return p(s) === Math.max(p(q.left), p(q.right)); },
+  y5_easy_product: (n) => (s) => s.includes('×') && ev(s) === n[0] * n[1],
+  y5_protractor: (n) => n[1] - n[0],
+  y5_first_shared: (n) => { let m = n[0]; while (m % n[1]) m += n[0]; return m; },
+  y5_nearest_whole: (n, q) => (s) => { const off = (x) => Math.abs(val(x) - n[0]); return off(s) === Math.min(off(q.left), off(q.right)); },
+  y5_shop_change: (n) => n[3] - n[2] - n[0] * n[1],
+  y5_side_from_area: (n) => `${2 * n[1] + (2 * n[0]) / n[1]} cm`,
+  y5_marble_chance: (n) => n[0] / sum(n),
+  y5_split_bill: (n) => (s) => near(val(s) * n[0], n[1]),
+  y5_equal_products: (n) => (s) => n[0] * ev(s) === n[1] * n[2],
+  y5_full_cups: (n) => (s) => val(s) * n[0] <= n[1] * 1000 && (val(s) + 1) * n[0] > n[1] * 1000,
+  y5_ribbon_left: (n) => n[2] - n[0] / n[1],
+  y5_better_juice: (n) => (s) => s === `The ${n[1] / n[0] < n[3] / n[2] ? n[0] : n[2]} L bottle`,
+  y5_ferry_time: (n) => (s) => { const [h, m] = nums(s); return h * 60 + m === min(n[2], n[3]) - min(n[0], n[1]); },
+  y5_order_decimals: () => (s) => nums(s).length === 3 && nums(s).every((x, i, l) => i === 0 || x > l[i - 1]),
+  y5_which_sentence: (n) => (s) => /[×÷]/.test(s) && near(ev(s), (n[0] * n[1]) / n[2]),
+  y5_empty_tank: (n) => ((n[1] - n[0]) * 100) / n[1],
+  y5_reasonable: (n) => (s) => s.startsWith('No') && n[2] / val(s) > 5 && Math.abs(val(s) / (n[0] * n[1]) - 1) < 0.1,
+  y5_rope_pieces: (n) => n[0] / n[1],
+  y5_area_and_perimeter: (n) => (s) => { const [a, b] = nums(s); return a * b === n[0] && 2 * (a + b) === n[1]; },
+  y5_multiple_of_nine: () => (s) => /^\d+$/.test(s) && s % 9 === 0,
+  y5_pin_drops: (n) => (n[0] / n[1]) * 100,
+  y5_order_fractions: () => (s) => { const f = s.split(', ').map(ev); return f.length === 3 && f.every((x, i) => i === 0 || x > f[i - 1]); },
+  y5_tap_rate: (n) => (n[1] * n[2]) / n[0],
+  y5_split_product: (n) => (s) => n[0] * n[1] === n[2] * n[3] - n[4] * ev(s),
+  y5_fourth_corner: (n) => `(${n[0]}, ${n[5]})`,
+  y5_hike: (n) => n[0] + n[1] / n[2] + n[3] + n[4] / n[5],
+  y5_clock_angle: (n) => (n[0] / 12) * 360,
+  y5_crossing_lines: (n) => n[0],
+  y5_brackets: (n, q) => ev(q.prompt.match(/is (.+)\?/)[1]),
+  y5_double_and_add: (n) => (s) => 2 * ev(s) + n[0] === n[1],
+  y5_past_midnight: (n) => (s) => /^\d\d:\d\d$/.test(s) && clockOf(s) === (min(n[0], n[1]) + min(n[2], n[3])) % 1440,
+  y5_spreadsheet: (n) => (s) => s.startsWith(`${n[0]} ÷ `) && Number.isInteger(ev(s)),
+  y5_plant_growth: (n) => (n[3] - n[1]) / (n[2] - n[0]),
+  y5_discount: (n) => (n[0] * (100 - n[1])) / 100,
+  y5_joined_squares: (n) => `${2 * n[0] * n[1] + 2 * n[1]} cm`,
+  y5_below_zero: (n) => (s) => s.endsWith('°C') && val(s) - n[1] === -n[0],
 };
 
 /** Every "a + b = c" in the explanations has to be true too */
@@ -312,7 +381,7 @@ function checkEquations(q, where) {
   }
 }
 
-const LIMIT = { 6: 120, 7: 1000, 8: 10_000, 9: 1_000_000 };
+const LIMIT = { 6: 120, 7: 1000, 8: 10_000, 9: 1_000_000, 10: 1_000_000 };
 /** Below zero is the skill itself here */
 const NEGATIVE_OK = new Set(['mt_vXRzMbiPff']);
 const NUMBER_WORDS = /\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\b/gi;
@@ -520,7 +589,7 @@ for (const q of all) {
   }
 }
 if (process.argv.includes('--sample')) {
-  for (const age of [6, 7, 8, 9]) {
+  for (const age of [6, 7, 8, 9, 10]) {
     const list = varied.filter((q) => q.age === age);
     console.log(`\n### ${age} 岁岛\n\n| 题目 | 对 | 错 | 讲解 |\n|---|---|---|---|`);
     for (let i = 0; i < 15; i++) {
