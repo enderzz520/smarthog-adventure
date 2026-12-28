@@ -48,9 +48,9 @@ const ISLAND_CHAPTERS: Partial<Record<number, Chapter[]>> = {
   ],
   // Year 5 Island. A new backdrop for a chapter only needs another `biome` here.
   10: [
-    { name: 'chapterReef', icon: '🐠', twist: 'tide', boss: 'claw', biome: 'reef' },
-    { name: 'chapterCrystal', icon: '💎', twist: 'stones', boss: 'dragon', biome: 'crystal' },
-    { name: 'chapterVolcano', icon: '🌋', twist: 'rope', boss: 'stormKing', biome: 'volcano' },
+    { name: 'chapterCastle', icon: '🏰', twist: 'tide', boss: 'claw', biome: 'castle' },
+    { name: 'chapterLibrary', icon: '📚', twist: 'stones', boss: 'dragon', biome: 'library' },
+    { name: 'chapterFire', icon: '🔥', twist: 'rope', boss: 'stormKing', biome: 'fire' },
   ],
 };
 

@@ -11,6 +11,7 @@
 | **书封面** | **细腻彩铅**，Rumi 用 Muse 画，图上没有字，不用出版社的图 | `public/assets/library/cover-*.webp`（原图 1344×1792，缩成 480×640、每张 60 KB 以内；书名在最上、作者在最下各压一条，脸不要画在那里；被压住时用 `books.ts` 的 `coverAt` 把图往下移，如 Alice） |
 | **书的章节插图** | **细腻彩铅**，Rumi 用 Muse 画，不用原版插图 | `public/assets/library/chapters/<书>-<章>.webp`（原图 1600×1600，缩成 720×720、每张 180 KB 以内；用 `cwebp -metadata xmp` 缩，AI 来源信息跟着走） |
 | **Contract Hall 背景** | **细腻彩铅**，Rumi 用 Muse 画 | `public/assets/art/bg-contract-hall.webp`（2048×1152、300 KB 以内；`contracts.css` 用固定的一层铺满屏幕，中间留空给卡片） |
+| **Year 5 岛三章背景** | **细腻彩铅**，Rumi 用 Muse 画 | `public/assets/art/bg-castle-garden.webp`、`bg-spell-library.webp`、`bg-fire-castle.webp`（2048×1152，`cwebp -q 78 -metadata xmp`；地平线在 `src/biomes.ts` 的 `BACKDROPS`。这三处标 `chaptersOnly`，没有路边物图） |
 | **装备** | **细腻彩铅**（Ian 选定，见“装备：细笔”） | `public/assets/items/hat_crown.png`、`hat_flower.png` |
 | **小镇** | **细腻彩铅**（见“小镇”） | `public/assets/pencil/town/` |
 | 木栈道、答题木牌 | 粗蜡笔（见“五条规则”） | `public/assets/pencil/` |
