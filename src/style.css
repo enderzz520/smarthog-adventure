@@ -2543,10 +2543,11 @@ dialog.app-dialog[open] {
 }
 .chest-choices { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
 .app-dialog:has(.chest-choices) { width: min(740px, 94vw); max-width: none; }
-.chest-choices .prize-card { flex: 1 1 180px; max-width: 230px; grid-template-rows: auto auto auto 1fr; padding: 14px 12px; }
+.chest-choices .prize-card { flex: 1 1 180px; max-width: 230px; grid-template-rows: auto auto auto auto 1fr auto; padding: 14px 12px; }
 .chest-choices .prize-name { font-size: 1.2rem; text-align: center; }
 .chest-choices .prize-blurb { text-align: center; }
-.chest-choices .btn { grid-row: -1; min-height: 64px; width: 100%; }
+/* Always the last row; the effect, when there is one, has the row above it */
+.chest-choices .btn { grid-row: 6; min-height: 64px; width: 100%; }
 .prize-card.rarity-rare { background: #e0f2fe; }
 .prize-card.rarity-epic { background: #ede9fe; }
 .prize-rarity { font-weight: 900; text-transform: none; color: var(--purple); }
