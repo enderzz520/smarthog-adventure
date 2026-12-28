@@ -3812,6 +3812,8 @@ export class RunnerScene extends Phaser.Scene {
   }
 
   private drawGatePair(g: Phaser.GameObjects.Graphics, gate: ActiveGate): void {
+    // The puzzle card hangs in its place
+    if (this.card?.kind === 'puzzle') return this.hideGateText();
     // An answered gate stays where it is and fades, so neither the hero nor any text crosses the words
     const p = this.project(0, Math.min(gate.z, 0.96));
     const alpha = gate.resolved

@@ -60,8 +60,8 @@ export function openPuzzleCard(host: HTMLElement, q: QuestionItem, muted: () => 
         ],
       }),
       slots,
-      note,
       pad,
+      note,
       el('div', { className: 'puzzle-actions', children: [undo, main] }),
     ],
   });
@@ -105,8 +105,9 @@ export function openPuzzleCard(host: HTMLElement, q: QuestionItem, muted: () => 
       tile.classList.toggle('is-used', used);
       tile.disabled = over || used;
     });
-    undo.disabled = over || given.length <= kept;
-    if (!over) main.disabled = digits ? given.length === 0 : given.length < places;
+    undo.disabled = given.length <= kept;
+    if (over) undo.remove();
+    else main.disabled = digits ? given.length === 0 : given.length < places;
   }
 
   function finish(solved: boolean): void {
