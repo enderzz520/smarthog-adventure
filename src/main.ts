@@ -1409,18 +1409,24 @@ async function showCoop(startWith?: CoopMode, returnTo: 'world' | 'play' = 'worl
 
   const miaSnap = loadHeroProfile('marble');
   const zoeSnap = loadHeroProfile('smarthog');
+  const petOf = (profile: typeof miaSnap) => {
+    const { petId, petScale } = computeLoadout({ ...save, ...profile });
+    return { petId, petScale };
+  };
   const { element, cleanup } = renderCoopHub({
     startWith,
     mia: {
       heroId: 'marble',
       name: 'Mia',
       equipped: miaSnap.equipped,
+      ...petOf(miaSnap),
       level: levelFromXp(miaSnap.xp).level,
     },
     zoe: {
       heroId: 'smarthog',
       name: 'Zoe',
       equipped: zoeSnap.equipped,
+      ...petOf(zoeSnap),
       level: levelFromXp(zoeSnap.xp).level,
     },
     coop: save.coop,

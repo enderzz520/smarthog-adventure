@@ -4,6 +4,9 @@ export interface CoopHeroSnapshot {
   heroId: HeroId;
   name: string;
   equipped: Equipped;
+  /** The pet as it has grown, and its size: as in the island runs. Looks only. */
+  petId?: string;
+  petScale: number;
   level: number;
 }
 
