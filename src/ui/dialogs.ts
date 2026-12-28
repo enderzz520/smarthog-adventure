@@ -1,4 +1,5 @@
 import { playSfx, speakExplanation, stopSpeech } from '../audio';
+import { puzzleQuestion } from '../game/puzzleGate';
 import { t } from '../i18n';
 import { levelFromXp, localDateKey, type CouponDef } from '../rewards';
 import { NEWER_SAVE_CODE, type SaveTransferSummary } from '../storage';
@@ -872,7 +873,7 @@ export function openReviewCoveDialog(opts: {
   }
 
   const missedQuestions = missedIds
-    .map((id) => questionById.get(id))
+    .map((id) => questionById.get(id) ?? puzzleQuestion(id))
     .filter((q): q is QuestionItem => Boolean(q));
   // Right today already: the second right answer has to come on another day
   const today = localDateKey();

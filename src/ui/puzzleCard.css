@@ -1,0 +1,97 @@
+/* The card at a puzzle gate: the same glass board as the answer doors */
+.puzzle-card {
+  pointer-events: auto;
+  position: relative;
+  z-index: 2;
+  width: min(760px, 100%);
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 14px 10px;
+  border: 24px solid transparent;
+  border-image: url('/assets/pencil/scene/glass-orange.webp') 46 fill stretch;
+  background: rgba(255, 253, 246, 0.72);
+  background-clip: padding-box;
+  color: var(--ink);
+}
+
+.hud-overlay:has(.puzzle-card) .hud-loadout-card { display: none; }
+
+.puzzle-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.puzzle-head > div { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.puzzle-ask { margin: 0; font-size: 1.45rem; font-weight: 900; line-height: 1.2; }
+
+.puzzle-slots { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+.puzzle-slots.is-fill { font-size: 2.6rem; font-weight: 900; white-space: pre-wrap; }
+.puzzle-slots.is-order { flex-direction: column; align-items: stretch; }
+.puzzle-box {
+  min-width: 1.9em;
+  padding: 2px 12px;
+  border: 4px solid var(--ink);
+  border-radius: 14px;
+  background: #fff;
+  text-align: center;
+  white-space: pre;
+}
+
+.puzzle-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.puzzle-tiles.is-fill { display: grid; grid-template-columns: repeat(5, 76px); }
+.puzzle-tiles.is-order { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.puzzle-tiles.is-over { display: none; }
+
+.puzzle-tile,
+.puzzle-space {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 60px;
+  min-height: 60px;
+  padding: 6px 14px;
+  border-radius: 16px;
+  font: inherit;
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.puzzle-tile {
+  border: var(--outline);
+  background: linear-gradient(180deg, #fffdf6 0%, #fef3c7 100%);
+  box-shadow: 0 4px 0 var(--ink);
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.puzzle-tile:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
+.puzzle-tile:focus-visible { outline: 4px solid #f59e0b; outline-offset: 3px; }
+.puzzle-tile.is-used { visibility: hidden; }
+.puzzle-tile.is-placed { background: #e0f2fe; }
+.puzzle-tile.is-kept,
+.puzzle-tile.is-right,
+.puzzle-box.is-right { background: #bbf7d0; }
+.puzzle-space { border: 3px dashed var(--ink-soft); background: rgba(255, 255, 255, 0.55); color: var(--ink-soft); }
+:is(.is-spell, .is-fill) > .puzzle-tile { font-size: 1.9rem; }
+.puzzle-slots.is-order > :is(.puzzle-tile, .puzzle-space) { justify-content: flex-start; min-height: 56px; }
+
+.puzzle-note { margin: 0; font-size: 1.15rem; font-weight: 800; line-height: 1.3; text-align: center; }
+.puzzle-note:empty { display: none; }
+.puzzle-note:is(.is-hint, .is-right) { padding: 8px 14px; border-radius: 14px; background: #fef9c3; }
+.puzzle-note.is-right { background: #dcfce7; }
+
+.puzzle-actions { display: flex; justify-content: center; gap: 14px; }
+.puzzle-actions .btn { min-width: 150px; min-height: 60px; }
+.puzzle-actions .btn:disabled { opacity: 0.5; cursor: default; }
+
+/* Side by side on a wide screen: four places and four tiles in one column would be taller than the screen */
+@media (orientation: landscape) {
+  .puzzle-card.is-order { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(900px, 100%); gap: 12px 18px; align-items: start; }
+  .puzzle-card.is-order > :is(.puzzle-head, .puzzle-note, .puzzle-actions) { grid-column: 1 / -1; }
+  .puzzle-tiles.is-order { grid-template-columns: 1fr; }
+  .puzzle-card.is-order:has(.is-over) .puzzle-slots { grid-column: 1 / -1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.reduced-motion) .puzzle-card { animation: puzzle-in 240ms ease-out; }
+  @keyframes puzzle-in { from { opacity: 0; transform: translateY(18px); } }
+}
