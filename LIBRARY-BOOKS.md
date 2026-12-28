@@ -33,7 +33,7 @@
 
 | 书 | 作者名 | 正文 | 插图和封面 | 章 / 页 |
 |---|---|---|---|---|
-| Bo and the Foggy Post（2026） | SmartHog Stories | 我们自己写的，`src/library/texts/bo-foggy-post.json` | Rumi 用 Muse 画，6 页各一张，封面一张（还没到，先只有字和色块封面） | 1 / 6 |
+| Bo and the Foggy Post（2026） | SmartHog Stories | 我们自己写的，`src/library/texts/bo-foggy-post.json` | Rumi 用 Muse 画，6 页各一张，封面一张 | 1 / 6 |
 
 ## 只有书目卡的书（仍有版权）
 

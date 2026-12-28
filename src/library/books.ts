@@ -42,6 +42,7 @@ export const BOOKS: LibraryBook[] = [
     author: 'SmartHog Stories',
     blurb: 'Bo the pelican has one last letter to deliver. But thick fog is rolling in from the sea!',
     emoji: '✉️',
+    cover: true,
     colors: ['#cffafe', '#67e8f9'],
     stars: 1,
     load: () => import('./texts/bo-foggy-post.json'),
