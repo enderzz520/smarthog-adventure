@@ -17,7 +17,6 @@
   width: 100%;
   display: grid;
   grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr));
-  background: #fffdf6;
   touch-action: manipulation;
 }
 
@@ -31,9 +30,7 @@
   padding: 0;
   display: grid;
   place-items: center;
-  border: 0 solid #2b2d42;
-  border-right-width: 1px;
-  border-bottom-width: 1px;
+  border: 0;
   background: #fffdf6;
   color: #2b2d42;
   font-family: inherit;
@@ -44,18 +41,14 @@
   touch-action: manipulation;
 }
 
-.mg-sudoku-cell.is-edge-l { border-left-width: 3.5px; }
-.mg-sudoku-cell.is-edge-t { border-top-width: 3.5px; }
-.mg-sudoku-cell.is-box-r { border-right-width: 3.5px; }
-.mg-sudoku-cell.is-box-b { border-bottom-width: 3.5px; }
 
 .mg-sudoku-cell.is-given {
-  background: #fef3c7;
+  background: var(--mg-strokes), #fbdc84;
   font-weight: 900;
 }
 
-.mg-sudoku-cell.is-peer { background: #e0f2fe; }
-.mg-sudoku-cell.is-match { background: #fde68a; }
+.mg-sudoku-cell.is-peer { background: var(--mg-strokes), #aed8f0; }
+.mg-sudoku-cell.is-match { background: var(--mg-strokes), #f7bd34; }
 
 .mg-sudoku-cell.is-selected {
   outline: 3px solid #0284c7;

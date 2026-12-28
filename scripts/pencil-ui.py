@@ -96,7 +96,35 @@ def star_empty():
     return t.cut(220, 26)
 
 
-JOBS = {f.__name__: f for f in (nav_today, nav_islands, nav_library, nav_play, nav_parent, xp, star, star_empty)}
+# ---- pencil strokes to lay over any flat colour ----
+
+def hatch():
+    """See-through and without a seam: pale where the paper shows, dark where the pencil pressed. Used by src/minigames/pencil.ts"""
+    import numpy as np
+    from PIL import Image, ImageDraw, ImageFilter
+    n, rng = 256, np.random.default_rng(509)
+    tone = np.zeros((n, n), np.float32)
+    for angle, count, press in ((58, 670, 0.62), (74, 400, 0.42), (49, 400, 0.5)):
+        for sign in (-1, 1):
+            big = Image.new("L", (n * 3, n * 3))
+            d = ImageDraw.Draw(big)
+            for x, y, size, jig, bow in zip(rng.integers(0, n, count), rng.integers(0, n, count), rng.uniform(26, 74, count), rng.normal(0, 5, count), rng.uniform(-3, 3, count)):
+                a = math.radians(angle + jig)
+                ux, uy, v = math.cos(a) * size / 2, math.sin(a) * size / 2, int(rng.integers(70, 200))
+                for ox in (0, n, 2 * n):
+                    for oy in (0, n, 2 * n):
+                        d.line([(x + ox - ux, y + oy - uy), (x + ox - math.sin(a) * bow, y + oy + math.cos(a) * bow), (x + ox + ux, y + oy + uy)], fill=v, width=2)
+            tone += sign * press * np.asarray(big.filter(ImageFilter.GaussianBlur(0.7)).crop((n, n, 2 * n, 2 * n)), np.float32) / 255
+    # The paper's tooth, from noise that wraps round
+    noise = Image.fromarray(np.tile(rng.integers(0, 256, (n, n), np.uint8), (3, 3))).filter(ImageFilter.GaussianBlur(1.0)).crop((n, n, 2 * n, 2 * n))
+    grain = np.asarray(noise, np.float32)
+    tone = tone - tone.mean() + (grain - grain.mean()) / grain.std() * 0.13
+    colour = np.where(tone[..., None] > 0, np.float32((255, 253, 244)), np.float32((58, 46, 84)))
+    alpha = np.clip(np.where(tone > 0, tone * 0.85, -tone * 0.27), 0, 0.6)
+    return Image.fromarray(np.dstack([colour, alpha * 255]).astype(np.uint8), "RGBA")
+
+
+JOBS = {f.__name__: f for f in (nav_today, nav_islands, nav_library, nav_play, nav_parent, xp, star, star_empty, hatch)}
 
 
 def run(name):

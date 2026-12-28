@@ -1,5 +1,5 @@
 import './minigames.css';
-import { playSfx } from '../audio';
+import { playSfx, speakExplanation, stopSpeech } from '../audio';
 import type { MiniGameId, SaveState } from '../types';
 import { artText, createHeroAvatar, drawnEl as el } from '../ui/dom';
 import { BALANCE_PUZZLES, renderBalance } from './balance';
@@ -23,15 +23,15 @@ export interface MiniGameHubOptions {
   onBack: () => void;
 }
 
-const GAMES: Array<{ id: MiniGameId; icon: string; title: string; blurb: string; levels: number; render: (ctx: GameCtx) => GameView }> = [
-  { id: 'wordwheel', icon: '🔤', title: 'Word Wheel', blurb: 'Swipe & connect', levels: WORDWHEEL_PUZZLES.length, render: renderWordWheel },
-  { id: 'starstruck', icon: '⭐', title: 'Star Garden', blurb: 'Logic patches', levels: STARSTRUCK_PUZZLES.length, render: renderStarstruck },
-  { id: 'sudoku', icon: '🔢', title: 'Mini Sudoku', blurb: 'Numbers or emoji', levels: SUDOKU_PUZZLES.length, render: renderSudoku },
-  { id: 'jigsaw', icon: '🖼️', title: 'Island Jigsaw', blurb: 'Picture swap', levels: JIGSAW_PUZZLES.length, render: renderJigsaw },
-  { id: 'tangram', icon: '🧩', title: 'Tangram Builder', blurb: 'Shapes & space', levels: TANGRAM_PUZZLES.length, render: renderTangram },
-  { id: 'coder', icon: '🧭', title: 'Critter Path Coder', blurb: 'Steps, loops & ifs', levels: CODER_LEVELS.length, render: renderCoder },
-  { id: 'balance', icon: '⚖️', title: 'Magic Balance', blurb: 'Equal sides', levels: BALANCE_PUZZLES.length, render: renderBalance },
-  { id: 'rhythm', icon: '🎵', title: 'Reef Rhythm', blurb: 'Listen & echo', levels: ECHO_LENGTHS.length, render: renderRhythm },
+const GAMES: Array<{ id: MiniGameId; icon: string; title: string; blurb: string; levels: number; rules: string; render: (ctx: GameCtx) => GameView }> = [
+  { id: 'wordwheel', icon: '🔤', title: 'Word Wheel', blurb: 'Swipe & connect', levels: WORDWHEEL_PUZZLES.length, rules: 'Swipe or tap letters to make words. Find every word on the board!', render: renderWordWheel },
+  { id: 'starstruck', icon: '⭐', title: 'Star Garden', blurb: 'Logic patches', levels: STARSTRUCK_PUZZLES.length, rules: 'Put one star in every row. Put one star in every column. Put one star in every patch. Stars never touch, not even at a corner.', render: renderStarstruck },
+  { id: 'sudoku', icon: '🔢', title: 'Mini Sudoku', blurb: 'Numbers or emoji', levels: SUDOKU_PUZZLES.length, rules: 'Fill every empty square. Use each number or picture one time in every row. Do the same in every column and every box.', render: renderSudoku },
+  { id: 'jigsaw', icon: '🖼️', title: 'Island Jigsaw', blurb: 'Picture swap', levels: JIGSAW_PUZZLES.length, rules: 'Put the picture back together. Tap two tiles to swap them, or drag one onto another.', render: renderJigsaw },
+  { id: 'tangram', icon: '🧩', title: 'Tangram Builder', blurb: 'Shapes & space', levels: TANGRAM_PUZZLES.length, rules: 'Fill the grey shadow with your pieces. Drag a piece to move it. Tap a piece to spin it.', render: renderTangram },
+  { id: 'coder', icon: '🧭', title: 'Critter Path Coder', blurb: 'Steps, loops & ifs', levels: CODER_LEVELS.length, rules: 'Tap arrows to plan a path. Pick up every star, then reach the present. Stay away from puddles, crabs and rocks.', render: renderCoder },
+  { id: 'balance', icon: '⚖️', title: 'Magic Balance', blurb: 'Equal sides', levels: BALANCE_PUZZLES.length, rules: 'Tap gems to put them on your pan. Make both sides weigh the same!', render: renderBalance },
+  { id: 'rhythm', icon: '🎵', title: 'Reef Rhythm', blurb: 'Listen & echo', levels: ECHO_LENGTHS.length, rules: 'Listen to the tune and watch the pads. Then tap the same pads in the same order.', render: renderRhythm },
 ];
 
 /** Local calendar day, YYYY-MM-DD. */
@@ -54,6 +54,7 @@ export function renderMiniGameHub(opts: MiniGameHubOptions): { element: HTMLElem
   function closeGame(): void {
     active?.cleanup();
     active = null;
+    stopSpeech();
   }
 
   function openGame(id: MiniGameId): void {
@@ -66,6 +67,7 @@ export function renderMiniGameHub(opts: MiniGameHubOptions): { element: HTMLElem
       muted: save.muted,
       reducedMotion: save.reducedMotion,
       levelsDone: () => save.miniGames.levelsDone[id] ?? [],
+      firstTime: !save.miniGames.starsByGame[id],
       daily: {
         date,
         grade: startGrade(save.miniGames.levelsDone[id]?.length ?? 0, game.levels),
@@ -80,6 +82,18 @@ export function renderMiniGameHub(opts: MiniGameHubOptions): { element: HTMLElem
     };
     active = game.render(ctx);
     active.element.dataset.game = id;
+    const status = active.element.querySelector('.mg-status')!;
+    active.element.querySelector('.mg-game-head')!.append(
+      el('button', {
+        className: 'btn btn-ghost mg-rules-btn',
+        text: '🔊',
+        attrs: { 'aria-label': 'Read the rules' },
+        onClick: () => {
+          status.textContent = game.rules;
+          speakExplanation(game.rules, 7, save.muted);
+        },
+      })
+    );
     root.replaceChildren(active.element);
   }
 
