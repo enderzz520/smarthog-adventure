@@ -232,9 +232,21 @@ export function openPauseDialog(
     onRestart: () => void;
     exitLabel?: string;
     onExit: () => void;
+    onHome: () => void;
   }
 ): DialogHandle {
   let resolvedByAction = false;
+  const leaveBtn = (text: string, onClick: () => void) =>
+    drawnEl('button', {
+      className: 'btn btn-ghost',
+      text,
+      attrs: { type: 'button' },
+      onClick: () => {
+        resolvedByAction = true;
+        handle.close();
+        onClick();
+      },
+    });
 
   const handle = openNativeDialog({
     titleId: 'dialog-pause-title',
@@ -245,7 +257,7 @@ export function openPauseDialog(
         className: 'dialog-stack',
         children: [
           el('button', {
-            className: 'btn btn-primary btn-block',
+            className: 'btn btn-primary btn-block btn-resume',
             text: `▶ ${t('resume')}`,
             attrs: { type: 'button' },
             onClick: () => {
@@ -265,15 +277,12 @@ export function openPauseDialog(
             },
           }),
           ...createSettingsControls(opts),
-          el('button', {
-            className: 'btn btn-ghost btn-block',
-            text: `← ${opts.exitLabel ?? t('exitToIsland')}`,
-            attrs: { type: 'button' },
-            onClick: () => {
-              resolvedByAction = true;
-              handle.close();
-              opts.onExit();
-            },
+          el('div', {
+            className: 'dialog-toggle-row',
+            children: [
+              leaveBtn(`← ${opts.exitLabel ?? t('exitToIsland')}`, opts.onExit),
+              leaveBtn(`🏠 ${t('pauseHome')}`, opts.onHome),
+            ],
           }),
         ],
       }),

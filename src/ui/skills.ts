@@ -46,9 +46,18 @@ const mark = (state: SkillState) => svg('-12 -12 24 24', MARKS[state], 'skill-ma
 
 const countOf = (skills: Skill[], state: SkillState) => skills.filter((s) => s.state === state).length;
 
+/** Leaves of a tree nobody has practised, and of one where every skill is started */
+const PALE = [227, 224, 212];
+const GREEN = [156, 205, 121];
+/** The first skill already shows; from there the green grows with the share that is started */
+const leafColour = (share: number) => `rgb(${PALE.map((pale, i) => Math.round(pale + (GREEN[i] - pale) * (share && 0.25 + 0.75 * share)))})`;
+
 /** Every mark is one real skill, set out in a spiral like the seeds of a sunflower. */
 function createTree(skills: Skill[]): HTMLElement {
   const n = skills.length;
+  const share = 1 - countOf(skills, 'new') / n;
+  // Named after its colour: a paint is found by name in the whole page, and every tree brings its own
+  const leaves = `leaves${Math.round(share * 1000)}`;
   const step = Math.min(13, 70 / Math.sqrt(n));
   const canopy = step * Math.sqrt(n) + 9;
   const cy = 172 - 34 - canopy;
@@ -73,14 +82,14 @@ function createTree(skills: Skill[]): HTMLElement {
   const trunk = `M${100 - w - 7} 175C${100 - w - 1} 166 ${100 - w} 150 ${100 - w * 0.8} ${cy}L${100 + w * 0.8} ${cy}C${100 + w} 150 ${100 + w + 1} 166 ${100 + w + 7} 175Q100 170 ${100 - w - 7} 175Z`;
   return svg(
     `0 ${Math.floor(cy - canopy * 1.2)} 200 ${Math.ceil(182 - cy + canopy * 1.2)}`,
-    `${pencils({ leaves: '#9ccd79', bark: '#a8764c', meadow: '#a9d183' }, 150)}
+    `${pencils({ [leaves]: leafColour(share), bark: '#a8764c', meadow: '#a9d183' }, 150)}
     <ellipse cx="100" cy="174" rx="${canopy * 0.7 + 14}" ry="6.5" fill="url(#pencil-meadow)"/>
     <path d="${trunk}${crown}" fill="none" stroke="#c9c3b8" stroke-width="8" stroke-linejoin="round"/>
     <path d="${trunk}${crown}" fill="#fffdf6" stroke="#fffdf6" stroke-width="6.5" stroke-linejoin="round"/>
     <path d="${trunk}" fill="url(#pencil-bark)"/><path d="${trunk}" fill="url(#pencil-light)" ${LINE}/>
     <path d="M${100 - w * 0.3} 168Q${100 - w * 0.1} 156 ${100 - w * 0.3} 146M${100 + w * 0.4} 164Q${100 + w * 0.5} 154 ${100 + w * 0.3} 148" fill="none" stroke="#6d4a30" stroke-width="1" stroke-linecap="round"/>
-    <path d="${crown}" fill="url(#pencil-leaves)"/><path d="${crown}" fill="url(#pencil-light)" ${LINE}/>
-    <path d="${puffy(100 - canopy * 0.3, cy - canopy * 0.12, canopy * 0.56, 0, 4)}${puffy(100 + canopy * 0.3, cy - canopy * 0.3, canopy * 0.5, 1, 5)}${puffy(100 + canopy * 0.16, cy + canopy * 0.4, canopy * 0.42, 0, 3)}" fill="none" stroke="#4d8a45" stroke-width="1.2" opacity="0.55"/>
+    <path d="${crown}" fill="url(#pencil-${leaves})"/><path d="${crown}" fill="url(#pencil-light)" ${LINE}/>
+    <path d="${puffy(100 - canopy * 0.3, cy - canopy * 0.12, canopy * 0.56, 0, 4)}${puffy(100 + canopy * 0.3, cy - canopy * 0.3, canopy * 0.5, 1, 5)}${puffy(100 + canopy * 0.16, cy + canopy * 0.4, canopy * 0.42, 0, 3)}" fill="none" stroke="${share ? '#4d8a45' : '#8d877a'}" stroke-width="1.2" opacity="0.55"/>
     ${marks.join('')}`,
     'skill-tree-art'
   );

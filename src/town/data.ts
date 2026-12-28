@@ -57,7 +57,7 @@ export const PLACES: readonly PlaceDef[] = [
     ],
   },
   {
-    id: 'post', name: 'Post Office', x: 63, y: 74,
+    id: 'post', name: 'Post Office', x: 62.5, y: 74,
     levels: [
       { name: 'Post Hut', price: 160, brings: 'Percy the pelican carries the letters.', resident: 'pelican' },
       { name: 'Parcel Room', price: 300, brings: 'A letter box to put anywhere.', decor: 'letter_box' },

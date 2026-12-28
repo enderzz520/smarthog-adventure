@@ -83,6 +83,16 @@ export function renderCoder(ctx: GameCtx): GameView {
     program = next;
     playSfx('click', ctx.muted);
     drawProgram();
+    showGoal();
+  }
+
+  /** What to do here. Takes the place of a tip about a path that has changed since. */
+  function showGoal(): void {
+    setDrawn(shell.status, lv.ifs
+      ? 'Collect every ⭐ then reach the 🎁. Tap ❓ and an arrow: if the way is blocked, SmartHog goes there instead!'
+      : lv.loops
+      ? 'Collect every ⭐ then reach the 🎁. New! 🔁 repeats your last block.'
+      : 'Collect every ⭐ then reach the 🎁. Avoid 💧 puddles and 🦀 crabs!');
   }
 
   function stop(): void {
@@ -155,11 +165,7 @@ export function renderCoder(ctx: GameCtx): GameView {
     stop();
     ifRow.hidden = !lv.ifs;
     loopBtns.forEach((btn, k) => (btn.hidden = !repeatsFor(lv).includes(REPEATS[k])));
-    setDrawn(shell.status, lv.ifs
-      ? 'Collect every ⭐ then reach the 🎁. Tap ❓ and an arrow: if the way is blocked, SmartHog goes there instead!'
-      : lv.loops
-      ? 'Collect every ⭐ then reach the 🎁. New! 🔁 repeats your last block.'
-      : 'Collect every ⭐ then reach the 🎁. Avoid 💧 puddles and 🦀 crabs!');
+    showGoal();
     drawChips();
   }
 
@@ -212,7 +218,7 @@ export function renderCoder(ctx: GameCtx): GameView {
   const playBtn = el('button', { className: 'btn btn-primary', text: '▶️ Play', onClick: play });
   shell.tools.append(
     playBtn,
-    el('button', { className: 'btn btn-ghost', text: '↩️ Undo', onClick: () => !running && history.length && ((program = history.pop()!), drawProgram()) }),
+    el('button', { className: 'btn btn-ghost', text: '↩️ Undo', onClick: () => !running && history.length && ((program = history.pop()!), drawProgram(), showGoal()) }),
     el('button', { className: 'btn btn-ghost', text: '🧹 Clear', onClick: () => edit([]) }),
     el('button', { className: 'btn btn-secondary', text: '💡 Hint', onClick: hint })
   );
