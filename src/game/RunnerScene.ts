@@ -200,6 +200,8 @@ const SPEED_PROFILES: Record<SpeedMultiplier, SpeedProfile> = {
 };
 
 const INK = 0x2b2d42;
+/** On a tall screen a shield Boss is this high while its doors are up, and stands on this much free road above them */
+const BOSS_OVER_DOORS = { height: 150, gap: 34 };
 /** A beaten Boss gets dizzy, laughs and gives a high five (ui/cheer.ts) */
 const BOSS_CHEER_SEC = 2.4;
 /** First question ever: each line of the hint stays this long */
@@ -386,6 +388,8 @@ export class RunnerScene extends Phaser.Scene {
   private bossZ = 0.28;
   /** 0..1: a shield Boss moves beside the road, so it never hides pads or numbers she has to read, nor hides behind wide doors */
   private bossAside = 0;
+  /** 0..1: on a tall screen there is no room beside the doors, so it goes above them */
+  private bossAbove = 0;
   /** Bottom edge of the question box or HP bar over the Boss, in pixels. Picture only: nothing in the fight reads it. */
   private bossClearY = 0;
   private bossClearGoal = 0;
@@ -1699,6 +1703,7 @@ export class RunnerScene extends Phaser.Scene {
     this.bossMaxHp = perShield * def.moves.length;
     this.bossHp = this.bossMaxHp;
     this.bossAside = 0;
+    this.bossAbove = 0;
     this.bossWarning = true;
     this.bossWarningTimer = 1.5;
     playSfx('bossWarn', this.muted);
@@ -1717,9 +1722,9 @@ export class RunnerScene extends Phaser.Scene {
     // Open: it comes a little closer. Otherwise it stays back, behind the doors and the road pieces
     const goal = run.step === 'open' ? 0.36 : BOSS_START_Z;
     this.bossZ += (goal - this.bossZ) * Math.min(1, dt * 5);
-    // On a wide screen the doors would hide all of it; on a tall one its head looks out above them
-    const doors = Boolean(this.activeGate?.bossDoor && !this.activeGate.resolved) && this.viewW > this.viewH;
-    const aside = doors || run.section?.id === 'lilies' || run.section?.id === 'compare';
+    const doors = Boolean(this.activeGate?.bossDoor && !this.activeGate.resolved);
+    this.bossAbove += (Number(doors && this.tallView()) - this.bossAbove) * Math.min(1, dt * 5);
+    const aside = (doors && !this.tallView()) || run.section?.id === 'lilies' || run.section?.id === 'compare';
     this.bossAside += (Number(aside) - this.bossAside) * Math.min(1, dt * 5);
     if (run.step === 'open') this.fireAtBoss(dt);
     else this.sparks = [];
@@ -3365,7 +3370,15 @@ export class RunnerScene extends Phaser.Scene {
     const scale = baseScale * (0.85 + p.scale * 0.88) * (fit + (1 - fit) * danger) * (1 - 0.4 * aside);
     // Lift grows with the sprite so the Boss towers behind the hero instead of covering them
     const y = Math.max(p.y - (38 + 62 * danger) * p.scale, headY + (foot * tall - 0.41) * height * scale);
-    return { x: p.x + stomp + (this.viewW * 0.87 - p.x) * aside, y: y + bob, scale };
+    const at = { x: p.x + stomp + (this.viewW * 0.87 - p.x) * aside, y: y + bob, scale };
+    if (!this.chapterRun || this.bossAbove < 0.01) return at;
+    const small = BOSS_OVER_DOORS.height / (height * tall);
+    const above = headY + (foot * tall - 0.41) * height * small + bob * 0.4;
+    return { x: at.x, y: Phaser.Math.Linear(at.y, above, this.bossAbove), scale: Phaser.Math.Linear(scale, small, this.bossAbove) };
+  }
+
+  private tallView(): boolean {
+    return this.viewH > this.viewW;
   }
 
   /** 0 = far away, 1 = touching the hero; always 0 outside the Islands 6–9 Boss */
@@ -3836,7 +3849,8 @@ export class RunnerScene extends Phaser.Scene {
     const headY = this.getMarbleScreenPos().y - 122 * heroScale;
     // 250 = prompt banner plus ribbon: a full-grown hero on a short screen gets a shorter card
     const cardH = Math.max(108, Math.min(cardW * 0.84, maxCardH, headY - 250));
-    const minCy = this.getHorizonY() + cardH * 0.52 + 12;
+    const bossRoom = gate.bossDoor && this.tallView() ? this.bossClearY + 16 + BOSS_OVER_DOORS.height + BOSS_OVER_DOORS.gap + cardH * 0.5 : 0;
+    const minCy = Math.max(this.getHorizonY() + cardH * 0.52 + 12, bossRoom);
     const roadY = Math.max(minCy, p.y - cardH * 0.46);
     // The gate waits above the hero's head so the answers stay readable
     const baseY = Math.min(roadY, headY - cardH * 0.5);
