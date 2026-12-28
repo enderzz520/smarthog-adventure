@@ -120,6 +120,7 @@ import {
 } from './ui/dialogs';
 import { GUEST_IDS, isGuest, islandsOf, YEAR5_ISLAND } from './guests';
 import { ART_ASSETS, SPEED_STEPS, artText, createHeroAvatar, el, inlineArt, kidName, listenerNames, listenersOf, uiArt, type SubjectFilterId } from './ui/dom';
+import { keepOffline, startOffline } from './offline';
 import { nextStage, takePlace, whenFree, withTimeout, type Place } from './ui/flow';
 import { bossCheer, openIslandCheer, type Prize } from './ui/cheer';
 import { createHudOverlay, type HudView } from './ui/hud';
@@ -912,9 +913,13 @@ async function playStage(next: { age: number; index: number }, retry: () => void
   const island = await loadOr(() => loadIslandData(next.age), ['island', next.age], showWorld, undefined, retry);
   if (!island) return;
   currentIsland = island;
+  keepPlaces(island);
   currentFilter = 'mix';
   void startRun(island.age, island.stages[next.index], false);
 }
+
+/** An island she has opened can be played without internet, with the pictures of all its stages. */
+const keepPlaces = (island: IslandData) => keepOffline(island.stages.map((s) => `./assets/art/${backdropFor(s.biome).file}.webp`));
 
 function showIsland(island: IslandData) {
   stopSpeech();
@@ -923,6 +928,7 @@ function showIsland(island: IslandData) {
   clearCurrentScreen();
   setScreen('island');
   currentIsland = island;
+  keepPlaces(island);
 
   const platinum =
     island.age !== 4 ? getIslandPlatinumStatus(save, island.age, island.stages.length) : undefined;
@@ -1928,6 +1934,7 @@ if (comeBack) openPlace(comeBack);
 watchSaveProblems(handleSaveProblem);
 // Asks the browser not to clear the save by itself; it may say no
 void navigator.storage?.persist?.().catch(() => {});
+startOffline();
 
 function checkIncomingSaveHash() {
   const params = new URLSearchParams(window.location.search);

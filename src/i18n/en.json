@@ -639,7 +639,7 @@
   "loadOfflineTitle": "No internet right now",
   "loadProblemTitle": "That did not open",
   "loadProblemBody": "Your progress is safe. Try again!",
-  "loadOfflineBody": "Your progress is safe. When the internet is back, tap Try again.",
+  "loadOfflineBody": "Connect to the internet to get this. Your progress is safe.",
   "loadAgainBody": "Your progress is safe. A refresh should help.",
   "loadRetry": "Try again",
   "loadRefresh": "Refresh the game",
