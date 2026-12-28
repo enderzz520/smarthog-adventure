@@ -8,7 +8,7 @@ import { createMathBoostGate, recordMathBoostAnswer } from '../src/game/mathBoos
 const load = async (age) => JSON.parse(fs.readFileSync(new URL(`../src/data/islands/${age}.json`, import.meta.url)));
 const count = { helper: 0, reasked: 0, challenge: 0, noChallenge: 0 };
 
-for (const age of [6, 7, 8, 9]) {
+for (const age of [6, 7, 8, 9, 10]) {
   for (const stage of (await load(age)).stages) {
     const pool = await buildAdaptivePool(stage, load, (q) => !q.teach);
     const own = new Set(stage.questions.map((q) => q.topicId));
