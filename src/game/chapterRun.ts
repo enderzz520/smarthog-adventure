@@ -4,7 +4,7 @@ import type { QuestionItem } from '../types';
 import { BOSSES, doorQuestion, MINI_BOSSES, ShieldFight, type BossDef, type MoveDef } from './bosses';
 import type { BridgeRoad, RoadView } from './bridgeRoad';
 import type { StagePlan } from './chapters';
-import { GAP_LENGTH, Section, speedUp, type Gap, type SectionId, type TwistId } from './sections';
+import { GAP_LENGTH, Section, speedUp, TIMES_TARGETS, type Gap, type SectionId, type TwistId } from './sections';
 
 /** What a chapter run needs from the scene */
 export interface ChapterHost {
@@ -39,10 +39,16 @@ const TWIST_CUES: Record<TwistId, { icon: string; title: I18nKey; hint: I18nKey 
   stones: { icon: '🔢', title: 'twistStones', hint: 'twistStonesHint' },
   tide: { icon: '🌊', title: 'twistTide', hint: 'twistTideHint' },
   lilies: { icon: '🪷', title: 'twistLilies', hint: 'twistLiliesHint' },
+  compare: { icon: '🔢', title: 'moveCompare', hint: 'moveCompareSmall' },
+  roll: { icon: '🪨', title: 'twistRoll', hint: 'twistRollHint' },
+  sweep: { icon: '⚡', title: 'twistSweep', hint: 'twistSweepHint' },
+  makeTen: { icon: '🧮', title: 'twistTen', hint: 'twistTenHint' },
+  times: { icon: '🔢', title: 'twistTimes', hint: 'twistTimesHint' },
+  halves: { icon: '🍕', title: 'twistHalves', hint: 'twistHalvesHint' },
 };
 
 /** Something to read, remember or wait for: these follow the chosen speed through `Section.rate`, with a least time */
-const TIMED = new Set<SectionId>(['stones', 'tide', 'lilies', 'thunder', 'compare']);
+const TIMED = new Set<SectionId>(['stones', 'tide', 'lilies', 'thunder', 'compare', 'roll', 'sweep', 'makeTen', 'times', 'halves']);
 
 const TELL_SEC = 1.5;
 /** At any speed the words before a move stay at least this long */
@@ -52,6 +58,9 @@ const OPEN_MAX_SEC = 5;
 const BASE_SPEED = 0.34;
 /** The gap keeps this far in front of the question gate, so it reaches the hero just after the answer */
 const GAP_AHEAD = 0.24;
+
+/** Stretches with a rule of their own, unlike the boards and the way round */
+const SHOWN = { ...TWIST_CUES, thunder: true };
 
 type BossStep = 'tell' | 'move' | 'open' | 'over';
 
@@ -71,6 +80,10 @@ export class ChapterRun {
   private doorOpen = false;
   /** Number stones: drawn before the words are shown, so they name the real rule */
   private big = false;
+  /** Times stones: drawn early for the same reason */
+  private target = 0;
+  /** Things she has been shown on this run */
+  private shown = new Set<SectionId>();
   private challenges = 0;
 
   constructor(
@@ -100,7 +113,10 @@ export class ChapterRun {
     const { host } = this;
     // Nothing to do on the boards: they pass at the full game speed
     const pace = id === 'bridge' ? host.pace() ** 2 : host.pace();
-    this.section = new Section(id, { level: this.plan.level, pace, calm: host.calm(), ...extra });
+    const { age, level, known } = this.plan;
+    const guide = Boolean(known && id in SHOWN && !this.shown.has(id) && !known.includes(id as TwistId));
+    this.shown.add(id);
+    this.section = new Section(id, { level, age, pace, calm: host.calm(), guide, big: this.big, target: this.target, ...extra });
     this.approach = null;
     return this.section;
   }
@@ -117,9 +133,23 @@ export class ChapterRun {
   }
 
   startTwist(id: TwistId): void {
+    this.drawRule(id);
     const s = this.start(id);
     const cue = TWIST_CUES[id];
-    this.setCue(cue.icon, cue.title, cue.hint, s.vars);
+    this.setCue(cue.icon, cue.title, this.hintFor(id, cue.hint), s.vars);
+  }
+
+  /** What the numbers will ask for, before the words are shown */
+  private drawRule(id?: SectionId): void {
+    if (id === 'compare') this.big = Math.random() < 0.5;
+    if (id === 'times') this.target = TIMES_TARGETS[Math.floor(Math.random() * TIMES_TARGETS.length)];
+  }
+
+  private hintFor(id: SectionId | undefined, hint: I18nKey): I18nKey {
+    if (id !== 'compare') return hint;
+    // Island 9 has two long numbers in a row, the others three short ones
+    if (this.plan.age === 9) return this.big ? 'moveCompareBigger' : 'moveCompareSmaller';
+    return this.big ? 'moveCompareBig' : hint;
   }
 
   startFinish(): void {
@@ -211,8 +241,8 @@ export class ChapterRun {
   /* ---------- Boss ---------- */
 
   get bossDef(): BossDef {
-    const { chapter, ending, level } = this.plan;
-    return ending === 'boss' ? BOSSES[chapter.boss] : MINI_BOSSES[Math.round(level * 35) % MINI_BOSSES.length];
+    const { chapter, ending, mini } = this.plan;
+    return ending === 'boss' ? BOSSES[chapter.boss] : MINI_BOSSES[mini % MINI_BOSSES.length];
   }
 
   startBoss(missedTopicIds: string[]): void {
@@ -220,7 +250,8 @@ export class ChapterRun {
     this.approach = null;
     this.roadSpeed = BASE_SPEED * this.host.pace();
     this.missed = missedTopicIds;
-    this.fight = new ShieldFight(this.bossDef, this.plan.ending === 'mini');
+    // One more try on Islands 6, 8 and 9, so a child who knows a bit more than half still wins
+    this.fight = new ShieldFight(this.bossDef, this.plan.ending === 'mini', this.plan.known ? 3 : undefined);
   }
 
   /** Announces the next move. Called after the entrance and after every round. */
@@ -228,8 +259,8 @@ export class ChapterRun {
     this.go('tell');
     const { icon, title, hint, section } = this.fight!.move;
     this.host.sfx('bossWarn');
-    this.big = Math.random() < 0.5;
-    this.setCue(icon, title, section?.id === 'compare' && this.big ? 'moveCompareBig' : hint);
+    this.drawRule(section?.id);
+    this.setCue(icon, title, this.hintFor(section?.id, hint), { target: this.target });
   }
 
   private go(step: BossStep): void {
@@ -257,7 +288,7 @@ export class ChapterRun {
       this.doorOpen = true;
       this.host.openDoors(doorQuestion(this.questions, this.asked, this.missed));
     } else if (move.section) {
-      this.start(move.section.id, { rows: move.section.rows, big: this.big });
+      this.start(move.section.id, { rows: move.section.rows });
     }
     this.host.hud();
   }
