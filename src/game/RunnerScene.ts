@@ -1393,7 +1393,8 @@ export class RunnerScene extends Phaser.Scene {
       question: q,
       puzzle: q.puzzle && !bonus ? {} : undefined,
       speeds: [{ speed: this.speedMultiplier, sec: 0 }],
-      readingSec: readingSec(q, this.stage?.questions ?? []),
+      // Nothing to read on the way to a puzzle, the run waits there
+      readingSec: q.puzzle && !bonus ? 0 : readingSec(q, (this.stage?.questions ?? []).filter((other) => !other.puzzle)),
       z: 0.04,
       resolved: false,
       rewardKind: reward.kind,
