@@ -8,6 +8,9 @@
  * Adds same-subject prerequisite links (easier / harder) for adaptive gates, and
  * the 10-second teach cards from questions/teach-cards.json, and the versions with other numbers
  * from questions/variants.mjs.
+ *
+ * Island 10 is the Year 5 island. Its questions follow the Australian Curriculum codes, not the ages in the taxonomy, so
+ * questions/10.json already lists them in playing order (18 stages of 10) with a name and subject of their own.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -57,6 +60,10 @@ const STAGE1_FIRST = {
 };
 
 const MAX_TEACH_PER_STAGE = 2;
+
+/** The Year 5 island, and the youngest island its Helper questions may come from */
+const YEAR5 = 10;
+const YEAR5_HELPER_MIN_AGE = 8;
 
 const ADVENTURE_BIOMES = [
   { biome: 'reef', zone: 'Coral Reef' },
@@ -227,6 +234,13 @@ function topoSortInterleaved(islandTopics, deps) {
   return ordered;
 }
 
+/** Helper questions for the Year 5 island: the island 8 or 9 question on the same topic, or on what that topic builds on. */
+function year5Easier(q, playable, deps) {
+  const ids = [q.topic, ...deps.filter((d) => d.topicId === q.topic).map((d) => d.prerequisiteId)];
+  const found = [...new Set(ids)].map((id) => playable.get(id));
+  return found.filter((p) => p && p.age >= YEAR5_HELPER_MIN_AGE && p.subject === q.subject).map((p) => [p.age, p.topicId]);
+}
+
 function arrange(ordered, age) {
   const at = (id) => {
     const i = ordered.findIndex((t) => t.id === id);
@@ -261,9 +275,10 @@ for (let age = 4; age <= 12; age++) {
   const qList = JSON.parse(fs.readFileSync(qPath, 'utf8'));
   const qById = new Map(qList.map((q) => [q.topicId, q]));
 
-  const islandTopics = topics.filter(
-    (t) => Math.max(4, Math.min(12, Math.round(t.ageRangeStart ?? 4))) === age
-  );
+  const islandTopics =
+    age === YEAR5
+      ? qList.map((q) => ({ id: q.topicId, name: q.topicName, subject: q.subject }))
+      : topics.filter((t) => Math.max(4, Math.min(12, Math.round(t.ageRangeStart ?? 4))) === age);
 
   // Merge optional bonus pack items for this island (no taxonomy dependencies)
   const bonusItems = bonusByAge.get(age) || [];
@@ -277,7 +292,7 @@ for (let age = 4; age <= 12; age++) {
     });
   }
 
-  const ordered = arrange(topoSortInterleaved(islandTopics, dependencies), age);
+  const ordered = age === YEAR5 ? islandTopics : arrange(topoSortInterleaved(islandTopics, dependencies), age);
 
   // Verify every intra-island prerequisite edge is respected
   const pos = new Map(ordered.map((t, idx) => [t.id, idx]));
@@ -338,7 +353,8 @@ for (let age = 4; age <= 12; age++) {
         const variants = variantsOf(item);
         if (variants) item.variants = variants;
         if (teachCards.has(t.id)) item.teach = teachCards.get(t.id);
-        if (links.easier.has(t.id)) item.easier = links.easier.get(t.id);
+        const easier = age === YEAR5 ? year5Easier(q, playable, dependencies) : links.easier.get(t.id) ?? [];
+        if (easier.length > 0) item.easier = easier;
         if (links.harder.has(t.id)) item.harder = links.harder.get(t.id);
         return item;
       }),

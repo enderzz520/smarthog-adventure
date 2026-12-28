@@ -31,6 +31,55 @@ function parseIslandsArg() {
   return [4, 5, 6, 7, 8, 9, 10, 11, 12];
 }
 
+/* The Year 5 island (10) is picked by Australian Curriculum codes, not by the ages in the taxonomy */
+
+const YEAR5 = 10;
+const YEAR5_SUBJECTS = { M: 80, E: 60, S: 22, HS: 18 };
+/** Every maths and English code of Year 5 has a question; a code that two doors cannot test would be listed here with the reason */
+const YEAR5_NOT_TESTABLE = {};
+/** The years a stage may use, by its number from 1 */
+const year5Years = (stage) => (stage <= 3 ? ['4'] : stage <= 15 ? ['5'] : ['5', '6']);
+
+function year5Errors(questions) {
+  const errors = [];
+  const curriculum = JSON.parse(fs.readFileSync(path.join(ROOT, 'os-taxonomy/data/curriculum-standards.json'), 'utf8'));
+  const codes = new Set(curriculum.curricula.find((c) => c.slug === 'acara-v9').topics.map((t) => t.code));
+  const topicById = new Map(topics.map((t) => [t.id, t]));
+  const otherIds = new Set(
+    fs.readdirSync(QUESTIONS_DIR).filter((f) => f.endsWith('.json') && f !== `${YEAR5}.json`)
+      .flatMap((f) => JSON.parse(fs.readFileSync(path.join(QUESTIONS_DIR, f), 'utf8')).map((q) => q.topicId))
+  );
+  const bySubject = { M: 0, E: 0, S: 0, HS: 0 };
+  const covered = new Set();
+  let year6 = 0;
+  if (questions.length !== 180) errors.push(`${questions.length} questions (expected 18 stages of 10)`);
+  questions.forEach((q, i) => {
+    const stage = Math.floor(i / 10) + 1;
+    const code = String(q.standard).match(/^AC9(M|E|S|HS)(\d)/);
+    if (!code || !codes.has(q.standard)) return errors.push(`${q.topicId}: unknown curriculum code ${q.standard}`);
+    if (!year5Years(stage).includes(code[2])) errors.push(`${q.topicId}: ${q.standard} does not belong in stage ${stage}`);
+    if (!topicById.get(q.topic)?.standards?.some((s) => s.endsWith(`:${q.standard}`))) {
+      errors.push(`${q.topicId}: taxonomy topic ${q.topic} does not list ${q.standard}`);
+    }
+    if (!q.topicId.startsWith('y5_') || otherIds.has(q.topicId)) errors.push(`${q.topicId}: needs an id of its own starting with y5_`);
+    for (const field of ['topicName', 'subject', 'fact']) if (!q[field]?.trim()) errors.push(`${q.topicId}: missing "${field}"`);
+    if (/\b(Mia|Zoe)\b/.test(JSON.stringify(q))) errors.push(`${q.topicId}: uses the name of a real child`);
+    bySubject[code[1]]++;
+    if (code[2] === '6') year6++;
+    covered.add(q.standard);
+  });
+  for (const [k, n] of Object.entries(YEAR5_SUBJECTS)) if (bySubject[k] !== n) errors.push(`AC9${k}: ${bySubject[k]} questions (expected ${n})`);
+  if (year6 > 6) errors.push(`${year6} Year 6 questions (only a small preview)`);
+  for (const code of codes) {
+    if (/^AC9(M|E)5/.test(code) && !covered.has(code) && !YEAR5_NOT_TESTABLE[code]) errors.push(`No question for ${code}`);
+  }
+  // Picking the longer door every time must not work
+  const words = questions.filter((q) => q.subject !== 'Mathematics');
+  const longer = words.filter((q) => q[q.correct]?.length > q[q.correct === 'left' ? 'right' : 'left']?.length).length;
+  if (longer > words.length * 0.55) errors.push(`The right door is the longer one in ${longer} of ${words.length} questions`);
+  return errors;
+}
+
 const islands = parseIslandsArg();
 const { topics } = JSON.parse(fs.readFileSync(TOPICS_PATH, 'utf8'));
 
@@ -41,7 +90,7 @@ for (const age of islands) {
   const expected = topics.filter(
     (t) => Math.max(4, Math.min(12, Math.round(t.ageRangeStart ?? 4))) === age
   );
-  const expectedIds = new Set(expected.map((t) => t.id));
+  let expectedIds = new Set(expected.map((t) => t.id));
   const qPath = path.join(QUESTIONS_DIR, `${age}.json`);
 
   if (!fs.existsSync(qPath)) {
@@ -67,10 +116,11 @@ for (const age of islands) {
   }
 
   const limits = getLimits(age);
+  if (age === YEAR5) expectedIds = new Set(questions.map((q) => q.topicId));
   const seen = new Set();
   let leftCount = 0;
   let rightCount = 0;
-  const errors = [];
+  const errors = age === YEAR5 ? year5Errors(questions) : [];
 
   for (const q of questions) {
     if (!q || typeof q !== 'object') {
@@ -146,7 +196,7 @@ for (const age of islands) {
     totalErrors += errors.length;
   } else {
     console.log(
-      `[Island ${age}] PASS: ${seen.size}/${expected.length} topics | balance ${leftCount}L/${rightCount}R (${Math.round(ratio * 100)}%L)`
+      `[Island ${age}] PASS: ${seen.size}/${expectedIds.size} topics | balance ${leftCount}L/${rightCount}R (${Math.round(ratio * 100)}%L)`
     );
   }
 }
@@ -195,6 +245,14 @@ for (const file of fs.readdirSync(path.join(ROOT, 'src/data/islands')).sort()) {
     for (const q of [base, ...(base.variants ?? []).map((v) => ({ ...base, ...v }))]) {
       if (q.emojiLeft) doorsWith++;
       else doorsWithout++;
+      if (island.age === YEAR5) {
+        const max = getLimits(YEAR5);
+        for (const [field, limit] of [['prompt', max.promptMax], ['left', max.optionMax], ['right', max.optionMax], ['why', max.whyMax]]) {
+          if (wordCount(q[field]) <= limit) continue;
+          console.error(`[Versions] 10/${q.topicId}: ${field} is too long (max ${limit}): "${q[field]}"`);
+          totalErrors++;
+        }
+      }
       for (const e of pictureErrors(q)) {
         console.error(`[Door pictures] ${island.age}/${q.topicId}: ${e} — ${q.prompt} [${q.left} ${q.emojiLeft} | ${q.right} ${q.emojiRight}]`);
         totalErrors++;

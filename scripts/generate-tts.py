@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
 Generates offline human-like neural MP3 voice clips for every question in
-questions/{4,6,7,8,9}.json plus bonus packs (questions/bonus-*.json) using
+questions/{4,6,7,8,9,10}.json plus bonus packs (questions/bonus-*.json) using
 Edge Neural TTS -> public/audio/tts/{age}/{topicId}.mp3.
 
-Islands 6-9 also get a clip for every version with other numbers ({topicId}.v1.mp3, .v2) and for both
+Islands 6-10 also get a clip for every version with other numbers ({topicId}.v1.mp3, .v2) and for both
 orders of the options ({topicId}.s.mp3 = sides swapped), named like voiceClip() in src/game/adaptive.ts.
 Run scripts/build-islands.mjs first: the versions are read from src/data/islands.
 
@@ -30,7 +30,7 @@ ROOT = Path.cwd()
 QUESTIONS_DIR = ROOT / "questions"
 OUT_BASE = ROOT / "public" / "audio" / "tts"
 HASHES_PATH = OUT_BASE / ".hashes.json"
-ISLANDS = [4, 6, 7, 8, 9]
+ISLANDS = [4, 6, 7, 8, 9, 10]
 BONUS_FILES = [
     "bonus-au-nature.json",
     "bonus-physics.json",
@@ -177,7 +177,7 @@ async def main() -> None:
             if age in by_age:
                 by_age[age].append(q)
 
-    for age in (6, 7, 8, 9):
+    for age in (6, 7, 8, 9, 10):
         island = json.loads((ROOT / "src" / "data" / "islands" / f"{age}.json").read_text(encoding="utf-8"))
         variants = {q["topicId"]: q.get("variants", []) for s in island["stages"] for q in s["questions"]}
         by_age[age] = [v for q in by_age[age] for v in spoken_versions(q, variants.get(q["topicId"], []))]
@@ -227,7 +227,7 @@ async def main() -> None:
                 missing.append(f"{age}/{q['topicId']}")
         total_files += age_ok
         total_bytes += age_bytes
-        if age in (6, 7, 8, 9):
+        if age in (6, 7, 8, 9, 10):
             playable_files += age_ok
             playable_bytes += age_bytes
         print(f"[Island {age}] MP3s: {age_ok}/{len(by_age[age])} ({age_bytes / (1024 * 1024):.2f} MB)")
@@ -235,7 +235,7 @@ async def main() -> None:
     print(
         f"Regenerated: {stats['generated']} | Skipped: {stats['skipped']} | Failed: {stats['failed']}"
     )
-    print(f"Islands 6-9 MP3s: {playable_files}/{sum(len(by_age[a]) for a in (6, 7, 8, 9))} ({playable_bytes / (1024 * 1024):.2f} MB)")
+    print(f"Islands 6-10 MP3s: {playable_files}/{sum(len(by_age[a]) for a in (6, 7, 8, 9, 10))} ({playable_bytes / (1024 * 1024):.2f} MB)")
     print(f"All MP3s: {total_files}/{stats['total']} ({total_bytes / (1024 * 1024):.2f} MB) | Hashes saved: {len(hashes)}")
     if missing or stats["failed"] > 0:
         print(f"Missing/empty ({len(missing)}): {missing[:10]}", file=sys.stderr)
