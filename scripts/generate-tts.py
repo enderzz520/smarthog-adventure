@@ -92,6 +92,8 @@ def year5_speech(text: str) -> str:
     s = re.sub(rf"(?<=[a-z]) ({unit})(?![\w²'])", lambda m: f" {UNITS[m[1]]}", s)
     s = re.sub(r"(?<![\d.])1 (hour|litre|metre)s\b", r"1 \1", s)
     s = re.sub(r"(?<=tre)s(?= (cups|ribbon|bottle|sides)\b)", "", s)
+    # y5_lead_metal: the two sounds of "lead" are the question, so spell them the way they must be said
+    s = s.replace("'lead'", "L, E, A, D,").replace("You lead", "You leed").replace("made of lead", "made of led")
     return re.sub(r"(?<!\w)-(?=[a-z])", "", s)
 
 

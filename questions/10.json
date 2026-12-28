@@ -651,7 +651,7 @@
     "standard": "AC9M5N03",
     "topic": "mt_SXbZ3bC9z7",
     "prompt": "Who ran further along the same track?",
-    "left": "Tane, 5/8",
+    "left": "Theo, 5/8",
     "right": "Priya, 3/4",
     "correct": "right",
     "why": "3/4 = 6/8, which is more than 5/8.",
