@@ -71,6 +71,7 @@ import { chaptersOf, stagePlan } from './chapters';
 import { MONSTERS, type MonsterArt, monsterKey, pickMonster } from './monsterArt';
 import { BackdropLayers } from './backdropLayers';
 import { PencilWorld } from './pencilWorld';
+import { readingSec } from './readingTime';
 import type {
   GameCallbacks,
   GateFeedback,
@@ -174,6 +175,8 @@ interface ActiveGate {
   fadeTimer: number;
   postVoiceRemaining: number;
   cruiseElapsed: number;
+  /** Extra seconds for a wordy question (readingTime.ts), not used at 1x */
+  readingSec?: number;
   /** The speeds chosen since a stage question came up, in order */
   speeds?: SpeedStay[];
 }
@@ -1384,6 +1387,7 @@ export class RunnerScene extends Phaser.Scene {
       index,
       question: q,
       speeds: [{ speed: this.speedMultiplier, sec: 0 }],
+      readingSec: readingSec(q, this.stage?.questions ?? []),
       z: 0.04,
       resolved: false,
       rewardKind: reward.kind,
@@ -1947,7 +1951,11 @@ export class RunnerScene extends Phaser.Scene {
         gate.cruiseElapsed += dt;
       }
     }
-    gate.z += (dt / sp.gateSec) * speedMult;
+    // A gate opens at 0.04 and is reached at 0.96
+    const gateSec = sp.gateSec + (this.speedMultiplier === 1 ? 0 : (gate.readingSec ?? 0) / 0.92);
+    gate.z += (dt / gateSec) * speedMult;
+    // The next monsters wait as well, so a longer gate brings no more of them
+    if (speedMult === 1) this.waveSpawnTimer += dt * sp.worldSpeed * (1 - sp.gateSec / gateSec);
   }
 
   private updateGates(dt: number): void {

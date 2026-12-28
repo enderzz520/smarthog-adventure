@@ -12,7 +12,7 @@ import { renderSudoku, SUDOKU_PUZZLES } from './sudoku';
 import { renderTangram } from './tangram';
 import { TANGRAM_PUZZLES } from './tangramShapes';
 import { renderWordWheel, WORDWHEEL_PUZZLES } from './wordwheel';
-import { startGrade, WIN_COINS, type MiniGameAward } from './award';
+import { doneOn, startGrade, WIN_COINS, type MiniGameAward } from './award';
 import type { GameCtx, GameView } from './types';
 
 export interface MiniGameHubOptions {
@@ -44,10 +44,7 @@ export function renderMiniGameHub(opts: MiniGameHubOptions): { element: HTMLElem
   let active: GameView | null = null;
   const root = el('div', { className: `mg-root${save.reducedMotion ? ' mg-calm' : ''}` });
 
-  const solvedToday = (id: MiniGameId): number[] => {
-    const daily = save.miniGames.daily[id];
-    return daily?.date === todayKey() ? daily.done : [];
-  };
+  const solvedToday = (id: MiniGameId): number[] => doneOn(save.miniGames.daily[id], todayKey());
 
   const cardNote = (id: MiniGameId) => (solvedToday(id).includes(0) ? '✅ Today’s puzzle solved' : `☀️ New today · +${WIN_COINS} 🪙`);
 

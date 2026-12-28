@@ -3,7 +3,7 @@ import { playNote, playSfx, stopSpeech } from '../audio';
 import { t } from '../i18n';
 import { createHeroAvatar, drawnEl as el, setDrawn } from '../ui/dom';
 import type { CoopProgress, HeroId } from '../types';
-import { DAILY_COUNT, solveDaily, WIN_COINS, WIN_XP } from '../minigames/award';
+import { DAILY_COUNT, doneOn, solveDaily, WIN_COINS, WIN_XP } from '../minigames/award';
 import { badge, renderBridgeDash } from './bridgeDash';
 import { picnicMode, type PicnicMode } from './daily';
 import { basketPicture, renderPicnicExpress } from './picnicExpress';
@@ -78,10 +78,7 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
     stopSpeech();
   }
 
-  const solvedToday = (mode: CoopMode): number[] => {
-    const log = coop.daily[mode];
-    return log?.date === todayKey() ? log.done : [];
-  };
+  const solvedToday = (mode: CoopMode): number[] => doneOn(coop.daily[mode], todayKey());
 
   /** Today's three games of one kind: the main one first, then two harder extras. */
   function showDaily(mode: CoopMode): void {
@@ -150,7 +147,7 @@ export function renderCoopHub(opts: CoopHubOptions): CoopView {
           })
         : null;
 
-    const chestEarnedToday = coop.lastTeamChestDate === today && coop.teamChestCount === 0;
+    const chestEarnedToday = coop.teamChestDays.includes(today) && coop.teamChestCount === 0;
     const goalBar = el('section', {
       className: 'coop-card crayon-frame coop-goal',
       children: [

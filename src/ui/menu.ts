@@ -1,5 +1,7 @@
 import { playSfx } from '../audio';
 import { t, type I18nKey } from '../i18n';
+import { basketTaken } from '../economy/factory';
+import { doneOn } from '../minigames/award';
 import { localDateKey } from '../rewards';
 import { MINI_GAME_IDS } from '../storage';
 import type { SaveState } from '../types';
@@ -59,7 +61,7 @@ export function townNotes(save: SaveState): Partial<Record<'factory' | 'contract
   const jobs = save.contracts.active.length;
   return {
     factory:
-      save.factory.lastDailyGatherDate !== localDateKey()
+      !basketTaken(save)
         ? t('dockBasketReady')
         : stallCount > 0
           ? t('dockStallCount', { count: stallCount })
@@ -85,7 +87,7 @@ export function renderPlayScreen(opts: {
       sub: t('dockWorkshopSub'),
       badges: [
         pill(t('dockWorkshopStars', { stars })),
-        MINI_GAME_IDS.some((id) => save.miniGames.daily[id]?.date !== today || !save.miniGames.daily[id]?.done.includes(0))
+        MINI_GAME_IDS.some((id) => !doneOn(save.miniGames.daily[id], today).includes(0))
           ? pill(`● ${t('dockDailyDot')}`, true)
           : null,
       ],

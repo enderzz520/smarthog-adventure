@@ -242,7 +242,7 @@ assert.deepEqual([play('coder', 0), play('coder', 0), play('coder', 1)], [15, 0,
 assert.deepEqual([DAILY, DAILY, DAILY + 1, DAILY + 2].map((l) => play('sudoku', l)), [15, 0, 0, 0]);
 assert.deepEqual([play('sudoku', DAILY, '2026-12-27'), play('sudoku', DAILY, '2026-12-27')], [15, 0]);
 assert.equal(play('rhythm', undefined), 0, 'free play');
-assert.deepEqual(save.miniGames.daily.sudoku, { date: '2026-12-27', done: [0] });
+assert.deepEqual(save.miniGames.daily.sudoku, { date: '2026-12-27', done: [0], past: { '2026-12-26': [0, 1, 2] } });
 assert.deepEqual(save.miniGames.levelsDone, { coder: [0, 1] });
 
 // ---------- 3. Contracts ----------
@@ -413,7 +413,7 @@ assert.deepEqual([merged.coins, merged.miniGames.levelsDone, merged.miniGames.da
 const coop = { sisterStars: 7, twinDashClears: 2, picnicClears: 1, teamChestCount: 1, lastDailyCoopDate: '2026-12-24', lastTeamChestDate: '', cheers: [] };
 store.set('marble_island_run_save_v1', JSON.stringify({ heroId: 'marble', coop }));
 save = S.loadSave();
-assert.deepEqual(save.coop, { ...coop, daily: {} });
+assert.deepEqual(save.coop, { ...coop, daily: {}, teamChestDays: [] });
 const pays = (mode, date, slot) => {
   const { log, coins } = solveDaily(save.coop.daily[mode], date, slot);
   save = { ...save, coop: { ...save.coop, daily: { ...save.coop.daily, [mode]: log } } };
@@ -423,6 +423,6 @@ assert.deepEqual([[0, 0, 1, 2].map((slot) => pays('bridgeDash', '2026-12-26', sl
 S.saveState(save);
 const coopCode = await S.exportSaveCode();
 S.applyImportedSave(await S.parseSaveCode(coopCode));
-assert.deepEqual(S.loadSave().coop.daily, { bridgeDash: { date: '2026-12-27', done: [0] }, picnicExpress: { date: '2026-12-26', done: [0] } });
+assert.deepEqual(S.loadSave().coop.daily, { bridgeDash: { date: '2026-12-27', done: [0], past: { '2026-12-26': [0, 1, 2] } }, picnicExpress: { date: '2026-12-26', done: [0] } });
 
 console.log(`minigames check passed (${DAYS} days: ${Object.entries(checked).map(([k, n]) => `${k} ${n}`).join(', ')})`);

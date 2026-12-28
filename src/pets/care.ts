@@ -1,8 +1,10 @@
+import { KEEP_DAYS, markOf, setMark } from '../dayMarks';
 import { PET_LEVEL_THRESHOLDS } from '../rewards';
 import type {
   CareKind,
   MaterialId,
   PetCare,
+  PetDay,
   PetDiaryEntry,
   PetHome,
   PetProgress,
@@ -153,15 +155,21 @@ export interface RunSkill {
   amount: number;
 }
 
+/** Runs on this date in which a pet brought something home. */
+function findsOn(save: Pick<SaveState, 'pets'> & Partial<Pick<SaveState, 'dayMarks'>>, today: string): number {
+  const { findDate, finds } = save.pets.home;
+  return findDate === today ? finds : markOf(save.dayMarks, today, 'finds');
+}
+
 /** What the pet that comes along does on the road. Picking things up stops at the daily limit. */
-export function petRunSkill(save: Pick<SaveState, 'pets' | 'equipped'>, today: string): RunSkill | null {
+export function petRunSkill(save: Pick<SaveState, 'pets' | 'equipped'> & Partial<Pick<SaveState, 'dayMarks'>>, today: string): RunSkill | null {
   const petId = save.equipped.pet;
   if (!petId || !save.pets) return null;
   const care = careOf(save, petId);
   const own = speciesOf(petId, save.pets).skills;
   const id = activeSkill(care, own);
   const amount = SKILLS.find((s) => s.id === id)!.amounts[skillLevel(care, own, id) - 1];
-  const used = save.pets.home.findDate === today ? save.pets.home.finds : 0;
+  const used = findsOn(save, today);
   if (id === 'nose') return used < FINDS_A_DAY ? { id, amount } : null;
   if (id === 'gather') return used < amount ? { id, amount: 1 } : null;
   return { id, amount };
@@ -188,6 +196,15 @@ export function settle(care: PetCare, now: number, cosy = false): PetCare {
   };
 }
 
+const isCaredFor = (day: PetDay) => day.date !== '' && CARE_KINDS.some((k) => day.counts[k] > 0);
+
+/** Puts the open day away and takes out the one asked for, so a date that comes back goes on where it was. */
+function turnDay(care: PetCare, today: string): void {
+  const days = [...(care.past ?? []), care.today].filter(isCaredFor);
+  care.today = days.find((d) => d.date === today) ?? { date: today, counts: noCounts(), xp: 0, bond: 0 };
+  care.past = days.filter((d) => d.date !== today).slice(-KEEP_DAYS);
+}
+
 type Draft = { save: SaveState; care: PetCare; happened: string[] };
 
 function open(save: SaveState, petId: string, today: string, now: number): Draft {
@@ -195,7 +212,7 @@ function open(save: SaveState, petId: string, today: string, now: number): Draft
   const rec = (pets.growth[petId] ??= { xp: 0, fedToday: 0, bond: 30, lastFedDate: '' });
   const cosy = pets.home.placed.some((p) => p.id === speciesOf(petId, pets).spot);
   const care = settle(rec.care ?? newCare(), now, cosy);
-  if (care.today.date !== today) care.today = { date: today, counts: noCounts(), xp: 0, bond: 0 };
+  if (care.today.date !== today) turnDay(care, today);
   rec.care = care;
   return { save: { ...save, pets }, care, happened: [] };
 }
@@ -395,15 +412,16 @@ const ROAD_MATERIALS = ['wood', 'shell', 'silk'] as const;
 export function bringHome(save: SaveState, found: number, today: string): { save: SaveState; coins: number; material?: MaterialId } {
   const skill = petRunSkill(save, today);
   if (found <= 0 || (skill?.id !== 'nose' && skill?.id !== 'gather')) return { save, coins: 0 };
-  const used = save.pets.home.findDate === today ? save.pets.home.finds : 0;
+  const used = findsOn(save, today);
   const pets = { ...save.pets, home: { ...save.pets.home, findDate: today, finds: used + 1 } };
+  const dayMarks = setMark(save.dayMarks, today, 'finds', used + 1);
   if (skill.id === 'nose') {
     const coins = Math.min(found, skill.amount);
-    return { save: { ...save, pets, coins: save.coins + coins }, coins };
+    return { save: { ...save, pets, dayMarks, coins: save.coins + coins }, coins };
   }
   const material = ROAD_MATERIALS[used % ROAD_MATERIALS.length];
   const materials = { ...save.factory.materials, [material]: (save.factory.materials[material] ?? 0) + 1 };
-  return { save: { ...save, pets, factory: { ...save.factory, materials } }, coins: 0, material };
+  return { save: { ...save, pets, dayMarks, factory: { ...save.factory, materials } }, coins: 0, material };
 }
 
 // ---- Room ----
@@ -458,9 +476,19 @@ function readCounts(raw: unknown, max: number): Record<CareKind, number> {
   return Object.fromEntries(CARE_KINDS.map((k) => [k, whole(src[k], max)])) as Record<CareKind, number>;
 }
 
+function readPetDay(raw: unknown): PetDay {
+  const src = isObj(raw) ? raw : {};
+  return {
+    date: day(src.date),
+    counts: readCounts(src.counts, 999),
+    xp: whole(src.xp, DAY_XP),
+    bond: whole(src.bond, DAY_BOND),
+  };
+}
+
 function readCare(raw: unknown, base: PetCare): PetCare {
   if (!isObj(raw)) return base;
-  const today = isObj(raw.today) ? raw.today : {};
+  const past = (Array.isArray(raw.past) ? raw.past : []).map(readPetDay).filter(isCaredFor).slice(-KEEP_DAYS);
   const skills = isObj(raw.skills) ? raw.skills : {};
   return {
     at: whole(raw.at, Number.MAX_SAFE_INTEGER),
@@ -478,12 +506,8 @@ function readCare(raw: unknown, base: PetCare): PetCare {
     skill: SKILLS.find((s) => s.id === raw.skill)?.id ?? '',
     tasted: Array.isArray(raw.tasted) ? [...new Set(raw.tasted.filter((id) => FOOD_BY_ID.has(id)))] : [],
     scarf: SCARVES.find((c) => c === raw.scarf) ?? '',
-    today: {
-      date: day(today.date),
-      counts: readCounts(today.counts, 999),
-      xp: whole(today.xp, DAY_XP),
-      bond: whole(today.bond, DAY_BOND),
-    },
+    today: readPetDay(raw.today),
+    ...(past.length > 0 ? { past } : {}),
   };
 }
 
