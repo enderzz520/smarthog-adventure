@@ -111,7 +111,7 @@ export function renderLibrary(opts: {
     });
     // The colours stay underneath, so a picture that fails to load never leaves a hole
     const colors = `linear-gradient(160deg, ${book.colors[0]}, ${book.colors[1]})`;
-    cover.style.background = book.cover ? `url("./assets/library/cover-${book.id}.webp") center / cover, ${colors}` : colors;
+    cover.style.background = book.cover ? `url("./assets/library/cover-${book.id}.webp") ${book.coverAt ?? 'center / cover'} no-repeat, ${colors}` : colors;
     cover.classList.toggle('has-art', Boolean(book.cover));
     return cover;
   }

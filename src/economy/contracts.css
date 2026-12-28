@@ -11,8 +11,16 @@
   padding: 8px clamp(12px, 3vw, 28px) 32px;
   font-family: var(--font-kid, system-ui, sans-serif);
   color: var(--ch-ink);
-  background: linear-gradient(180deg, #7dd3fc 0%, #bae6fd 52%, #fef3c7 100%);
   touch-action: manipulation;
+}
+
+/* The hall fills the screen and stays still behind the page. A fixed layer, not background-attachment: iPads ignore that and stretch the picture over the whole long page */
+.ch-root::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--ch-hall) center / cover;
 }
 
 .ch-root *,

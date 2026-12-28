@@ -16,6 +16,8 @@ export interface LibraryBook {
   emoji: string;
   /** Set once public/assets/library/cover-<id>.webp is there: 3:4, no words on it, our own drawing */
   cover?: true;
+  /** CSS position / size, for a picture whose face would sit under the name. Default: center / cover */
+  coverAt?: string;
   /** Cover colours until then, drawn in CSS: no publisher art */
   colors: [string, string];
   /** Reading stars for finishing it: 1 = one sitting, 2 = short chapter book, 3 = long chapter book */
@@ -64,6 +66,7 @@ export const BOOKS: LibraryBook[] = [
     blurb: 'Alice follows a rabbit with a pocket watch and lands in a place where nothing makes sense.',
     emoji: '🫖',
     cover: true,
+    coverAt: 'center -375% / auto 104%', // 15% lower: her face clears the name, whose strip hides the gap on top
     colors: ['#fbcfe8', '#f472b6'],
     stars: 3,
     load: () => import('./texts/alice.json'),
