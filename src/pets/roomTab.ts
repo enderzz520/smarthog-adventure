@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+import { confirmBuy } from '../ui/dialogs';
 import { el } from '../ui/dom';
 import { paintArt, roomArt, roomScene } from './art.ts';
 import { buyForRoom, fitRoom, paintRoom, placeInRoom, putAway } from './care.ts';
@@ -85,12 +87,18 @@ export function createRoomTab(ctx: PetCtx) {
     const action = !owned
       ? 'gift' in def && def.gift
         ? null
-        : button(`Buy for ${def.price} coins`, () => {
-            const bought = buyForRoom(ctx.getSave(), picked);
-            if (!bought) return;
-            ctx.sfx('levelUp');
-            change(use(bought), `${def.name} is yours.`);
-          }, 'pets-btn-primary', save.coins < def.price)
+        : button(`Buy for ${def.price} coins`, () =>
+            confirmBuy({
+              title: t('confirmBuyTitle', { name: def.name }),
+              price: def.price,
+              coins: ctx.getSave().coins,
+              onBuy: () => {
+                const bought = buyForRoom(ctx.getSave(), picked);
+                if (!bought) return;
+                ctx.sfx('levelUp');
+                change(use(bought), `${def.name} is yours.`);
+              },
+            }), 'pets-btn-primary', save.coins < def.price)
       : paint
         ? home[paint.part] === picked
           ? null

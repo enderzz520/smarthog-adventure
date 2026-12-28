@@ -49,6 +49,16 @@ assert.ok(ids(await T.pickAdventureQuestions(zoe, load)).includes(i7[9].topicId)
 assert.equal(T.currentIslandAge(mia), 7);
 assert.equal(T.currentIslandAge({ ...empty, stageStars: { '6-0': 1, '8-3': 2 } }), 8);
 
+// 2a. The weekly report calls a topic weak only when she really missed it; new topics are listed apart
+assert.deepEqual(ids((await T.pickPractiseFirst(mia, load)).weak), [i6[5], i7[0], i7[40]].map((q) => q.topicId));
+assert.deepEqual([await T.pickPractiseFirst(zoe, load)].map((p) => [ids(p.weak), p.next]), [[[i7[9].topicId], []]], 'one miss: one topic, no filling up');
+const beginner = await T.pickPractiseFirst({ ...empty, stageStars: { '7-0': 3 } }, load);
+assert.deepEqual([beginner.weak, beginner.next.length], [[], 3]);
+assert.ok(ids(beginner.next).every((id) => stage2.includes(id)));
+const allRight = { ...empty, learning: learningOf({ [i7[0].topicId]: rec(7, 1, true, [day(-1)], []) }) };
+const { weak: noneWeak, next: afterRight } = await T.pickPractiseFirst(allRight, load);
+assert.ok(noneWeak.length === 0 && afterRight.length === 3 && !ids(afterRight).includes(i7[0].topicId));
+
 // 2b. Year 5 Island is only for the hero marked for it.
 const { GUESTS, islandsOf } = await import('../src/guests.ts');
 assert.deepEqual([...Object.keys(GUESTS), 'marble', 'smarthog'].filter((id) => islandsOf(id).includes(10)), ['rook']);

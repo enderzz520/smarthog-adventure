@@ -133,4 +133,35 @@ const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
   }
 }
 
+// 7. The price stays on the button when coins are short; library: a shelf before the reading days, no empty "Reading now";
+//    the weekly report has its own words for "no weak spots"
+{
+  const read = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8');
+  const button = read('ui/rewards.ts').match(/const priceBtn = [\s\S]*?\n  };/)[0];
+  assert.match(button, /\n\s*artText\(`🪙 \$\{price\}`\),\n\s*short > 0 \? .*t\('needMore'/);
+  const library = read('library/index.ts');
+  assert.match(library, /firstShelf,\s*createStampCard\(\),\s*\.\.\.otherShelves,/);
+  assert.match(library, /if \(shelf === 'reading' && !books\.length\) return null;/);
+  assert.match(read('ui/weekly.ts'), /weak\.length \? `🎯 \$\{t\('weeklyFirst'\)\}` : `🌟 \$\{t\('weeklyFirstNone'\)\}`/);
+}
+
+// 8. Coins never leave on one tap: every way to spend them on the spot asks first, with one shared question.
+//    (Real rewards ask for the PIN, a contract has its own page to sign, the stock page has its own review.)
+{
+  const read = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8');
+  for (const [file, ask] of [
+    ['ui/rewards.ts', /askFirst\(def\.name, price, \(\) => \{\s*const next = buyWithPrice\(/],
+    ['ui/rewards.ts', /askFirst\(def\.name, TRAINING_COSTS\[lvl\], \(\) => \{\s*const next = train\(/],
+    ['town/index.ts', /confirmBuy\(\{[^}]*\}[^}]*\}[^}]*onBuy: \(\) => \{\s*const built = buildPlace\(/],
+    ['pets/roomTab.ts', /onBuy: \(\) => \{\s*const bought = buyForRoom\(/],
+    ['pets/careTab.ts', /if \(food\.cost && !paid\) \{\s*confirmBuy\(/],
+    ['economy/petsUI.ts', /if \(payWith !== 'coins' \|\| !preview\) return fuse\(\);\s*confirmBuy\(/],
+    ['economy/factoryUI.ts', /onBuy: buy,/],
+  ]) assert.match(read(file), ask, `${file} asks before it takes coins`);
+  const calls = (name) => ['ui/rewards.ts', 'town/index.ts', 'pets/roomTab.ts', 'economy/petsUI.ts', 'economy/factoryUI.ts'].reduce((n, f) => n + read(f).split(`${name}(`).length - 1, 0);
+  for (const name of ['buyWithPrice', 'train', 'buildPlace', 'buyForRoom', 'fusePets', 'buyStallListingAsSister']) assert.equal(calls(name), 1, `${name} is called in one place`);
+  // Two quick taps buy once: the first tap on Buy closes the question, and it ignores the tap that opened it
+  assert.match(read('ui/dialogs.ts'), /if \(!handle\.isOpen\(\) \|\| performance\.now\(\) - openedAt < 400\) return;\s*handle\.close\(\);\s*opts\.onBuy\(\);/);
+}
+
 console.log('check:ui passed');
