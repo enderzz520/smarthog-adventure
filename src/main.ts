@@ -115,7 +115,7 @@ import {
   type DialogHandle,
 } from './ui/dialogs';
 import { GUESTS, isGuest, islandsOf, YEAR5_ISLAND } from './guests';
-import { ART_ASSETS, SPEED_STEPS, artText, createHeroAvatar, el, kidName, sisterOf, type SubjectFilterId } from './ui/dom';
+import { ART_ASSETS, SPEED_STEPS, artText, createHeroAvatar, el, kidName, listenerNames, listenersOf, type SubjectFilterId } from './ui/dom';
 import { nextStage, takePlace, whenFree, withTimeout, type Place } from './ui/flow';
 import { createHudOverlay, type HudView } from './ui/hud';
 import { createLoadProblem } from './ui/loadProblem';
@@ -1703,7 +1703,7 @@ async function openAdventureReader() {
 async function lookBack(kind: 'see' | 'tell') {
   const token = navToken;
   const heroId = save.heroId;
-  const sister = kidName(sisterOf(heroId));
+  const sister = listenerNames(heroId);
   const found = await loadOr(
     () => pickLookBack(save, loadIslandData),
     ['today'],
@@ -1728,7 +1728,7 @@ async function lookBack(kind: 'see' | 'tell') {
       sister,
       sentences: learned,
       onPick: (sentence) => {
-        sendCheer(heroId, sisterOf(heroId), '💡', sentence);
+        for (const to of listenersOf(heroId)) sendCheer(heroId, to, '💡', sentence);
         finishStep('share', [`💌 ${t('todayTold', { sister })}`]);
       },
     });

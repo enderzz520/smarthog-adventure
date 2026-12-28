@@ -263,7 +263,7 @@ export function renderWorldScreen(opts: {
             el('div', {
               className: 'sister-cheer-copy',
               children: [
-                el('strong', { text: t('cheerBannerFrom', { from: fromName }) }),
+                el('strong', { text: t(isGuest(latest.from) ? 'cheerBannerGuest' : 'cheerBannerFrom', { from: fromName }) }),
                 el('span', { text: latest.message }),
               ],
             }),
