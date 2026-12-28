@@ -108,7 +108,7 @@ const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const texts = new URL('../src/library/texts/', import.meta.url);
   for (const name of readdirSync(texts)) {
     const { chapters } = JSON.parse(readFileSync(new URL(name, texts), 'utf8'));
-    for (const { art } of chapters.filter((c) => c.art)) {
+    for (const art of chapters.flatMap((c) => c.art ?? [])) {
       const file = new URL(`../public/${art}`, import.meta.url);
       assert.ok(existsSync(file) && readFileSync(file).length <= 180 * 1024, `chapter picture ${art}`);
     }

@@ -9,7 +9,7 @@
 | **背景** | **细腻彩铅**（Ian 选定，见下节） | `public/assets/art/bg-archipelago.webp` |
 | **路边物、小刺猬、野餐食物** | **细腻彩铅**（见“路边物、小刺猬、野餐”） | `public/assets/pencil/scene/prop-*`、`scene/buddy.webp`、`picnic/` |
 | **书封面** | **细腻彩铅**，Rumi 用 Muse 画，图上没有字，不用出版社的图 | `public/assets/library/cover-*.webp`（原图 1344×1792，缩成 480×640、每张 60 KB 以内；书名在最上、作者在最下各压一条，脸不要画在那里；被压住时用 `books.ts` 的 `coverAt` 把图往下移，如 Alice） |
-| **书的章节插图** | **细腻彩铅**，Rumi 用 Muse 画，不用原版插图 | `public/assets/library/chapters/<书>-<章>.webp`（原图 1600×1600，缩成 720×720、每张 180 KB 以内；用 `cwebp -metadata xmp` 缩，AI 来源信息跟着走）。Alice 第 8、10 章还没有图，只有字 |
+| **书的章节插图** | **细腻彩铅**，Rumi 用 Muse 画，不用原版插图 | `public/assets/library/chapters/<书>-<章>.webp`（原图 1600×1600，缩成 720×720、每张 180 KB 以内；用 `cwebp -metadata xmp` 缩，AI 来源信息跟着走） |
 | **Contract Hall 背景** | **细腻彩铅**，Rumi 用 Muse 画 | `public/assets/art/bg-contract-hall.webp`（2048×1152、300 KB 以内；`contracts.css` 用固定的一层铺满屏幕，中间留空给卡片） |
 | **装备** | **细腻彩铅**（Ian 选定，见“装备：细笔”） | `public/assets/items/hat_crown.png`、`hat_flower.png` |
 | **小镇** | **细腻彩铅**（见“小镇”） | `public/assets/pencil/town/` |

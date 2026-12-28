@@ -163,8 +163,9 @@ export function renderReader(opts: {
     chapterTitle.textContent = `${page.chapter + 1}. ${chapter.title}`;
     sentences = [];
     body.replaceChildren(...page.pars.map(createParagraph));
-    if (chapter.art && page.inChapter === 0) {
-      const art = el('img', { className: 'library-chapter-art', attrs: { src: chapter.art, alt: '' } });
+    const src = [chapter.art ?? []].flat()[page.inChapter];
+    if (src) {
+      const art = el('img', { className: 'library-chapter-art', attrs: { src, alt: '' } });
       art.addEventListener('load', paintMore);
       art.addEventListener('error', () => {
         art.remove();
