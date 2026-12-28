@@ -34,6 +34,8 @@ export interface BiomeTheme {
   propKind: PropKind;
   propPrimary: number;
   propSecondary: number;
+  /** Only on the chapter road, which has no roadside pictures: there are no prop-<id>-*.webp to load */
+  chaptersOnly?: true;
 }
 
 export const BIOMES: Record<BiomeId, BiomeTheme> = {
@@ -253,6 +255,81 @@ export const BIOMES: Record<BiomeId, BiomeTheme> = {
     propPrimary: 0xffffff,
     propSecondary: 0xef4444,
   },
+  castle: {
+    id: 'castle',
+    name: 'Castle Garden',
+    skyTop: 0x6fb4e0,
+    skyMid: 0xa0d2e4,
+    skyHorizon: 0xd1e8ed,
+    sunColor: 0xfcc83c,
+    sunHalo: 0xfde68a,
+    waterColor: 0x0ea5e9,
+    waterShimmer: 0xbae6fd,
+    groundLight: 0xc4db90,
+    groundDark: 0x92c06a,
+    roadLight: 0xfde68a,
+    roadDark: 0xf5d071,
+    roadEdge: 0xb9793a,
+    roadLine: 0xffffff,
+    hillBack: 0x7fae6a,
+    hillFront: 0x5f9a4c,
+    accent: 0x2f7fc4,
+    accentCss: '#2f7fc4',
+    propKind: 'ruin',
+    propPrimary: 0xe9b872,
+    propSecondary: 0x2f7fc4,
+    chaptersOnly: true,
+  },
+  library: {
+    id: 'library',
+    name: 'Spell Library',
+    skyTop: 0xc9b0dc,
+    skyMid: 0xe0d0e6,
+    skyHorizon: 0xebe3e9,
+    sunColor: 0xfde68a,
+    sunHalo: 0xfef3c7,
+    waterColor: 0xa78bca,
+    waterShimmer: 0xddd6fe,
+    groundLight: 0xf6e4d2,
+    groundDark: 0xf3cfb4,
+    roadLight: 0xfbeedd,
+    roadDark: 0xf3dcc0,
+    roadEdge: 0x8a5a3c,
+    roadLine: 0xffffff,
+    hillBack: 0xcbb3dc,
+    hillFront: 0xb79ccc,
+    accent: 0x8b5cb8,
+    accentCss: '#8b5cb8',
+    propKind: 'ruin',
+    propPrimary: 0xf3e6d0,
+    propSecondary: 0x8b5cb8,
+    chaptersOnly: true,
+  },
+  fire: {
+    id: 'fire',
+    name: 'Fire Castle',
+    skyTop: 0xe58a94,
+    skyMid: 0xf3a78f,
+    skyHorizon: 0xfbc085,
+    sunColor: 0xfde047,
+    sunHalo: 0xfed7aa,
+    waterColor: 0xb45309,
+    waterShimmer: 0xfdba74,
+    groundLight: 0xfcc892,
+    groundDark: 0xfab983,
+    roadLight: 0xfde2b8,
+    roadDark: 0xf8cc94,
+    roadEdge: 0x8f3a2c,
+    roadLine: 0xfff7ed,
+    hillBack: 0x9a7cbc,
+    hillFront: 0x8565ad,
+    accent: 0xb3382c,
+    accentCss: '#b3382c',
+    propKind: 'ruin',
+    propPrimary: 0xa83a34,
+    propSecondary: 0xf59e2e,
+    chaptersOnly: true,
+  },
 };
 
 /** One painted backdrop: public/assets/art/<file>.webp; horizon = its level line, as a share of the height from the top */
@@ -276,6 +353,9 @@ const BACKDROPS: Record<BiomeId, Backdrop> = {
   market: { file: 'bg-market', horizon: 0.452 },
   grove: { file: 'bg-grove', horizon: 0.489 },
   lighthouse: ISLANDS,
+  castle: { file: 'bg-castle-garden', horizon: 0.42 },
+  library: { file: 'bg-spell-library', horizon: 0.55, indoor: true },
+  fire: { file: 'bg-fire-castle', horizon: 0.529 },
 };
 
 export function backdropFor(biomeId: BiomeId): Backdrop {

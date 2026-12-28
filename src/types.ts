@@ -70,7 +70,10 @@ export type BiomeId =
   | 'ruins'
   | 'market'
   | 'grove'
-  | 'lighthouse';
+  | 'lighthouse'
+  | 'castle'
+  | 'library'
+  | 'fire';
 
 export interface StageData {
   index: number;

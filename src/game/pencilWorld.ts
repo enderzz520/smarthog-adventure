@@ -79,7 +79,8 @@ export class PencilWorld {
 
   static preload(scene: Phaser.Scene): void {
     scene.load.image('pw-path', `${DIR}path.webp`);
-    for (const biome of Object.keys(BIOMES)) {
+    for (const { id: biome, chaptersOnly } of Object.values(BIOMES)) {
+      if (chaptersOnly) continue;
       for (let i = 1; i <= PROPS_PER_SHEET; i++) scene.load.image(`pw-prop-${biome}-${i}`, `${DIR}prop-${biome}-${i}.webp`);
     }
   }
