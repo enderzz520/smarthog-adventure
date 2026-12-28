@@ -47,6 +47,7 @@ const SWAPS = {
     ['mt_cJ8CeyRKKs', 'bonus_au_25'],
     ['mt_f4O__f3OU4', 'bonus_au_30'],
     ['bonus_phy_01', 'bonus_phy_09'],
+    ['mt_8bIXVKTdtK', 'mt_dSeFrAWE4v'], // abstract nouns are too hard for the very first stage
   ],
   9: [['mt_Yw1_4Nfsql', 'mt_dlm3NspUyy']],
 };
@@ -109,7 +110,7 @@ function loadPlayableQuestions(bonus) {
   for (const age of [6, 7, 8, 9]) {
     const list = JSON.parse(fs.readFileSync(path.join(QUESTIONS_DIR, `${age}.json`), 'utf8'));
     for (const q of [...list, ...(bonus.get(age) || [])]) {
-      byId.set(q.topicId, { ...q, age, subject: subjectById.get(q.topicId) ?? q.subject });
+      byId.set(q.topicId, { ...q, age, subject: q.subject ?? subjectById.get(q.topicId) });
     }
   }
   return byId;
@@ -234,10 +235,23 @@ function topoSortInterleaved(islandTopics, deps) {
   return ordered;
 }
 
+/** Taken-out questions whose stand-in still practises the same skill, so Year 5 keeps its Helper questions */
+const STAND_INS = {
+  'mt_WfrE_4r-kY': 'y3_minutes_to',
+  mt_AQo4u7O4sM: 'y3_split_times',
+  mt_vXRzMbiPff: 'y3_warmer',
+  mt_kdWoAel3Zl: 'y4_hundredths',
+  mt_TgHxujL81r: 'y4_add_same',
+  mt_ZLqYE7la4Z: 'y4_metres_cm',
+  mt_FHIAv6dfhU: 'y4_both_tables',
+  mt_q9EaJc2FP8: 'y4_three_digits',
+  'mt_-c4Ca_nBzX': 'y4_impossible',
+};
+
 /** Helper questions for the Year 5 island: the island 8 or 9 question on the same topic, or on what that topic builds on. */
 function year5Easier(q, playable, deps) {
   const ids = [q.topic, ...deps.filter((d) => d.topicId === q.topic).map((d) => d.prerequisiteId)];
-  const found = [...new Set(ids)].map((id) => playable.get(id));
+  const found = [...new Set(ids)].map((id) => playable.get(STAND_INS[id] ?? id));
   return found.filter((p) => p && p.age >= YEAR5_HELPER_MIN_AGE && p.subject === q.subject).map((p) => [p.age, p.topicId]);
 }
 
@@ -285,7 +299,7 @@ for (let age = 4; age <= 12; age++) {
   for (const b of bonusItems) {
     qById.set(b.topicId, b);
     islandTopics.push({
-      id: b.topicId,
+      id: b.replaces ?? b.topicId,
       name: b.topicName,
       subject: b.subject,
       domain: b.subject,
@@ -307,9 +321,15 @@ for (let age = 4; age <= 12; age++) {
   }
 
   // A question written for this game takes the exact place of the topic it replaces, so stages and stars stay the same
-  for (const q of qList.filter((x) => x.replaces)) {
+  for (const q of [...qList, ...bonusItems].filter((x) => x.replaces)) {
     ordered[ordered.findIndex((t) => t.id === q.replaces)] = { id: q.topicId, name: q.topicName, subject: q.subject };
   }
+
+  // The bank may name a better subject than the taxonomy
+  ordered.forEach((t, i) => {
+    const subject = qById.get(t.id)?.subject;
+    if (subject) ordered[i] = { ...t, subject };
+  });
 
   const stageSize = age === 4 ? 5 : 10;
   const biomeOffset = (age - 4) * 3;

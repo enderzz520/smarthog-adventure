@@ -249,10 +249,40 @@ function pictureErrors(q) {
   return errors;
 }
 
+/* The length of a door must not give the answer away (Islands 6 to 9; Year 5 has its own rule above) */
+
+/** Names and terms that cannot be made as long as the other one */
+const LENGTH_OK = new Set(['mt_PJZf6WGfzl', 'mt_DbI1kNg_0R']);
+const isNumber = (s) => /^[−$]?\d/.test(s);
+function lengthErrors(island) {
+  const errors = [];
+  const bySubject = Map.groupBy(island.stages.flatMap((s) => s.questions), (q) => q.subject);
+  for (const [subject, questions] of bySubject) {
+    let [longer, shorter] = [0, 0];
+    for (const q of questions) {
+      const [right, wrong] = q.correct === 'left' ? [q.left, q.right] : [q.right, q.left];
+      if (right.length > wrong.length) longer++;
+      if (right.length < wrong.length) shorter++;
+      // Two single words or two numbers are as long as they are
+      if ((!/\s/.test(right) && !/\s/.test(wrong)) || (isNumber(right) && isNumber(wrong)) || LENGTH_OK.has(q.topicId)) continue;
+      const [short, long] = [right.length, wrong.length].sort((a, b) => a - b);
+      if (long >= short * 1.5 && long - short >= 4) errors.push(`${q.topicId}: one door is much longer: "${right}" or "${wrong}"`);
+    }
+    if (Math.abs(longer - shorter) > Math.max(2, 0.3 * Math.max(longer, shorter))) {
+      errors.push(`${subject}: the right door is longer in ${longer} questions and shorter in ${shorter}`);
+    }
+  }
+  return errors;
+}
+
 let doorsWith = 0;
 let doorsWithout = 0;
 for (const file of fs.readdirSync(path.join(ROOT, 'src/data/islands')).sort()) {
   const island = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/islands', file), 'utf8'));
+  for (const e of island.age >= 6 && island.age <= 9 ? lengthErrors(island) : []) {
+    console.error(`[Door lengths] ${island.age}/${e}`);
+    totalErrors++;
+  }
   for (const base of island.stages.flatMap((s) => s.questions)) {
     for (const q of [base, ...(base.variants ?? []).map((v) => ({ ...base, ...v }))]) {
       if (q.emojiLeft) doorsWith++;
