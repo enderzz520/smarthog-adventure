@@ -3565,7 +3565,7 @@ body.has-nav:has(.mg-back, .ch-overlay, .coop-root > :only-child) .nav-bar { dis
 .load-problem p { font-size: 1.05rem; font-weight: 700; }
 .btn.load-refresh { min-height: 96px; font-size: 1.4rem; }
 /* Low, wide screen: flatter island cards, so the row below them shows its icons and titles */
-@media (orientation: landscape) and (max-height: 760px) {
+@media (orientation: landscape) and (max-height: 800px) {
   .screen-world .island-grid .island-card-tag { display: none; }
   .screen-world .island-grid .age-badge { position: absolute; z-index: 1; top: 6px; left: 7px; }
   /* The mascot stands beside the badge, not behind it */
