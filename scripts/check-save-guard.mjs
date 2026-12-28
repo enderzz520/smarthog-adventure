@@ -234,6 +234,61 @@ for (const bad of [text.slice(0, -5), '\u0000%%% not a save']) {
   assert.deepEqual(await mergeInto(onA, await codeOf(onB)), onA);
 }
 
+// 8. A request for a new PIN belongs to this iPad: never exported, and no import, Merge, undo or reset moves it or clears the PIN
+{
+  const at = 1_798_500_000_000;
+  const asked = { ...good, pinForgotAt: at };
+  const { S: old } = await open({ [KEY]: text });
+  assert.equal(old.loadSave().pinForgotAt, 0, 'an old save has no request');
+  const { S } = await open({ [KEY]: asked });
+  assert.equal(S.loadSave().pinForgotAt, at);
+  S.saveState({ ...S.loadSave(), coins: 501 });
+  S.switchHero(S.loadSave(), 'rook');
+  assert.deepEqual([raw().pinForgotAt, S.loadSave().heroId, S.loadSave().pinForgotAt], [at, 'rook', at], 'the same for every hero');
+
+  const json = (code) => Buffer.from(code.split('.')[1], 'base64url').toString();
+  const code = await S.exportSaveCode();
+  assert.ok(!/pinForgotAt|parentPin/.test(json(code)));
+  assert.equal((await S.parseSaveCode(code)).stored.pinForgotAt, 0);
+  // A code written by hand with an earlier request and another PIN, or with none
+  const byHand = (more) => `SMARTHOG1.${Buffer.from(JSON.stringify({ ...good, parentPin: undefined, ...more })).toString('base64url')}`;
+  for (const load of ['applyImportedSave', 'mergeImportedSave']) {
+    for (const more of [{}, { pinForgotAt: 1, parentPin: '5555' }, { pinForgotAt: 0, parentPin: '' }]) {
+      for (const here of [asked, good]) {
+        const { S: L } = await open({ [KEY]: here });
+        L[load](await L.parseSaveCode(byHand(more)));
+        assert.deepEqual([raw().parentPin, raw().pinForgotAt], ['9876', here === asked ? at : 0], load);
+      }
+    }
+  }
+  // Undo: the copy was made with an earlier request, or before anyone asked
+  for (const [then, now] of [[1000, at], [0, at], [1000, 0]]) {
+    const { S: U } = await open({ [KEY]: { ...good, pinForgotAt: then } });
+    U.resetProgress();
+    assert.equal(U.loadSave().pinForgotAt, then, 'a reset leaves the request');
+    U.saveState({ ...U.loadSave(), pinForgotAt: now });
+    assert.equal(U.undoLastReset().coins, 500);
+    assert.deepEqual([raw().parentPin, raw().pinForgotAt], ['9876', now]);
+  }
+  for (const bad of ['1798500000000', null, true, -5, 0.5, 1e300, {}, [at]]) {
+    const { S: B } = await open({ [KEY]: { ...good, pinForgotAt: bad } });
+    assert.deepEqual([B.loadSave().pinForgotAt, B.loadSave().coins, B.loadSave().parentPin], [0, 500, '9876'], `broken: ${bad}`);
+  }
+  const { S: noPin } = await open({ [KEY]: { ...asked, parentPin: '' } });
+  assert.equal(noPin.loadSave().pinForgotAt, 0, 'no PIN, nothing to forget');
+
+  // An older page, still stored on the iPad, can write this save. It only loses the request
+  const { S: V } = await open({ [KEY]: asked });
+  assert.equal(V.saveState(V.loadSave()), true);
+  assert.deepEqual([raw().saveVersion, raw().pinForgotAt], [2, at], 'still version 2, so an older page is not read-only');
+  const before = V.loadSave();
+  const { pinForgotAt: _lost, ...byOldPage } = raw();
+  const { S: after, problems } = await open({ [KEY]: byOldPage });
+  assert.deepEqual(after.loadSave(), { ...before, pinForgotAt: 0 }, 'the PIN and everything else stay');
+  assert.equal(after.loadSave().parentPin, '9876');
+  assert.deepEqual(problems, []);
+}
+
 // The old ?santa=preview address opens the real save, and leaves the copy an earlier preview made as it was
 {
   const copyKey = `${KEY}_santa_preview`;

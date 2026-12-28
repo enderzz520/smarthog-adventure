@@ -143,6 +143,8 @@ export interface SaveState {
   coupons: CouponRecord[];
   /** Shared parent PIN for real-world coupons (empty until a parent sets it) */
   parentPin: string;
+  /** When someone asked for a new PIN because it was forgotten, in ms of the site's own time; 0 = nobody. Stays on this device like the PIN. */
+  pinForgotAt: number;
   /** Per-hero outfit presets (max 3), wishlist goal & mini-game progress */
   presets: OutfitPreset[];
   wishlistId?: string;
