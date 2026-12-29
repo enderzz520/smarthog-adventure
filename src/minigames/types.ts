@@ -1,5 +1,6 @@
 import { artText, drawnEl as el } from '../ui/dom';
 import { DAILY, DAILY_COUNT } from './award';
+import type { HintLog } from './hints';
 
 /** Today's puzzles: the main one and two harder extras. */
 export interface DailyCtx {
@@ -19,8 +20,10 @@ export interface GameCtx {
   /** She has never solved a puzzle in this game */
   firstTime: boolean;
   daily: DailyCtx;
+  /** Hints that gave an answer away */
+  hints: HintLog;
   /** Report a finished level (or first free-play milestone when levelIndex is undefined). Returns coins granted. */
-  complete: (levelIndex: number | undefined, stars: number, badgeText?: string) => number;
+  complete: (levelIndex: number | undefined, stars: number, badgeText?: string, hinted?: boolean) => number;
   back: () => void;
 }
 

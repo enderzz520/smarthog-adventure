@@ -12,7 +12,8 @@ import { renderSudoku, SUDOKU_PUZZLES } from './sudoku';
 import { renderTangram } from './tangram';
 import { TANGRAM_PUZZLES } from './tangramShapes';
 import { renderWordWheel, WORDWHEEL_PUZZLES } from './wordwheel';
-import { doneOn, startGrade, WIN_COINS, type MiniGameAward } from './award';
+import { DAILY, doneOn, startGrade, WIN_COINS, type MiniGameAward } from './award';
+import { hintLog, puzzleKey, type Hinted } from './hints';
 import type { GameCtx, GameView } from './types';
 
 export interface MiniGameHubOptions {
@@ -42,6 +43,7 @@ export function todayKey(d = new Date()): string {
 export function renderMiniGameHub(opts: MiniGameHubOptions): { element: HTMLElement; cleanup: () => void } {
   let save = opts.save;
   let active: GameView | null = null;
+  const hinted = new Map<string, Hinted>();
   const root = el('div', { className: `mg-root${save.reducedMotion ? ' mg-calm' : ''}` });
 
   const solvedToday = (id: MiniGameId): number[] => doneOn(save.miniGames.daily[id], todayKey());
@@ -60,20 +62,24 @@ export function renderMiniGameHub(opts: MiniGameHubOptions): { element: HTMLElem
     closeGame();
     playSfx('click', save.muted);
     const date = todayKey();
+    const levelsDone = () => save.miniGames.levelsDone[id] ?? [];
+    const grade = startGrade(levelsDone().length, game.levels);
     const ctx: GameCtx = {
       muted: save.muted,
       reducedMotion: save.reducedMotion,
-      levelsDone: () => save.miniGames.levelsDone[id] ?? [],
+      levelsDone,
       firstTime: !save.miniGames.starsByGame[id],
       daily: {
         date,
-        grade: startGrade(save.miniGames.levelsDone[id]?.length ?? 0, game.levels),
+        grade,
         done: () => solvedToday(id),
       },
+      hints: hintLog(hinted, puzzleKey(id, date, grade), (level) =>
+        level < DAILY ? !levelsDone().includes(level) : level === DAILY && !doneOn(save.miniGames.daily[id], date).includes(0)),
       back: showHub,
-      complete: (levelIndex, starsEarned, badgeText) => {
+      complete: (levelIndex, starsEarned, badgeText, hinted) => {
         const before = save.coins;
-        save = opts.onAward({ gameId: id, levelIndex, date, starsEarned, badgeText });
+        save = opts.onAward({ gameId: id, levelIndex, date, starsEarned, badgeText, hinted });
         return save.coins - before;
       },
     };

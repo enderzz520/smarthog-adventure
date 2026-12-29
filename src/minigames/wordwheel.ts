@@ -1,9 +1,9 @@
 import './wordwheel.css';
 import { playNote, playSfx, speakExplanation, stopSpeech } from '../audio';
 import { drawnEl as el, setDrawn } from '../ui/dom';
-import { DAILY } from './award';
+import { DAILY, HINTED_STARS } from './award';
 import { dailyWheel } from './daily';
-import { celebrate, createScope, gameShell, levelChips, levelName, openingLevel, svg, tomorrowNote, type GameCtx, type GameView } from './types';
+import { celebrate, createScope, gameShell, levelChips, levelName, openingLevel, starText, svg, tomorrowNote, type GameCtx, type GameView } from './types';
 
 /** Row/column of the first letter; `h` reads right, `v` reads down. */
 export interface WheelWord { word: string; r: number; c: number; dir: 'h' | 'v'; clue: string }
@@ -232,9 +232,11 @@ export function renderWordWheel(ctx: GameCtx): GameView {
   }
 
   function win(): void {
-    const coins = ctx.complete(level, 3, puzzle.theme);
+    const mostHinted = ctx.hints.most(level, cells.size);
+    const stars = mostHinted ? HINTED_STARS : 3;
+    const coins = ctx.complete(level, stars, puzzle.theme, mostHinted);
     playSfx('victory', ctx.muted);
-    setDrawn(shell.status, `${puzzle.theme}: every word found! ⭐⭐⭐${tomorrowNote(level)}`);
+    setDrawn(shell.status, `${puzzle.theme}: every word found! ${starText(stars)}${tomorrowNote(level)}`);
     celebrate(shell.root, scope, `${levelName(level)} solved!`, coins);
     drawChips();
   }
@@ -348,10 +350,12 @@ export function renderWordWheel(ctx: GameCtx): GameView {
       setDrawn(shell.status, `💡 All the letters are showing — now spell ${order[0].word}!`);
       return;
     }
-    hinted.add(hidden(w)!);
+    const key = hidden(w)!;
+    hinted.add(key);
+    const note = ctx.hints.give(level, [...cells.keys()].indexOf(key), cells.size);
     playSfx('click', ctx.muted);
     select(w);
-    setDrawn(shell.status, `💡 ${w.clue} (${w.word.length} letters)`);
+    setDrawn(shell.status, `💡 ${w.clue} (${w.word.length} letters)${note && `.${note}`}`);
   }
 
   function sayClue(): void {

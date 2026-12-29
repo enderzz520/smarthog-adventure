@@ -288,6 +288,7 @@
   "rarityRare": "Rare",
   "rarityEpic": "Epic!",
   "postCoins": "+{coins} {coins|coin|coins}",
+  "postHadLossCoins": "You already have today's coins from this stage. Clear it to get more!",
   "postChest": "You won a {chest}!",
   "postOpenChest": "Open it now",
   "postOpenChestOne": "Open 1 chest",

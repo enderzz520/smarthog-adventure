@@ -1,7 +1,7 @@
 import './sudoku.css';
 import { playNote, playSfx } from '../audio';
 import { drawnEl as el, setDrawn } from '../ui/dom';
-import { DAILY } from './award';
+import { DAILY, HINTED_STARS } from './award';
 import { dailySudoku } from './daily';
 import { boardLines } from './pencil';
 import { celebrate, createScope, gameShell, levelChips, levelName, openingLevel, starText, tomorrowNote, type GameCtx, type GameView } from './types';
@@ -131,12 +131,16 @@ export function renderSudoku(ctx: GameCtx): GameView {
     return grid.every((v) => v !== 0) && firstConflict() == null;
   }
 
+  const openSquares = () => given.filter((isGiven) => !isGiven).length;
+
   function maybeWin(): void {
     if (won || !isSolved()) return;
     won = true;
-    const coins = ctx.complete(level, 3, n === 4 ? '4×4 Sudoku' : '6×6 Sudoku');
+    const hinted = ctx.hints.most(level, openSquares());
+    const stars = hinted ? HINTED_STARS : 3;
+    const coins = ctx.complete(level, stars, n === 4 ? '4×4 Sudoku' : '6×6 Sudoku', hinted);
     playSfx('victory', ctx.muted);
-    setDrawn(shell.status, `You solved it! ${starText(3)}${tomorrowNote(level)}`);
+    setDrawn(shell.status, `You solved it! ${starText(stars)}${tomorrowNote(level)}`);
     celebrate(shell.root, scope, `${levelName(level)} solved!`, coins);
     drawChips();
   }
@@ -284,6 +288,7 @@ export function renderSudoku(ctx: GameCtx): GameView {
     const index = selected != null && open.includes(selected) ? selected : (open.find((i) => grid[i] === 0) ?? open[0]);
     pushHistory();
     grid[index] = solution[index];
+    const note = ctx.hints.give(level, index, openSquares());
     selected = index;
     won = false;
     const sym = symbol(grid[index]);
@@ -295,8 +300,8 @@ export function renderSudoku(ctx: GameCtx): GameView {
     playNote(NOTES[grid[index] - 1], 0.16, 'triangle', ctx.muted);
     const where = whereOf(index);
     setDrawn(shell.status, where
-      ? `💡 ${sym} belongs here. Another ${sym} is already in this ${where}!`
-      : `💡 ${sym} belongs here. Check the row, column, and box.`);
+      ? `💡 ${sym} belongs here. Another ${sym} is already in this ${where}!${note}`
+      : `💡 ${sym} belongs here. Check the row, column, and box.${note}`);
   }
 
   function undo(): void {

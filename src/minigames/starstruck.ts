@@ -1,7 +1,7 @@
 import './starstruck.css';
 import { playNote, playSfx, speakExplanation, stopSpeech } from '../audio';
 import { drawnEl as el, setDrawn } from '../ui/dom';
-import { DAILY } from './award';
+import { DAILY, HINTED_STARS } from './award';
 import { dailyStars } from './daily';
 import { boardLines } from './pencil';
 import { celebrate, createScope, gameShell, levelChips, levelName, openingLevel, starText, tomorrowNote, type GameCtx, type GameView } from './types';
@@ -230,10 +230,12 @@ export function renderStarstruck(ctx: GameCtx): GameView {
     paint();
     drawChips();
     if (isWin(p, board)) {
-      setDrawn(shell.status, `Garden glowing! ${starText(3)}${tomorrowNote(level)}`);
+      const hinted = ctx.hints.most(level, sizeOf(p));
+      const stars = hinted ? HINTED_STARS : 3;
+      setDrawn(shell.status, `Garden glowing! ${starText(stars)}${tomorrowNote(level)}`);
       if (!awarded) {
         awarded = true;
-        const coins = ctx.complete(level, 3, p.title);
+        const coins = ctx.complete(level, stars, p.title, hinted);
         playSfx('victory', ctx.muted);
         celebrate(shell.root, scope, `${level < DAILY ? p.title : levelName(level)} solved!`, coins);
         drawChips();
@@ -316,13 +318,14 @@ export function renderStarstruck(ctx: GameCtx): GameView {
       if (board[r][c] === 1) continue;
       snapshot();
       board[r][c] = 1;
+      const note = ctx.hints.give(level, r, sizeOf(p));
       hintAt = `${r},${c}`;
       focusR = r;
       focusC = c;
       const patch = PATCH[regionAt(p, r, c)] ?? PATCH[0];
       afterMove('star');
       if (!isWin(p, board)) {
-        setDrawn(shell.status, `💡 A star fits in row ${r + 1} on the ${patch.icon} patch — it has space around it.`);
+        setDrawn(shell.status, `💡 A star fits in row ${r + 1} on the ${patch.icon} patch — it has space around it.${note}`);
       }
       return;
     }

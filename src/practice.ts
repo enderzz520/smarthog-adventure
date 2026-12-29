@@ -1,7 +1,9 @@
 import { freshNumbers, swapSides } from './game/adaptive';
+import { puzzleQuestion } from './game/puzzleGate';
 import { isMastered, rightOnTwoDays } from './learning';
+import { localDateKey } from './rewards';
 import { currentIslandAge, questionsFromCurrentStage, toQuestions, type AdventureSave, type LoadIsland } from './today';
-import type { IslandData, QuestionItem, StageData } from './types';
+import type { IslandData, QuestionItem, StageData, TopicRecord } from './types';
 
 export const SHEET_SIZE = 10;
 
@@ -13,12 +15,21 @@ export interface PracticeSheet {
   age: number;
 }
 
+/** Missed, and not yet right on two days since. */
+const stillWeak = (rec: TopicRecord | undefined): boolean => Boolean(rec && rec.badDays.length > 0 && !rightOnTwoDays(rec));
+
+/** The old mistakes of one island: in its Review Cove, or still weak in the answer log. */
+function isMistakeOn(save: AdventureSave, age: number): (id: string) => boolean {
+  const missedIds = new Set(save.missedByIsland[String(age)] ?? []);
+  return (id) => missedIds.has(id) || stillWeak(save.learning.topics[id]);
+}
+
 /** Latest misses first, with sides swapped, so a remembered left or right does not help. Numbers follow what she saw last. */
 export async function pickPracticeSheet(save: AdventureSave, loadIsland: LoadIsland): Promise<PracticeSheet> {
   const { topics } = save.learning;
   const lastMiss = (id: string) => topics[id]?.badDays.at(-1) ?? '';
   const refs = Object.entries(topics)
-    .filter(([, r]) => r.badDays.length > 0 && !rightOnTwoDays(r))
+    .filter(([, r]) => stillWeak(r))
     .map(([id, r]) => ({ id, age: r.age }));
   for (const [age, ids] of Object.entries(save.missedByIsland)) {
     // Misses from before the answer log existed have no date, so they sort last
@@ -91,12 +102,8 @@ export function fillShortStage(save: AdventureSave, island: IslandData, stage: S
   if (island.age === 4 || missing <= 0) return stage;
   const { topics } = save.learning;
   const own = new Set(stage.questions.map((q) => q.topicId));
-  const missedIds = new Set(save.missedByIsland[String(island.age)] ?? []);
-  const rank = ({ topicId }: QuestionItem) => {
-    const rec = topics[topicId];
-    if (missedIds.has(topicId) || (rec && rec.badDays.length > 0 && !rightOnTwoDays(rec))) return 0;
-    return rec ? 1 : 2;
-  };
+  const isMistake = isMistakeOn(save, island.age);
+  const rank = ({ topicId }: QuestionItem) => (isMistake(topicId) ? 0 : topics[topicId] ? 1 : 2);
   const review = island.stages
     .filter((s) => s.index < stage.index)
     .reverse() // for topics without a record, the latest stages come first
@@ -104,4 +111,53 @@ export function fillShortStage(save: AdventureSave, island: IslandData, stage: S
     .filter((q) => !own.has(q.topicId))
     .sort((a, b) => rank(a) - rank(b) || (topics[a.topicId]?.at ?? 0) - (topics[b.topicId]?.at ?? 0));
   return { ...stage, questions: [...stage.questions, ...review.slice(0, missing)] };
+}
+
+/** At most this many old mistakes from other stages in one stage */
+const OLD_PER_STAGE = 2;
+
+/**
+ * Old mistakes of this island take the place of up to two questions, so the early ones get a turn as well: the one that has
+ * waited longest comes first, and none she has met today. Questions she knows make room before new ones; a new one that
+ * made room is still in its stage when she plays it again.
+ */
+export function bringBackMistakes(save: AdventureSave, island: IslandData, stage: StageData, today = localDateKey()): StageData {
+  if (island.age === 4) return stage;
+  const { topics } = save.learning;
+  const isMistake = isMistakeOn(save, island.age);
+  const inStage = new Set(stage.questions.map((q) => q.topicId));
+  const native = new Set(island.stages.find((s) => s.index === stage.index)?.questions.map((q) => q.topicId));
+  const played = island.stages.filter((s) => s.index === stage.index || save.stageStars[`${island.age}-${s.index}`]);
+  const met = new Map(played.flatMap((s) => s.questions).map((q) => [q.topicId, q]));
+  const metToday = (id: string) => topics[id]?.okDays.includes(today) || topics[id]?.badDays.includes(today);
+  const logged = Object.keys(topics).filter((id) => topics[id].age === island.age);
+  const waiting = [...new Set([...(save.missedByIsland[String(island.age)] ?? []), ...logged])]
+    .filter((id) => isMistake(id) && !inStage.has(id) && !metToday(id))
+    // Misses from before the answer log existed have no time: they have waited longest
+    .sort((a, b) => (topics[a]?.at ?? 0) - (topics[b]?.at ?? 0))
+    .flatMap((id) => met.get(id) ?? puzzleQuestion(id) ?? []);
+
+  const questions = [...stage.questions];
+  // Where old mistakes from other stages are already (fillShortStage, replayMix)
+  const places = questions.flatMap((q, i) => (!q.puzzle && !native.has(q.topicId) && isMistake(q.topicId) ? [i] : []));
+  for (const old of waiting.slice(0, Math.max(0, OLD_PER_STAGE - places.length))) {
+    // Known first, then new ones replayMix took from another stage, then new ones of this stage; the same subject inside each
+    const cost = (i: number) => {
+      const { topicId, subject } = questions[i];
+      return (topics[topicId] ? 0 : native.has(topicId) ? 4 : 2) + (subject === old.subject ? 0 : 1);
+    };
+    const [place] = questions
+      .map((_, i) => i)
+      .filter((i) => {
+        const q = questions[i];
+        const isFixed = q.puzzle || isMistake(q.topicId) || (q.teach && !topics[q.topicId]);
+        return i > 0 && !isFixed && places.every((p) => Math.abs(p - i) > 1);
+      })
+      .sort((a, b) => cost(a) - cost(b));
+    if (place === undefined) break;
+    // She has met it, so it does not use up one of the two teach cards of a run
+    questions[place] = { ...old, teach: undefined };
+    places.push(place);
+  }
+  return questions.some((q, i) => q !== stage.questions[i]) ? { ...stage, questions } : stage;
 }

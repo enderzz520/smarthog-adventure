@@ -932,8 +932,9 @@ function createRewards(award: StageAward, chests: ChestRarity[], onOpenChest: ()
       award.checkIn
         ? el('p', { className: 'checkin-banner', text: `📅 ${t('checkInBanner', { days: award.checkIn.days, coins: award.checkIn.coins })}` })
         : null,
-      el('span', { className: 'coin-pill coin-pill-lg', children: [artText(`🪙 ${t('postCoins', { coins: award.coins })}`)] }),
-      el('span', { className: 'xp-pill', children: [artText(`⚔️ ${t('postXp', { xp: award.xp })}`, '⚔️', () => inlineArt(uiArt('xp')))] }),
+      award.coins > 0 ? el('span', { className: 'coin-pill coin-pill-lg', children: [artText(`🪙 ${t('postCoins', { coins: award.coins })}`)] }) : null,
+      award.xp > 0 ? el('span', { className: 'xp-pill', children: [artText(`⚔️ ${t('postXp', { xp: award.xp })}`, '⚔️', () => inlineArt(uiArt('xp')))] }) : null,
+      award.hadLossCoins ? el('p', { className: 'post-sub', text: t('postHadLossCoins') }) : null,
     ]),
     chest: chestRow.some(Boolean) ? row(chestRow) : null,
   };
