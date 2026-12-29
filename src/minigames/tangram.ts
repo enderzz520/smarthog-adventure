@@ -1,6 +1,6 @@
 import { playNote, playSfx } from '../audio';
 import { drawnEl as el, setDrawn } from '../ui/dom';
-import { DAILY } from './award';
+import { DAILY, HINTED_STARS } from './award';
 import { dailyTangram } from './daily';
 import { handLine, pencils } from './pencil';
 import { centroid, rotationFor, SET, shapeAt, shapeKey, TANGRAM_PUZZLES, type PieceType, type Pt, type TangramPuzzle } from './tangramShapes';
@@ -25,6 +25,8 @@ export function renderTangram(ctx: GameCtx): GameView {
   let selected: Piece | null = null;
   let pieces: Piece[] = [];
   let slots: Slot[] = [];
+  /** Spots she fills herself; the others are filled from the start */
+  let open = 0;
 
   const board = svg('svg', { viewBox: '0 0 17.6 9', class: 'mg-tangram-board', role: 'img' });
   const targetLayer = svg('g');
@@ -62,8 +64,9 @@ export function renderTangram(ctx: GameCtx): GameView {
   }
 
   function solved(): void {
-    const stars = hints === 0 ? 3 : 2;
-    const coins = ctx.complete(level, stars, `${puzzle.icon} ${puzzle.name} Builder`);
+    const hinted = ctx.hints.most(level, open);
+    const stars = hinted ? HINTED_STARS : hints === 0 ? 3 : 2;
+    const coins = ctx.complete(level, stars, `${puzzle.icon} ${puzzle.name} Builder`, hinted);
     playSfx('victory', ctx.muted);
     setDrawn(shell.status, `You built the ${puzzle.name}! ${starText(stars)}${level < DAILY ? '' : ' What does it look like to you?'}${tomorrowNote(level)}`);
     sparkle();
@@ -149,7 +152,8 @@ export function renderTangram(ctx: GameCtx): GameView {
     const match = pieces.find((p) => !p.locked && p.type === slot.type);
     match?.g.classList.add('is-hinted');
     if (match) select(match);
-    setDrawn(shell.status, '💡 The glowing piece fits the dotted spot. Spin it until it matches!');
+    const note = ctx.hints.give(level, slots.indexOf(slot), open, false);
+    setDrawn(shell.status, `💡 The glowing piece fits the dotted spot. Spin it until it matches!${note}`);
     scope.timeout(() => {
       hintLayer.replaceChildren();
       match?.g.classList.remove('is-hinted');
@@ -198,6 +202,7 @@ export function renderTangram(ctx: GameCtx): GameView {
       p.g.classList.add('is-locked');
       place(p);
     }
+    open = slots.length - prefill;
     hintBtn.hidden = index < 0;
     madeBtn.hidden = index >= 0;
     drawChips();

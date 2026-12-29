@@ -1,6 +1,6 @@
 import { playNote, playSfx } from '../audio';
 import { drawnEl as el, setDrawn } from '../ui/dom';
-import { DAILY } from './award';
+import { DAILY, HINTED_STARS } from './award';
 import { CODER_LEVELS, cost, repeatsFor, runProgram, type Block, type Dir, type Outcome } from './coderLevels';
 import { dailyCoder } from './daily';
 import { celebrate, createScope, gameShell, levelChips, levelName, openingLevel, starText, tomorrowNote, type GameCtx, type GameView } from './types';
@@ -129,8 +129,9 @@ export function renderCoder(ctx: GameCtx): GameView {
       playBtn.textContent = '▶️ Play';
       const last = run.steps[run.steps.length - 1];
       if (run.outcome === 'win') {
-        const stars = cost(program) <= cost(lv.solution) ? 3 : 2;
-        const coins = ctx.complete(level, stars, '🧭 Path Coder');
+        const hinted = ctx.hints.most(level, lv.solution.length);
+        const stars = hinted ? HINTED_STARS : cost(program) <= cost(lv.solution) ? 3 : 2;
+        const coins = ctx.complete(level, stars, '🧭 Path Coder', hinted);
         playSfx('victory', ctx.muted);
         setDrawn(shell.status, `Treasure! 🎁 ${starText(stars)}${tomorrowNote(level)}`);
         celebrate(shell.root, scope, `${levelName(level)} solved!`, coins);
@@ -147,11 +148,19 @@ export function renderCoder(ctx: GameCtx): GameView {
   function hint(): void {
     const sol = lv.solution;
     const i = program.findIndex((blk, k) => !sol[k] || blockText(blk) !== blockText(sol[k]));
+    const next = i >= 0 ? i : program.length;
+    // A path of one block: she hears it before the hint that gives it all away
+    const first = sol[next] && sol.length === 1 ? ctx.hints.warn(level, 1) : '';
+    if (first) {
+      setDrawn(shell.status, `💡 One block is the whole path here!${first}`);
+      return;
+    }
+    const note = sol[next] ? ctx.hints.give(level, next, lv.solution.length) : '';
     if (i >= 0) {
       drawProgram(-1, i);
-      setDrawn(shell.status, `💡 Try tweaking step ${i + 1}. ${sol[i] ? `One path uses ${blockText(sol[i])} there.` : ''}`);
+      setDrawn(shell.status, `💡 Try tweaking step ${i + 1}. ${sol[i] ? `One path uses ${blockText(sol[i])} there.${note}` : ''}`);
     } else if (program.length < sol.length) {
-      setDrawn(shell.status, `💡 Next, try ${blockText(sol[program.length])}`);
+      setDrawn(shell.status, `💡 Next, try ${blockText(sol[program.length])}.${note}`);
     } else {
       setDrawn(shell.status, '💡 Looks great — press ▶️ Play!');
     }
