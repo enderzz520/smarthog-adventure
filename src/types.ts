@@ -132,7 +132,7 @@ export interface SaveState {
   streakDays: number;
   /** Last check-in date as YYYY-MM-DD in local time; empty if never */
   lastCheckIn: string;
-  /** Check-in, basket, material drops, pet finds and finished jobs of the last days (src/dayMarks.ts) */
+  /** Check-in, basket, material drops, pet finds, finished jobs and coins for lost stages of the last days (src/dayMarks.ts) */
   dayMarks: DayMarks;
   /** Unopened chests, by rarity */
   chests: ChestRarity[];
