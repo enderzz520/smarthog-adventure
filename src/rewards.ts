@@ -218,7 +218,7 @@ function isReplayWin(res: StageResult, prevStars: number): boolean {
   return !res.isReview && res.won !== false && prevStars > 0;
 }
 
-/** A lost first attempt still pays for the right answers. Boss-only retries and replays pay nothing extra. */
+/** A stage not cleared yet, lost, still pays for the right answers: XP each time, coins once a day (awardStage). Boss-only retries and replays pay nothing extra. */
 function isPaidLoss(res: StageResult, prevStars: number): boolean {
   return !res.isReview && res.won === false && prevStars <= 0 && !res.bossOnly;
 }
@@ -426,6 +426,8 @@ export interface CheckInAward {
 
 export interface StageAward {
   coins: number;
+  /** A lost stage whose coins for today were given before */
+  hadLossCoins?: boolean;
   /** Paid on top of `coins` and `xp` */
   speedBonus: { coins: number; xp: number };
   chest: ChestRarity | null;
@@ -482,10 +484,16 @@ export function applyCheckIn(
 export function awardStage(
   save: SaveState,
   res: StageResult,
-  prevStars = 0
+  prevStars = 0,
+  today = localDateKey()
 ): { save: SaveState; award: StageAward } {
   const xp = xpForResult(res, prevStars);
-  const coins = coinsForResult(res, prevStars);
+  // Coins for a lost stage come once a day for each stage. A loss that gives none leaves no mark.
+  const isLoss = !res.isReview && res.won === false && prevStars <= 0;
+  const lossMark = `loss-${res.age}-${res.stageIndex}`;
+  const hadLossCoins = isLoss && markOf(save.dayMarks, today, lossMark) > 0;
+  const coins = hadLossCoins ? 0 : coinsForResult(res, prevStars);
+  const dayMarks = isLoss && coins > 0 ? setMark(save.dayMarks, today, lossMark) : save.dayMarks;
   const speedBonus = speedBonusForResult(res, prevStars);
   const levelBefore = levelFromXp(save.xp).level;
   const levelAfter = levelFromXp(save.xp + xp + speedBonus.xp).level;
@@ -495,10 +503,11 @@ export function awardStage(
   if (!res.isReview && xp > 0) {
     for (let lv = levelBefore + 1; lv <= levelAfter; lv++) chests.push(lv % 5 === 0 ? 'gold' : 'silver');
   }
-  const staged: SaveState = { ...save, coins: save.coins + coins + speedBonus.coins, xp: save.xp + xp + speedBonus.xp, chests };
-  const checked = applyCheckIn(staged);
+  const staged: SaveState = { ...save, dayMarks, coins: save.coins + coins + speedBonus.coins, xp: save.xp + xp + speedBonus.xp, chests };
+  const checked = applyCheckIn(staged, today);
   const award: StageAward = {
     coins,
+    hadLossCoins,
     speedBonus,
     chest,
     xp,

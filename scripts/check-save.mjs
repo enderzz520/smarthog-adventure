@@ -12,7 +12,7 @@ registerHooks({
 const KEY = 'marble_island_run_save_v1';
 const store = new Map();
 globalThis.window = {
-  localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) },
+  localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) },
 };
 const S = await import('../src/storage.ts');
 const raw = () => JSON.parse(store.get(KEY));
@@ -94,6 +94,49 @@ assert.deepEqual([chestsAt(1), chestsAt(3)], [1, 2]);
 S.saveState(S.recordStageResult({ ...ten(3), stageIndex: 9, clearedTopicIds: [], missedTopicIds: [], missedDetails: [] }, []));
 assert.ok(!store.get(KEY).includes('rightAtSpeeds') && !store.get(KEY).includes('speedBonus'));
 store.set(KEY, beforeSpeed);
+
+// 1e. A lost stage gives its coins once a day for each hero and stage; XP comes every time
+{
+  const [A, B] = ['2027-02-01', '2027-02-02'];
+  /** Through the store after every run, as in the game. Returns [coins, XP, "had them today"] */
+  const lose = (day, change = {}, prev = 0) => {
+    const { save: after, award } = awardStage(S.loadSave(), { ...loss, ...change }, prev, day);
+    S.saveState(after);
+    return [award.coins, award.xp, award.hadLossCoins];
+  };
+  const markA = () => S.loadSave().dayMarks[A];
+  store.set(KEY, JSON.stringify({ heroId: 'marble', profiles: {} }));
+  assert.deepEqual(lose(A, { correctCount: 0 }), [0, 0, false], 'nothing right');
+  assert.deepEqual(markA(), { checkIn: 1 }, '... does not use up the day');
+  assert.deepEqual([lose(A), lose(A), lose(A, { correctCount: 10 })], [[9, 5, false], [0, 5, true], [0, 5, true]]);
+  assert.deepEqual(markA(), { checkIn: 1, 'loss-8-0': 1 });
+  assert.deepEqual([lose(A, { stageIndex: 1 }), lose(A, { age: 10 })], [[9, 5, false], [9, 5, false]], 'other stages, also of the Year 5 island, have their own');
+  assert.deepEqual([lose(B), lose(B), lose(A), lose(B)], [[9, 5, false], [0, 5, true], [0, 5, true], [0, 5, true]], 'the next day gives again; setting the date back does not');
+  assert.deepEqual([lose(A, { bossOnly: true }), lose(A, { isReview: true }), lose(A, {}, 2)], [[0, 0, true], [0, 0, false], [0, 0, false]], 'Boss retry, practice, replay');
+  // Clearing it pays in full, whatever was lost before
+  assert.deepEqual(lose(A, { won: true, stars: 3 }), [50, 75, false]);
+  assert.deepEqual(lose(A, { won: true, stars: 3 }, 2), [10, 60, false]);
+
+  // Kept in a save code and after "undo the reset"; a Merge leaves this iPad's coins and marks as they are
+  const { coins, dayMarks } = S.loadSave();
+  const lossCode = await S.exportSaveCode();
+  S.resetProgress();
+  assert.deepEqual(S.loadSave().dayMarks, {});
+  S.undoLastReset();
+  assert.deepEqual([S.loadSave().coins, S.loadSave().dayMarks], [coins, dayMarks], 'reset undone');
+  store.set(KEY, '{}');
+  S.applyImportedSave(await S.parseSaveCode(lossCode));
+  assert.deepEqual([S.loadSave().dayMarks, lose(A)], [dayMarks, [0, 5, true]], 'save code');
+  S.mergeImportedSave(await S.parseSaveCode(lossCode));
+  assert.deepEqual(lose(A), [0, 5, true], 'after a Merge');
+  // Each hero, a guest too, has her own
+  for (const heroId of ['smarthog', 'rosebud']) {
+    S.switchHero(S.loadSave(), heroId);
+    assert.equal(S.loadSave().heroId, heroId);
+    assert.deepEqual([lose(A), lose(A)], [[9, 5, false], [0, 5, true]], heroId);
+  }
+  store.set(KEY, beforeSpeed);
+}
 
 // 2. One run by Mia (two right, one wrong, one never reached) touches only Mia
 const q = (topicId, subject) => ({ topicId, subject });

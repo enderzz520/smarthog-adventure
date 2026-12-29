@@ -2,7 +2,7 @@ import './jigsaw.css';
 import { playNote, playSfx } from '../audio';
 import { mulberry32 } from '../random';
 import { ART_ASSETS, drawnEl as el, setDrawn } from '../ui/dom';
-import { DAILY } from './award';
+import { DAILY, HINTED_STARS } from './award';
 import { dailyJigsaw } from './daily';
 import { SCENES } from './pictures';
 import { celebrate, createScope, gameShell, levelChips, openingLevel, starText, tomorrowNote, type GameCtx, type GameView } from './types';
@@ -169,6 +169,8 @@ export function renderJigsaw(ctx: GameCtx): GameView {
   let loadToken = 0;
   let shuffleSalt = 0;
   let slots: number[] = [];
+  /** Pieces out of place at the very start; a reshuffle does not change it */
+  let misplaced = 0;
   let tileCanvases: HTMLCanvasElement[] = [];
   let slotBtns: HTMLButtonElement[] = [];
   let selectedSlot = -1;
@@ -317,8 +319,10 @@ export function renderJigsaw(ctx: GameCtx): GameView {
 
     if (won) {
       playSfx('victory', ctx.muted);
-      const coins = ctx.complete(levelIdx, 3, puzzle.title);
-      setDrawn(shell.status, `🎉 ${puzzle.title} complete! ${starText(3)}${tomorrowNote(levelIdx)}`);
+      const hinted = ctx.hints.most(levelIdx, misplaced);
+      const stars = hinted ? HINTED_STARS : 3;
+      const coins = ctx.complete(levelIdx, stars, puzzle.title, hinted);
+      setDrawn(shell.status, `🎉 ${puzzle.title} complete! ${starText(stars)}${tomorrowNote(levelIdx)}`);
       drawChips();
       scope.timeout(() => {
         celebrate(shell.root, scope, `${puzzle.title} complete!`, coins);
@@ -374,7 +378,8 @@ export function renderJigsaw(ctx: GameCtx): GameView {
     setPeek(false);
     playSfx('gentle', ctx.muted);
     syncClasses();
-    setDrawn(shell.status, '💡 Move the glowing piece to the dashed spot!');
+    const note = ctx.hints.give(levelIdx, targetSlot, misplaced);
+    setDrawn(shell.status, `💡 Move the glowing piece to the dashed spot!${note}`);
     scope.timeout(() => {
       if (hintSeq === seq) {
         hintFrom = -1;
@@ -391,6 +396,7 @@ export function renderJigsaw(ctx: GameCtx): GameView {
     const count = puzzle.cols * puzzle.rows;
     const seed = (puzzle.seed ?? (levelIdx + 1) * 1009) + shuffleSalt * 97;
     slots = shuffleSlots(count, seed);
+    if (shuffleSalt === 0) misplaced = count - countInPlace();
     selectedSlot = -1;
     hintFrom = -1;
     hintTo = -1;

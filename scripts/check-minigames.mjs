@@ -2,6 +2,7 @@
 // Run: npm run check:minigames
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 
 registerHooks({ resolve: (spec, ctx, next) => next(/^\.\.?\/[\w/]+$/.test(spec) ? `${spec}.ts` : spec, ctx) });
@@ -12,7 +13,7 @@ const K = await import('../src/minigames/coderLevels.ts');
 const T = await import('../src/minigames/tangramShapes.ts');
 const { PICTURES } = await import('../src/minigames/pictures.ts');
 const P = await import('../src/coop/daily.ts');
-const { DAILY, recordWin, solveDaily, startGrade } = await import('../src/minigames/award.ts');
+const { DAILY, HINTED_COINS, HINTED_STARS, recordWin, solveDaily, startGrade } = await import('../src/minigames/award.ts');
 const C = await import('../src/economy/contracts.ts');
 const R = await import('../src/rewards.ts');
 const S = await import('../src/storage.ts');
@@ -244,6 +245,78 @@ assert.deepEqual([play('sudoku', DAILY, '2026-12-27'), play('sudoku', DAILY, '20
 assert.equal(play('rhythm', undefined), 0, 'free play');
 assert.deepEqual(save.miniGames.daily.sudoku, { date: '2026-12-27', done: [0], past: { '2026-12-26': [0, 1, 2] } });
 assert.deepEqual(save.miniGames.levelsDone, { coder: [0, 1] });
+
+// ---------- 2b. Hints that gave away more than half: 2 stars and 5 coins ----------
+{
+  const { hintLog, puzzleKey } = await import('../src/minigames/hints.ts');
+  const TODAY = '2026-12-26';
+  assert.deepEqual([HINTED_STARS, HINTED_COINS], [2, 5]);
+  /** One stay on the Workshop page; each open() is one time the game is opened there */
+  const page = () => {
+    let mg = { ...S.loadSave().miniGames, starsByGame: {}, levelsDone: {}, daily: {} };
+    const store = new Map();
+    const open = (game = 'sudoku', date = TODAY, grade = 0) => {
+      const paid = (level) => (level < DAILY ? mg.levelsDone[game]?.includes(level) : level !== DAILY || mg.daily[game]?.done.includes(0));
+      const log = hintLog(store, puzzleKey(game, date, grade), (level) => !paid(level));
+      const win = (level, total) => {
+        const hinted = log.most(level, total);
+        const out = recordWin(mg, { gameId: game, levelIndex: level, date, starsEarned: hinted ? HINTED_STARS : 3, hinted });
+        const stars = out.miniGames.starsByGame[game] - (mg.starsByGame[game] ?? 0);
+        mg = out.miniGames;
+        return [stars, out.coins];
+      };
+      return { ...log, win };
+    };
+    return { open, leave: () => store.clear() };
+  };
+  const hint = (game, level, places, total) => places.map((p) => game.give(level, p, total));
+
+  for (const level of [0, DAILY]) {
+    let g = page().open();
+    hint(g, level, [1, 2, 3], 6);
+    assert.deepEqual(g.win(level, 6), [3, 15], 'exactly half is fine');
+    g = page().open();
+    hint(g, level, [1, 2, 3, 4], 6);
+    assert.deepEqual([g.win(level, 6), g.win(level, 6)], [[2, 5], [2, 0]], 'past half, then a replay');
+    g = page().open();
+    hint(g, level, [1, 1, 1, 1, 1], 6);
+    assert.deepEqual(g.win(level, 6), [3, 15], 'the same place counts once');
+  }
+  let g = page().open();
+  hint(g, 0, [1, 2, 3], 5);
+  assert.deepEqual([g.win(0, 5), g.win(1, 5)], [[2, 5], [3, 15]], 'an odd number of places; another level is not touched');
+  hint(g, DAILY + 1, [1, 2, 3], 5);
+  assert.deepEqual(g.win(DAILY + 1, 5), [2, 0], 'an extra never pays');
+
+  // Starting over, another visit to the game, a new grade: still hinted. Another day or a new stay on the page is not.
+  const stay = page();
+  hint(stay.open(), 0, [1, 2, 3], 5);
+  hint(stay.open(), DAILY, [1, 2, 3], 5);
+  assert.ok(stay.open('sudoku', TODAY, 1).most(0, 5) && stay.open().most(DAILY, 5));
+  assert.ok(!stay.open('sudoku', '2026-12-27').most(DAILY, 5) && !stay.open('starstruck').most(0, 5));
+  stay.leave();
+  assert.ok(!stay.open().most(0, 5));
+
+  // Told once, at the hint before the one that goes past half
+  g = page().open();
+  assert.deepEqual(hint(g, 0, [1, 2, 3, 3, 4, 5], 6), ['', '', ' With more hints, this puzzle gives 2 stars and 5 coins.', '', '', '']);
+  g.win(1, 6);
+  assert.equal(hint(g, 1, [1, 2, 3], 6)[2], ' With more hints, this puzzle gives 2 stars.', 'no coins left to talk about');
+  for (let total = 2; total < 25; total++) {
+    g = page().open();
+    let told = false;
+    for (let place = 0; place < total; place++) {
+      const said = g.give(0, place, total);
+      told ||= said !== '';
+      assert.ok(told || !g.most(0, total), `${place + 1} of ${total}: told before it is past half`);
+    }
+  }
+  assert.ok(page().open().warn(0, 1), 'one single place: told before the first hint');
+
+  // Every game whose hint shows an answer asks this one rule; the others keep their own
+  const uses = (file) => /ctx\.hints\.give/.test(readFileSync(new URL(`../src/minigames/${file}.ts`, import.meta.url), 'utf8'));
+  assert.deepEqual(['sudoku', 'starstruck', 'coder', 'jigsaw', 'tangram', 'wordwheel', 'balance', 'rhythm'].map(uses), [true, true, true, true, true, true, false, false]);
+}
 
 // ---------- 3. Contracts ----------
 const now = new Date(2026, 11, 26, 9).getTime();

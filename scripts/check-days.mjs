@@ -13,7 +13,7 @@ const store = new Map();
 globalThis.window = { localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) } };
 const S = await import('../src/storage.ts');
 const { KEEP_DAYS } = await import('../src/dayMarks.ts');
-const { applyCheckIn, checkedInToday, localDateKey, shiftDateKey } = await import('../src/rewards.ts');
+const { applyCheckIn, awardStage, checkedInToday, localDateKey, shiftDateKey } = await import('../src/rewards.ts');
 const { DAILY, doneOn, recordWin, solveDaily } = await import('../src/minigames/award.ts');
 const F = await import('../src/economy/factory.ts');
 const J = await import('../src/economy/contracts.ts');
@@ -63,6 +63,14 @@ const GIFTS = {
   'drops from Workshop games': [(s, day) => { for (let i = 0; i < 15; i++) s = F.grantMiniGameMaterials(s, day).save; return s; }, mats],
 'pet finds, coins': [(s, day) => bringFive(s, PET, day), (s) => s.coins],
   'pet finds, materials': [(s, day) => bringFive(s, GATHERER, day), mats],
+  'lost stage': [(s, day) => {
+    // Two tries at each of two stages. XP is given every time, so only the coins count here, without the check-in
+    const before = s.coins;
+    s = applyCheckIn(s, day).save;
+    const gift = s.coins - before;
+    for (const stageIndex of [0, 0, 1, 1]) s = awardStage(s, { age: 10, stageIndex, isReview: false, won: false, stars: 0, correctCount: 7 }, 0, day).save;
+    return { ...s, coins: s.coins - gift };
+  }, (s) => s.coins],
   'island job': [(s, day) => { s = J.ensureScheduledJobs(s, day); return finishJob(s, `island-${day}-stages`, day); }, (s) => s.coins],
   'family job': [(s, day) => finishJob(s, s.jobBoard.find((j) => j.source === 'parent').id, day), (s) => s.coins],
   'pet days': [careDay, (s) => s.pets.growth[PET].care.growth],
