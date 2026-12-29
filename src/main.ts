@@ -11,7 +11,7 @@ import {
   pickPractiseFirst,
   pickLookBack,
 } from './today';
-import { fillShortStage, pickPracticeSheet, replayMix, reviewCount } from './practice';
+import { bringBackMistakes, fillShortStage, pickPracticeSheet, replayMix, reviewCount } from './practice';
 import { answerWaitingBook, moveBook, waitingBooks } from './library/progress';
 import { buildAdaptivePool, freshNumbers, noteShown, randomSides } from './game/adaptive';
 import type { GameController, HudState } from './game/GameController';
@@ -1072,6 +1072,7 @@ async function startRun(
     stage = fillShortStage(save, currentIsland, replayMix(save, currentIsland, currentIsland.stages[stage.index]));
   }
   if (isIslandStage && !bossOnly) stage = withPuzzle(save, age, stage, lastPuzzle);
+  if (isIslandStage && !bossOnly && currentIsland?.age === age) stage = bringBackMistakes(save, currentIsland, stage);
   // Other numbers than last time, on random sides. A Boss retry keeps the questions she has just answered.
   const fresh = (q: QuestionItem) => randomSides(freshNumbers(save, q));
   if (age !== 4 && !bossOnly && !goOn) stage = { ...stage, questions: stage.questions.map(fresh) };

@@ -6,7 +6,7 @@ import { registerHooks } from 'node:module';
 
 registerHooks({ resolve: (spec, ctx, next) => next(/^\.\.?\/[\w/]+$/.test(spec) ? `${spec}.ts` : spec, ctx) });
 const store = new Map();
-globalThis.window = { localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) } };
+globalThis.window = { localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) } };
 const S = await import('../src/storage.ts');
 const T = await import('../src/today.ts');
 const { weeklyReport } = await import('../src/learning.ts');
@@ -216,6 +216,156 @@ for (const age of [6, 7, 8, 9, 10]) {
 }
 assert.ok(swapped.changed >= swapped.known * 0.4, 'about half');
 console.log('replays', swapped);
+
+// Old mistakes in a normal stage: up to two take the place of other questions, the one that has waited longest first
+{
+  const { bringBackMistakes, fillShortStage } = await import('../src/practice.ts');
+  const { withPuzzle } = await import('../src/game/puzzleGate.ts');
+  const { keepHalfRun, findHalfRun } = await import('../src/halfRun.ts');
+  const island = await load(7);
+  const stage = island.stages[20];
+  const starsTo = (age, n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`${age}-${i}`, 3]));
+  const miss = (age, n, ago = 30) => rec(age, n, false, [], [day(-ago)]);
+  const saveOf = (topics, more = {}) => ({ ...empty, stageStars: starsTo(7, 20), learning: learningOf(topics), ...more });
+  const isIn = (st) => (q) => st.questions.some((x) => x.topicId === q.topicId);
+  const broughtTo = (st, own) => st.questions.filter((q) => !isIn(own)(q));
+
+  // None, one, two, twenty
+  assert.equal(bringBackMistakes(saveOf({}), island, stage), stage, 'nothing to bring back: the very same stage');
+  assert.equal(bringBackMistakes(saveOf({ [i7[0].topicId]: rec(7, 1, true, [day(-9), day(-8)], [day(-10)]) }), island, stage), stage, 'right on two days: learned');
+  for (const n of [1, 2, 20]) {
+    // The later in the list, the longer ago she met it
+    const mine = saveOf(Object.fromEntries(i7.slice(0, n).map((q, i) => [q.topicId, miss(7, 100 - i)])));
+    const out = bringBackMistakes(mine, island, stage);
+    assert.deepEqual(ids(broughtTo(out, stage)).sort(), ids(i7.slice(Math.max(0, n - 2), n)).sort(), `${n} old mistakes`);
+    assert.equal(out.questions.length, 10);
+  }
+  // In the Review Cove from before the answer log: waited longest. Right once is not learned yet.
+  const early = saveOf({ [i7[0].topicId]: miss(7, 1), [i7[1].topicId]: rec(7, 2, true, [day(-3)], [day(-5)]), [i7[2].topicId]: miss(7, 3) }, { missedByIsland: { 7: [i7[40].topicId] } });
+  assert.deepEqual(ids(broughtTo(bringBackMistakes(early, island, stage), stage)).sort(), ids([i7[40], i7[0]]).sort());
+
+  // A missed finger puzzle comes back as a question with two doors
+  const [door] = broughtTo(bringBackMistakes(saveOf({ pz_spell_7_because: miss(7, 1) }), island, stage), stage);
+  assert.ok(door.topicId === 'pz_spell_7_because' && !door.puzzle && door.left && door.right);
+
+  // Not today's, not of a stage she has not played, not of another island, not one that left the game
+  const no = saveOf({
+    [i7[0].topicId]: rec(7, 1, false, [], [day(-5), day(0)]),
+    [i7[1].topicId]: rec(7, 2, true, [day(0)], [day(-5)]),
+    [island.stages[25].questions[0].topicId]: miss(7, 3),
+    [i6[0].topicId]: miss(6, 4),
+    [retired.find((r) => r.age === 7).id]: miss(7, 5),
+  });
+  assert.equal(bringBackMistakes(no, island, stage), stage);
+  assert.equal(broughtTo(bringBackMistakes(no, island, stage, day(1)), stage).length, 2, 'the next day they come');
+
+  // Every stage of five islands with a full Review Cove, the first time and again, put together as in startRun (src/main.ts)
+  const seen = { stages: 0, brought: 0, sameSubject: 0 };
+  for (const age of [6, 7, 8, 9, 10]) {
+    const isle = await load(age);
+    for (const own of isle.stages) {
+      for (const again of [false, true]) {
+        const earlier = isle.stages.filter((s) => s.index < own.index || (again && s.index > own.index)).flatMap((s) => s.questions);
+        const old = earlier.filter((_, i) => i % 4 === 0);
+        const topics = Object.fromEntries(old.map((q, i) => [q.topicId, miss(age, 1000 + ((i * 7) % old.length))]));
+        const missedHere = own.questions[4 % own.questions.length];
+        if (again) {
+          own.questions.forEach((q, i) => (topics[q.topicId] = rec(age, 5000 + i, true, [day(-1)], [])));
+          topics[missedHere.topicId] = miss(age, 9000);
+        }
+        const mine = { ...empty, learning: learningOf(topics), stageStars: starsTo(age, again ? isle.stages.length : own.index), missedByIsland: { [age]: ids(old) } };
+        const before = withPuzzle(mine, age, fillShortStage(mine, isle, replayMix(mine, isle, own)));
+        const text = JSON.stringify(before);
+        const out = bringBackMistakes(mine, isle, before);
+        const where = `${age}-${own.index}${again ? ' again' : ''}`;
+        assert.equal(JSON.stringify(before), text, 'the stage it is given does not change');
+        assert.equal(out.questions.length, before.questions.length, where);
+        assert.equal(new Set(ids(out.questions)).size, out.questions.length, `${where}: nothing twice`);
+        const places = out.questions.flatMap((q, i) => (q === before.questions[i] ? [] : [i]));
+        for (const i of places) {
+          const gone = before.questions[i];
+          assert.ok(i > 0 && !gone.puzzle && !topics[gone.topicId]?.badDays.length && !(gone.teach && !topics[gone.topicId]), where);
+          if (again) assert.ok(topics[gone.topicId] || !isIn(own)(gone), `${where}: known ones make room, not new ones of this stage`);
+          assert.ok(topics[out.questions[i].topicId].badDays.length && !out.questions[i].teach);
+          seen.sameSubject += Number(gone.subject === out.questions[i].subject);
+        }
+        if (again && isIn(before)(missedHere)) assert.ok(isIn(out)(missedHere), `${where}: her own mistake stays`);
+        const isOld = (q) => !q.puzzle && !isIn(own)(q) && topics[q.topicId]?.badDays.length > 0;
+        const [was, is] = [before, out].map((s) => s.questions.filter(isOld).length);
+        assert.equal(is, own.index === 0 && !again ? 0 : Math.max(2, was), `${where}: two in all, none more when the short stage has them`);
+        const at = out.questions.flatMap((q, i) => (isOld(q) ? [i] : []));
+        if (was === 0 && is === 2) assert.ok(at[1] - at[0] > 1, `${where}: not one after the other`);
+        if (was === 0) {
+          const inBefore = new Set(ids(before.questions));
+          const longest = old.filter((q) => !inBefore.has(q.topicId)).sort((a, b) => topics[a.topicId].at - topics[b.topicId].at);
+          assert.deepEqual(ids(out.questions.filter(isOld)).sort(), ids(longest.slice(0, 2)).sort(), `${where}: the longest wait`);
+          // The first of them goes to a place of its own subject whenever there is one
+          const free = before.questions.filter((q, i) => i > 0 && !q.puzzle && !topics[q.topicId] && !q.teach);
+          if (!again && longest.length > 0 && free.some((q) => q.subject === longest[0].subject)) {
+            assert.equal(before.questions[ids(out.questions).indexOf(longest[0].topicId)].subject, longest[0].subject, `${where}: same subject`);
+          }
+        }
+        // Boss retry and "go on" take the stage as it is; in the middle of a run it is kept word for word
+        keepHalfRun({ heroId: 'marble', day: today, age, stage: out, isAdventure: false, state: { index: 1 } });
+        assert.deepEqual(findHalfRun('marble', today).stage, JSON.parse(JSON.stringify(out)));
+        seen.stages++;
+        seen.brought += places.length;
+      }
+      const isle4 = await load(4);
+      const all4 = Object.fromEntries(isle4.stages.flatMap((s) => s.questions).map((q, i) => [q.topicId, miss(4, i)]));
+      const [first4] = isle4.stages;
+      assert.equal(bringBackMistakes({ ...empty, learning: learningOf(all4) }, isle4, first4), first4, 'Island 4 stays as it is');
+    }
+  }
+  console.log('old mistakes', seen);
+
+  // A new question that made room is there when she plays the stage again
+  for (const own of island.stages.slice(3, 35)) {
+    const old = Object.fromEntries(island.stages.slice(0, own.index).flatMap((s) => s.questions).filter((_, i) => i % 3 === 0).map((q, i) => [q.topicId, miss(7, i + 1)]));
+    const mine = { ...empty, stageStars: starsTo(7, own.index), learning: learningOf(old) };
+    const one = bringBackMistakes(mine, island, own);
+    const gone = own.questions.filter((q) => !isIn(one)(q));
+    assert.equal(gone.length, 2);
+    const right = Object.fromEntries(one.questions.map((q, i) => [q.topicId, rec(7, 5000 + i, true, [day(0)], old[q.topicId]?.badDays ?? [])]));
+    const later = { ...mine, stageStars: starsTo(7, own.index + 1), learning: learningOf({ ...old, ...right }) };
+    const two = bringBackMistakes(later, island, replayMix(later, island, own), day(1));
+    assert.ok(gone.every((q) => isIn(two)(q)), `7-${own.index}`);
+  }
+
+  // 30 old mistakes from the first 12 stages, two stages a day: how many days until she has met every one again?
+  const daysToMeetAll = (order, bringsBack) => {
+    const old = island.stages.slice(0, 12).flatMap((s) => s.questions).filter((_, i) => i % 4 === 0);
+    assert.equal(old.length, 30);
+    let mine = { ...empty, stageStars: starsTo(7, 12), missedByIsland: { 7: ids(old) }, learning: learningOf(Object.fromEntries(island.stages.slice(0, 12).flatMap((s) => s.questions).map((q, i) => [q.topicId, old.includes(q) ? miss(7, i + 1, 60) : rec(7, i + 1, true, [day(-60), day(-50)], [])]))) };
+    const left = new Set(ids(old));
+    let clock = 1e6;
+    for (let d = 0; d * 2 < order.length; d++) {
+      for (const index of order.slice(d * 2, d * 2 + 2)) {
+        let run = withPuzzle(mine, 7, fillShortStage(mine, island, replayMix(mine, island, island.stages[index])));
+        if (bringsBack) run = bringBackMistakes(mine, island, run, day(d));
+        const topics = { ...mine.learning.topics };
+        run.questions.forEach((q, i) => {
+          left.delete(q.topicId);
+          // She misses one question of every stage; the rest is right
+          const ok = i !== 5;
+          const r = topics[q.topicId] ?? rec(7, 0, ok, [], []);
+          const add = (list, yes) => (yes && !list.includes(day(d)) ? [...list, day(d)] : list);
+          topics[q.topicId] = { ...r, at: clock++, ok, okDays: add(r.okDays, ok), badDays: add(r.badDays, !ok) };
+        });
+        mine = { ...mine, stageStars: { ...mine.stageStars, [`7-${index}`]: 3 }, learning: learningOf(topics) };
+      }
+      if (left.size === 0) return d + 1;
+    }
+    return `not in ${order.length / 2} days, ${left.size} of 30 left`;
+  };
+  const onward = Array.from({ length: 24 }, (_, i) => 12 + i);
+  const back = Array.from({ length: 12 }, (_, i) => i);
+  const mixed = back.flatMap((i) => [12 + i, i]);
+  const days = Object.fromEntries(Object.entries({ onward, mixed, back }).map(([name, order]) => [name, { before: daysToMeetAll(order, false), after: daysToMeetAll(order, true) }]));
+  console.log('30 old mistakes, two stages a day, days until all are met again', days);
+  assert.ok(days.onward.after <= 8 && typeof days.onward.before === 'string');
+  assert.ok(days.mixed.after < days.mixed.before && days.back.after <= days.back.before);
+}
 
 // Skill trees: no record is "new", never a guess; one right day is not mastery
 const { skillState } = await import('../src/learning.ts');
